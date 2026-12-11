@@ -59,3 +59,9 @@
 - 建立 Godot 正交预览、Go HTTP 骨架、Makefile、内容编译器、Schema、Blender 生成器、资源清单及测试。Blender 和内容编译输出做独立目录字节对照，保留两个渲染器截图。
 - 实测 `make check`、故意修改碰撞的烟测失败、Go HTTP 进程、PostgreSQL 幂等与恢复。Godot 3D、脚本和资源检查及 GDD 检查通过。 [结果详情](reports/PHASE_0_REVIEW.md)
 - Phase 1 将补齐 WSS 权威移动、两个客户端、应用持久化、重连、平台出包与设备测量。当前决策和风险交付阶段评审。
+
+## 2026-12-11 · 初始化 GitHub 仓库
+
+- 为现有项目创建 Git 初始提交 `adcac2c`，配置 `origin` 为 `https://github.com/bitallin/mini-mir.git`。GitHub 页面确认目标仓库为空；提交包含当前可纳入版本控制的项目源码、配置、文档及验收证据，构建缓存与 Android 导出产物由 `.gitignore` 排除。
+- `git diff --cached --check` 通过。未重跑项目测试；本次仅整理并提交已有工作区内容。
+- `git push -u origin main` 经当前代理和清除代理直连均失败，分别为代理连接超时和 `github.com:443` 连接超时。提交保存在本地，远端尚未收到提交。下一步需恢复本环境 GitHub 连通性或连接 GitHub 写入集成后推送，并核对远端分支与 CI 首次运行。
