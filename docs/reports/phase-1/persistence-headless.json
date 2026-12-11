@@ -1,0 +1,126 @@
+{
+  "result": "pass",
+  "mode": "headless",
+  "termination": "SIGKILL",
+  "saved_before_crash": [
+    {
+      "checkpoint": {
+        "revision": 3.0,
+        "x": 6.0,
+        "z": 2.0
+      },
+      "id": "VPK4LKB2NOFUOHFIG4TW4XXOI2",
+      "instance_id": "GQF4OMG635276UV3VWOAFRIMTA",
+      "position": [
+        6.0,
+        2.0
+      ],
+      "self_id": "VPK4LKB2NOFUOHFIG4TW4XXOI2",
+      "tick": 44
+    },
+    {
+      "checkpoint": {
+        "revision": 0.0,
+        "x": 0.9,
+        "z": 2.0
+      },
+      "id": "VPK4LKB2NOFUOHFIG4TW4XXOI2",
+      "instance_id": "GQF4OMG635276UV3VWOAFRIMTA",
+      "position": [
+        6.0,
+        2.0
+      ],
+      "self_id": "CFR5MHGGTIIFUV7DW7LPQETCCZ",
+      "tick": 44
+    }
+  ],
+  "unsaved_before_crash": {
+    "checkpoint": {
+      "revision": 3.0,
+      "x": 6.0,
+      "z": 2.0
+    },
+    "id": "VPK4LKB2NOFUOHFIG4TW4XXOI2",
+    "instance_id": "GQF4OMG635276UV3VWOAFRIMTA",
+    "position": [
+      5.59999990463257,
+      2.0
+    ],
+    "self_id": "VPK4LKB2NOFUOHFIG4TW4XXOI2",
+    "tick": 48
+  },
+  "clients_offline": [
+    {
+      "id": "VPK4LKB2NOFUOHFIG4TW4XXOI2"
+    },
+    {
+      "id": "CFR5MHGGTIIFUV7DW7LPQETCCZ"
+    }
+  ],
+  "restored_after_restart": [
+    {
+      "checkpoint": {
+        "revision": 3.0,
+        "x": 6.0,
+        "z": 2.0
+      },
+      "id": "VPK4LKB2NOFUOHFIG4TW4XXOI2",
+      "instance_id": "DBNSJSWTIHXOQ2SFIGRFRQSSD2",
+      "position": [
+        6.0,
+        2.0
+      ],
+      "self_id": "VPK4LKB2NOFUOHFIG4TW4XXOI2",
+      "tick": 8
+    },
+    {
+      "checkpoint": {
+        "revision": 0.0,
+        "x": 0.9,
+        "z": 2.0
+      },
+      "id": "VPK4LKB2NOFUOHFIG4TW4XXOI2",
+      "instance_id": "DBNSJSWTIHXOQ2SFIGRFRQSSD2",
+      "position": [
+        6.0,
+        2.0
+      ],
+      "self_id": "CFR5MHGGTIIFUV7DW7LPQETCCZ",
+      "tick": 6
+    }
+  ],
+  "post_restart_movement": [
+    {
+      "checkpoint": {
+        "revision": 4.0,
+        "x": 5.8,
+        "z": 2.0
+      },
+      "id": "VPK4LKB2NOFUOHFIG4TW4XXOI2",
+      "instance_id": "DBNSJSWTIHXOQ2SFIGRFRQSSD2",
+      "position": [
+        5.19999980926514,
+        2.0
+      ],
+      "self_id": "VPK4LKB2NOFUOHFIG4TW4XXOI2",
+      "tick": 12
+    },
+    {
+      "checkpoint": {
+        "revision": 0.0,
+        "x": 0.9,
+        "z": 2.0
+      },
+      "id": "VPK4LKB2NOFUOHFIG4TW4XXOI2",
+      "instance_id": "DBNSJSWTIHXOQ2SFIGRFRQSSD2",
+      "position": [
+        5.19999980926514,
+        2.0
+      ],
+      "self_id": "CFR5MHGGTIIFUV7DW7LPQETCCZ",
+      "tick": 12
+    }
+  ],
+  "crash_to_both_clients_restored_ms": 517,
+  "total_seconds": 3.32
+}

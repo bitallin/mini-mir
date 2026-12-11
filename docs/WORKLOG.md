@@ -1,0 +1,61 @@
+# 开发日志
+
+## 2026-12-10 · Phase 1 Android 调试构建
+
+- 用 Godot 编辑器生成 Android 预设并开启网络权限，加入原创几何技术图标、独立的 `make android-pack-check`、`make android-debug` 和 CI Android 作业。导出脚本将编辑器配置、Gradle 缓存与调试密钥隔离在 `build/android-env`，验证包名、调试标志、签名、网络权限、启动入口及 provider authority；失败时不替换已有成品。资源包不包含测试脚本。
+- 清除当前主机代理变量后可直连官方资源；以官方 SHA-256 `f298490b...248011` 校验 Godot 4.7.2 模板归档，以 Google 仓库元数据校验 Android Platform 36、Build Tools 36.1.0 和 Platform Tools；Temurin JDK 17 来自 Docker 镜像，Gradle 8.11.1 发行包使用官方 SHA-256 `f397b287...e151c6` 校验。
+- 首次预编译 APK 模板导出虽签名成功，但 `aapt dump xmltree` 发现两个 provider authority 重复，不能视为合格制品。改用 Godot 官方 Gradle 模板后两个 authority 各不相同；补充对真实缺陷及无启动入口的负例回归。修复前产物只留作非 `.apk` 后缀的本地诊断文件。
+- `make android-debug GODOT_BIN=/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64 ANDROID_JAVA=/root/.local/share/mini-legend-tools/jdk17 ANDROID_SDK=/root/.local/share/mini-legend-tools/android-sdk ANDROID_TEMPLATES=/root/.local/share/mini-legend-tools/godot-4.7.2-android-templates GRADLE_ARCHIVE=/root/.local/share/mini-legend-tools/gradle-8.11.1-bin-mirror.zip` 连续两次通过，APK 80,136,718 字节且同密钥同环境哈希一致。`make android-export-test` 的三个清单回归通过；实际损坏模板、缺依赖和缺启动入口测试均按预期失败。 [产物与限制](reports/PHASE_1_REVIEW.md#android-调试构建)
+- `tools/development/ci-check.sh` 使用现有本机工具及 PostgreSQL 16.16 通过，包括新资源包检查、双客户端、弱网和数据库恢复；清单单测在完整回归开始后加入并单独通过。CI 模板安装脚本用已验证官方归档模拟下载成功，损坏归档在解压前被拒绝。托管 CI 尚未运行。
+- `adb devices -l` 没有设备；Godot 导出时报告 adb 地址族警告，但 APK 静态签名和清单检查通过。尚未在 Android 设备安装或启动，iOS、真实 WSS/移动网络、双渲染器及真机性能验收仍未完成。
+
+## 2026-12-10 · Phase 1 移动入口与触控
+
+- 移动平台启动后进入技术连接页，输入 WebSocket 地址进入权威地图并可返回修改地址。地图增加左下触摸方向盘，支持单指持有、径向限幅、多点隔离、取消、失焦/暂停清零及安全区换算；桌面键盘入口不变。安全区随窗口尺寸变化重算。
+- `make -j2 client-check multiplayer-check multiplayer-touch-check GODOT_BIN=/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64 GO_BIN=/root/.local/share/mini-legend-tools/go1.27.5/bin/go` 通过；移动连接页负例、屏幕触摸与双客户端切断重连均被覆盖。触摸集成测试通过页面输入地址，不依赖原 `--world-url` 参数。另用 `xvfb-run -a make multiplayer-touch-check ... MULTIPLAYER_ARGS=--windowed` 在两个窗口通过；两个样本和截图见[阶段评审](reports/PHASE_1_REVIEW.md#移动端技术入口与模拟触摸)。
+- `GODOT_BIN=/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64 GO_BIN=/root/.local/share/mini-legend-tools/go1.27.5/bin/go POSTGRES_IMAGE=postgres:16 NETEM_BASE_IMAGE=docker.m.daocloud.io/library/python:3.12-slim-bookworm tools/development/ci-check.sh` 完整通过，包括移动触摸、原键盘双客户端、五档弱网、PostgreSQL 故障及备份恢复。之后扩展连接页返回流程的烟测并单独通过；故意破坏触控断言确认测试以退出码 1 失败。Godot 全脚本编译和场景引用检查通过。
+- Xvfb/llvmpipe 下检查 960 × 540 和 1440 × 540 技术截图。当前环境没有 Android SDK、Java、Godot Android 模板、iOS 构建环境或设备；官方依赖下载连接重置。入口、屏幕安全区、软件键盘与触控体验均未在真实移动设备上运行，不能据此判断阶段已完成。
+
+## 2026-12-10 · Phase 1 CI 入口
+
+- 增加 GitHub Actions 工作流、工具安装脚本和 `tools/development/ci-check.sh`。工作流固定 Godot 4.7.2、Blender 4.5.17、Go 1.27.5 和 Python 3.11，校验工具归档并在失败时也上传 `build/`；CI 入口执行 `make -j2 check` 与 `make postgres-check`，限制运行时间并保留日志。
+- 本机执行 `GODOT_BIN=/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64 GO_BIN=/root/.local/share/mini-legend-tools/go1.27.5/bin/go POSTGRES_IMAGE=postgres:16 NETEM_BASE_IMAGE=docker.m.daocloud.io/library/python:3.12-slim-bookworm tools/development/ci-check.sh` 通过。实际 PostgreSQL 版本 16.16；五档弱网各一次、数据库故障恢复、竞态与备份恢复均通过。首次执行的 `make check` 通过，但附加备份检查尝试拉取本机没有的 `postgres:16.16` 标签时因 Docker Hub 网络超时失败；复跑指定本机同版本的 `postgres:16` 镜像。
+- YAML 结构和 shell 语法通过检查。用故意失败的 `make` 验证 CI 返回原始退出码并保留日志；用本机已校验的 Godot 归档及模拟下载的 Blender 归档验证安装成功和校验和错误时拒绝安装。此主机到官方工具下载站连接重置，真实在线安装尚未验证。
+- 仓库尚无提交和远程，GitHub Actions 首次托管运行尚未验证。Android/iOS SDK、设备、签名、触控、WSS、真机双渲染器和性能测量仍是 Phase 1 缺口，不能将阶段标记为完成。
+
+## 2026-12-10 · Phase 1 正常停机落盘
+
+- 关闭正常停机时可能丢失尚未排队位置的缺口。SIGTERM/SIGINT 停止接入并在世界线程冻结玩家，后台线程保留原操作重试；等在途写入完成后以新修订补写冻结时位置。成功后释放数据库所有权；冲突、锁连接失效或 10 秒超时以失败状态退出。
+- `make persistence-check GODOT_BIN=/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64 GO_BIN=/root/.local/share/mini-legend-tools/go1.27.5/bin/go` 通过：PostgreSQL 16.16 的真实角色行锁阻塞写入时发送 SIGTERM，进程等待解锁并保存 `(0.4, 2.0)`、修订 2，退出码 0。Go 竞态用例覆盖在途写入后补写、冲突及截止时间；既有 SIGKILL 双客户端、数据库暂停双客户端和锁连接丢失回归均通过。
+- `make server-check GO_BIN=/root/.local/share/mini-legend-tools/go1.27.5/bin/go` 通过 Go 构建、竞态测试和 vet。本轮未重复弱网或移动设备测试；持续故障告警与自动拉起、正式账号、CI、移动构建、双渲染器和真机测量仍待完成。
+
+## 2026-12-10 · Phase 1 弱网与数据库故障
+
+- 按验收后的优先级补充受控弱网、数据库写入重试和故障恢复。`make weak-network-check WEAK_NETWORK_ARGS="--samples 3"` 在独立容器以 `tc netem` 运行双客户端：40/150/300 ms RTT、150 ms 下 1%/5% 丢包各 3 次，15/15 完成移动、断线与续接；确认内核实际丢包。150 ms / 5% 的 3 次附加松手样本全部在确认后停稳，确认耗时 267–467 ms。 [结果和边界](reports/PHASE_1_REVIEW.md#受控弱网与数据库故障)
+- `make persistence-check` 在 PostgreSQL 16.16 使用真实行锁触发写超时，验证队首操作原样重试、其他角色排队和故障期间移动最终追上；以提交成功后的模拟 EOF 验证相同操作只提交一次。两客户端经历数据库暂停、所有权连接丢失和服务退出，再由测试显式重启，均恢复到最后提交位置。测试不代表自动拉起已实现。
+- 首次全量回归在 5% 丢包下发现测试观察者提前退出，令移动端误判另一角色消失；增加双向结束屏障。随后发现临时数据库可能重用原地址，导致 Go 集成测试命中缓存，故加入 `-count=1`。完整 `make check` 在禁用缓存后通过；补充松手后的确认与静止断言，并调整等待丢包的时间后，`make multiplayer-check weak-network-check` 复跑通过。
+- 本轮环境为 AMD EPYC 7542、Linux 3.10.0、Docker 24.0.5、容器内 iproute2 6.1.0、Godot 4.7.2、Go 1.27.5。实际运行时设置了本机 Godot/Go 路径与 `NETEM_BASE_IMAGE=docker.m.daocloud.io/library/python:3.12-slim-bookworm`；命令、数据和限制保存在 [弱网样本](reports/phase-1/weak-network-samples.json) 与 [数据库故障样本](reports/phase-1/database-fault-samples.json)。
+- 未解决：代理拆分 TCP，尚缺端到端 WSS 和真实移动网络；5% 丢包样本的快照与显示最大相差 1.8 米。单后台写入队列发生队首阻塞，尚缺队列监控和告警；数据库故障后仍需外部进程管理器重启。继续测量延迟尾部、多人容量和真机体验。
+
+## 2026-12-10 · Phase 1 PostgreSQL 与进程重启
+
+- 产品负责人通过双客户端联机切片验收。接入 PostgreSQL 16 和版本化迁移，保存角色 ID、续接令牌摘要、位置与检查点修订。地图 Tick 通过有界队列提交检查点，数据库事务记录操作 ID 与写入结果。
+- 加入进程互斥和所有权代次，验证并发重复写入、冲突、事务回滚、旧进程写入、初次响应丢失及重复创建。
+- 实测强制结束 Go 进程再重启。两个 Godot 客户端恢复原角色和已提交位置，恢复后继续互见移动。终止数据库锁连接后，验证服务以失败状态退出。扩展 `make check`，在独立临时 PostgreSQL 上执行回归。 [阶段评审与原始数据](reports/PHASE_1_REVIEW.md)
+- Phase 1 继续验证弱网、数据库异常恢复、客户端账号身份与移动设备。
+
+## 2026-12-10 · Phase 1 权威联机切片
+
+- 产品负责人通过 Phase 0 验收。按要求优先接通双 Godot 客户端与同一 Go 地图实例。
+- Go 读取编译地图，在固定 Tick 中计算权威移动，处理完整快照、连接代次和本地续接。Godot 联机场景将输入转为方向意图，使用服务器快照驱动可见玩家。
+- 验证边界、玩家互见、单路 TCP 断开、按原坐标续接和恢复移动。修复快速关闭导致 Godot 漏读版本拒绝的问题，把内容不匹配纳入自动化。
+- `make check` 与干净目录复验通过。5 次无头和 1 次 Xvfb 双窗口验证通过。正常窗口另做实际按键检查并保存截图。 [阶段评审](reports/PHASE_1_REVIEW.md)
+- Phase 1 继续验证应用持久化、弱网、真实移动设备与发布链路。
+
+## 2026-12-10 · Phase 0
+
+- 在没有 Git 和游戏代码的工作区初始化 main 分支，保留已有 Blender MCP 启停和工具配置。只读探测 Blender 4.5.17 LTS 的插件版本及场景，确认协议差异。
+- 按移动横屏、真实多人、轻量内容生产建立产品、总体架构、区服、持久化与数据依赖边界。记录 Godot、Go、传输、PostgreSQL、Blender 选型和复审信号。
+- 建立 Godot 正交预览、Go HTTP 骨架、Makefile、内容编译器、Schema、Blender 生成器、资源清单及测试。Blender 和内容编译输出做独立目录字节对照，保留两个渲染器截图。
+- 实测 `make check`、故意修改碰撞的烟测失败、Go HTTP 进程、PostgreSQL 幂等与恢复。Godot 3D、脚本和资源检查及 GDD 检查通过。 [结果详情](reports/PHASE_0_REVIEW.md)
+- Phase 1 将补齐 WSS 权威移动、两个客户端、应用持久化、重连、平台出包与设备测量。当前决策和风险交付阶段评审。

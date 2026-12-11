@@ -1,0 +1,3367 @@
+{
+  "environment": {
+    "system": "Linux x86_64, kernel 3.10.0-1160.95.1.el7",
+    "docker": "24.0.5",
+    "netem": "iproute2 6.1.0, isolated container loopback",
+    "godot": "4.7.2 stable",
+    "go": "1.27.5",
+    "mode": "headless, two clients on one host",
+    "cpu": "AMD EPYC 7542",
+    "netem_python": "Python 3.12.16; base image sha256:37ccb536022bb36c4570856b55ebfa85bf07827e3c2fa3eba37f0dac62eebc05"
+  },
+  "command": "make weak-network-check WEAK_NETWORK_ARGS=\"--samples 3\"",
+  "method": "Kernel netem on the middle TCP hop of a split-connection relay; 20/75/150 ms delay per direction, with 1% and 5% random loss at 75 ms. Echo RTT probes precede clients; qdisc packet and drop counters exclude those probes.",
+  "repeat_run": {
+    "result": "pass",
+    "samples_per_profile": 3,
+    "samples": [
+      {
+        "profile": "rtt40",
+        "sample": 1,
+        "press_to_authoritative_motion_ms": 167,
+        "cut_to_observed_removal_ms": 103,
+        "route_restore_to_observed_resume_ms": 493,
+        "peak_unacknowledged_input_sequences": 0,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 40,
+          "configured_packet_loss_percent_each_direction": 0.0,
+          "middle_hop_echo_rtt_ms": [
+            40.5,
+            40.2,
+            40.2
+          ],
+          "middle_hop_echo_median_ms": 40.2,
+          "packets_during_clients": 83,
+          "drops_during_clients": 0,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 167,
+          "cut_to_observed_removal_ms": 103,
+          "route_restore_to_observed_resume_ms": 493,
+          "total_seconds": 8.561,
+          "edge": [
+            {
+              "ack_input_seq": 15,
+              "avatar": [
+                5.94602155685425,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "X4HYUIRUU7ZNVBVQWZQJW3E2V3",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 136
+            },
+            {
+              "ack_input_seq": 16,
+              "avatar": [
+                5.94602155685425,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "X4HYUIRUU7ZNVBVQWZQJW3E2V3",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 136
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 140
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "X4HYUIRUU7ZNVBVQWZQJW3E2V3",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 148
+            },
+            {
+              "ack_input_seq": 23,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "X4HYUIRUU7ZNVBVQWZQJW3E2V3",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 150
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "X4HYUIRUU7ZNVBVQWZQJW3E2V3",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 156
+            },
+            {
+              "ack_input_seq": 26,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "X4HYUIRUU7ZNVBVQWZQJW3E2V3",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 156
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 40,
+            "configured_packet_loss_percent_each_direction": 0.0,
+            "middle_hop_echo_rtt_ms": [
+              40.5,
+              40.2,
+              40.2
+            ],
+            "middle_hop_echo_median_ms": 40.2,
+            "packets_during_clients": 83,
+            "drops_during_clients": 0,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt40",
+        "sample": 2,
+        "press_to_authoritative_motion_ms": 200,
+        "cut_to_observed_removal_ms": 122,
+        "route_restore_to_observed_resume_ms": 492,
+        "peak_unacknowledged_input_sequences": 0,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 40,
+          "configured_packet_loss_percent_each_direction": 0.0,
+          "middle_hop_echo_rtt_ms": [
+            40.4,
+            40.2,
+            40.2
+          ],
+          "middle_hop_echo_median_ms": 40.2,
+          "packets_during_clients": 86,
+          "drops_during_clients": 0,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 200,
+          "cut_to_observed_removal_ms": 122,
+          "route_restore_to_observed_resume_ms": 492,
+          "total_seconds": 5.735,
+          "edge": [
+            {
+              "ack_input_seq": 15,
+              "avatar": [
+                5.94602155685425,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "QEMNSBOJGCLIABMR7MYQIP4KSM",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 82
+            },
+            {
+              "ack_input_seq": 16,
+              "avatar": [
+                5.94602155685425,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "QEMNSBOJGCLIABMR7MYQIP4KSM",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 82
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 86
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "QEMNSBOJGCLIABMR7MYQIP4KSM",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 94
+            },
+            {
+              "ack_input_seq": 22,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "QEMNSBOJGCLIABMR7MYQIP4KSM",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 96
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "QEMNSBOJGCLIABMR7MYQIP4KSM",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 102
+            },
+            {
+              "ack_input_seq": 25,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "QEMNSBOJGCLIABMR7MYQIP4KSM",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 102
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 40,
+            "configured_packet_loss_percent_each_direction": 0.0,
+            "middle_hop_echo_rtt_ms": [
+              40.4,
+              40.2,
+              40.2
+            ],
+            "middle_hop_echo_median_ms": 40.2,
+            "packets_during_clients": 86,
+            "drops_during_clients": 0,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt40",
+        "sample": 3,
+        "press_to_authoritative_motion_ms": 166,
+        "cut_to_observed_removal_ms": 103,
+        "route_restore_to_observed_resume_ms": 512,
+        "peak_unacknowledged_input_sequences": 0,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 40,
+          "configured_packet_loss_percent_each_direction": 0.0,
+          "middle_hop_echo_rtt_ms": [
+            40.4,
+            40.1,
+            40.1
+          ],
+          "middle_hop_echo_median_ms": 40.1,
+          "packets_during_clients": 67,
+          "drops_during_clients": 0,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 166,
+          "cut_to_observed_removal_ms": 103,
+          "route_restore_to_observed_resume_ms": 512,
+          "total_seconds": 7.267,
+          "edge": [
+            {
+              "ack_input_seq": 15,
+              "avatar": [
+                5.94602155685425,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "L2SQ5J5VPRGSZELSWMDFZNZZ5R",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 112
+            },
+            {
+              "ack_input_seq": 16,
+              "avatar": [
+                5.94602155685425,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "L2SQ5J5VPRGSZELSWMDFZNZZ5R",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 112
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 116
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "L2SQ5J5VPRGSZELSWMDFZNZZ5R",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 124
+            },
+            {
+              "ack_input_seq": 23,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "L2SQ5J5VPRGSZELSWMDFZNZZ5R",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 126
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "L2SQ5J5VPRGSZELSWMDFZNZZ5R",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 132
+            },
+            {
+              "ack_input_seq": 26,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "L2SQ5J5VPRGSZELSWMDFZNZZ5R",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 132
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 40,
+            "configured_packet_loss_percent_each_direction": 0.0,
+            "middle_hop_echo_rtt_ms": [
+              40.4,
+              40.1,
+              40.1
+            ],
+            "middle_hop_echo_median_ms": 40.1,
+            "packets_during_clients": 67,
+            "drops_during_clients": 0,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt150",
+        "sample": 1,
+        "press_to_authoritative_motion_ms": 333,
+        "cut_to_observed_removal_ms": 123,
+        "route_restore_to_observed_resume_ms": 756,
+        "peak_unacknowledged_input_sequences": 2,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 150,
+          "configured_packet_loss_percent_each_direction": 0.0,
+          "middle_hop_echo_rtt_ms": [
+            150.3,
+            150.3,
+            150.3
+          ],
+          "middle_hop_echo_median_ms": 150.3,
+          "packets_during_clients": 124,
+          "drops_during_clients": 0,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 333,
+          "cut_to_observed_removal_ms": 123,
+          "route_restore_to_observed_resume_ms": 756,
+          "total_seconds": 7.094,
+          "edge": [
+            {
+              "ack_input_seq": 15,
+              "avatar": [
+                5.95356273651123,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "KUNT6GVIPXJ5BOJA5HNLGXCUP7",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 2,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 100
+            },
+            {
+              "ack_input_seq": 20,
+              "avatar": [
+                5.95356273651123,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "KUNT6GVIPXJ5BOJA5HNLGXCUP7",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 100
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 104
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "KUNT6GVIPXJ5BOJA5HNLGXCUP7",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 2,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 117
+            },
+            {
+              "ack_input_seq": 29,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "KUNT6GVIPXJ5BOJA5HNLGXCUP7",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 118
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "KUNT6GVIPXJ5BOJA5HNLGXCUP7",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 2,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 128
+            },
+            {
+              "ack_input_seq": 34,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "KUNT6GVIPXJ5BOJA5HNLGXCUP7",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 128
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 150,
+            "configured_packet_loss_percent_each_direction": 0.0,
+            "middle_hop_echo_rtt_ms": [
+              150.3,
+              150.3,
+              150.3
+            ],
+            "middle_hop_echo_median_ms": 150.3,
+            "packets_during_clients": 124,
+            "drops_during_clients": 0,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt150",
+        "sample": 2,
+        "press_to_authoritative_motion_ms": 333,
+        "cut_to_observed_removal_ms": 123,
+        "route_restore_to_observed_resume_ms": 756,
+        "peak_unacknowledged_input_sequences": 2,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 150,
+          "configured_packet_loss_percent_each_direction": 0.0,
+          "middle_hop_echo_rtt_ms": [
+            150.4,
+            150.3,
+            150.3
+          ],
+          "middle_hop_echo_median_ms": 150.3,
+          "packets_during_clients": 124,
+          "drops_during_clients": 0,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 333,
+          "cut_to_observed_removal_ms": 123,
+          "route_restore_to_observed_resume_ms": 756,
+          "total_seconds": 7.015,
+          "edge": [
+            {
+              "ack_input_seq": 15,
+              "avatar": [
+                5.95356273651123,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "WTEXJLTMJWDKUY6227BMAF75R4",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 2,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 100
+            },
+            {
+              "ack_input_seq": 20,
+              "avatar": [
+                5.95356273651123,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "WTEXJLTMJWDKUY6227BMAF75R4",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 100
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 104
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "WTEXJLTMJWDKUY6227BMAF75R4",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 2,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 117
+            },
+            {
+              "ack_input_seq": 29,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "WTEXJLTMJWDKUY6227BMAF75R4",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 118
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "WTEXJLTMJWDKUY6227BMAF75R4",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 2,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 128
+            },
+            {
+              "ack_input_seq": 34,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "WTEXJLTMJWDKUY6227BMAF75R4",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 128
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 150,
+            "configured_packet_loss_percent_each_direction": 0.0,
+            "middle_hop_echo_rtt_ms": [
+              150.4,
+              150.3,
+              150.3
+            ],
+            "middle_hop_echo_median_ms": 150.3,
+            "packets_during_clients": 124,
+            "drops_during_clients": 0,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt150",
+        "sample": 3,
+        "press_to_authoritative_motion_ms": 267,
+        "cut_to_observed_removal_ms": 183,
+        "route_restore_to_observed_resume_ms": 694,
+        "peak_unacknowledged_input_sequences": 1,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 150,
+          "configured_packet_loss_percent_each_direction": 0.0,
+          "middle_hop_echo_rtt_ms": [
+            150.3,
+            150.4,
+            150.4
+          ],
+          "middle_hop_echo_median_ms": 150.4,
+          "packets_during_clients": 78,
+          "drops_during_clients": 0,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 267,
+          "cut_to_observed_removal_ms": 183,
+          "route_restore_to_observed_resume_ms": 694,
+          "total_seconds": 7.783,
+          "edge": [
+            {
+              "ack_input_seq": 15,
+              "avatar": [
+                5.94602155685425,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "7AIKOYUC3OYXZGRIDUAV4LBRLL",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 1,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 110
+            },
+            {
+              "ack_input_seq": 21,
+              "avatar": [
+                5.94602155685425,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "7AIKOYUC3OYXZGRIDUAV4LBRLL",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 110
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 116
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "7AIKOYUC3OYXZGRIDUAV4LBRLL",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 1,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 128
+            },
+            {
+              "ack_input_seq": 30,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "7AIKOYUC3OYXZGRIDUAV4LBRLL",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 130
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "7AIKOYUC3OYXZGRIDUAV4LBRLL",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 1,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 138
+            },
+            {
+              "ack_input_seq": 34,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "7AIKOYUC3OYXZGRIDUAV4LBRLL",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 138
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 150,
+            "configured_packet_loss_percent_each_direction": 0.0,
+            "middle_hop_echo_rtt_ms": [
+              150.3,
+              150.4,
+              150.4
+            ],
+            "middle_hop_echo_median_ms": 150.4,
+            "packets_during_clients": 78,
+            "drops_during_clients": 0,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt300",
+        "sample": 1,
+        "press_to_authoritative_motion_ms": 483,
+        "cut_to_observed_removal_ms": 247,
+        "route_restore_to_observed_resume_ms": 1080,
+        "peak_unacknowledged_input_sequences": 3,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 300,
+          "configured_packet_loss_percent_each_direction": 0.0,
+          "middle_hop_echo_rtt_ms": [
+            300.3,
+            300.5,
+            300.3
+          ],
+          "middle_hop_echo_median_ms": 300.3,
+          "packets_during_clients": 124,
+          "drops_during_clients": 0,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 483,
+          "cut_to_observed_removal_ms": 247,
+          "route_restore_to_observed_resume_ms": 1080,
+          "total_seconds": 9.748,
+          "edge": [
+            {
+              "ack_input_seq": 15,
+              "avatar": [
+                5.95356273651123,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "BXXH4OCFKWQJTW5MIYTKCCDBOB",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 3,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 140
+            },
+            {
+              "ack_input_seq": 26,
+              "avatar": [
+                5.95356273651123,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "BXXH4OCFKWQJTW5MIYTKCCDBOB",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 140
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 148
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "BXXH4OCFKWQJTW5MIYTKCCDBOB",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 3,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 166
+            },
+            {
+              "ack_input_seq": 40,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "BXXH4OCFKWQJTW5MIYTKCCDBOB",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 168
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "BXXH4OCFKWQJTW5MIYTKCCDBOB",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 3,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 180
+            },
+            {
+              "ack_input_seq": 46,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "BXXH4OCFKWQJTW5MIYTKCCDBOB",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 180
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 300,
+            "configured_packet_loss_percent_each_direction": 0.0,
+            "middle_hop_echo_rtt_ms": [
+              300.3,
+              300.5,
+              300.3
+            ],
+            "middle_hop_echo_median_ms": 300.3,
+            "packets_during_clients": 124,
+            "drops_during_clients": 0,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt300",
+        "sample": 2,
+        "press_to_authoritative_motion_ms": 483,
+        "cut_to_observed_removal_ms": 227,
+        "route_restore_to_observed_resume_ms": 1099,
+        "peak_unacknowledged_input_sequences": 3,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 300,
+          "configured_packet_loss_percent_each_direction": 0.0,
+          "middle_hop_echo_rtt_ms": [
+            300.4,
+            300.4,
+            300.3
+          ],
+          "middle_hop_echo_median_ms": 300.4,
+          "packets_during_clients": 128,
+          "drops_during_clients": 0,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 483,
+          "cut_to_observed_removal_ms": 227,
+          "route_restore_to_observed_resume_ms": 1099,
+          "total_seconds": 9.962,
+          "edge": [
+            {
+              "ack_input_seq": 15,
+              "avatar": [
+                5.95356273651123,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "NND3O6CM3CMEIQPRL54MV5JGOB",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 3,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 144
+            },
+            {
+              "ack_input_seq": 26,
+              "avatar": [
+                5.95356273651123,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "NND3O6CM3CMEIQPRL54MV5JGOB",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 144
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 152
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "NND3O6CM3CMEIQPRL54MV5JGOB",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 3,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 170
+            },
+            {
+              "ack_input_seq": 40,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "NND3O6CM3CMEIQPRL54MV5JGOB",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 172
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "NND3O6CM3CMEIQPRL54MV5JGOB",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 3,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 184
+            },
+            {
+              "ack_input_seq": 46,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "NND3O6CM3CMEIQPRL54MV5JGOB",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 184
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 300,
+            "configured_packet_loss_percent_each_direction": 0.0,
+            "middle_hop_echo_rtt_ms": [
+              300.4,
+              300.4,
+              300.3
+            ],
+            "middle_hop_echo_median_ms": 300.4,
+            "packets_during_clients": 128,
+            "drops_during_clients": 0,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt300",
+        "sample": 3,
+        "press_to_authoritative_motion_ms": 433,
+        "cut_to_observed_removal_ms": 285,
+        "route_restore_to_observed_resume_ms": 1041,
+        "peak_unacknowledged_input_sequences": 3,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 300,
+          "configured_packet_loss_percent_each_direction": 0.0,
+          "middle_hop_echo_rtt_ms": [
+            300.3,
+            300.4,
+            300.3
+          ],
+          "middle_hop_echo_median_ms": 300.3,
+          "packets_during_clients": 117,
+          "drops_during_clients": 0,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 433,
+          "cut_to_observed_removal_ms": 285,
+          "route_restore_to_observed_resume_ms": 1041,
+          "total_seconds": 9.03,
+          "edge": [
+            {
+              "ack_input_seq": 15,
+              "avatar": [
+                5.94602155685425,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "BDHFCNK26OIPPMUOIDZPPRHFBJ",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 3,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 124
+            },
+            {
+              "ack_input_seq": 26,
+              "avatar": [
+                5.94602155685425,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "BDHFCNK26OIPPMUOIDZPPRHFBJ",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 124
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 134
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "BDHFCNK26OIPPMUOIDZPPRHFBJ",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 3,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 151
+            },
+            {
+              "ack_input_seq": 39,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "BDHFCNK26OIPPMUOIDZPPRHFBJ",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 152
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "BDHFCNK26OIPPMUOIDZPPRHFBJ",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 3,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 164
+            },
+            {
+              "ack_input_seq": 45,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "BDHFCNK26OIPPMUOIDZPPRHFBJ",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 164
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 300,
+            "configured_packet_loss_percent_each_direction": 0.0,
+            "middle_hop_echo_rtt_ms": [
+              300.3,
+              300.4,
+              300.3
+            ],
+            "middle_hop_echo_median_ms": 300.3,
+            "packets_during_clients": 117,
+            "drops_during_clients": 0,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt150-loss1",
+        "sample": 1,
+        "press_to_authoritative_motion_ms": 317,
+        "cut_to_observed_removal_ms": 163,
+        "route_restore_to_observed_resume_ms": 712,
+        "peak_unacknowledged_input_sequences": 2,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 150,
+          "configured_packet_loss_percent_each_direction": 1.0,
+          "middle_hop_echo_rtt_ms": [
+            150.5,
+            150.5,
+            150.5
+          ],
+          "middle_hop_echo_median_ms": 150.5,
+          "packets_during_clients": 230,
+          "drops_during_clients": 3,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 317,
+          "cut_to_observed_removal_ms": 163,
+          "route_restore_to_observed_resume_ms": 712,
+          "total_seconds": 9.97,
+          "edge": [
+            {
+              "ack_input_seq": 15,
+              "avatar": [
+                5.95356273651123,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "KPUICZSOAA3STRYPFK5XKXTUZC",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 2,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 104
+            },
+            {
+              "ack_input_seq": 20,
+              "avatar": [
+                5.95356273651123,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "KPUICZSOAA3STRYPFK5XKXTUZC",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 104
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 162
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "KPUICZSOAA3STRYPFK5XKXTUZC",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 2,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 174
+            },
+            {
+              "ack_input_seq": 56,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "KPUICZSOAA3STRYPFK5XKXTUZC",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 176
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "KPUICZSOAA3STRYPFK5XKXTUZC",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 2,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 186
+            },
+            {
+              "ack_input_seq": 61,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "KPUICZSOAA3STRYPFK5XKXTUZC",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 186
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 150,
+            "configured_packet_loss_percent_each_direction": 1.0,
+            "middle_hop_echo_rtt_ms": [
+              150.5,
+              150.5,
+              150.5
+            ],
+            "middle_hop_echo_median_ms": 150.5,
+            "packets_during_clients": 230,
+            "drops_during_clients": 3,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt150-loss1",
+        "sample": 2,
+        "press_to_authoritative_motion_ms": 300,
+        "cut_to_observed_removal_ms": 223,
+        "route_restore_to_observed_resume_ms": 635,
+        "peak_unacknowledged_input_sequences": 1,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 150,
+          "configured_packet_loss_percent_each_direction": 1.0,
+          "middle_hop_echo_rtt_ms": [
+            150.5,
+            150.4,
+            150.3
+          ],
+          "middle_hop_echo_median_ms": 150.4,
+          "packets_during_clients": 301,
+          "drops_during_clients": 1,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 300,
+          "cut_to_observed_removal_ms": 223,
+          "route_restore_to_observed_resume_ms": 635,
+          "total_seconds": 12.929,
+          "edge": [
+            {
+              "ack_input_seq": 15,
+              "avatar": [
+                5.94602155685425,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "EPZZYS4ZZHQB4GQKAKS6FGBNUP",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 1,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 88
+            },
+            {
+              "ack_input_seq": 21,
+              "avatar": [
+                5.94602155685425,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "EPZZYS4ZZHQB4GQKAKS6FGBNUP",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 88
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 222
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "EPZZYS4ZZHQB4GQKAKS6FGBNUP",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 2,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 233
+            },
+            {
+              "ack_input_seq": 93,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "EPZZYS4ZZHQB4GQKAKS6FGBNUP",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 234
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "EPZZYS4ZZHQB4GQKAKS6FGBNUP",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 2,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 244
+            },
+            {
+              "ack_input_seq": 98,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "EPZZYS4ZZHQB4GQKAKS6FGBNUP",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 244
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 150,
+            "configured_packet_loss_percent_each_direction": 1.0,
+            "middle_hop_echo_rtt_ms": [
+              150.5,
+              150.4,
+              150.3
+            ],
+            "middle_hop_echo_median_ms": 150.4,
+            "packets_during_clients": 301,
+            "drops_during_clients": 1,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt150-loss1",
+        "sample": 3,
+        "press_to_authoritative_motion_ms": 367,
+        "cut_to_observed_removal_ms": 164,
+        "route_restore_to_observed_resume_ms": 709,
+        "peak_unacknowledged_input_sequences": 2,
+        "peak_snapshot_avatar_gap_m": 0.507,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 150,
+          "configured_packet_loss_percent_each_direction": 1.0,
+          "middle_hop_echo_rtt_ms": [
+            150.3,
+            150.3,
+            150.4
+          ],
+          "middle_hop_echo_median_ms": 150.3,
+          "packets_during_clients": 145,
+          "drops_during_clients": 1,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 367,
+          "cut_to_observed_removal_ms": 164,
+          "route_restore_to_observed_resume_ms": 709,
+          "total_seconds": 8.585,
+          "edge": [
+            {
+              "ack_input_seq": 15,
+              "avatar": [
+                5.95356464385986,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "7UJY72RF3T35N5TMY7PYMHK3PV",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.507,
+              "peak_unacknowledged_input_sequences": 2,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 114
+            },
+            {
+              "ack_input_seq": 20,
+              "avatar": [
+                5.95356273651123,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "7UJY72RF3T35N5TMY7PYMHK3PV",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 114
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 134
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "7UJY72RF3T35N5TMY7PYMHK3PV",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.507,
+              "peak_unacknowledged_input_sequences": 4,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 146
+            },
+            {
+              "ack_input_seq": 37,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "7UJY72RF3T35N5TMY7PYMHK3PV",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 148
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "7UJY72RF3T35N5TMY7PYMHK3PV",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.507,
+              "peak_unacknowledged_input_sequences": 4,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 156
+            },
+            {
+              "ack_input_seq": 41,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "7UJY72RF3T35N5TMY7PYMHK3PV",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 156
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 150,
+            "configured_packet_loss_percent_each_direction": 1.0,
+            "middle_hop_echo_rtt_ms": [
+              150.3,
+              150.3,
+              150.4
+            ],
+            "middle_hop_echo_median_ms": 150.3,
+            "packets_during_clients": 145,
+            "drops_during_clients": 1,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt150-loss5",
+        "sample": 1,
+        "press_to_authoritative_motion_ms": 350,
+        "cut_to_observed_removal_ms": 184,
+        "route_restore_to_observed_resume_ms": 692,
+        "peak_unacknowledged_input_sequences": 7,
+        "peak_snapshot_avatar_gap_m": 0.963,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 150,
+          "configured_packet_loss_percent_each_direction": 5.0,
+          "middle_hop_echo_rtt_ms": [
+            150.5,
+            150.3,
+            150.3
+          ],
+          "middle_hop_echo_median_ms": 150.3,
+          "packets_during_clients": 123,
+          "drops_during_clients": 6,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 350,
+          "cut_to_observed_removal_ms": 184,
+          "route_restore_to_observed_resume_ms": 692,
+          "total_seconds": 7.872,
+          "edge": [
+            {
+              "ack_input_seq": 13,
+              "avatar": [
+                5.95329523086548,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "OA6JPEWR4ORXAUKU2USFTFPPQV",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.963,
+              "peak_unacknowledged_input_sequences": 7,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 112
+            },
+            {
+              "ack_input_seq": 21,
+              "avatar": [
+                5.95356893539429,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "OA6JPEWR4ORXAUKU2USFTFPPQV",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 112
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 120
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "OA6JPEWR4ORXAUKU2USFTFPPQV",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.963,
+              "peak_unacknowledged_input_sequences": 7,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 132
+            },
+            {
+              "ack_input_seq": 32,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "OA6JPEWR4ORXAUKU2USFTFPPQV",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 134
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "OA6JPEWR4ORXAUKU2USFTFPPQV",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.963,
+              "peak_unacknowledged_input_sequences": 7,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 142
+            },
+            {
+              "ack_input_seq": 36,
+              "avatar": [
+                5.25881099700928,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "OA6JPEWR4ORXAUKU2USFTFPPQV",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                5.0,
+                2.0
+              ],
+              "server_tick": 142
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 150,
+            "configured_packet_loss_percent_each_direction": 5.0,
+            "middle_hop_echo_rtt_ms": [
+              150.5,
+              150.3,
+              150.3
+            ],
+            "middle_hop_echo_median_ms": 150.3,
+            "packets_during_clients": 123,
+            "drops_during_clients": 6,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt150-loss5",
+        "sample": 2,
+        "press_to_authoritative_motion_ms": 316,
+        "cut_to_observed_removal_ms": 143,
+        "route_restore_to_observed_resume_ms": 735,
+        "peak_unacknowledged_input_sequences": 6,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 150,
+          "configured_packet_loss_percent_each_direction": 5.0,
+          "middle_hop_echo_rtt_ms": [
+            150.3,
+            576.5,
+            150.5
+          ],
+          "middle_hop_echo_median_ms": 150.5,
+          "packets_during_clients": 138,
+          "drops_during_clients": 5,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 316,
+          "cut_to_observed_removal_ms": 143,
+          "route_restore_to_observed_resume_ms": 735,
+          "total_seconds": 7.512,
+          "edge": [
+            {
+              "ack_input_seq": 17,
+              "avatar": [
+                5.94602346420288,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "VQJ4DRJ2F2RCPMPOBCLPAYPXYH",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 6,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 102
+            },
+            {
+              "ack_input_seq": 22,
+              "avatar": [
+                5.94602394104004,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "VQJ4DRJ2F2RCPMPOBCLPAYPXYH",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 102
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 110
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "VQJ4DRJ2F2RCPMPOBCLPAYPXYH",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 6,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 123
+            },
+            {
+              "ack_input_seq": 33,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "VQJ4DRJ2F2RCPMPOBCLPAYPXYH",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 124
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "VQJ4DRJ2F2RCPMPOBCLPAYPXYH",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 6,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 134
+            },
+            {
+              "ack_input_seq": 38,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "VQJ4DRJ2F2RCPMPOBCLPAYPXYH",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 134
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 150,
+            "configured_packet_loss_percent_each_direction": 5.0,
+            "middle_hop_echo_rtt_ms": [
+              150.3,
+              576.5,
+              150.5
+            ],
+            "middle_hop_echo_median_ms": 150.5,
+            "packets_during_clients": 138,
+            "drops_during_clients": 5,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      },
+      {
+        "profile": "rtt150-loss5",
+        "sample": 3,
+        "press_to_authoritative_motion_ms": 699,
+        "cut_to_observed_removal_ms": 122,
+        "route_restore_to_observed_resume_ms": 735,
+        "peak_unacknowledged_input_sequences": 5,
+        "peak_snapshot_avatar_gap_m": 1.8,
+        "network_impairment": {
+          "configured_middle_hop_rtt_ms": 150,
+          "configured_packet_loss_percent_each_direction": 5.0,
+          "middle_hop_echo_rtt_ms": [
+            150.4,
+            150.4,
+            150.4
+          ],
+          "middle_hop_echo_median_ms": 150.4,
+          "packets_during_clients": 105,
+          "drops_during_clients": 3,
+          "qdisc": "netem on a separate container's loopback TCP hop"
+        },
+        "detail": {
+          "result": "pass",
+          "mode": "headless",
+          "content_mismatch_rejected": true,
+          "press_to_authoritative_motion_ms": 699,
+          "cut_to_observed_removal_ms": 122,
+          "route_restore_to_observed_resume_ms": 735,
+          "total_seconds": 8.166,
+          "edge": [
+            {
+              "ack_input_seq": 17,
+              "avatar": [
+                5.9482569694519,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 1,
+              "instance_id": "A6VAXNJFCK4HYITSHNLL6LWOB3",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 1.8,
+              "peak_unacknowledged_input_sequences": 5,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 118
+            },
+            {
+              "ack_input_seq": 22,
+              "avatar": [
+                5.9482569694519,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "A6VAXNJFCK4HYITSHNLL6LWOB3",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 118
+            }
+          ],
+          "offline": {
+            "player_count": 1,
+            "server_tick": 126
+          },
+          "resumed": [
+            {
+              "ack_input_seq": 0,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "A6VAXNJFCK4HYITSHNLL6LWOB3",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 1.8,
+              "peak_unacknowledged_input_sequences": 5,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 138
+            },
+            {
+              "ack_input_seq": 33,
+              "avatar": [
+                6.0,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "A6VAXNJFCK4HYITSHNLL6LWOB3",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                6.0,
+                2.0
+              ],
+              "server_tick": 140
+            }
+          ],
+          "after_resume": [
+            {
+              "ack_input_seq": 4,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "2",
+              "generation": 2,
+              "instance_id": "A6VAXNJFCK4HYITSHNLL6LWOB3",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 1.8,
+              "peak_unacknowledged_input_sequences": 5,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 150
+            },
+            {
+              "ack_input_seq": 38,
+              "avatar": [
+                5.27704906463623,
+                2.0
+              ],
+              "client_id": "1",
+              "generation": 1,
+              "instance_id": "A6VAXNJFCK4HYITSHNLL6LWOB3",
+              "peak_observed_speed_mps": 4.0,
+              "peak_snapshot_avatar_gap_m": 0.479,
+              "peak_unacknowledged_input_sequences": 0,
+              "player_count": 2,
+              "player_id": "2",
+              "position": [
+                4.80000019073486,
+                2.0
+              ],
+              "server_tick": 150
+            }
+          ],
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 150,
+            "configured_packet_loss_percent_each_direction": 5.0,
+            "middle_hop_echo_rtt_ms": [
+              150.4,
+              150.4,
+              150.4
+            ],
+            "middle_hop_echo_median_ms": 150.4,
+            "packets_during_clients": 105,
+            "drops_during_clients": 3,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          }
+        }
+      }
+    ]
+  },
+  "exploratory_150ms_loss5_one_additional_sample": {
+    "result": "pass",
+    "mode": "headless",
+    "content_mismatch_rejected": true,
+    "press_to_authoritative_motion_ms": 350,
+    "cut_to_observed_removal_ms": 164,
+    "route_restore_to_observed_resume_ms": 2156,
+    "total_seconds": 9.312,
+    "edge": [
+      {
+        "ack_input_seq": 14,
+        "avatar": [
+          5.95345020294189,
+          2.0
+        ],
+        "client_id": "2",
+        "generation": 1,
+        "instance_id": "KK7NE445NQSBV3OXYZQIJ73MQJ",
+        "peak_observed_speed_mps": 4.0,
+        "peak_snapshot_avatar_gap_m": 1.289,
+        "peak_unacknowledged_input_sequences": 5,
+        "player_count": 2,
+        "player_id": "2",
+        "position": [
+          6.0,
+          2.0
+        ],
+        "server_tick": 108
+      },
+      {
+        "ack_input_seq": 20,
+        "avatar": [
+          5.95356273651123,
+          2.0
+        ],
+        "client_id": "1",
+        "generation": 1,
+        "instance_id": "KK7NE445NQSBV3OXYZQIJ73MQJ",
+        "peak_observed_speed_mps": 4.0,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "peak_unacknowledged_input_sequences": 0,
+        "player_count": 2,
+        "player_id": "2",
+        "position": [
+          6.0,
+          2.0
+        ],
+        "server_tick": 110
+      }
+    ],
+    "offline": {
+      "player_count": 1,
+      "server_tick": 118
+    },
+    "resumed": [
+      {
+        "ack_input_seq": 0,
+        "avatar": [
+          6.0,
+          2.0
+        ],
+        "client_id": "2",
+        "generation": 2,
+        "instance_id": "KK7NE445NQSBV3OXYZQIJ73MQJ",
+        "peak_observed_speed_mps": 4.0,
+        "peak_snapshot_avatar_gap_m": 1.289,
+        "peak_unacknowledged_input_sequences": 5,
+        "player_count": 2,
+        "player_id": "2",
+        "position": [
+          6.0,
+          2.0
+        ],
+        "server_tick": 159
+      },
+      {
+        "ack_input_seq": 45,
+        "avatar": [
+          6.0,
+          2.0
+        ],
+        "client_id": "1",
+        "generation": 1,
+        "instance_id": "KK7NE445NQSBV3OXYZQIJ73MQJ",
+        "peak_observed_speed_mps": 4.0,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "peak_unacknowledged_input_sequences": 0,
+        "player_count": 2,
+        "player_id": "2",
+        "position": [
+          6.0,
+          2.0
+        ],
+        "server_tick": 160
+      }
+    ],
+    "after_resume": [
+      {
+        "ack_input_seq": 3,
+        "avatar": [
+          5.28526973724365,
+          2.0
+        ],
+        "client_id": "2",
+        "generation": 2,
+        "instance_id": "KK7NE445NQSBV3OXYZQIJ73MQJ",
+        "peak_observed_speed_mps": 4.0,
+        "peak_snapshot_avatar_gap_m": 1.289,
+        "peak_unacknowledged_input_sequences": 5,
+        "player_count": 2,
+        "player_id": "2",
+        "position": [
+          5.19999980926514,
+          2.0
+        ],
+        "server_tick": 168
+      },
+      {
+        "ack_input_seq": 50,
+        "avatar": [
+          5.27704906463623,
+          2.0
+        ],
+        "client_id": "1",
+        "generation": 1,
+        "instance_id": "KK7NE445NQSBV3OXYZQIJ73MQJ",
+        "peak_observed_speed_mps": 4.0,
+        "peak_snapshot_avatar_gap_m": 0.479,
+        "peak_unacknowledged_input_sequences": 0,
+        "player_count": 2,
+        "player_id": "2",
+        "position": [
+          4.80000019073486,
+          2.0
+        ],
+        "server_tick": 170
+      }
+    ],
+    "network_impairment": {
+      "configured_middle_hop_rtt_ms": 150,
+      "configured_packet_loss_percent_each_direction": 5.0,
+      "middle_hop_echo_rtt_ms": [
+        150.5,
+        150.3,
+        150.3
+      ],
+      "middle_hop_echo_median_ms": 150.3,
+      "packets_during_clients": 128,
+      "drops_during_clients": 11,
+      "qdisc": "netem on a separate container's loopback TCP hop"
+    }
+  },
+  "release_check_150ms_loss5": {
+    "command": "make weak-network-check WEAK_NETWORK_ARGS=\"--profile rtt150-loss5 --samples 3\"",
+    "result": {
+      "result": "pass",
+      "samples_per_profile": 3,
+      "samples": [
+        {
+          "profile": "rtt150-loss5",
+          "sample": 1,
+          "press_to_authoritative_motion_ms": 334,
+          "release": {
+            "observed_motion_from_release_to_ack_m": 1.0,
+            "release_to_ack_ms": 267,
+            "stop_seq": 11,
+            "stopped_position": [
+              4.0,
+              2.0
+            ]
+          },
+          "cut_to_observed_removal_ms": 165,
+          "route_restore_to_observed_resume_ms": 714,
+          "peak_unacknowledged_input_sequences": 2,
+          "peak_snapshot_avatar_gap_m": 0.502,
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 150,
+            "configured_packet_loss_percent_each_direction": 5.0,
+            "middle_hop_echo_rtt_ms": [
+              150.6,
+              576.3,
+              150.3
+            ],
+            "middle_hop_echo_median_ms": 150.6,
+            "packets_during_clients": 173,
+            "drops_during_clients": 4,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          },
+          "detail": {
+            "result": "pass",
+            "mode": "headless",
+            "content_mismatch_rejected": true,
+            "press_to_authoritative_motion_ms": 334,
+            "release": {
+              "observed_motion_from_release_to_ack_m": 1.0,
+              "release_to_ack_ms": 267,
+              "stop_seq": 11,
+              "stopped_position": [
+                4.0,
+                2.0
+              ]
+            },
+            "cut_to_observed_removal_ms": 165,
+            "route_restore_to_observed_resume_ms": 714,
+            "total_seconds": 14.498,
+            "edge": [
+              {
+                "ack_input_seq": 15,
+                "avatar": [
+                  5.95309209823608,
+                  2.0
+                ],
+                "client_id": "2",
+                "generation": 1,
+                "instance_id": "AAC2DXUXUQOHKDXWMH4NOORH64",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.502,
+                "peak_unacknowledged_input_sequences": 2,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  6.0,
+                  2.0
+                ],
+                "server_tick": 214
+              },
+              {
+                "ack_input_seq": 19,
+                "avatar": [
+                  5.95356273651123,
+                  2.0
+                ],
+                "client_id": "1",
+                "generation": 1,
+                "instance_id": "AAC2DXUXUQOHKDXWMH4NOORH64",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.479,
+                "peak_unacknowledged_input_sequences": 0,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  6.0,
+                  2.0
+                ],
+                "server_tick": 214
+              }
+            ],
+            "offline": {
+              "player_count": 1,
+              "server_tick": 234
+            },
+            "resumed": [
+              {
+                "ack_input_seq": 0,
+                "avatar": [
+                  6.0,
+                  2.0
+                ],
+                "client_id": "2",
+                "generation": 2,
+                "instance_id": "AAC2DXUXUQOHKDXWMH4NOORH64",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.502,
+                "peak_unacknowledged_input_sequences": 2,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  6.0,
+                  2.0
+                ],
+                "server_tick": 246
+              },
+              {
+                "ack_input_seq": 36,
+                "avatar": [
+                  6.0,
+                  2.0
+                ],
+                "client_id": "1",
+                "generation": 1,
+                "instance_id": "AAC2DXUXUQOHKDXWMH4NOORH64",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.479,
+                "peak_unacknowledged_input_sequences": 0,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  6.0,
+                  2.0
+                ],
+                "server_tick": 248
+              }
+            ],
+            "after_resume": [
+              {
+                "ack_input_seq": 14,
+                "avatar": [
+                  4.00126075744629,
+                  2.0
+                ],
+                "client_id": "2",
+                "generation": 2,
+                "instance_id": "AAC2DXUXUQOHKDXWMH4NOORH64",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.502,
+                "peak_unacknowledged_input_sequences": 5,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  4.0,
+                  2.0
+                ],
+                "server_tick": 276
+              },
+              {
+                "ack_input_seq": 44,
+                "avatar": [
+                  5.25881099700928,
+                  2.0
+                ],
+                "client_id": "1",
+                "generation": 1,
+                "instance_id": "AAC2DXUXUQOHKDXWMH4NOORH64",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.479,
+                "peak_unacknowledged_input_sequences": 0,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  5.0,
+                  2.0
+                ],
+                "server_tick": 264
+              }
+            ],
+            "network_impairment": {
+              "configured_middle_hop_rtt_ms": 150,
+              "configured_packet_loss_percent_each_direction": 5.0,
+              "middle_hop_echo_rtt_ms": [
+                150.6,
+                576.3,
+                150.3
+              ],
+              "middle_hop_echo_median_ms": 150.6,
+              "packets_during_clients": 173,
+              "drops_during_clients": 4,
+              "qdisc": "netem on a separate container's loopback TCP hop"
+            }
+          }
+        },
+        {
+          "profile": "rtt150-loss5",
+          "sample": 2,
+          "press_to_authoritative_motion_ms": 550,
+          "release": {
+            "observed_motion_from_release_to_ack_m": 1.0,
+            "release_to_ack_ms": 267,
+            "stop_seq": 7,
+            "stopped_position": [
+              4.0,
+              2.0
+            ]
+          },
+          "cut_to_observed_removal_ms": 204,
+          "route_restore_to_observed_resume_ms": 1689,
+          "peak_unacknowledged_input_sequences": 5,
+          "peak_snapshot_avatar_gap_m": 0.479,
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 150,
+            "configured_packet_loss_percent_each_direction": 5.0,
+            "middle_hop_echo_rtt_ms": [
+              150.4,
+              150.3,
+              576.7
+            ],
+            "middle_hop_echo_median_ms": 150.4,
+            "packets_during_clients": 138,
+            "drops_during_clients": 9,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          },
+          "detail": {
+            "result": "pass",
+            "mode": "headless",
+            "content_mismatch_rejected": true,
+            "press_to_authoritative_motion_ms": 550,
+            "release": {
+              "observed_motion_from_release_to_ack_m": 1.0,
+              "release_to_ack_ms": 267,
+              "stop_seq": 7,
+              "stopped_position": [
+                4.0,
+                2.0
+              ]
+            },
+            "cut_to_observed_removal_ms": 204,
+            "route_restore_to_observed_resume_ms": 1689,
+            "total_seconds": 11.439,
+            "edge": [
+              {
+                "ack_input_seq": 17,
+                "avatar": [
+                  5.95356273651123,
+                  2.0
+                ],
+                "client_id": "2",
+                "generation": 1,
+                "instance_id": "HP25FCJQQRG2LCPWYIUUIZ6W7X",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.479,
+                "peak_unacknowledged_input_sequences": 5,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  6.0,
+                  2.0
+                ],
+                "server_tick": 154
+              },
+              {
+                "ack_input_seq": 27,
+                "avatar": [
+                  5.95356273651123,
+                  2.0
+                ],
+                "client_id": "1",
+                "generation": 1,
+                "instance_id": "HP25FCJQQRG2LCPWYIUUIZ6W7X",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.479,
+                "peak_unacknowledged_input_sequences": 0,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  6.0,
+                  2.0
+                ],
+                "server_tick": 154
+              }
+            ],
+            "offline": {
+              "player_count": 1,
+              "server_tick": 162
+            },
+            "resumed": [
+              {
+                "ack_input_seq": 0,
+                "avatar": [
+                  6.0,
+                  2.0
+                ],
+                "client_id": "2",
+                "generation": 2,
+                "instance_id": "HP25FCJQQRG2LCPWYIUUIZ6W7X",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.479,
+                "peak_unacknowledged_input_sequences": 5,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  6.0,
+                  2.0
+                ],
+                "server_tick": 194
+              },
+              {
+                "ack_input_seq": 48,
+                "avatar": [
+                  6.0,
+                  2.0
+                ],
+                "client_id": "1",
+                "generation": 1,
+                "instance_id": "HP25FCJQQRG2LCPWYIUUIZ6W7X",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.479,
+                "peak_unacknowledged_input_sequences": 0,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  6.0,
+                  2.0
+                ],
+                "server_tick": 196
+              }
+            ],
+            "after_resume": [
+              {
+                "ack_input_seq": 10,
+                "avatar": [
+                  4.00126075744629,
+                  2.0
+                ],
+                "client_id": "2",
+                "generation": 2,
+                "instance_id": "HP25FCJQQRG2LCPWYIUUIZ6W7X",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.479,
+                "peak_unacknowledged_input_sequences": 5,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  4.0,
+                  2.0
+                ],
+                "server_tick": 216
+              },
+              {
+                "ack_input_seq": 52,
+                "avatar": [
+                  5.25881099700928,
+                  2.0
+                ],
+                "client_id": "1",
+                "generation": 1,
+                "instance_id": "HP25FCJQQRG2LCPWYIUUIZ6W7X",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.479,
+                "peak_unacknowledged_input_sequences": 0,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  5.0,
+                  2.0
+                ],
+                "server_tick": 204
+              }
+            ],
+            "network_impairment": {
+              "configured_middle_hop_rtt_ms": 150,
+              "configured_packet_loss_percent_each_direction": 5.0,
+              "middle_hop_echo_rtt_ms": [
+                150.4,
+                150.3,
+                576.7
+              ],
+              "middle_hop_echo_median_ms": 150.4,
+              "packets_during_clients": 138,
+              "drops_during_clients": 9,
+              "qdisc": "netem on a separate container's loopback TCP hop"
+            }
+          }
+        },
+        {
+          "profile": "rtt150-loss5",
+          "sample": 3,
+          "press_to_authoritative_motion_ms": 333,
+          "release": {
+            "observed_motion_from_release_to_ack_m": 1.0,
+            "release_to_ack_ms": 467,
+            "stop_seq": 7,
+            "stopped_position": [
+              4.0,
+              2.0
+            ]
+          },
+          "cut_to_observed_removal_ms": 204,
+          "route_restore_to_observed_resume_ms": 655,
+          "peak_unacknowledged_input_sequences": 5,
+          "peak_snapshot_avatar_gap_m": 1.6,
+          "network_impairment": {
+            "configured_middle_hop_rtt_ms": 150,
+            "configured_packet_loss_percent_each_direction": 5.0,
+            "middle_hop_echo_rtt_ms": [
+              150.3,
+              576.5,
+              150.3
+            ],
+            "middle_hop_echo_median_ms": 150.3,
+            "packets_during_clients": 151,
+            "drops_during_clients": 5,
+            "qdisc": "netem on a separate container's loopback TCP hop"
+          },
+          "detail": {
+            "result": "pass",
+            "mode": "headless",
+            "content_mismatch_rejected": true,
+            "press_to_authoritative_motion_ms": 333,
+            "release": {
+              "observed_motion_from_release_to_ack_m": 1.0,
+              "release_to_ack_ms": 467,
+              "stop_seq": 7,
+              "stopped_position": [
+                4.0,
+                2.0
+              ]
+            },
+            "cut_to_observed_removal_ms": 204,
+            "route_restore_to_observed_resume_ms": 655,
+            "total_seconds": 8.217,
+            "edge": [
+              {
+                "ack_input_seq": 15,
+                "avatar": [
+                  5.95356273651123,
+                  2.0
+                ],
+                "client_id": "2",
+                "generation": 1,
+                "instance_id": "SOWYRAWNQGRUUASKRMPVY6IB2A",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 1.6,
+                "peak_unacknowledged_input_sequences": 5,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  6.0,
+                  2.0
+                ],
+                "server_tick": 104
+              },
+              {
+                "ack_input_seq": 25,
+                "avatar": [
+                  5.95356273651123,
+                  2.0
+                ],
+                "client_id": "1",
+                "generation": 1,
+                "instance_id": "SOWYRAWNQGRUUASKRMPVY6IB2A",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.479,
+                "peak_unacknowledged_input_sequences": 0,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  6.0,
+                  2.0
+                ],
+                "server_tick": 104
+              }
+            ],
+            "offline": {
+              "player_count": 1,
+              "server_tick": 112
+            },
+            "resumed": [
+              {
+                "ack_input_seq": 0,
+                "avatar": [
+                  6.0,
+                  2.0
+                ],
+                "client_id": "2",
+                "generation": 2,
+                "instance_id": "SOWYRAWNQGRUUASKRMPVY6IB2A",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 1.6,
+                "peak_unacknowledged_input_sequences": 5,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  6.0,
+                  2.0
+                ],
+                "server_tick": 124
+              },
+              {
+                "ack_input_seq": 34,
+                "avatar": [
+                  6.0,
+                  2.0
+                ],
+                "client_id": "1",
+                "generation": 1,
+                "instance_id": "SOWYRAWNQGRUUASKRMPVY6IB2A",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.479,
+                "peak_unacknowledged_input_sequences": 0,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  6.0,
+                  2.0
+                ],
+                "server_tick": 124
+              }
+            ],
+            "after_resume": [
+              {
+                "ack_input_seq": 12,
+                "avatar": [
+                  4.0027117729187,
+                  2.0
+                ],
+                "client_id": "2",
+                "generation": 2,
+                "instance_id": "SOWYRAWNQGRUUASKRMPVY6IB2A",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 1.6,
+                "peak_unacknowledged_input_sequences": 5,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  4.0,
+                  2.0
+                ],
+                "server_tick": 150
+              },
+              {
+                "ack_input_seq": 39,
+                "avatar": [
+                  5.25881099700928,
+                  2.0
+                ],
+                "client_id": "1",
+                "generation": 1,
+                "instance_id": "SOWYRAWNQGRUUASKRMPVY6IB2A",
+                "peak_observed_speed_mps": 4.0,
+                "peak_snapshot_avatar_gap_m": 0.479,
+                "peak_unacknowledged_input_sequences": 0,
+                "player_count": 2,
+                "player_id": "2",
+                "position": [
+                  5.0,
+                  2.0
+                ],
+                "server_tick": 134
+              }
+            ],
+            "network_impairment": {
+              "configured_middle_hop_rtt_ms": 150,
+              "configured_packet_loss_percent_each_direction": 5.0,
+              "middle_hop_echo_rtt_ms": [
+                150.3,
+                576.5,
+                150.3
+              ],
+              "middle_hop_echo_median_ms": 150.3,
+              "packets_during_clients": 151,
+              "drops_during_clients": 5,
+              "qdisc": "netem on a separate container's loopback TCP hop"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

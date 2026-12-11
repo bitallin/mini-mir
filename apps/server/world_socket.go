@@ -1,0 +1,375 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"math"
+	"net/http"
+	"sync/atomic"
+	"time"
+
+	"github.com/coder/websocket"
+)
+
+const (
+	handshakeTimeout = 3 * time.Second
+	writeTimeout     = time.Second
+	readTimeout      = 5 * time.Second
+)
+
+type worldEndpoint struct {
+	ctx            context.Context
+	contentVersion string
+	commands       chan func(*instance)
+	connections    chan struct{}
+	store          *postgresStore
+	writes         chan checkpoint
+	results        chan checkpointResult
+	spawnCounter   atomic.Uint64
+	layout         mapLayout
+	shutdown       chan chan error
+	done           chan struct{}
+	workerDone     chan struct{}
+}
+
+func newWorldEndpoint(ctx context.Context, config worldConfig, store *postgresStore) *worldEndpoint {
+	world := &worldEndpoint{
+		ctx: ctx, contentVersion: config.ContentVersion,
+		commands: make(chan func(*instance), 128), connections: make(chan struct{}, 64), store: store, layout: config.Layout,
+		shutdown: make(chan chan error), done: make(chan struct{}), workerDone: make(chan struct{}),
+	}
+	state := newInstance(config.Layout)
+	if store != nil {
+		world.writes = make(chan checkpoint, 128)
+		world.results = make(chan checkpointResult, 128)
+		state.writes = world.writes
+		go func() { defer close(world.workerDone); world.saveCheckpoints(store.save) }()
+	} else {
+		close(world.workerDone)
+	}
+	go world.run(state)
+	return world
+}
+
+func (h *worldEndpoint) run(state *instance) {
+	ticker := time.NewTicker(tickPeriod)
+	defer ticker.Stop()
+	defer close(h.done)
+	for {
+		select {
+		case <-h.ctx.Done():
+			return
+		case reply := <-h.shutdown:
+			reply <- h.flushCheckpoints(state)
+			return
+		case <-ticker.C:
+			state.step(time.Now())
+		case command := <-h.commands:
+			command(state)
+		case result := <-h.results:
+			state.completeCheckpoint(result)
+		}
+	}
+}
+
+// flushCheckpoints freezes the world and catches up positions changed during an
+// earlier in-flight write. It runs on the world goroutine until all writes finish.
+func (h *worldEndpoint) flushCheckpoints(state *instance) error {
+	for _, p := range state.players {
+		if p.connection != nil {
+			p.connection.cancel()
+			p.connection = nil
+		}
+	}
+	for {
+		state.scheduleCheckpoints(time.Now())
+		pending := false
+		for _, p := range state.players {
+			if p.saveFailed {
+				return fmt.Errorf("checkpoint failed for character %s", p.ID)
+			}
+			if state.writes != nil && (p.pendingSave || p.position != p.saved) {
+				pending = true
+			}
+		}
+		if !pending {
+			return nil
+		}
+		select {
+		case result := <-h.results:
+			state.completeCheckpoint(result)
+		case <-h.ctx.Done():
+			return h.ctx.Err()
+		}
+	}
+}
+
+func (h *worldEndpoint) stop(ctx context.Context) error {
+	reply := make(chan error, 1)
+	select {
+	case h.shutdown <- reply:
+	case <-h.done:
+		return errors.New("world stopped before shutdown")
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	select {
+	case err := <-reply:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (h *worldEndpoint) saveCheckpoints(save func(context.Context, checkpoint) (int64, error)) {
+	for {
+		select {
+		case <-h.ctx.Done():
+			return
+		case point := <-h.writes:
+			for {
+				ctx, cancel := context.WithTimeout(h.ctx, 2*time.Second)
+				revision, err := save(ctx, point)
+				cancel()
+				if err == nil || errors.Is(err, errStaleRevision) || errors.Is(err, errOperationReuse) ||
+					errors.Is(err, errWorldFenced) || errors.Is(err, sql.ErrNoRows) {
+					if err != nil {
+						log.Printf("checkpoint refused for character %s: %v", point.characterID, err)
+					}
+					select {
+					case h.results <- checkpointResult{point, revision, err}:
+					case <-h.ctx.Done():
+					}
+					break
+				}
+				if h.ctx.Err() != nil {
+					return
+				}
+				log.Printf("checkpoint retry for character %s: %v", point.characterID, err)
+				select {
+				case <-time.After(250 * time.Millisecond):
+				case <-h.ctx.Done():
+					return
+				}
+			}
+		}
+	}
+}
+
+type hello struct {
+	Type           string `json:"type"`
+	Protocol       int    `json:"protocol"`
+	ContentVersion string `json:"content_version"`
+	ResumeToken    string `json:"resume_token,omitempty"`
+	CreationToken  string `json:"creation_token,omitempty"`
+}
+
+type move struct {
+	Type     string   `json:"type"`
+	InputSeq uint64   `json:"input_seq"`
+	DX       *float64 `json:"dx"`
+	DZ       *float64 `json:"dz"`
+}
+
+type joinResult struct {
+	welcome welcome
+	code    string
+}
+
+func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
+	select {
+	case h.connections <- struct{}{}:
+		defer func() { <-h.connections }()
+	default:
+		http.Error(w, "world connection capacity reached", http.StatusServiceUnavailable)
+		return
+	}
+	conn, err := websocket.Accept(w, r, nil)
+	if err != nil {
+		return
+	}
+	defer conn.CloseNow()
+	conn.SetReadLimit(1024)
+
+	ctx, cancel := context.WithCancel(h.ctx)
+	defer cancel()
+	p := &peer{ctx: ctx, cancel: cancel, state: make(chan snapshot, 1)}
+	reply, code := h.join(conn, p)
+	if code != "" {
+		if writeMessage(ctx, conn, map[string]string{"type": "rejected", "code": code}) == nil {
+			status := websocket.StatusPolicyViolation
+			if code == "session_active" || code == "world_busy" || code == "world_timeout" || code == "world_full" || code == "storage_unavailable" {
+				status = websocket.StatusTryAgainLater
+			}
+			conn.Close(status, code)
+		}
+		return
+	}
+	if writeMessage(ctx, conn, reply) != nil {
+		return
+	}
+	go h.readMoves(conn, p, reply.ResumeToken)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case state := <-p.state:
+			if writeMessage(ctx, conn, state) != nil {
+				return
+			}
+		}
+	}
+}
+
+func (h *worldEndpoint) join(conn *websocket.Conn, p *peer) (welcome, string) {
+	ctx, cancel := context.WithTimeout(p.ctx, handshakeTimeout)
+	defer cancel()
+	var request hello
+	if readMessage(ctx, conn, &request) != nil || request.Type != "hello" {
+		return welcome{}, "invalid_hello"
+	}
+	if request.Protocol != protocolVersion {
+		return welcome{}, "protocol_mismatch"
+	}
+	if request.ContentVersion != h.contentVersion {
+		return welcome{}, "content_mismatch"
+	}
+
+	creating := request.ResumeToken == ""
+	if request.CreationToken != "" {
+		key, err := hex.DecodeString(request.CreationToken)
+		if !creating || err != nil || len(key) != 32 {
+			return welcome{}, "invalid_hello"
+		}
+		request.ResumeToken = request.CreationToken
+	}
+	var record storedPlayer
+	if h.store != nil {
+		var err error
+		if creating {
+			if request.ResumeToken == "" {
+				request.ResumeToken = rand.Text()
+			}
+			offset := float64((h.spawnCounter.Add(1)-1)%5) * 0.9
+			spawn := position{X: clamp(h.layout.Spawn[0]+offset, h.layout.Bounds[0]/2), Z: h.layout.Spawn[1]}
+			record, err = h.store.create(ctx, request.ResumeToken, spawn)
+		} else {
+			record, err = h.store.load(ctx, request.ResumeToken)
+		}
+		if errors.Is(err, errExpiredSession) {
+			return welcome{}, "resume_expired"
+		}
+		if errors.Is(err, errWorldFenced) {
+			return welcome{}, "storage_conflict"
+		}
+		if err != nil {
+			log.Printf("world join database unavailable: %v", err)
+			return welcome{}, "storage_unavailable"
+		}
+		layout := h.layout
+		if math.IsNaN(record.X) || math.IsNaN(record.Z) || math.Abs(record.X) > layout.Bounds[0]/2 ||
+			math.Abs(record.Z) > layout.Bounds[1]/2 {
+			return welcome{}, "invalid_saved_position"
+		}
+	}
+	result := make(chan joinResult, 1)
+	command := func(state *instance) {
+		if ctx.Err() == nil {
+			var reply welcome
+			var code string
+			if h.store != nil {
+				reply, code = state.attachStored(p, request.ResumeToken, record, time.Now())
+			} else {
+				reply, code = state.attachWithCreation(p, request.ResumeToken, creating, time.Now())
+			}
+			result <- joinResult{reply, code}
+		}
+	}
+	select {
+	case h.commands <- command:
+	case <-ctx.Done():
+		return welcome{}, "world_timeout"
+	default:
+		return welcome{}, "world_busy"
+	}
+	select {
+	case outcome := <-result:
+		return outcome.welcome, outcome.code
+	case <-ctx.Done():
+		return welcome{}, "world_timeout"
+	}
+}
+
+func (h *worldEndpoint) readMoves(conn *websocket.Conn, p *peer, token string) {
+	defer p.cancel()
+	windowStart, count := time.Now(), 0
+	for {
+		readCtx, cancel := context.WithTimeout(p.ctx, readTimeout)
+		var request move
+		err := readMessage(readCtx, conn, &request)
+		cancel()
+		if err != nil || !validMove(request) {
+			return
+		}
+		now := time.Now()
+		if now.Sub(windowStart) >= time.Second {
+			windowStart, count = now, 0
+		}
+		count++
+		if count > 40 {
+			return
+		}
+
+		select {
+		case <-p.ctx.Done():
+			return
+		case h.commands <- func(state *instance) {
+			state.applyInput(token, p, request.InputSeq, *request.DX, *request.DZ, now)
+		}:
+		default:
+			return
+		}
+	}
+}
+
+func validMove(m move) bool {
+	return m.Type == "move" && m.InputSeq > 0 && m.DX != nil && m.DZ != nil &&
+		*m.DX >= -1 && *m.DX <= 1 && *m.DZ >= -1 && *m.DZ <= 1
+}
+
+func readMessage(ctx context.Context, conn *websocket.Conn, out any) error {
+	kind, data, err := conn.Read(ctx)
+	if err != nil {
+		return err
+	}
+	if kind != websocket.MessageText {
+		return errors.New("expected JSON text")
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(out); err != nil {
+		return err
+	}
+	if err := decoder.Decode(new(any)); err != io.EOF {
+		return errors.New("expected a single JSON message")
+	}
+	return nil
+}
+
+func writeMessage(ctx context.Context, conn *websocket.Conn, message any) error {
+	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+	defer cancel()
+	data, err := json.Marshal(message)
+	if err != nil {
+		return err
+	}
+	return conn.Write(ctx, websocket.MessageText, data)
+}

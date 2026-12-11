@@ -1,0 +1,530 @@
+{
+  "environment": {
+    "system": "Linux x86_64, kernel 3.10.0-1160.95.1.el7",
+    "database": "PostgreSQL 16.16",
+    "go": "1.27.5",
+    "godot": "4.7.2 stable",
+    "mode": "headless, single host, disposable database container"
+  },
+  "command": "make check (persistence-check runs go test -race -count=1 -tags=integration)",
+  "outage_method": "Pause the disposable PostgreSQL container after an acknowledged checkpoint and uncommitted movement; wait for ownership connection loss and Go exit 1, unpause, wait for ownership release, explicitly restart the Go process, and observe two clients restore and move.",
+  "database_pause_samples": [
+    {
+      "result": "pass",
+      "mode": "headless",
+      "termination": "database pause and ownership loss",
+      "server_exit_code": 1,
+      "saved_before_crash": [
+        {
+          "checkpoint": {
+            "revision": 3.0,
+            "x": 6.0,
+            "z": 2.0
+          },
+          "id": "AZPDXGSX4EFA4FRNPGVCNNEY5Z",
+          "instance_id": "GLCQNKAY2BQFW2OOM7JQ42HSBM",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "AZPDXGSX4EFA4FRNPGVCNNEY5Z",
+          "tick": 44
+        },
+        {
+          "checkpoint": {
+            "revision": 0.0,
+            "x": 0.9,
+            "z": 2.0
+          },
+          "id": "AZPDXGSX4EFA4FRNPGVCNNEY5Z",
+          "instance_id": "GLCQNKAY2BQFW2OOM7JQ42HSBM",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "LW4ZX6Z6BCWX6U3VJUSONUBFKV",
+          "tick": 44
+        }
+      ],
+      "unsaved_before_crash": {
+        "checkpoint": {
+          "revision": 3.0,
+          "x": 6.0,
+          "z": 2.0
+        },
+        "id": "AZPDXGSX4EFA4FRNPGVCNNEY5Z",
+        "instance_id": "GLCQNKAY2BQFW2OOM7JQ42HSBM",
+        "position": [
+          5.59999990463257,
+          2.0
+        ],
+        "self_id": "AZPDXGSX4EFA4FRNPGVCNNEY5Z",
+        "tick": 48
+      },
+      "clients_offline": [
+        {
+          "id": "AZPDXGSX4EFA4FRNPGVCNNEY5Z"
+        },
+        {
+          "id": "LW4ZX6Z6BCWX6U3VJUSONUBFKV"
+        }
+      ],
+      "restored_after_restart": [
+        {
+          "checkpoint": {
+            "revision": 3.0,
+            "x": 6.0,
+            "z": 2.0
+          },
+          "id": "AZPDXGSX4EFA4FRNPGVCNNEY5Z",
+          "instance_id": "PRCFRCQKRBIUTBXBLWFTU5DN4L",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "AZPDXGSX4EFA4FRNPGVCNNEY5Z",
+          "tick": 0
+        },
+        {
+          "checkpoint": {
+            "revision": 0.0,
+            "x": 0.9,
+            "z": 2.0
+          },
+          "id": "AZPDXGSX4EFA4FRNPGVCNNEY5Z",
+          "instance_id": "PRCFRCQKRBIUTBXBLWFTU5DN4L",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "LW4ZX6Z6BCWX6U3VJUSONUBFKV",
+          "tick": 2
+        }
+      ],
+      "post_restart_movement": [
+        {
+          "checkpoint": {
+            "revision": 4.0,
+            "x": 5.8,
+            "z": 2.0
+          },
+          "id": "AZPDXGSX4EFA4FRNPGVCNNEY5Z",
+          "instance_id": "PRCFRCQKRBIUTBXBLWFTU5DN4L",
+          "position": [
+            5.19999980926514,
+            2.0
+          ],
+          "self_id": "AZPDXGSX4EFA4FRNPGVCNNEY5Z",
+          "tick": 6
+        },
+        {
+          "checkpoint": {
+            "revision": 0.0,
+            "x": 0.9,
+            "z": 2.0
+          },
+          "id": "AZPDXGSX4EFA4FRNPGVCNNEY5Z",
+          "instance_id": "PRCFRCQKRBIUTBXBLWFTU5DN4L",
+          "position": [
+            5.19999980926514,
+            2.0
+          ],
+          "self_id": "LW4ZX6Z6BCWX6U3VJUSONUBFKV",
+          "tick": 6
+        }
+      ],
+      "fault_to_both_clients_restored_ms": 3047,
+      "total_seconds": 5.853,
+      "database_pause_ms": 2661
+    },
+    {
+      "result": "pass",
+      "mode": "headless",
+      "termination": "database pause and ownership loss",
+      "server_exit_code": 1,
+      "saved_before_crash": [
+        {
+          "checkpoint": {
+            "revision": 3.0,
+            "x": 6.0,
+            "z": 2.0
+          },
+          "id": "UVYI7JUE5MVJYCG5SEY4VYIIMW",
+          "instance_id": "LNKSIR4RQ4ODZRFWFCBUVZMZ3Z",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "UVYI7JUE5MVJYCG5SEY4VYIIMW",
+          "tick": 44
+        },
+        {
+          "checkpoint": {
+            "revision": 0.0,
+            "x": 0.9,
+            "z": 2.0
+          },
+          "id": "UVYI7JUE5MVJYCG5SEY4VYIIMW",
+          "instance_id": "LNKSIR4RQ4ODZRFWFCBUVZMZ3Z",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "USS226DRR2BWKJW45QVWTPVQPP",
+          "tick": 44
+        }
+      ],
+      "unsaved_before_crash": {
+        "checkpoint": {
+          "revision": 3.0,
+          "x": 6.0,
+          "z": 2.0
+        },
+        "id": "UVYI7JUE5MVJYCG5SEY4VYIIMW",
+        "instance_id": "LNKSIR4RQ4ODZRFWFCBUVZMZ3Z",
+        "position": [
+          5.59999990463257,
+          2.0
+        ],
+        "self_id": "UVYI7JUE5MVJYCG5SEY4VYIIMW",
+        "tick": 48
+      },
+      "clients_offline": [
+        {
+          "id": "UVYI7JUE5MVJYCG5SEY4VYIIMW"
+        },
+        {
+          "id": "USS226DRR2BWKJW45QVWTPVQPP"
+        }
+      ],
+      "restored_after_restart": [
+        {
+          "checkpoint": {
+            "revision": 3.0,
+            "x": 6.0,
+            "z": 2.0
+          },
+          "id": "UVYI7JUE5MVJYCG5SEY4VYIIMW",
+          "instance_id": "NBOBOPLTZSTWEW6SBIEWE24KAZ",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "UVYI7JUE5MVJYCG5SEY4VYIIMW",
+          "tick": 2
+        },
+        {
+          "checkpoint": {
+            "revision": 0.0,
+            "x": 0.9,
+            "z": 2.0
+          },
+          "id": "UVYI7JUE5MVJYCG5SEY4VYIIMW",
+          "instance_id": "NBOBOPLTZSTWEW6SBIEWE24KAZ",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "USS226DRR2BWKJW45QVWTPVQPP",
+          "tick": 1
+        }
+      ],
+      "post_restart_movement": [
+        {
+          "checkpoint": {
+            "revision": 4.0,
+            "x": 5.8,
+            "z": 2.0
+          },
+          "id": "UVYI7JUE5MVJYCG5SEY4VYIIMW",
+          "instance_id": "NBOBOPLTZSTWEW6SBIEWE24KAZ",
+          "position": [
+            5.0,
+            2.0
+          ],
+          "self_id": "UVYI7JUE5MVJYCG5SEY4VYIIMW",
+          "tick": 8
+        },
+        {
+          "checkpoint": {
+            "revision": 0.0,
+            "x": 0.9,
+            "z": 2.0
+          },
+          "id": "UVYI7JUE5MVJYCG5SEY4VYIIMW",
+          "instance_id": "NBOBOPLTZSTWEW6SBIEWE24KAZ",
+          "position": [
+            5.0,
+            2.0
+          ],
+          "self_id": "USS226DRR2BWKJW45QVWTPVQPP",
+          "tick": 8
+        }
+      ],
+      "fault_to_both_clients_restored_ms": 3004,
+      "total_seconds": 5.915,
+      "database_pause_ms": 2662
+    }
+  ],
+  "go_integration_test_output": "=== RUN   TestCheckpointWorkerRetriesBlockedWrite\n2026/12/10 11:16:29 checkpoint retry for character PLAXISVTOV3JWKERYQJ5RUWDQC: timeout: context deadline exceeded\n    world_socket_integration_test.go:163: blocked write and queued second player recovered in 2.264s\n--- PASS: TestCheckpointWorkerRetriesBlockedWrite (2.34s)\n=== RUN   TestCheckpointWorkerRetriesAfterCommitResponseLost\n2026/12/10 11:16:30 checkpoint retry for character J5NO4NPOJ4GEVZK5EF5DYU3B2U: unexpected EOF\n--- PASS: TestCheckpointWorkerRetriesAfterCommitResponseLost (0.32s)\n=== RUN   TestWorldCatchesUpAfterBlockedCheckpoint\n2026/12/10 11:16:32 checkpoint retry for character ESFALD34N7M4YQDAI3XXA4YBDM: timeout: context deadline exceeded\n    world_socket_integration_test.go:294: world kept moving for 2.974s with blocked writes; saved latest position {ID:ESFALD34N7M4YQDAI3XXA4YBDM X:6 Z:2} at revision 2\n--- PASS: TestWorldCatchesUpAfterBlockedCheckpoint (3.08s)",
+  "commit_response_loss_method": "The test wrapper returns an unexpected EOF after a real successful PostgreSQL commit; the normal worker retries the same operation. This simulates the acknowledgement loss, not a network-layer cut.",
+  "database_pause_samples_after_cache_fix": [
+    {
+      "result": "pass",
+      "mode": "headless",
+      "termination": "database pause and ownership loss",
+      "server_exit_code": 1,
+      "saved_before_crash": [
+        {
+          "checkpoint": {
+            "revision": 3.0,
+            "x": 6.0,
+            "z": 2.0
+          },
+          "id": "4UMCS3BP53IKLNUDFAK62PKBVL",
+          "instance_id": "JW4ZR5YATMOJB34JLVVVYW7QKP",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "4UMCS3BP53IKLNUDFAK62PKBVL",
+          "tick": 36
+        },
+        {
+          "checkpoint": {
+            "revision": 0.0,
+            "x": 0.0,
+            "z": 2.0
+          },
+          "id": "4UMCS3BP53IKLNUDFAK62PKBVL",
+          "instance_id": "JW4ZR5YATMOJB34JLVVVYW7QKP",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "5MW65BJEFKODYKZHN37WIHCW2W",
+          "tick": 36
+        }
+      ],
+      "unsaved_before_crash": {
+        "checkpoint": {
+          "revision": 3.0,
+          "x": 6.0,
+          "z": 2.0
+        },
+        "id": "4UMCS3BP53IKLNUDFAK62PKBVL",
+        "instance_id": "JW4ZR5YATMOJB34JLVVVYW7QKP",
+        "position": [
+          5.59999990463257,
+          2.0
+        ],
+        "self_id": "4UMCS3BP53IKLNUDFAK62PKBVL",
+        "tick": 40
+      },
+      "clients_offline": [
+        {
+          "id": "4UMCS3BP53IKLNUDFAK62PKBVL"
+        },
+        {
+          "id": "5MW65BJEFKODYKZHN37WIHCW2W"
+        }
+      ],
+      "restored_after_restart": [
+        {
+          "checkpoint": {
+            "revision": 3.0,
+            "x": 6.0,
+            "z": 2.0
+          },
+          "id": "4UMCS3BP53IKLNUDFAK62PKBVL",
+          "instance_id": "CZQDKFVIFXRQIDF2HZGGUAXCCH",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "4UMCS3BP53IKLNUDFAK62PKBVL",
+          "tick": 1
+        },
+        {
+          "checkpoint": {
+            "revision": 0.0,
+            "x": 0.0,
+            "z": 2.0
+          },
+          "id": "4UMCS3BP53IKLNUDFAK62PKBVL",
+          "instance_id": "CZQDKFVIFXRQIDF2HZGGUAXCCH",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "5MW65BJEFKODYKZHN37WIHCW2W",
+          "tick": 2
+        }
+      ],
+      "post_restart_movement": [
+        {
+          "checkpoint": {
+            "revision": 4.0,
+            "x": 5.8,
+            "z": 2.0
+          },
+          "id": "4UMCS3BP53IKLNUDFAK62PKBVL",
+          "instance_id": "CZQDKFVIFXRQIDF2HZGGUAXCCH",
+          "position": [
+            5.0,
+            2.0
+          ],
+          "self_id": "4UMCS3BP53IKLNUDFAK62PKBVL",
+          "tick": 8
+        },
+        {
+          "checkpoint": {
+            "revision": 0.0,
+            "x": 0.0,
+            "z": 2.0
+          },
+          "id": "4UMCS3BP53IKLNUDFAK62PKBVL",
+          "instance_id": "CZQDKFVIFXRQIDF2HZGGUAXCCH",
+          "position": [
+            5.0,
+            2.0
+          ],
+          "self_id": "5MW65BJEFKODYKZHN37WIHCW2W",
+          "tick": 8
+        }
+      ],
+      "fault_to_both_clients_restored_ms": 3406,
+      "total_seconds": 5.836,
+      "database_pause_ms": 3057
+    },
+    {
+      "result": "pass",
+      "mode": "headless",
+      "termination": "database pause and ownership loss",
+      "server_exit_code": 1,
+      "saved_before_crash": [
+        {
+          "checkpoint": {
+            "revision": 3.0,
+            "x": 6.0,
+            "z": 2.0
+          },
+          "id": "7GUCBWNTBTCMOFA5CMWBTTB6NR",
+          "instance_id": "O32T5X3HFAOFTPRN4LNWZ5CN42",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "7GUCBWNTBTCMOFA5CMWBTTB6NR",
+          "tick": 44
+        },
+        {
+          "checkpoint": {
+            "revision": 0.0,
+            "x": 0.9,
+            "z": 2.0
+          },
+          "id": "7GUCBWNTBTCMOFA5CMWBTTB6NR",
+          "instance_id": "O32T5X3HFAOFTPRN4LNWZ5CN42",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "DQPGK7VZTYSRGYJ3ALKQAD5D63",
+          "tick": 44
+        }
+      ],
+      "unsaved_before_crash": {
+        "checkpoint": {
+          "revision": 3.0,
+          "x": 6.0,
+          "z": 2.0
+        },
+        "id": "7GUCBWNTBTCMOFA5CMWBTTB6NR",
+        "instance_id": "O32T5X3HFAOFTPRN4LNWZ5CN42",
+        "position": [
+          5.59999990463257,
+          2.0
+        ],
+        "self_id": "7GUCBWNTBTCMOFA5CMWBTTB6NR",
+        "tick": 48
+      },
+      "clients_offline": [
+        {
+          "id": "7GUCBWNTBTCMOFA5CMWBTTB6NR"
+        },
+        {
+          "id": "DQPGK7VZTYSRGYJ3ALKQAD5D63"
+        }
+      ],
+      "restored_after_restart": [
+        {
+          "checkpoint": {
+            "revision": 3.0,
+            "x": 6.0,
+            "z": 2.0
+          },
+          "id": "7GUCBWNTBTCMOFA5CMWBTTB6NR",
+          "instance_id": "BJDX7MLSD6MOOOE4CUWJ3F753C",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "7GUCBWNTBTCMOFA5CMWBTTB6NR",
+          "tick": 0
+        },
+        {
+          "checkpoint": {
+            "revision": 0.0,
+            "x": 0.9,
+            "z": 2.0
+          },
+          "id": "7GUCBWNTBTCMOFA5CMWBTTB6NR",
+          "instance_id": "BJDX7MLSD6MOOOE4CUWJ3F753C",
+          "position": [
+            6.0,
+            2.0
+          ],
+          "self_id": "DQPGK7VZTYSRGYJ3ALKQAD5D63",
+          "tick": 2
+        }
+      ],
+      "post_restart_movement": [
+        {
+          "checkpoint": {
+            "revision": 4.0,
+            "x": 5.8,
+            "z": 2.0
+          },
+          "id": "7GUCBWNTBTCMOFA5CMWBTTB6NR",
+          "instance_id": "BJDX7MLSD6MOOOE4CUWJ3F753C",
+          "position": [
+            5.0,
+            2.0
+          ],
+          "self_id": "7GUCBWNTBTCMOFA5CMWBTTB6NR",
+          "tick": 8
+        },
+        {
+          "checkpoint": {
+            "revision": 0.0,
+            "x": 0.9,
+            "z": 2.0
+          },
+          "id": "7GUCBWNTBTCMOFA5CMWBTTB6NR",
+          "instance_id": "BJDX7MLSD6MOOOE4CUWJ3F753C",
+          "position": [
+            5.0,
+            2.0
+          ],
+          "self_id": "DQPGK7VZTYSRGYJ3ALKQAD5D63",
+          "tick": 8
+        }
+      ],
+      "fault_to_both_clients_restored_ms": 3046,
+      "total_seconds": 5.904,
+      "database_pause_ms": 2671
+    }
+  ],
+  "go_integration_test_output_after_cache_fix": "=== RUN   TestCheckpointWorkerRetriesBlockedWrite\n2026/12/10 11:22:49 checkpoint retry for character F2UKYJWO5W5YSY3RMS64AUVN4C: timeout: context deadline exceeded\n    world_socket_integration_test.go:163: blocked write and queued second player recovered in 2.265s\n--- PASS: TestCheckpointWorkerRetriesBlockedWrite (2.34s)\n=== RUN   TestCheckpointWorkerRetriesAfterCommitResponseLost\n2026/12/10 11:22:49 checkpoint retry for character O7U5GZ5NST3EHWN5G4YIRWSQKR: unexpected EOF\n--- PASS: TestCheckpointWorkerRetriesAfterCommitResponseLost (0.34s)\n=== RUN   TestWorldCatchesUpAfterBlockedCheckpoint\n2026/12/10 11:22:51 checkpoint retry for character 67SIGBL6CHWRRBZIEWBMMCNWW2: timeout: context deadline exceeded\n    world_socket_integration_test.go:294: world kept moving for 2.964s with blocked writes; saved latest position {ID:67SIGBL6CHWRRBZIEWBMMCNWW2 X:6 Z:2} at revision 2\n--- PASS: TestWorldCatchesUpAfterBlockedCheckpoint (3.08s)"
+}

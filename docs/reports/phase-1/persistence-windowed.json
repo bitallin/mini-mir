@@ -1,0 +1,126 @@
+{
+  "result": "pass",
+  "mode": "windowed",
+  "termination": "SIGKILL",
+  "saved_before_crash": [
+    {
+      "checkpoint": {
+        "revision": 3.0,
+        "x": 6.0,
+        "z": 2.0
+      },
+      "id": "634IHZS4LO72NSIPDGT337QNGO",
+      "instance_id": "D2NKTIUBXB3TRX44RHZVGOPJBW",
+      "position": [
+        6.0,
+        2.0
+      ],
+      "self_id": "634IHZS4LO72NSIPDGT337QNGO",
+      "tick": 56
+    },
+    {
+      "checkpoint": {
+        "revision": 0.0,
+        "x": 0.0,
+        "z": 2.0
+      },
+      "id": "634IHZS4LO72NSIPDGT337QNGO",
+      "instance_id": "D2NKTIUBXB3TRX44RHZVGOPJBW",
+      "position": [
+        6.0,
+        2.0
+      ],
+      "self_id": "M3E3MGE4PWSANPOIX5KJFP4QQV",
+      "tick": 56
+    }
+  ],
+  "unsaved_before_crash": {
+    "checkpoint": {
+      "revision": 3.0,
+      "x": 6.0,
+      "z": 2.0
+    },
+    "id": "634IHZS4LO72NSIPDGT337QNGO",
+    "instance_id": "D2NKTIUBXB3TRX44RHZVGOPJBW",
+    "position": [
+      5.40000009536743,
+      2.0
+    ],
+    "self_id": "634IHZS4LO72NSIPDGT337QNGO",
+    "tick": 62
+  },
+  "clients_offline": [
+    {
+      "id": "634IHZS4LO72NSIPDGT337QNGO"
+    },
+    {
+      "id": "M3E3MGE4PWSANPOIX5KJFP4QQV"
+    }
+  ],
+  "restored_after_restart": [
+    {
+      "checkpoint": {
+        "revision": 3.0,
+        "x": 6.0,
+        "z": 2.0
+      },
+      "id": "634IHZS4LO72NSIPDGT337QNGO",
+      "instance_id": "64OHSRKSINVPTA4NIV5KXDV5KK",
+      "position": [
+        6.0,
+        2.0
+      ],
+      "self_id": "634IHZS4LO72NSIPDGT337QNGO",
+      "tick": 8
+    },
+    {
+      "checkpoint": {
+        "revision": 0.0,
+        "x": 0.0,
+        "z": 2.0
+      },
+      "id": "634IHZS4LO72NSIPDGT337QNGO",
+      "instance_id": "64OHSRKSINVPTA4NIV5KXDV5KK",
+      "position": [
+        6.0,
+        2.0
+      ],
+      "self_id": "M3E3MGE4PWSANPOIX5KJFP4QQV",
+      "tick": 6
+    }
+  ],
+  "post_restart_movement": [
+    {
+      "checkpoint": {
+        "revision": 4.0,
+        "x": 5.8,
+        "z": 2.0
+      },
+      "id": "634IHZS4LO72NSIPDGT337QNGO",
+      "instance_id": "64OHSRKSINVPTA4NIV5KXDV5KK",
+      "position": [
+        5.19999980926514,
+        2.0
+      ],
+      "self_id": "634IHZS4LO72NSIPDGT337QNGO",
+      "tick": 12
+    },
+    {
+      "checkpoint": {
+        "revision": 0.0,
+        "x": 0.0,
+        "z": 2.0
+      },
+      "id": "634IHZS4LO72NSIPDGT337QNGO",
+      "instance_id": "64OHSRKSINVPTA4NIV5KXDV5KK",
+      "position": [
+        5.19999980926514,
+        2.0
+      ],
+      "self_id": "M3E3MGE4PWSANPOIX5KJFP4QQV",
+      "tick": 12
+    }
+  ],
+  "crash_to_both_clients_restored_ms": 545,
+  "total_seconds": 4.248
+}

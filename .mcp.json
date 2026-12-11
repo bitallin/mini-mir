@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "blender": {
+      "type": "stdio",
+      "command": "./scripts/blender-mcp/mcp-server.sh",
+      "args": [],
+      "env": {}
+    }
+  }
+}

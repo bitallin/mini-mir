@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Map source definition v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "display_name", "bounds_m", "spawn_xz_m", "preview_asset"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"type": "string", "pattern": "^map\\.[a-z][a-z0-9_]{0,63}(?![\\s\\S])"},
+    "display_name": {"type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S"},
+    "bounds_m": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {"type": "integer", "minimum": 1}
+    },
+    "spawn_xz_m": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {"type": "number"}
+    },
+    "preview_asset": {"type": "string", "pattern": "^asset\\.[a-z][a-z0-9_]{0,63}(?![\\s\\S])"}
+  }
+}

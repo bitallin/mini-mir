@@ -1,0 +1,56 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/generated/phase0_beacon.glb" id="1"]
+[ext_resource type="Script" path="res://bootstrap/phase0_preview.gd" id="2"]
+
+[sub_resource type="Environment" id="Environment_studio"]
+background_mode = 1
+background_color = Color(0.16, 0.21, 0.23, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.76, 0.85, 0.93, 1)
+ambient_light_energy = 0.5
+reflected_light_source = 1
+
+[sub_resource type="StandardMaterial3D" id="Material_ground"]
+albedo_color = Color(0.24, 0.30, 0.29, 1)
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="Mesh_ground"]
+material = SubResource("Material_ground")
+size = Vector2(200, 200)
+
+[sub_resource type="BoxShape3D" id="Shape_fixture"]
+size = Vector3(0.84, 1.4, 0.84)
+
+[node name="Phase0Preview" type="Node3D"]
+script = ExtResource("2")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_studio")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -37, 0)
+light_color = Color(1, 0.91, 0.77, 1)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_max_distance = 16.0
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.005, 0)
+mesh = SubResource("Mesh_ground")
+
+[node name="Fixture" type="StaticBody3D" parent="."]
+
+[node name="Model" parent="Fixture" instance=ExtResource("1")]
+
+[node name="Collision" type="CollisionShape3D" parent="Fixture"]
+position = Vector3(0, 0.7, 0)
+shape = SubResource("Shape_fixture")
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(2.8173, 3.7036, 4.0234)
+rotation_degrees = Vector3(-32, 35, 0)
+projection = 1
+current = true
+size = 2.9
+far = 30.0
