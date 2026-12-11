@@ -64,4 +64,9 @@
 
 - 为现有项目创建 Git 初始提交 `adcac2c`，配置 `origin` 为 `https://github.com/bitallin/mini-mir.git`。GitHub 页面确认目标仓库为空；提交包含当前可纳入版本控制的项目源码、配置、文档及验收证据，构建缓存与 Android 导出产物由 `.gitignore` 排除。
 - `git diff --cached --check` 通过。未重跑项目测试；本次仅整理并提交已有工作区内容。
-- `git push -u origin main` 经当前代理和清除代理直连均失败，分别为代理连接超时和 `github.com:443` 连接超时。提交保存在本地，远端尚未收到提交。下一步需恢复本环境 GitHub 连通性或连接 GitHub 写入集成后推送，并核对远端分支与 CI 首次运行。
+- `git push -u origin main` 经当前代理和清除代理直连均失败，分别为代理连接超时和 `github.com:443` 连接超时；当时提交保存在本地，等待恢复 GitHub 写入通路。
+
+## 2026-12-11 · GitHub 初始快照同步完成
+
+- GitHub 写入连接可用后，将本地项目当前树通过 GitHub Git Data API 写入 `main`。远端完整递归树哈希 `bb6e0f41966ebebca080c12961df87f864bef4e6` 与本地 `HEAD` 树一致，包含 356 个文件，递归清单未截断。
+- 更新项目状态与 README，说明仓库已连接、托管 CI 首次运行仍待验证。未运行项目测试；GitHub Actions 自动运行状态未检查。
