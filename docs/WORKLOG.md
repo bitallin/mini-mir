@@ -70,3 +70,28 @@
 
 - GitHub 写入连接可用后，将本地项目当前树通过 GitHub Git Data API 写入 `main`。远端完整递归树哈希 `bb6e0f41966ebebca080c12961df87f864bef4e6` 与本地 `HEAD` 树一致，包含 356 个文件，递归清单未截断。
 - 更新项目状态与 README，说明仓库已连接、托管 CI 首次运行仍待验证。未运行项目测试；GitHub Actions 自动运行状态未检查。
+
+## 2026-12-11 · Phase 2 视觉基线深化与 2.0 候选
+
+- 为高品质微缩奇幻与可持续产线重写 Phase 2 阶段分工。复核已有产品、架构、设计、阶段证据、Schema/编译器、Go 权威移动与 Godot 入口。以同一场景对照 A 苔门边境、B 余烬关隘、C 霜璃遗境；B 地表与危险同色域、C 地表与奖励接近，推荐 A。补充 Art Bible、UI、世界、反馈、生产和性能/质量规范，阶段签收集中在 [专项计划](production/PHASE_2_PLAN.md)。
+- 复用 Godot 4.7.2、Blender 4.5.17 LTS、Go 1.27.5 和已有工具，无需安装新的 MCP。Blender MCP 读到插件 2.0、协议 17（服务期望 19），状态和场景查询可用，外部资产/生成服务关闭。本轮通过 CLI 生成场景，无需改动交互现场。独立 Godot 工程在生产目录，不进入正式运行制品。
+- `xvfb-run -a production/art/phase2_preview/capture.sh` 采集三套 960×540、两种超宽及模块面板。以 `RENDERER=mobile` 跨 Vulkan 软件路径复拍，旧 Vulkan loader 使用 `VK_ICD_FILENAMES`。Movie Maker 用于固定时间线录像，静态截图改读实际 viewport，以便采集准确的超宽尺寸。两次独立 GLB 重建与网格统计逐字节相同。三比例 × 左右模拟内缩共六组 HUD 测试通过。 [证据和命令](reports/PHASE_2_0_REVIEW.md)
+- `capture-online.sh` 进入正常 Go/Godot 联机，保留按 D 前后另一客户端看到的画面。`NETEM_BASE_IMAGE=docker.m.daocloud.io/library/python:3.12-slim-bookworm make check` 通过，五档弱网各一轮。默认镜像超时后使用本机镜像；`POSTGRES_IMAGE=postgres:16 make postgres-check` 通过 PostgreSQL 16.16 幂等、回滚和备份恢复。
+- GitHub 托管首跑已确认失败。回归到 `client-import` 退出 1，日志缺原因；Android 下载 Blender HTTP 403。记录为 Phase 1 遗留，相关修复不属于本轮视觉评审。adb 列表为空，尚无真机安全区、性能、音视频体验、压力或人工美术签收。 [托管证据](https://github.com/bitallin/mini-mir/actions/runs/48727693016)
+- 下一步由产品确认方向与 HUD，并圈注差距。后续先完成渲染材质/遮挡和首件资产链，双拇指及设备规格在真机验证，按 2.7 证据控制 Phase 3 入口。
+
+## 2026-12-11 · Phase 2.0 美术方向决议
+
+- 产品确认采用 A「苔门边境」。同步 [产品评审](reports/PHASE_2_0_REVIEW.md)、[Art Bible](design/ART_DIRECTION.md) 与阶段状态。HUD 布局继续等待产品确认，签收后推进渲染基线和首件产线。
+- 仅更新决议与阶段状态。GDD 严格检查和 `git diff --check` 通过。
+
+## 2026-12-11 · Phase 2.0 按产品图重做 HUD
+
+- 用产品参考图替换 Godot 预览 HUD 和旧静态合成稿。重做左上资源与属性、状态栏、追踪栏、左下方向盘、精英条、右上导航和圆形小地图、右下动作组、聊天及奖励。保留苔门概念原图与 3D 场景源。右下五枚插画保留生成来源和切分脚本。 [视觉评审](reports/PHASE_2_0_REVIEW.md)
+- `CHECK_HUD=1 VIDEO=1 xvfb-run -a -s '-screen 0 1920x1080x24' production/art/phase2_preview/capture.sh` 通过，使用 Godot 4.7.2 和 Blender 4.5.17。三种比例各跑无内缩、左内缩与右内缩，共 9 组。覆盖绑定手指、并行按钮、取消、任务开合、目标切换、弹窗与焦点。另以 Xvfb 直接发送鼠标与 Escape 验证窗口交互，Compatibility 与 Mobile 软件渲染均已复拍。
+- `make client-check`、GDD 严格检查及技能图尺寸检查通过。五张 WebP 共 28,094 字节，切分重建逐字节一致。960 × 540 的 39 帧软件渲染录像平均约 108 ms/帧。窗口交互采样峰值 RSS 为 943,184 KiB，包含 3D 评审场景。真机字体、双拇指体验与帧时间仍待验证，正式业务按 2.5 及后续阶段接入。
+
+## 2026-12-11 · Phase 2.0 拉高预览相机
+
+- 将场景相机高度从 12.3 m 调至 16.2 m，正交纵向跨度从 11.6 m 调至 14.0 m。960 × 540 下，Godot 投射到平地的覆盖约增加 23%，主角帽顶至靴底约 52 px，姓名、精英血条和掉落标签在实拍中可辨。 [前后对比](reports/phase-2/camera-comparison.jpg)
+- 以 Godot 4.7.2 和 Xvfb 运行 `capture.sh`，Compatibility 九组 HUD 检查、真实窗口鼠标与 Escape 验证通过，另用 Mobile 软件路径复拍。两次导出的场景 GLB 与上版字节一致。960 × 540、39 帧软件录制平均渲染约 119 ms/帧，窗口交互采样峰值 RSS 为 943,124 KiB。设备性能与多人标签密度留待真实同屏场景验证。 [证据与复现](reports/PHASE_2_0_REVIEW.md)

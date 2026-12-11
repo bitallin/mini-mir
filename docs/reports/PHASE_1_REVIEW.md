@@ -80,7 +80,7 @@ Linux x86-64、Godot 4.7.2、Temurin JDK 17、Android SDK Platform 36 / Build To
 
 `apksigner verify` 验证 v2 签名；`aapt` 检查包名、调试属性、最小 SDK 24、目标 SDK 36、网络权限、MAIN/LAUNCHER 及不同的 provider authority。安卓资源包还在独立目录加载地图数据、连接页及联机场景。APK 未安装或启动：`adb devices -l` 未发现设备，本机 Godot 在探测 adb 时另输出地址族警告；这些静态检查不能证明手机可启动或联网。技术切片图标是仓库内手写几何 SVG，未使用外部资产；图标和 `org.example.minilegend.phase1` 包名仅用于调试，正式发布需另行确定。
 
-首次使用 Godot 预编译 APK 模板导出时，发现 `FileProvider` 和 `InitializationProvider` 的 authority 被改为同一值；已将该包移出正常产物路径，改用官方 Gradle 模板，最终 APK 中分别为 `.fileprovider` 和 `.androidx-startup`。重复 authority 和缺失启动入口现作为导出失败条件，并有回归测试。模板归档 SHA-256 及 SDK 包校验信息见构建日志；CI 已配置 Android 作业，但尚无托管运行记录。
+首次使用 Godot 预编译 APK 模板导出时，发现 `FileProvider` 和 `InitializationProvider` 的 authority 被改为同一值；已将该包移出正常产物路径，改用官方 Gradle 模板，最终 APK 中分别为 `.fileprovider` 和 `.androidx-startup`。重复 authority 和缺失启动入口现作为导出失败条件，并有回归测试。模板归档 SHA-256 及 SDK 包校验信息见构建日志；CI 的 Android 作业首跑失败于安装 Blender。
 
 ## 移动端技术入口与模拟触摸
 
@@ -92,7 +92,7 @@ Linux x86-64、Godot 4.7.2、Go 1.27.5：`make client-check` 覆盖输入校验�
 
 ## CI 配置
 
-已提供 `.github/workflows/phase1.yml` 和 `tools/development/ci-check.sh`：固定版本工具链，执行 `make -j2 check` 与 PostgreSQL 备份恢复检查，保留 `build/` 日志和证据；执行入口限制超时并在失败时返回非零。工作区无 Git 提交和远程，因此 GitHub Actions 尚未实际运行。工具安装需要联网，当前主机访问上游下载站和 Docker Hub 受到连接重置或超时影响；托管平台首次运行和 Android/iOS 制品仍待验证。
+已提供 `.github/workflows/phase1.yml` 和 `tools/development/ci-check.sh`：固定版本工具链，执行 `make -j2 check` 与 PostgreSQL 备份恢复检查，保留 `build/` 日志和证据；执行入口限制超时并在失败时返回非零。2026-12-11 补记 GitHub 首次托管运行已发生：回归在 Godot `client-import` 退出，日志未提供具体诊断；Android 下载 Blender 返回 HTTP 403。Phase 2.0 本机复跑通过，托管故障保留跟踪。 [首次工作流](https://github.com/bitallin/mini-mir/actions/runs/48727693016)
 
 ## 待解决问题
 
@@ -103,6 +103,6 @@ Linux x86-64、Godot 4.7.2、Go 1.27.5：`make client-check` 覆盖输入校验�
 | 弱网与容量 | 本机分段 TCP 注入已覆盖延迟和丢包，但 150 ms / 5% 样本暴露最多 7 条未确认输入和 1.8 米快照到画面差。需要端到端 WSS、真实移动网络、延迟尾部、长时抖动和多人容量测量，再决定传输及预测/校正策略 |
 | 远程接入 | 当前仅回环 WS 与本地临时身份。需集成 HTTPS 接入、正式票据、TLS、身份验证及区服归属 |
 | 移动与同步 | 当前地图使用矩形边界、完整快照和显示平滑。逻辑碰撞、兴趣范围以及预测/校正随实测结果推进 |
-| 发布与设备 | Android 调试包通过静态检查，尚未在真机运行；GitHub Actions 尚无托管运行记录，iOS 调试包、真机触控与安全区、双渲染器及性能预算仍待验证 |
+| 发布与设备 | Android 调试包通过静态检查，尚未在真机运行；GitHub Actions 首跑故障需修复与重跑，iOS 调试包、真机触控与安全区、双渲染器及性能预算仍待验证 |
 
 Phase 1 后续工作以同一双客户端验收为基础，优先验证受控弱网和数据库异常恢复。移动调试构建、客户端身份登录和真机测量按路线图继续。
