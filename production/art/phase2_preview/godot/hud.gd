@@ -1,0 +1,659 @@
+extends "res://hud_skin.gd"
+
+const RING = preload("res://hud_ring.gd")
+const ROUND_BUTTON = preload("res://hud_round_button.gd")
+const MINIMAP = preload("res://hud_minimap.gd")
+const WORLD = preload("res://hud_world.gd")
+const VIGNETTE = preload("res://hud_vignette.gdshader")
+const TOP := [
+	["gift", "活动"], ["badge", "赛季"], ["banner", "行会"], ["helm", "角色"],
+	["shop", "商城"], ["bag", "背包"], ["grid", "菜单"]
+]
+const SIDE := [
+	["flag", "任务"], ["horn", "组队"], ["people", "社交"], ["mail", "邮件"], ["gear", "设置"]
+]
+const SKILL_ART := "res://skill_%s.webp"
+const CENTER := HORIZONTAL_ALIGNMENT_CENTER
+const SIDE_NOTCH := 44.0
+
+var camera: Camera3D
+var portrait: Texture2D
+var notch_left := false
+var notch_right := false
+var show_components := false
+var hold_sample := false
+
+var _chrome: Control
+var _top: Control
+var _identity: Control
+var _target: Control
+var _nav: Control
+var _map: Control
+var _journal: Control
+var _task: Button
+var _tasks: Control
+var _task_arrow: Control
+var _rail: Control
+var _stick: Control
+var _thumb: Control
+var _actions: Control
+var _map_button: Button
+var _menu_button: Button
+var _aim: Button
+var _auto: Button
+var _potion: Button
+var _potion_count: Label
+var _skill_state: Dictionary[String, Dictionary] = {}
+var _chat: Control
+var _chat_body: Control
+var _chat_arrow: Control
+var _reward: Control
+var _network: Control
+var _world: Control
+var _scrim: ColorRect
+var _modal: Panel
+var _modal_title: Label
+var _modal_body: Label
+var _close: Button
+var _previous_focus: Control
+var _hud_buttons: Array[Node]
+var _touch_buttons: Dictionary[int, Button] = {}
+var _move_finger := -1
+var _stick_vector := Vector2.ZERO
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	build_theme()
+	var shade := ColorRect.new()
+	var vignette := ShaderMaterial.new()
+	vignette.shader = VIGNETTE
+	shade.material = vignette
+	place(self, shade, Rect2(Vector2.ZERO, size))
+	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_world = WORLD.new()
+	_world.camera = camera
+	place(self, _world, Rect2(Vector2.ZERO, size))
+	_world.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_chrome = group(self, size)
+	_top = group(_chrome, Vector2(936, 114))
+	build_header()
+	build_left()
+	build_combat()
+	build_footer()
+	_hud_buttons = _chrome.find_children("*", "Button", true, false)
+	build_modal()
+	reset_stick()
+	resized.connect(layout)
+	layout()
+	set_process(not hold_sample)
+	if show_components:
+		open_modal("角色", _menu_button)
+
+
+func build_header() -> void:
+	_identity = group(_top, Vector2(344, 101))
+	plate(_identity, Rect2(42, 4, 156, 61), Color("#161615ca"), Color("#9c7a4daa"), 7)
+	var portrait_ring := RING.new()
+	portrait_ring.primary = true
+	place(_identity, portrait_ring, Rect2(0, 0, 65, 65))
+	round_art(_identity, Rect2(4, 4, 57, 57), portrait)
+	symbol(_identity, Rect2(45, 49, 14, 16), "shield")
+	label(_identity, Rect2(71, 3, 86, 18), "守门人", 14, PAPER, HORIZONTAL_ALIGNMENT_LEFT, true)
+	label(_identity, Rect2(153, 4, 39, 18), "Lv. 28", 11, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	gauge(_identity, Rect2(68, 24, 129, 11), 1, RED, "5,320 / 5,320")
+	gauge(_identity, Rect2(68, 37, 129, 11), 1, BLUE, "820 / 820")
+	gauge(_identity, Rect2(68, 50, 129, 11), .436, JADE, "EXP  43.6%", HORIZONTAL_ALIGNMENT_LEFT, 9)
+	var attributes := plate(_identity, Rect2(203, 21, 141, 39), DARK, Color("#8f765399"))
+	symbol(_identity, Rect2(209, 7, 18, 17), "auto")
+	label(_identity, Rect2(228, 3, 113, 22), "战力  12,840", 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
+	for i in range(4):
+		var stat: Array = [["sword", "攻击  426"], ["shield", "防御  312"],
+			["crit", "暴击  18%"], ["boot", "移速  106%"]][i]
+		var position_in_panel := Vector2(7 + (i % 2) * 69, 3 + floori(i / 2.0) * 15)
+		symbol(attributes, Rect2(position_in_panel, Vector2(13, 13)), stat[0])
+		label(attributes, Rect2(position_in_panel + Vector2(17, -2), Vector2(52, 18)), stat[1], 9)
+	var buff := plate(_identity, Rect2(14, 69, 184, 29), Color("#171914d9"), Color("#8a7047a8"), 8)
+	var buffs := [
+		["sword", "29:56", "#7b3b19"], ["shield", "29:55", "#244a82"], ["boot", "14:57", "#3e612f"],
+		["plus", "29:58", "#456b32"], ["shield", "00:34", "#244a82"]
+	]
+	for i in range(buffs.size()):
+		var state: Array = buffs[i]
+		var x := i * 32
+		plate(buff, Rect2(x, 0, 24, 24), Color(state[2]), BRASS, 6)
+		symbol(buff, Rect2(x+2, 0, 20, 20), state[0], Color(state[2]).lightened(.68))
+		label(buff, Rect2(x-2, 17, 28, 12), state[1], 9, PAPER, CENTER)
+	var effects := button(buff, Rect2(160, 0, 24, 29), "状态效果", true)
+	symbol(effects, Rect2(3, 6, 18, 17), "chevron")
+	effects.pressed.connect(open_modal.bind("状态效果", effects))
+
+	_target = group(_top, Vector2(226, 45))
+	plate(_target, Rect2(14, 2, 211, 35), Color("#1e1a16b8"), Color("#8c684146"), 6)
+	label(_target, Rect2(40, 0, 36, 20), "Lv. 30", 11, GOLD)
+	label(_target, Rect2(79, 0, 70, 20), "棘角守林兽", 12, PAPER, CENTER, true)
+	label(_target, Rect2(149, 0, 54, 20), "【精英】", 11, Color("#ff6f51"), CENTER, true)
+	gauge(_target, Rect2(16, 21, 209, 14), .81, RED, "87,460 / 108,000")
+	label(_target, Rect2(200, 21, 21, 14), "×2", 10, GOLD, CENTER, true)
+	symbol(_target, Rect2(-1, 0, 38, 38), "elite")
+
+	_nav = group(_top, Vector2(247, 43))
+	for i in range(TOP.size()):
+		var entry: Array = TOP[i]
+		var shortcut := build_shortcut(_nav, Rect2(i*35, 0, 34, 40), entry[0], entry[1], i == 0)
+		if entry[0] == "grid":
+			_menu_button = shortcut
+
+	_map = group(_top, Vector2(103, 114))
+	var radar := MINIMAP.new()
+	place(_map, radar, Rect2(8, 2, 94, 94))
+	plate(_map, Rect2(49, -1, 13, 13), DARK, BRASS, 7)
+	label(_map, Rect2(49, -1, 13, 13), "N", 10, PAPER, CENTER, true)
+	_map_button = button(_map, Rect2(0, 94, 103, 18), "地图线路")
+	label(_map_button, Rect2(4, 0, 84, 18), "密叶林地  1 线", 10, PAPER, CENTER)
+	symbol(_map_button, Rect2(84, 1, 14, 15), "chevron")
+	_map_button.pressed.connect(open_modal.bind("地图线路", _map_button))
+
+
+func build_shortcut(parent: Control, bounds: Rect2, glyph: String, caption: String,
+		notification: bool) -> Button:
+	var shortcut := button(parent, bounds, caption, true)
+	var icon_size := 24.0 if bounds.size.y >= 40 else 20.0
+	symbol(shortcut, Rect2((bounds.size.x-icon_size)/2, 0, icon_size, icon_size), glyph)
+	label(shortcut, Rect2(0, icon_size-1, bounds.size.x, 15), caption, 10, PAPER, CENTER)
+	if notification:
+		var dot := plate(shortcut, Rect2(bounds.size.x-11, 1, 9, 9), Color("#ca2c28"), Color("#ec846a"), 5)
+		label(dot, Rect2(0, -1.5, 9, 12), "!", 8, PAPER, CENTER, true)
+	if glyph == "flag":
+		shortcut.pressed.connect(func() -> void: _task.set_pressed(not _task.button_pressed))
+	else:
+		shortcut.pressed.connect(open_modal.bind(caption, shortcut))
+	return shortcut
+
+
+func build_left() -> void:
+	_journal = group(_chrome, Vector2(156, 103))
+	_task = button(_journal, Rect2(0, 0, 156, 25), "旅途札记")
+	_task.toggle_mode = true
+	symbol(_task, Rect2(7, 3, 19, 19), "book")
+	label(_task, Rect2(36, 0, 93, 24), "旅途札记", 12, GOLD)
+	_task_arrow = symbol(_task, Rect2(135, 5, 15, 15), "chevron")
+	_task_arrow.pivot_offset = _task_arrow.size * .5
+	_tasks = plate(_journal, Rect2(0, 25, 156, 78), Color("#111714df"), Color("#8f7249b0"), 5)
+	plate(_tasks, Rect2(0, 0, 156, 39), Color("#5d44262c"), Color("#cbad6d74"), 4)
+	plate(_tasks, Rect2(1, 2, 1, 34), GOLD, Color.TRANSPARENT, 1)
+	for i in range(2):
+		var active := i == 0
+		var y := i * 39
+		symbol(_tasks, Rect2(6, y+4, 17, 17), "diamond", GOLD if active else Color("#aab7bb"))
+		label(_tasks, Rect2(27, y+2, 122, 19), "森林的骚动" if active else "清理野猪群",
+			11, GOLD if active else PAPER, HORIZONTAL_ALIGNMENT_LEFT, true)
+		label(_tasks, Rect2(27, y+19, 125, 17), "击败棘角守林兽  (0/1)" if active else "消灭森林野猪  (12/30)", 10)
+	_task.toggled.connect(func(expanded: bool) -> void:
+		_tasks.visible = expanded
+		_task_arrow.rotation = 0.0 if expanded else -PI / 2.0)
+	_task.set_pressed(true)
+
+	_rail = plate(_chrome, Rect2(0, 0, 31, 174), Color("#171713e9"), BRASS, 14)
+	for i in range(SIDE.size()):
+		var entry: Array = SIDE[i]
+		build_shortcut(_rail, Rect2(0, 2 + i*34, 31, 34), entry[0], entry[1], i == 3)
+
+	_stick = symbol(_chrome, Rect2(0, 0, 111, 111), "stick")
+	_thumb = symbol(_stick, Rect2(0, 0, 49, 49), "thumb")
+
+
+func build_combat() -> void:
+	_actions = group(_chrome, Vector2(248, 188))
+	var attack := round_button(Vector2(178, 134), 93, "普攻", "sword", true)
+	attack.pressed.connect(func() -> void:
+		_world.show_hit()
+		_reward.show())
+	make_skill(Vector2(125, 67), "slash", "割风", 12, .37)
+	make_skill(Vector2(67, 101), "vortex", "踏影", 0, 0)
+	make_skill(Vector2(30, 156), "flare", "地火", 0, 0)
+	make_skill(Vector2(98, 156), "ice", "守石", 26, .22)
+	_aim = round_button(Vector2(171, 23), 40, "锁定目标", "aim")
+	_aim.toggle_mode = true
+	_aim.set_pressed_no_signal(true)
+	_aim.toggled.connect(update_target)
+	_potion = round_button(Vector2(225, 24), 45, "治疗药剂", "potion")
+	var count := plate(_potion, Rect2(24, 27, 19, 15), DARK, BRASS, 6)
+	_potion_count = label(count, Rect2(0, -1, 19, 16), "23", 10, PAPER, CENTER, true)
+	_potion.pressed.connect(func() -> void:
+		var remaining := maxi(0, _potion_count.text.to_int() - 1)
+		_potion_count.text = str(remaining)
+		_potion.disabled = remaining == 0)
+	_auto = round_button(Vector2(229, 70), 39, "自动战斗", "auto")
+	_auto.toggle_mode = true
+	var auto_state := label(_auto, Rect2(1, 24, 37, 13), "自动", 9, PAPER, CENTER)
+	_auto.toggled.connect(func(active: bool) -> void:
+		auto_state.text = "开启" if active else "自动"
+		auto_state.modulate = GREEN if active else Color.WHITE)
+	var swap := round_button(Vector2(228, 174), 28, "切换目标", "cycle")
+	swap.pressed.connect(func() -> void: _aim.set_pressed(not _aim.button_pressed))
+
+
+func round_button(center: Vector2, diameter: float, caption: String, glyph: String,
+		primary := false) -> Button:
+	var control := ROUND_BUTTON.new() as Button
+	control.tooltip_text = caption
+	control.accessibility_name = caption
+	control.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		control.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var extent := Vector2.ONE * diameter
+	place(_actions, control, Rect2(center - extent/2, extent))
+	control.mouse_filter = MOUSE_FILTER_STOP
+	var ring := RING.new()
+	ring.primary = primary
+	place(control, ring, Rect2(Vector2.ZERO, extent))
+	var art_path := SKILL_ART % glyph
+	if ResourceLoader.exists(art_path):
+		round_art(control, Rect2(Vector2.ONE * 3, extent - Vector2.ONE * 6), load(art_path))
+	else:
+		var icon_extent := extent * (.57 if glyph == "auto" else .74)
+		var offset := (extent - icon_extent) / 2
+		if glyph == "auto":
+			offset.y -= 4
+		symbol(control, Rect2(offset, icon_extent), glyph)
+	var highlight := plate(control, Rect2(Vector2.ONE * 2, extent-Vector2.ONE * 4),
+		Color.TRANSPARENT, Color.TRANSPARENT, 48)
+	var rest := func() -> void:
+		var active := control.has_focus() or control.is_pressed()
+		highlight.add_theme_stylebox_override("panel",
+			box(Color.TRANSPARENT, GOLD if active else Color.TRANSPARENT, 48, 2))
+	control.mouse_entered.connect(func() -> void:
+		highlight.add_theme_stylebox_override("panel", box(Color("#ffcf6e30"), GOLD, 48, 2)))
+	control.mouse_exited.connect(rest)
+	control.button_down.connect(func() -> void:
+		highlight.add_theme_stylebox_override("panel", box(Color("#ffe09358"), PAPER, 48, 2)))
+	control.button_up.connect(rest)
+	control.focus_entered.connect(rest)
+	control.focus_exited.connect(rest)
+	control.toggled.connect(func(_active: bool) -> void: rest.call())
+	return control
+
+
+func make_skill(center: Vector2, glyph: String, caption: String, seconds: int, progress: float) -> void:
+	var control := round_button(center, 58, caption, glyph)
+	# Overlay only the cooldown arc so its leading edge remains visible above the skill art.
+	var overlay := Control.new()
+	place(control, overlay, Rect2(0, 0, 58, 58))
+	var time_plate := plate(control, Rect2(12, 42, 34, 13), Color("#0b0c0bf2"), Color("#ab89569c"), 6)
+	var time := label(time_plate, Rect2(0, -1, 34, 14), "", 10, PAPER, CENTER, true)
+	_skill_state[glyph] = {"duration": 8, "total": 0.0, "left": 0.0, "overlay": overlay, "time": time}
+	overlay.draw.connect(func() -> void:
+		var state := _skill_state[glyph]
+		if state.left > 0:
+			draw_cooldown(overlay, state.left / state.total))
+	if seconds > 0:
+		set_skill(glyph, float(seconds), progress)
+	else:
+		time_plate.hide()
+	control.pressed.connect(func() -> void:
+		if _skill_state[glyph].left <= 0:
+			set_skill(glyph, _skill_state[glyph].duration, 1.0)
+			_world.show_hit()
+			_reward.show()
+			set_process(true))
+
+
+func draw_cooldown(overlay: Control, ratio: float) -> void:
+	overlay.draw_arc(Vector2(29, 29), 25.5, -PI/2, -PI/2 + TAU * ratio, 56,
+		Color("#ffcb67"), 2.3, true)
+
+
+func set_skill(glyph: String, seconds: float, progress: float) -> void:
+	var state := _skill_state[glyph]
+	state.left = seconds
+	state.total = seconds / progress
+	update_skill_display(state)
+
+
+func update_skill_display(state: Dictionary) -> void:
+	(state.time.get_parent() as CanvasItem).visible = state.left > 0
+	state.time.text = "%ds" % ceili(state.left)
+	state.overlay.queue_redraw()
+
+
+func _process(delta: float) -> void:
+	var cooling := false
+	for state in _skill_state.values():
+		if state.left > 0:
+			state.left = maxf(0, state.left - delta)
+			update_skill_display(state)
+			cooling = cooling or state.left > 0
+	set_process(cooling)
+
+
+func update_target(selected: bool) -> void:
+	_target.visible = selected
+	_world.selected = selected
+	_world.queue_redraw()
+
+
+func build_footer() -> void:
+	_reward = plate(_chrome, Rect2(0, 0, 197, 21), Color("#211e13cc"), BRASS, 11)
+	var exp_marker := plate(_reward, Rect2(11, 3, 16, 16), Color("#39421e"), Color("#b9d574"), 8)
+	label(exp_marker, Rect2(0, -1, 16, 17), "EXP", 7, GREEN, CENTER, true)
+	label(_reward, Rect2(32, 0, 67, 21), "EXP +480", 10, GREEN)
+	symbol(_reward, Rect2(108, 2, 18, 18), "coin")
+	label(_reward, Rect2(130, 0, 64, 21), "金币 +112", 10)
+
+	_chat = group(_chrome, Vector2(389, 33))
+	for i in range(2):
+		var voice := i == 1
+		var channel := button(_chat, Rect2(i*31, 2, 28, 30), "语音" if voice else "聊天")
+		symbol(channel, Rect2(3, 4, 22, 22), "mic" if voice else "chat")
+		channel.pressed.connect(open_modal.bind(channel.tooltip_text, channel))
+	_chat_body = plate(_chat, Rect2(62, 0, 327, 33), Color("#181b15e0"), BRASS, 8)
+	label(_chat_body, Rect2(7, 1, 40, 15), "【世界】", 10, GOLD)
+	label(_chat_body, Rect2(47, 1, 242, 15), "星谷旅人：密叶林地 1 线精英刷新了，速来组队！", 10)
+	label(_chat_body, Rect2(7, 16, 40, 15), "【行会】", 10, GREEN)
+	label(_chat_body, Rect2(47, 16, 243, 15), "青岚：晚上 20:00 行会 BOSS，大家记得上线！", 10)
+	var fold := button(_chat, Rect2(360, 0, 29, 33), "收起聊天")
+	fold.toggle_mode = true
+	_chat_arrow = symbol(fold, Rect2(6, 7, 17, 17), "chevron")
+	_chat_arrow.pivot_offset = _chat_arrow.size/2
+	_chat_arrow.rotation = PI
+	fold.toggled.connect(func(collapsed: bool) -> void:
+		_chat_body.visible = not collapsed
+		_chat_arrow.rotation = 0.0 if collapsed else PI
+		fold.tooltip_text = "展开聊天" if collapsed else "收起聊天"
+		fold.accessibility_name = fold.tooltip_text)
+
+	_network = group(_chrome, Vector2(154, 16))
+	symbol(_network, Rect2(0, 0, 16, 16), "signal", PAPER)
+	symbol(_network, Rect2(24, 0, 15, 16), "wifi", PAPER)
+	label(_network, Rect2(46, -1, 33, 18), "10:24", 10)
+	symbol(_network, Rect2(79, 0, 20, 16), "battery", PAPER)
+	symbol(_network, Rect2(108, 0, 12, 16), "signal", GREEN)
+	label(_network, Rect2(123, -1, 30, 18), "58ms", 10, GREEN)
+
+
+func build_modal() -> void:
+	_scrim = ColorRect.new()
+	_scrim.color = Color("#0a0b08c5")
+	add_child(_scrim)
+	_scrim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_scrim.mouse_filter = MOUSE_FILTER_STOP
+	_scrim.hide()
+	_modal = plate(self, Rect2(0, 0, 340, 160), Color("#1d1b15"), GOLD, 12)
+	_modal.mouse_filter = MOUSE_FILTER_STOP
+	_modal_title = label(_modal, Rect2(16, 12, 308, 31), "", 18, GOLD, CENTER, true)
+	_modal_body = label(_modal, Rect2(20, 45, 300, 57), "", 13, PAPER, CENTER)
+	_modal_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_close = button(_modal, Rect2(112, 111, 116, 36), "返回世界")
+	_close.text = "返回世界"
+	_close.pressed.connect(close_modal)
+	_close.focus_neighbor_top = NodePath(".")
+	_close.focus_neighbor_bottom = NodePath(".")
+	_close.focus_neighbor_left = NodePath(".")
+	_close.focus_neighbor_right = NodePath(".")
+	_close.focus_next = NodePath(".")
+	_close.focus_previous = NodePath(".")
+	_modal.hide()
+
+
+func open_modal(section: String, source: Button) -> void:
+	reset_touch_buttons()
+	_previous_focus = source
+	_modal_title.text = section
+	match section:
+		"角色": _modal_body.text = "守门人 · Lv. 28\n战力 12,840     生命 5,320 / 5,320"
+		"背包": _modal_body.text = "月脉矿石 ×1     治疗药剂 ×" + _potion_count.text
+		"地图线路": _modal_body.text = "密叶林地 · 1 线"
+		"状态效果": _modal_body.text = "强攻、护盾、迅步、复苏、战备"
+		"聊天": _modal_body.text = "世界 · 行会"
+		_: _modal_body.text = "预览入口"
+	reset_stick()
+	_chrome.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
+	_chrome.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
+	_actions.hide()
+	_scrim.show()
+	_modal.show()
+	_close.grab_focus()
+
+
+func close_modal() -> void:
+	reset_touch_buttons()
+	_modal.hide()
+	_scrim.hide()
+	_actions.show()
+	_chrome.focus_behavior_recursive = FOCUS_BEHAVIOR_INHERITED
+	_chrome.mouse_behavior_recursive = MOUSE_BEHAVIOR_INHERITED
+	if is_instance_valid(_previous_focus):
+		_previous_focus.grab_focus()
+
+
+func safe_frame() -> Rect2:
+	var frame := Rect2(Vector2.ZERO, size)
+	if OS.has_feature("mobile"):
+		var window := get_window()
+		var display_rect := Rect2i(window.position, window.size)
+		var usable := display_rect.intersection(DisplayServer.get_display_safe_area())
+		if usable.has_area():
+			var pixels_to_units := size / Vector2(window.size)
+			frame = Rect2(Vector2(usable.position - window.position) * pixels_to_units,
+				Vector2(usable.size) * pixels_to_units)
+	if notch_left:
+		frame.position.x += SIDE_NOTCH
+		frame.size.x -= SIDE_NOTCH
+	if notch_right:
+		frame.size.x -= SIDE_NOTCH
+	return frame.grow(-12)
+
+
+func layout() -> void:
+	reset_touch_buttons()
+	var safe := safe_frame()
+	_chrome.size = size
+	var scale_top := minf(1.0, safe.size.x / 930)
+	_top.scale = Vector2.ONE * scale_top
+	_top.position = safe.position - Vector2(0, 3)
+	_top.size.x = safe.size.x / scale_top
+	_identity.position = Vector2.ZERO
+	_map.position = Vector2(_top.size.x - _map.size.x, 0)
+	_nav.position = Vector2(_map.position.x - _nav.size.x - 2, 1)
+	_target.position = Vector2(clampf(_top.size.x/2 - _target.size.x/2,
+		_identity.size.x + 6, _nav.position.x - _target.size.x - 6), 2)
+	_journal.position = safe.position + Vector2(5, 104)
+	_rail.position = safe.position + Vector2(2, 215)
+	_stick.position = Vector2(safe.position.x + 50, safe.end.y - 162)
+	_actions.position = Vector2(safe.end.x - _actions.size.x, safe.end.y - 222)
+	_chat.position = Vector2(safe.get_center().x - _chat.size.x/2, safe.end.y - _chat.size.y - 2)
+	_reward.position = Vector2(safe.get_center().x - _reward.size.x/2, _chat.position.y - 30)
+	_network.position = Vector2(safe.position.x + 6, safe.end.y - 18)
+	_modal.position = safe.get_center() - _modal.size / 2
+	reset_stick()
+
+
+func _input(event: InputEvent) -> void:
+	if _modal == null:
+		return
+	if event is InputEventScreenTouch:
+		handle_touch(event)
+		return
+	if event is InputEventScreenDrag:
+		if event.index == _move_finger:
+			move_stick(event.position)
+			get_viewport().set_input_as_handled()
+		return
+	if _modal.visible:
+		if event.is_action_pressed("ui_cancel"):
+			close_modal()
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed and _move_finger == -1 and in_stick(event.position):
+			_move_finger = -2
+			move_stick(event.position)
+		elif not event.pressed and _move_finger == -2:
+			reset_stick()
+		else:
+			return
+	elif event is InputEventMouseMotion and _move_finger == -2:
+		move_stick(event.position)
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func handle_touch(touch: InputEventScreenTouch) -> void:
+	if touch.canceled or not touch.pressed:
+		if touch.index == _move_finger:
+			reset_stick()
+		if _touch_buttons.has(touch.index):
+			var held: Button = _touch_buttons[touch.index]
+			_touch_buttons.erase(touch.index)
+			held.button_up.emit()
+			if not touch.canceled and touch_inside(held, touch.position):
+				if held.toggle_mode:
+					held.button_pressed = not held.button_pressed
+				held.pressed.emit()
+	elif not _modal.visible and _move_finger == -1 and in_stick(touch.position):
+		_move_finger = touch.index
+		move_stick(touch.position)
+	else:
+		var available := [_close] if _modal.visible else _hud_buttons
+		for node in available:
+			var candidate := node as Button
+			if touch_inside(candidate, touch.position) and candidate not in _touch_buttons.values():
+				_touch_buttons[touch.index] = candidate
+				candidate.button_down.emit()
+				break
+	get_viewport().set_input_as_handled()
+
+
+func touch_inside(control: Button, position_on_screen: Vector2) -> bool:
+	if control.disabled or not control.is_visible_in_tree():
+		return false
+	var point := control.get_global_transform().affine_inverse() * position_on_screen
+	if control.get_script() == ROUND_BUTTON:
+		return control.contains_point(point)
+	return Rect2(Vector2.ZERO, control.size).has_point(point)
+
+
+func reset_touch_buttons() -> void:
+	for held in _touch_buttons.values():
+		held.button_up.emit()
+	_touch_buttons.clear()
+
+
+func in_stick(point: Vector2) -> bool:
+	return point.distance_squared_to(_stick.get_global_rect().get_center()) < pow(_stick.size.x/2, 2)
+
+
+func move_stick(point: Vector2) -> void:
+	_stick_vector = ((point - _stick.get_global_rect().get_center()) / 36).limit_length()
+	_thumb.position = (_stick.size - _thumb.size) / 2 + _stick_vector * 27
+
+
+func reset_stick() -> void:
+	_move_finger = -1
+	_stick_vector = Vector2.ZERO
+	_thumb.position = (_stick.size - _thumb.size) / 2
+
+
+func _notification(what: int) -> void:
+	if _thumb and what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT,
+			NOTIFICATION_APPLICATION_PAUSED]:
+		reset_touch_buttons()
+		reset_stick()
+	elif _thumb and what == NOTIFICATION_APPLICATION_RESUMED:
+		layout()
+
+
+func replay() -> void:
+	await get_tree().create_timer(.30).timeout
+	_task.set_pressed(false)
+	await get_tree().create_timer(.28).timeout
+	move_stick(_stick.get_global_rect().get_center() + Vector2(29, -24))
+	await get_tree().create_timer(.40).timeout
+	reset_stick()
+	_task.set_pressed(true)
+	await get_tree().create_timer(.22).timeout
+	open_modal("角色", _menu_button)
+	await get_tree().create_timer(.56).timeout
+	close_modal()
+
+
+func check_preview() -> void:
+	await get_tree().process_frame
+	var display_area := Rect2(Vector2.ZERO, size)
+	var safe := safe_frame()
+	var failures: Array[String] = []
+	for element in [_journal, _rail, _stick, _actions, _chat, _reward, _network, _modal]:
+		if not safe.grow(.1).encloses(element.get_global_rect()):
+			failures.append("Component %s outside safe bounds" % element)
+	for element in [_identity, _target, _nav, _map]:
+		var bounds: Rect2 = element.get_global_rect()
+		if not display_area.encloses(bounds) or bounds.position.x < safe.position.x - .1 				or bounds.end.x > safe.end.x + .1:
+			failures.append("Header component %s outside safe bounds" % element)
+	var separate := [
+		[_identity, _target], [_target, _nav], [_nav, _map], [_rail, _stick], [_journal, _stick],
+		[_chat, _actions], [_chat, _stick], [_reward, _actions], [_network, _chat]
+	]
+	for pair in separate:
+		if pair[0].get_global_rect().intersects(pair[1].get_global_rect()):
+			failures.append("Overlapping HUD groups %s" % str(pair))
+	var controls := _actions.find_children("*", "Button", false, false)
+	for index in range(controls.size()):
+		var first: Rect2 = controls[index].get_global_rect()
+		for other in range(index+1, controls.size()):
+			var second: Rect2 = controls[other].get_global_rect()
+			if first.get_center().distance_to(second.get_center()) < (first.size.x + second.size.x) / 2:
+				failures.append("Overlapping actions %s and %s" %
+					[controls[index].tooltip_text, controls[other].tooltip_text])
+
+	var finger := InputEventScreenTouch.new()
+	finger.position = _stick.get_global_rect().get_center() + Vector2(29, 12)
+	finger.index = 4
+	finger.pressed = true
+	_input(finger)
+	var other := InputEventScreenTouch.new()
+	other.index = 7
+	other.position = _potion.get_global_rect().get_center()
+	other.pressed = true
+	_input(other)
+	other.pressed = false
+	_input(other)
+	if _potion_count.text != "22":
+		failures.append("A second finger could not activate a combat button")
+	other.pressed = true
+	_input(other)
+	other.pressed = false
+	other.canceled = true
+	_input(other)
+	if _potion_count.text != "22":
+		failures.append("A canceled combat press activated a button")
+	if _move_finger != 4 or _stick_vector == Vector2.ZERO:
+		failures.append("A second finger interrupted the stick")
+	finger.canceled = true
+	finger.pressed = false
+	_input(finger)
+	if _move_finger != -1 or _stick_vector != Vector2.ZERO:
+		failures.append("Cancel did not release the stick")
+	_task.set_pressed(false)
+	if _tasks.visible:
+		failures.append("The task list did not collapse")
+	_task.set_pressed(true)
+	_aim.set_pressed(false)
+	if _target.visible or _world.selected:
+		failures.append("Clearing the target kept a target indicator")
+	_aim.set_pressed(true)
+	open_modal("角色", _menu_button)
+	await get_tree().process_frame
+	if get_viewport().gui_get_focus_owner() != _close or _actions.visible:
+		failures.append("Modal did not capture focus and disable actions")
+	close_modal()
+	await get_tree().process_frame
+	if get_viewport().gui_get_focus_owner() != _menu_button or not _actions.visible:
+		failures.append("Closing the modal did not restore the opener")
+	for failure in failures:
+		push_error(failure)
+	if failures.is_empty():
+		print("PASS Phase 2 HUD, logical size ", size, " safe ", safe)
+	get_tree().quit(0 if failures.is_empty() else 1)

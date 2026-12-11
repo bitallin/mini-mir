@@ -1,6 +1,6 @@
 # Mini Legend
 
-面向 Android 和 iOS 横屏的轻量 3D Mini MMORPG。玩家在紧凑的奇幻地图里打怪、爆装、成长，并与同一个服务端世界中的其他玩家相遇。Phase 0 已验收，Phase 1 正在验证服务端权威联机。
+面向 Android 和 iOS 横屏的轻量 3D Mini MMORPG。玩家在紧凑的奇幻地图里打怪、爆装、成长，并与同一个服务端世界中的其他玩家相遇。Phase 0 已验收，Phase 1 核心联机切片已验证。Phase 2.0 已选定 A「苔门边境」作为美术方向，新版 HUD 已按产品参考图在独立 Godot 场景实现。
 
 ## 本地运行
 
@@ -39,7 +39,7 @@ Godot 手动打开前先执行 `make client-import`。发布时从干净检出�
 
 弱网回归需要 Linux Docker 守护进程、容器内 `NET_ADMIN` 能力及可从测试进程访问的 Docker bridge。首次运行构建测试镜像并安装 `iproute2`，可用 `NETEM_BASE_IMAGE` 覆盖默认 Python 基础镜像。延迟和丢包仅应用于一次性容器的回环设备；代理会分段终止 TCP，因此测试能覆盖该中间 TCP 跳上的重传及队首阻塞，不能代替端到端移动网络测量。丢包是随机的，每次的具体丢包和耗时会不同；测试会核对配置、回显延迟和客户端运行期间确有丢包。可用 `WEAK_NETWORK_ARGS="--profile rtt150-loss5 --samples 3"` 单独复跑一档。
 
-GitHub Actions 配置位于 `.github/workflows/phase1.yml`，在 push、pull request 和手动触发时执行全量回归及 Android 调试构建，并上传对应证据。安装工具需要访问 Godot 和 Blender 官方下载站；联机回归还需要 Docker 镜像及容器网络管理能力。仓库已连接 GitHub，首次托管运行仍需验证；iOS 构建尚未接入。
+GitHub Actions 配置位于 `.github/workflows/phase1.yml`，在 push、pull request 和手动触发时执行全量回归及 Android 调试构建，并上传对应证据。安装工具需要访问 Godot 和 Blender 官方下载站；联机回归还需要 Docker 镜像及容器网络管理能力。仓库已连接 GitHub，首次托管运行在 Godot 导入和 Android 构建环境准备阶段失败，详细记录见 Phase 1 阶段报告；iOS 构建尚未接入。
 
 Android 构建需要 OpenJDK 17、Android SDK Platform 36、Build Tools 36.1.0、Platform Tools，以及 Godot 4.7.2 stable 的 `android_debug.apk`、`android_source.zip` 和 `version.txt` 导出模板。可从官方 `.tpz` 中提取三个文件到同一目录后执行：
 
@@ -62,3 +62,5 @@ make android-debug GODOT_BIN=/path/to/godot \
 - [当前状态](docs/PROJECT_STATUS.md) · [Phase 1 阶段评审](docs/reports/PHASE_1_REVIEW.md) · [Phase 0 评审](docs/reports/PHASE_0_REVIEW.md) · [路线图](docs/ROADMAP.md)
 - [产品基线](docs/product/PRODUCT_VISION.md) · [玩法设计](docs/design/GAME_DESIGN.md) · [总体架构](docs/architecture/SYSTEM_ARCHITECTURE.md)
 - [内容管线](docs/production/CONTENT_PIPELINE.md) · [资产管线](docs/production/ASSET_PIPELINE.md) · [验收标准](docs/standards/QUALITY_GATES.md)
+
+- [Phase 2 实施计划](docs/production/PHASE_2_PLAN.md) · [Phase 2.0 视觉与 HUD 评审](docs/reports/PHASE_2_0_REVIEW.md)

@@ -1,0 +1,27 @@
+{
+  "mossgate": {
+    "ground": ["92714c", "61734b"],
+    "stone": "a28b6b", "stone_light": "c0a77f", "rock": "54605a", "rock_light": "79796a",
+    "paver": "a38f73", "paver_light": "baa587", "paver_dark": "8e7e65",
+    "wood": "5f4937", "pine": "385748", "pine_tip": "537653", "grass": "728750", "grass_tip": "9aa465",
+    "petal": "ded3ac", "banner": "324d62", "bark": "654835", "monster_moss": "7d8049"
+  },
+  "cinderwatch": {
+    "ground": ["7f594a", "685247"],
+    "stone": "70686b", "stone_light": "9a9290", "rock": "4a494e", "rock_light": "666069",
+    "paver": "877c7f", "paver_light": "a19795", "paver_dark": "70676b",
+    "wood": "61423c", "pine": "514744", "pine_tip": "805345", "grass": "9c6251", "grass_tip": "ac7455",
+    "petal": "dcd0b8", "banner": "8f4840", "bark": "654835", "monster_moss": "7d8049"
+  },
+  "frostglass": {
+    "ground": ["7f8b7a", "546f6b"],
+    "stone": "758b91", "stone_light": "a1b5b4", "rock": "425668", "rock_light": "647e88",
+    "paver": "8d9fa1", "paver_light": "a9b9b7", "paver_dark": "718988",
+    "wood": "425059", "pine": "31585c", "pine_tip": "4c7980", "grass": "6c928a", "grass_tip": "84ac9d",
+    "petal": "cce0d2", "banner": "39656c", "bark": "654835", "monster_moss": "7d8049"
+  },
+  "shared": {
+    "deep": "232d35", "indigo": "274c7b", "ivory": "e1c8a1", "leather": "4e372c", "skin": "be8e70",
+    "steel": "adbec4", "brass": "c1a366", "flame": "ffc066", "crystal": "8ce8ec"
+  }
+}
