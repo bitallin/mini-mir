@@ -1,0 +1,24 @@
+{
+  "budget": {
+    "bytes": 16384,
+    "materials": 3,
+    "triangles": 160
+  },
+  "file": "phase0_beacon.glb",
+  "id": "asset.phase0_beacon",
+  "metrics": {
+    "bytes": 8288,
+    "materials": 3,
+    "size_m": [
+      0.84,
+      0.84,
+      1.4
+    ],
+    "triangles": 108
+  },
+  "purpose": "phase0_import_fixture",
+  "rights": "Internal original geometry generated from this specification",
+  "sha256": "c1e4affb64cb858382aac1950ec4d919992ce05a2fab736c0ae259e27831d052",
+  "tool": "Blender 4.5.17 LTS",
+  "version": 1
+}

@@ -1,0 +1,38 @@
+{
+  "result": "pass_static_checks",
+  "artifact": "build/android/mini-legend-debug.apk",
+  "bytes": 80136718,
+  "sha256": "15a4f9a533a90162e25b477f0fcd402bf3d33644e97cc4e6840553d5b8e54af8",
+  "rebuild_same_key_same_environment_sha256_matches": true,
+  "os": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.17",
+  "godot": "4.7.2.stable",
+  "jdk": "Temurin 17.0.21.1+2",
+  "android_platform": "36",
+  "android_build_tools": "36.1.0",
+  "android_platform_tools": "37.0.4",
+  "gradle": "8.11.1",
+  "package": "org.example.minilegend.phase1",
+  "native_abis": [
+    "arm64-v8a"
+  ],
+  "min_sdk": 24,
+  "target_sdk": 36,
+  "debuggable": true,
+  "internet_permission": true,
+  "signature_schemes_verified": [
+    "v2"
+  ],
+  "launcher_manifest_present": true,
+  "provider_authorities": [
+    "org.example.minilegend.phase1.fileprovider",
+    "org.example.minilegend.phase1.androidx-startup"
+  ],
+  "godot_template_archive_sha256": "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011",
+  "gradle_archive_sha256": "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6",
+  "device_install_test": "not performed: adb lists no connected devices",
+  "limitations": [
+    "debug key only; no iOS build",
+    "static APK inspection and separate desktop PCK test do not prove Android runtime",
+    "Godot reports an adb daemon address-family warning in this environment"
+  ]
+}

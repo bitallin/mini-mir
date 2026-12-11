@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "id": "map.phase0_fixture",
+  "display_name": "Phase 0 · Import Fixture",
+  "bounds_m": [12, 12],
+  "spawn_xz_m": [0, 2],
+  "preview_asset": "asset.phase0_beacon"
+}

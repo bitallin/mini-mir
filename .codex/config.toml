@@ -1,0 +1,2 @@
+[mcp_servers.blender]
+command = "/data/nlp/ligen/mini-legend/scripts/blender-mcp/mcp-server.sh"

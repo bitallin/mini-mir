@@ -1,0 +1,13 @@
+/build/
+/.venv/
+/apps/client/.godot/
+/apps/client/assets/generated/
+/apps/client/generated/
+/apps/client/android/
+__pycache__/
+*.py[cod]
+*.blend1
+*.blend2
+.env
+.env.*
+/.claude/settings.local.json
