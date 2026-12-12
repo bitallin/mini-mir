@@ -16,8 +16,9 @@
 | 受控弱网 | 同机双客户端经隔离容器的中间 TCP 跳注入 40/150/300 ms RTT 和 150 ms 下 1%/5% 丢包，五档各三次通过断线重连与移动验证。150 ms / 5% 样本中最多 7 条输入未确认，快照与画面最大相差 1.8 米，须继续评估体验 |
 | 自动化 | `make check` 包含弱网与临时 PostgreSQL 故障回归；数据库集成测试禁用 Go 测试缓存。首次托管运行已发生，回归停在 Godot 导入，Android 作业下载 Blender 收到 HTTP 403。本轮本地完整回归和备份恢复通过。 [GitHub Actions](https://github.com/bitallin/mini-mir/actions/runs/48727693016) |
 | Phase 2.0 视觉 | 已选定 A「苔门边境」。原生 Godot HUD 采用新参考图的金边横屏布局，预览正交跨度加至 14.0 m，16:9 的平地投影覆盖约增加 23%。已复拍三种横屏比例并验证模拟安全区、双指与焦点。正式美术、真机和 20/50/100 阶梯待验。 [视觉评审](reports/PHASE_2_0_REVIEW.md) |
+| Phase 2.1 渲染与遮挡 | 高位镜头下已实现标准/低档并采集 Compatibility、Mobile 软件样本。五秒路径回放已定位石门柱与树冠遮挡，门前路肩绕行在本预览中连续可见。技术美术、实机及正式资产仍待验。 [渲染评审](reports/PHASE_2_1_RENDER_REVIEW.md) |
 | 仍待验证 | 真实移动网络和端到端 WSS、长时延迟分布及多人容量、数据库故障告警与自动拉起、客户端账号身份、托管 CI 修复与重跑、Android 真机安装与性能、iOS 出包、真机性能和正式游戏体验 |
 
 [Phase 1 阶段评审与证据](reports/PHASE_1_REVIEW.md) · [联网协议](architecture/NETWORK_ARCHITECTURE.md)
 
-HUD 布局签收后按 [Phase 2 实施计划](production/PHASE_2_PLAN.md) 推进渲染和首件生产链。托管 CI、真实网络、设备和 Phase 1 遗留证据按 [路线图](ROADMAP.md#phase-1-实施顺序) 继续收集。
+按 [Phase 2 实施计划](production/PHASE_2_PLAN.md) 推进首件生产链，并在正式资产及设备上复跑渲染基线。托管 CI、真实网络、设备和 Phase 1 遗留证据按 [路线图](ROADMAP.md#phase-1-实施顺序) 继续收集。

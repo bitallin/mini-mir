@@ -7,6 +7,7 @@ const FIRE := Color("#f19a30")
 
 var camera: Camera3D
 var selected := true
+var player_offset := Vector3.ZERO
 var _hit_scale := 1.0
 var _hit_animation: Tween
 
@@ -33,7 +34,7 @@ func _draw() -> void:
 	if camera == null:
 		return
 	var font := get_theme_default_font()
-	var player := camera.unproject_position(Vector3(-1.15, 2.28, .62))
+	var player := camera.unproject_position(Vector3(-1.15, 2.28, .62) + player_offset)
 	var target := camera.unproject_position(Vector3(2.14, 1.92, -1.22))
 	var relic := camera.unproject_position(RELIC)
 	if selected:

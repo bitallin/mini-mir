@@ -328,6 +328,11 @@ func _process(delta: float) -> void:
 	set_process(cooling)
 
 
+func move_preview_player(offset: Vector3) -> void:
+	_world.player_offset = offset
+	_world.queue_redraw()
+
+
 func update_target(selected: bool) -> void:
 	_target.visible = selected
 	_world.selected = selected

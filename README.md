@@ -63,4 +63,4 @@ make android-debug GODOT_BIN=/path/to/godot \
 - [产品基线](docs/product/PRODUCT_VISION.md) · [玩法设计](docs/design/GAME_DESIGN.md) · [总体架构](docs/architecture/SYSTEM_ARCHITECTURE.md)
 - [内容管线](docs/production/CONTENT_PIPELINE.md) · [资产管线](docs/production/ASSET_PIPELINE.md) · [验收标准](docs/standards/QUALITY_GATES.md)
 
-- [Phase 2 实施计划](docs/production/PHASE_2_PLAN.md) · [Phase 2.0 视觉与 HUD 评审](docs/reports/PHASE_2_0_REVIEW.md)
+- [Phase 2 实施计划](docs/production/PHASE_2_PLAN.md) · [Phase 2.0 视觉与 HUD 评审](docs/reports/PHASE_2_0_REVIEW.md) · [Phase 2.1 渲染与遮挡](docs/reports/PHASE_2_1_RENDER_REVIEW.md)
