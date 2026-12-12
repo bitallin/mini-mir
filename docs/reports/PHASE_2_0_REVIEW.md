@@ -4,6 +4,8 @@
 
 ![新版 HUD 在苔门边境的 Godot 实拍](phase-2/hud.png)
 
+沿用此 HUD 与相机的低档、标准档和遮挡走查见 [Phase 2.1 渲染评审](PHASE_2_1_RENDER_REVIEW.md)。
+
 | 证据 | 直接查看 |
 | --- | --- |
 | 原创概念图 | 从上至下为 A/B/C。用于评审美术意图，插画中细节和对象位置有轻微生成偏差。 [概念对照](phase-2/concept.jpg) |

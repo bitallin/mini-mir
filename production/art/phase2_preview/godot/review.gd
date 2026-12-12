@@ -4,6 +4,8 @@ const HUD = preload("res://hud.gd")
 const GROUND = preload("res://ground.gdshader")
 const STONE = preload("res://stone.gdshader")
 const WAYGATE = preload("res://waygate.glb")
+const OCCLUSION_REPLAY = preload("res://occlusion_replay.gd")
+const RENDER_SAMPLE = preload("res://render_sample.gd")
 
 var camera := Camera3D.new()
 var materials: Dictionary[String, Material] = {}
@@ -12,13 +14,24 @@ var materials: Dictionary[String, Material] = {}
 func _ready() -> void:
 	var options := OS.get_cmdline_user_args()
 	var candidate := options[0] if not options.is_empty() else "mossgate"
+	var quality := "standard"
+	for option in options:
+		if option.begins_with("--quality="):
+			quality = option.trim_prefix("--quality=")
+	if quality not in ["low", "standard"]:
+		push_error("Expected --quality=low or --quality=standard")
+		get_tree().quit(2)
+		return
+	var low := quality == "low"
+	var occlusion_replay := "--occlusion" in options or "--occlusion-verge" in options
 	var palettes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://palettes.json"))
 	if not palettes.has(candidate) or candidate == "shared":
 		push_error("Expected mossgate, cinderwatch or frostglass")
 		get_tree().quit(2)
 		return
 	var colors: Dictionary = palettes[candidate].merged(palettes.shared)
-	make_lighting(self, true)
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
+	make_lighting(self, not low)
 	var stage := WAYGATE.instantiate()
 	add_child(stage)
 	var portrait_world := SubViewport.new()
@@ -27,6 +40,9 @@ func _ready() -> void:
 	portrait_world.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(portrait_world)
 	make_lighting(portrait_world, false)
+	var player := Node3D.new()
+	player.name = "PreviewPlayer"
+	add_child(player)
 
 	for node in stage.find_children("*", "MeshInstance3D", true, false):
 		var instance := node as MeshInstance3D
@@ -39,13 +55,20 @@ func _ready() -> void:
 			var copy := instance.duplicate() as MeshInstance3D
 			portrait_world.add_child(copy)
 			copy.transform = instance.global_transform
+			instance.reparent(player)
+
+	if low:
+		var contact := contact_material()
+		add_contact_shadow(player, Vector3(-1.15, .025, .62), Vector2(.98, .81), contact)
+		add_contact_shadow(stage, Vector3(2.14, .025, -1.22), Vector2(1.67, 1.43), contact)
 
 	set_camera(camera, self, Vector3(9.8, 16.2, 14.0), Vector3(-.35, .05, .04), 14.0)
 	set_camera(Camera3D.new(), portrait_world, Vector3(-.62, 1.72, 2.14), Vector3(-1.15, 1.32, .62), .78)
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
 	var hud := HUD.new()
-	hud.hold_sample = Array(options).any(func(option: String) -> bool: return option.begins_with("--snapshot="))
+	hud.hold_sample = occlusion_replay or "--measure-render" in options \
+		or Array(options).any(func(option: String) -> bool: return option.begins_with("--snapshot="))
 	hud.camera = camera
 	hud.portrait = portrait_world.get_texture()
 	hud.notch_left = "--notch-left" in options
@@ -56,6 +79,18 @@ func _ready() -> void:
 		hud.replay.call_deferred()
 	if "--check-hud" in options:
 		hud.check_preview.call_deferred()
+	if "--measure-render" in options:
+		var sample := RENDER_SAMPLE.new()
+		add_child(sample)
+		sample.collect.call_deferred(quality, candidate)
+	if occlusion_replay:
+		var route := OCCLUSION_REPLAY.new()
+		route.camera = camera
+		route.player = player
+		route.stage = stage
+		route.use_verge = "--occlusion-verge" in options
+		route.player_moved.connect(hud.move_preview_player)
+		add_child(route)
 
 	for option in options:
 		if option.begins_with("--snapshot="):
@@ -101,6 +136,37 @@ func make_lighting(parent: Node, shadows: bool) -> void:
 	sun.shadow_normal_bias = 1.22
 	sun.directional_shadow_max_distance = 38
 	parent.add_child(sun)
+
+
+func contact_material() -> StandardMaterial3D:
+	var edge := Color("#1d190e00")
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, .5, 1.0])
+	gradient.colors = PackedColorArray([Color("#1d190e88"), Color("#1d190e69"), edge])
+	var mask := GradientTexture2D.new()
+	mask.width = 64
+	mask.height = 64
+	mask.gradient = gradient
+	mask.fill = GradientTexture2D.FILL_RADIAL
+	mask.fill_from = Vector2(.5, .5)
+	mask.fill_to = Vector2(1, .5)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_texture = mask
+	return material
+
+
+func add_contact_shadow(parent: Node3D, center: Vector3, footprint: Vector2, material: Material) -> void:
+	var decal := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = footprint
+	decal.mesh = quad
+	decal.material_override = material
+	decal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	decal.position = center
+	decal.rotation.x = -PI / 2
+	parent.add_child(decal)
 
 
 func palette_material(imported: Material, colors: Dictionary) -> Material:
