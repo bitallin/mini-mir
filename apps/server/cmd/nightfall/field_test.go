@@ -1,0 +1,168 @@
+package main
+
+import (
+	"math"
+	"testing"
+)
+
+func (s *encounter) input(action string) {
+	s.step(intent{Seq: s.Tick + 1, Action: action})
+}
+
+func TestHoundPatrolChaseLeashAndBite(t *testing.T) {
+	s := newField()
+	h := &s.Field.Pack[0]
+	start := h.Z
+	s.input("")
+	if h.Mode != "patrol" || start == h.Z {
+		t.Fatal(h)
+	}
+	s.X, s.Z = h.X+.55, h.Z+1.85
+	for range 20 {
+		s.input("")
+		if h.Bite > 0 {
+			break
+		}
+	}
+	if h.Mode != "chase" || h.Bite != 9 || s.HP != 120 {
+		t.Fatal(h, s.HP)
+	}
+	s.X, s.Z = -2.6, 1.85
+	s.input("")
+	if h.Mode != "return" || h.Bite != 0 {
+		t.Fatal(h)
+	}
+	for range 30 {
+		s.input("")
+	}
+	if h.Mode != "patrol" || s.HP != 120 {
+		t.Fatal(h, s.HP)
+	}
+	s.X, s.Z = h.X+.37, h.Z+1
+	for range 10 {
+		s.input("")
+	}
+	if s.HP != 113 {
+		t.Fatal("expected one confirmed bite", s.HP)
+	}
+}
+
+func TestFireRangeCooldownAndRewards(t *testing.T) {
+	s := newField()
+	f := s.Field
+	s.X, s.Z = 0, 0
+	for i, x := range []float64{1, f.FireRadius, f.FireRadius + .01} {
+		f.Pack[i].X, f.Pack[i].Z = x, 0
+	}
+	s.input("fire")
+	if f.Pack[0].HP != 40 || f.Pack[1].HP != 40 || f.Pack[2].HP != 150 {
+		t.Fatal(f.Pack)
+	}
+	for range fireCooldown - 1 {
+		s.input("fire")
+	}
+	if f.Casts != 1 || f.FireCD != 1 {
+		t.Fatal(f)
+	}
+	s.input("fire")
+	if f.Casts != 2 || f.Kills != 2 || f.XP != 50 {
+		t.Fatal(f)
+	}
+	s.hitHound(&f.Pack[0], 100)
+	if f.Kills != 2 || f.XP != 50 {
+		t.Fatal("duplicate reward", f)
+	}
+}
+
+func TestFieldProgression(t *testing.T) {
+	s := newField()
+	f := s.Field
+	for wave := 1; wave <= waveCount; wave++ {
+		for i := range f.Pack {
+			s.hitHound(&f.Pack[i], 150)
+		}
+		s.input("")
+		if f.Respawn != respawnTicks {
+			t.Fatal(f)
+		}
+		for range respawnTicks - 1 {
+			s.input("fire")
+		}
+		if f.Wave != wave || f.Casts != 0 {
+			t.Fatal("premature spawn or wasted cast", f)
+		}
+		s.input("")
+	}
+	if f.Level != 2 || f.MaxHP != 140 || s.HP != 140 || f.XP != 50 || f.Attack != 68 || f.Pack != nil {
+		t.Fatal(f)
+	}
+	s.X, s.Z = eliteX, eliteZ
+	s.input("fire")
+	if math.IsNaN(s.X) || math.IsNaN(s.Z) || s.EnemyHP != 122 {
+		t.Fatal(s)
+	}
+	s.input("swap")
+	if s.Upgraded {
+		t.Fatal("unowned gear")
+	}
+	s.hitElite(200)
+	s.input("pickup")
+	if f.Attack != 98 || !f.HasMoon || !s.Upgraded || !s.Cleared {
+		t.Fatal(s)
+	}
+	s.input("retry")
+	s.input("swap")
+	if s.Upgraded || s.Field.Attack != 68 || !s.Field.HasMoon || s.Field.Level != 2 || s.Field.XP != 50 {
+		t.Fatal(s)
+	}
+	s.input("swap")
+	if !s.Upgraded || s.Field.Attack != 98 {
+		t.Fatal(s)
+	}
+	s.HP = 0
+	s.input("fire")
+	if s.Field.Casts != 0 {
+		t.Fatal("dead player cast")
+	}
+	s.input("retry")
+	if s.HP != 140 || !s.Upgraded || s.Field.Kills != 0 {
+		t.Fatal(s)
+	}
+}
+
+func TestFieldTargetLock(t *testing.T) {
+	s := newField()
+	f := s.Field
+	s.X, s.Z = 0, 0
+	f.Pack[0].X, f.Pack[0].Z = 1, 0
+	s.input("attack")
+	if f.Target != 0 || s.Swing == 0 {
+		t.Fatal(f)
+	}
+	f.Pack[0].X = 3
+	f.Pack[1].X, f.Pack[1].Z = .5, 0
+	for range 4 {
+		s.input("")
+	}
+	if f.Pack[1].HP != houndHP || s.Result != "miss" {
+		t.Fatal("windup was redirected", f)
+	}
+}
+
+func TestPackConvergesOnSeparateSides(t *testing.T) {
+	s := newField()
+	s.X, s.Z = 1.65, -.2
+	for range 28 {
+		s.input("")
+	}
+	for i, h := range s.Field.Pack {
+		if h.Mode != "chase" || math.Hypot(h.X-s.X, h.Z-s.Z) > 1.14 {
+			t.Fatal("not in bite range", h)
+		}
+		for _, other := range s.Field.Pack[:i] {
+			if math.Hypot(h.X-other.X, h.Z-other.Z) < 1.5 {
+				t.Fatal("hound overlap", h, other)
+			}
+		}
+	}
+}

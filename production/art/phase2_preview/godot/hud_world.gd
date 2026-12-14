@@ -1,12 +1,23 @@
 extends Control
 
-const TARGET := Vector3(2.55, .1, -1.08)
+const NIGHT = preload("res://nightfall.gd")
 const RELIC := Vector3(1.34, .06, .94)
 const PAPER := Color("#fff2d8")
 const FIRE := Color("#f19a30")
 
+var live := false
+var hero_at := Vector3.ZERO
+var enemy_at := Vector3.ZERO
+var hero_ratio := 0.
+var enemy_ratio := 0.
+var enemy_name := ""
+var telegraph: MeshInstance3D
 var camera: Camera3D
-var selected := true
+var selected := true:
+	set(value):
+		selected = value
+		if telegraph:
+			telegraph.visible = value
 var player_offset := Vector3.ZERO
 var _hit_scale := 1.0
 var _hit_animation: Tween
@@ -34,19 +45,22 @@ func _draw() -> void:
 	if camera == null:
 		return
 	var font := get_theme_default_font()
+	if live:
+		var here := camera.unproject_position(hero_at+Vector3.UP*2.10)
+		title_at(font,here-Vector2(0,10),"守门人",11,PAPER)
+		health(here,36,hero_ratio,Color("#82c352"))
+		if selected and enemy_ratio>0:
+			var there := camera.unproject_position(enemy_at+Vector3.UP*(3.4 if enemy_name=="烬冠领主" else 2.72))
+			title_at(font,there-Vector2(0,10),"◆ "+enemy_name,11,Color("#ffb388"))
+			health(there,43,enemy_ratio,Color("#d94c37"))
+		return
 	var player := camera.unproject_position(Vector3(-1.15, 2.28, .62) + player_offset)
-	var target := camera.unproject_position(Vector3(2.14, 1.92, -1.22))
-	var relic := camera.unproject_position(RELIC)
+	var target := camera.unproject_position(Vector3(2.14, 2.81, -1.22))
+	var relic := camera.unproject_position(RELIC + NIGHT.RELIC_OFFSET)
 	if selected:
-		var contour := PackedVector2Array()
-		for i in range(65):
-			var angle := TAU * i / 64
-			contour.append(camera.unproject_position(TARGET + Vector3(cos(angle)*1.12, 0, sin(angle)*1.12)))
-		draw_colored_polygon(contour, Color("#c650281c"))
-		draw_polyline(contour, Color("#ff593bbf"), 1.5, true)
-		title_at(font, target + Vector2(0, -10), "◆ 棘角守林兽", 11, Color("#ffb388"))
+		title_at(font, target + Vector2(0, -10), "◆ 蚀骨守林兽", 11, Color("#ffb388"))
 		health(target, 43, .81, Color("#d94c37"))
-		title_at(font, target + Vector2(-26, 27), "3,286", roundi(17*_hit_scale), Color("#ffbb35"))
+		title_at(font, target + Vector2(52, 17), "3,286", roundi(17*_hit_scale), Color("#ffbb35"))
 	title_at(font, player + Vector2(0, -10), "守门人", 11, PAPER)
 	health(player, 36, .93, Color("#82c352"))
 	var beam := PackedVector2Array([relic, relic+Vector2(-3,-8), relic+Vector2(0,-58), relic+Vector2(3,-8)])
@@ -60,7 +74,7 @@ func _draw() -> void:
 	chip.set_border_width_all(1)
 	chip.set_corner_radius_all(6)
 	draw_style_box(chip, Rect2(relic + Vector2(7,-4), Vector2(81,15)))
-	title_at(font, relic + Vector2(47,4), "◆ 月脉矿石 ×1", 9, Color("#fff0c4"))
+	title_at(font, relic + Vector2(47,4), "〔传奇〕月脉晶", 9, Color("#fff0c4"))
 
 
 func title_at(font: Font, center: Vector2, caption: String, points: int, tint: Color) -> void:

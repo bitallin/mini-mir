@@ -39,7 +39,7 @@ def render(godot, project, out, renderer, repetitions):
     data = []
     base = [
         godot, "--path", str(project), "--rendering-method", renderer, "--resolution", "960x540",
-        "--audio-driver", "Dummy", "--disable-vsync", "--", "mossgate",
+        "--audio-driver", "Dummy", "--disable-vsync", "--",
     ]
     for quality in ("standard", "low"):
         target = out / f"{renderer}-{quality}"

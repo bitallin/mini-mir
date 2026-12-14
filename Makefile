@@ -106,3 +106,74 @@ preview: client-import
 .PHONY: postgres-check
 postgres-check:
 	tools/development/postgres-check.sh
+
+# Local practice scene, separate from the persistent world and the art stills.
+.PHONY: trial-build trial-play trial-check
+TRIAL_DIR := $(abspath $(OUT)/trial)
+trial-build:
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(TRIAL_DIR)/nightfall" ./cmd/nightfall
+	BLENDER_BIN="$(BLENDER_BIN)" GODOT_BIN="$(GODOT_BIN)" production/art/phase2_preview/capture.sh "$(TRIAL_DIR)" trial
+
+trial-play: trial-build
+	"$(TRIAL_DIR)/nightfall" "$(GODOT_BIN)" --path "$(TRIAL_DIR)/project" -- nightfall
+
+trial-check: trial-build
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
+	tools/development/godot-check.sh "$(TRIAL_DIR)/nightfall" "$(GODOT_BIN)" --path "$(TRIAL_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial
+
+# Two hunting waves and an elite, using the same isolated trial service.
+.PHONY: field-build field-play field-check
+FIELD_DIR := $(abspath $(OUT)/field)
+field-build:
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(FIELD_DIR)/nightfall" ./cmd/nightfall
+	BLENDER_BIN="$(BLENDER_BIN)" GODOT_BIN="$(GODOT_BIN)" production/art/phase2_preview/capture.sh "$(FIELD_DIR)" field
+
+field-play: field-build
+	"$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" -- nightfall
+
+field-check: field-build
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
+	tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial
+
+# Both clients use the same field asset. In practice mode seat two runs headless.
+.PHONY: duo-play duo-manual duo-check
+duo-play: field-build
+	"$(FIELD_DIR)/nightfall" --assist "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" -- nightfall --quality=low
+
+duo-manual: field-build
+	"$(FIELD_DIR)/nightfall" --duo "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" -- nightfall --quality=low
+
+duo-check: field-build
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
+	tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --duo "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial
+
+# Local two-seat progression. Validation always uses a disposable database.
+.PHONY: career-play career-manual career-check
+CAREER := python3 tools/development/nightfall-career.py "$(FIELD_DIR)" --godot "$(GODOT_BIN)" --go "$(GO_BIN)"
+career-play: field-build
+	$(CAREER)
+
+career-manual: field-build
+	$(CAREER) --manual
+
+career-check: field-build
+	$(CAREER) --check
+
+# Optional profession study. Uses its own two-seat save.
+.PHONY: classes-play classes-manual classes-check
+classes-play: field-build
+	$(CAREER) --classes
+
+classes-manual: field-build
+	$(CAREER) --classes --manual
+
+.PHONY: hud-check
+hud-check: field-build
+	@set -e; for viewport in 960x540 1170x540 1200x540; do \
+		for inset in "" --notch-left --notch-right; do \
+			tools/development/godot-check.sh "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --resolution "$$viewport" -- nightfall --check-hud --hud-size="$$viewport" $$inset; \
+		done; \
+	done
+
+classes-check: hud-check
+	$(CAREER) --classes --check

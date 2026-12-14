@@ -76,7 +76,7 @@ Linux x86-64 回环网络，Godot 4.7.2、Go 1.27.5。两端达到同一地图 X
 
 ## Android 调试构建
 
-Linux x86-64、Godot 4.7.2、Temurin JDK 17、Android SDK Platform 36 / Build Tools 36.1.0、Gradle 8.11.1。`make android-debug` 生成 [本地调试 APK](../../build/android/mini-legend-debug.apk)，仅含 arm64-v8a，80,136,718 字节；相同环境和调试密钥连续重建两次，SHA-256 均为 `15a4f9a533a90162e25b477f0fcd402bf3d33644e97cc4e6840553d5b8e54af8`。 [构建元数据](phase-1/android-debug-build.json)
+Linux x86-64、Godot 4.7.2、Temurin JDK 17、Android SDK Platform 36 / Build Tools 36.1.0、Gradle 8.11.1。`make android-debug` 生成 本地调试包 `build/android/mini-legend-debug.apk`，仅含 arm64-v8a，80,136,718 字节；相同环境和调试密钥连续重建两次，SHA-256 均为 `15a4f9a533a90162e25b477f0fcd402bf3d33644e97cc4e6840553d5b8e54af8`。 [构建元数据](phase-1/android-debug-build.json)
 
 `apksigner verify` 验证 v2 签名；`aapt` 检查包名、调试属性、最小 SDK 24、目标 SDK 36、网络权限、MAIN/LAUNCHER 及不同的 provider authority。安卓资源包还在独立目录加载地图数据、连接页及联机场景。APK 未安装或启动：`adb devices -l` 未发现设备，本机 Godot 在探测 adb 时另输出地址族警告；这些静态检查不能证明手机可启动或联网。技术切片图标是仓库内手写几何 SVG，未使用外部资产；图标和 `org.example.minilegend.phase1` 包名仅用于调试，正式发布需另行确定。
 

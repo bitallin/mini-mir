@@ -1,5 +1,7 @@
 extends "res://hud_skin.gd"
 
+signal gear_changed(upgraded: bool)
+
 const RING = preload("res://hud_ring.gd")
 const ROUND_BUTTON = preload("res://hud_round_button.gd")
 const MINIMAP = preload("res://hud_minimap.gd")
@@ -16,6 +18,34 @@ const SKILL_ART := "res://skill_%s.webp"
 const CENTER := HORIZONTAL_ALIGNMENT_CENTER
 const SIDE_NOTCH := 44.0
 
+# The preview and every playable mode share these nodes and layout.
+var live := false
+var hero_name: Label
+var hero_level: Label
+var hero_hp: HudMeter
+var resource_bar: HudMeter
+var experience: HudMeter
+var rating: Label
+var attributes_text: Array[Label] = []
+var effects_text: Array[Label] = []
+var enemy_title: Label
+var enemy_rank: Label
+var enemy_class: Label
+var enemy_phase: Label
+var elite_hp: HudMeter
+var radar := MINIMAP.new()
+var map_text: Label
+var objectives: Array[Label] = []
+var objective_names: Array[Label] = []
+var shortcuts: Dictionary[String,Button] = {}
+var strike: Button
+var channels: Array[Label] = []
+var messages: Array[Label] = []
+var clock_text: Label
+var link_text: Label
+var upgraded := true
+var _gear: Button
+var telegraph: MeshInstance3D
 var camera: Camera3D
 var portrait: Texture2D
 var notch_left := false
@@ -73,7 +103,9 @@ func _ready() -> void:
 	place(self, shade, Rect2(Vector2.ZERO, size))
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_world = WORLD.new()
+	_world.live = live
 	_world.camera = camera
+	_world.telegraph = telegraph
 	place(self, _world, Rect2(Vector2.ZERO, size))
 	_world.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_chrome = group(self, size)
@@ -87,7 +119,7 @@ func _ready() -> void:
 	reset_stick()
 	resized.connect(layout)
 	layout()
-	set_process(not hold_sample)
+	set_process(not live and not hold_sample)
 	if show_components:
 		open_modal("角色", _menu_button)
 
@@ -100,45 +132,45 @@ func build_header() -> void:
 	place(_identity, portrait_ring, Rect2(0, 0, 65, 65))
 	round_art(_identity, Rect2(4, 4, 57, 57), portrait)
 	symbol(_identity, Rect2(45, 49, 14, 16), "shield")
-	label(_identity, Rect2(71, 3, 86, 18), "守门人", 14, PAPER, HORIZONTAL_ALIGNMENT_LEFT, true)
-	label(_identity, Rect2(153, 4, 39, 18), "Lv. 28", 11, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	gauge(_identity, Rect2(68, 24, 129, 11), 1, RED, "5,320 / 5,320")
-	gauge(_identity, Rect2(68, 37, 129, 11), 1, BLUE, "820 / 820")
-	gauge(_identity, Rect2(68, 50, 129, 11), .436, JADE, "EXP  43.6%", HORIZONTAL_ALIGNMENT_LEFT, 9)
+	hero_name = label(_identity, Rect2(71, 3, 86, 18), "守门人", 14, PAPER, HORIZONTAL_ALIGNMENT_LEFT, true)
+	hero_level = label(_identity, Rect2(153, 4, 39, 18), "Lv. 28", 11, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	hero_hp = gauge(_identity, Rect2(68, 24, 129, 11), 1, RED, "5,320 / 5,320")
+	resource_bar = gauge(_identity, Rect2(68, 37, 129, 11), 1, BLUE, "820 / 820")
+	experience = gauge(_identity, Rect2(68, 50, 129, 11), .436, XP_TINT, "EXP  43.6%", HORIZONTAL_ALIGNMENT_LEFT, 9)
 	var attributes := plate(_identity, Rect2(203, 21, 141, 39), DARK, Color("#8f765399"))
 	symbol(_identity, Rect2(209, 7, 18, 17), "auto")
-	label(_identity, Rect2(228, 3, 113, 22), "战力  12,840", 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
+	rating = label(_identity, Rect2(228, 3, 113, 22), "战力  12,840", 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
 	for i in range(4):
 		var stat: Array = [["sword", "攻击  426"], ["shield", "防御  312"],
 			["crit", "暴击  18%"], ["boot", "移速  106%"]][i]
 		var position_in_panel := Vector2(7 + (i % 2) * 69, 3 + floori(i / 2.0) * 15)
 		symbol(attributes, Rect2(position_in_panel, Vector2(13, 13)), stat[0])
-		label(attributes, Rect2(position_in_panel + Vector2(17, -2), Vector2(52, 18)), stat[1], 9)
-	var buff := plate(_identity, Rect2(14, 69, 184, 29), Color("#171914d9"), Color("#8a7047a8"), 8)
+		attributes_text.append(label(attributes, Rect2(position_in_panel + Vector2(17, -2), Vector2(52, 18)), stat[1], 9))
+	var buff := plate(_identity, Rect2(0, 69, 198, 29), Color("#171914d9"), Color("#8a7047a8"), 8)
 	var buffs := [
 		["sword", "29:56", "#7b3b19"], ["shield", "29:55", "#244a82"], ["boot", "14:57", "#3e612f"],
 		["plus", "29:58", "#456b32"], ["shield", "00:34", "#244a82"]
 	]
 	for i in range(buffs.size()):
 		var state: Array = buffs[i]
-		var x := i * 32
+		var x := 5 + i * 34
 		plate(buff, Rect2(x, 0, 24, 24), Color(state[2]), BRASS, 6)
 		symbol(buff, Rect2(x+2, 0, 20, 20), state[0], Color(state[2]).lightened(.68))
-		label(buff, Rect2(x-2, 17, 28, 12), state[1], 9, PAPER, CENTER)
-	var effects := button(buff, Rect2(160, 0, 24, 29), "状态效果", true)
+		effects_text.append(label(buff, Rect2(x-2, 17, 28, 12), state[1], 9, PAPER, CENTER))
+	var effects := button(buff, Rect2(174, 0, 24, 29), "状态效果", true)
 	symbol(effects, Rect2(3, 6, 18, 17), "chevron")
 	effects.pressed.connect(open_modal.bind("状态效果", effects))
 
 	_target = group(_top, Vector2(226, 45))
 	plate(_target, Rect2(14, 2, 211, 35), Color("#1e1a16b8"), Color("#8c684146"), 6)
-	label(_target, Rect2(40, 0, 36, 20), "Lv. 30", 11, GOLD)
-	label(_target, Rect2(79, 0, 70, 20), "棘角守林兽", 12, PAPER, CENTER, true)
-	label(_target, Rect2(149, 0, 54, 20), "【精英】", 11, Color("#ff6f51"), CENTER, true)
-	gauge(_target, Rect2(16, 21, 209, 14), .81, RED, "87,460 / 108,000")
-	label(_target, Rect2(200, 21, 21, 14), "×2", 10, GOLD, CENTER, true)
+	enemy_rank = label(_target, Rect2(40, 0, 36, 20), "Lv. 30", 11, GOLD)
+	enemy_title = label(_target, Rect2(79, 0, 70, 20), "蚀骨守林兽", 12, PAPER, CENTER, true)
+	enemy_class = label(_target, Rect2(149, 0, 54, 20), "【精英】", 11, Color("#ff6f51"), CENTER, true)
+	elite_hp = gauge(_target, Rect2(16, 21, 209, 14), .81, RED, "87,460 / 108,000")
+	enemy_phase = label(_target, Rect2(200, 21, 21, 14), "×2", 10, GOLD, CENTER, true)
 	symbol(_target, Rect2(-1, 0, 38, 38), "elite")
 
-	_nav = group(_top, Vector2(247, 43))
+	_nav = group(_top, Vector2(244, 43))
 	for i in range(TOP.size()):
 		var entry: Array = TOP[i]
 		var shortcut := build_shortcut(_nav, Rect2(i*35, 0, 34, 40), entry[0], entry[1], i == 0)
@@ -146,12 +178,12 @@ func build_header() -> void:
 			_menu_button = shortcut
 
 	_map = group(_top, Vector2(103, 114))
-	var radar := MINIMAP.new()
-	place(_map, radar, Rect2(8, 2, 94, 94))
-	plate(_map, Rect2(49, -1, 13, 13), DARK, BRASS, 7)
-	label(_map, Rect2(49, -1, 13, 13), "N", 10, PAPER, CENTER, true)
+	radar.live = live
+	place(_map, radar, Rect2(4.5, 2, 94, 94))
+	plate(_map, Rect2(45, -1, 13, 13), DARK, BRASS, 7)
+	label(_map, Rect2(45, -1, 13, 13), "N", 10, PAPER, CENTER, true)
 	_map_button = button(_map, Rect2(0, 94, 103, 18), "地图线路")
-	label(_map_button, Rect2(4, 0, 84, 18), "密叶林地  1 线", 10, PAPER, CENTER)
+	map_text = label(_map_button, Rect2(4, 0, 84, 18), "灰烬古道  1 线", 10, PAPER, CENTER)
 	symbol(_map_button, Rect2(84, 1, 14, 15), "chevron")
 	_map_button.pressed.connect(open_modal.bind("地图线路", _map_button))
 
@@ -162,9 +194,10 @@ func build_shortcut(parent: Control, bounds: Rect2, glyph: String, caption: Stri
 	var icon_size := 24.0 if bounds.size.y >= 40 else 20.0
 	symbol(shortcut, Rect2((bounds.size.x-icon_size)/2, 0, icon_size, icon_size), glyph)
 	label(shortcut, Rect2(0, icon_size-1, bounds.size.x, 15), caption, 10, PAPER, CENTER)
-	if notification:
+	if notification and not live:
 		var dot := plate(shortcut, Rect2(bounds.size.x-11, 1, 9, 9), Color("#ca2c28"), Color("#ec846a"), 5)
 		label(dot, Rect2(0, -1.5, 9, 12), "!", 8, PAPER, CENTER, true)
+	shortcuts[glyph] = shortcut
 	if glyph == "flag":
 		shortcut.pressed.connect(func() -> void: _task.set_pressed(not _task.button_pressed))
 	else:
@@ -174,10 +207,14 @@ func build_shortcut(parent: Control, bounds: Rect2, glyph: String, caption: Stri
 
 func build_left() -> void:
 	_journal = group(_chrome, Vector2(156, 103))
-	_task = button(_journal, Rect2(0, 0, 156, 25), "旅途札记")
+	var heading := "守夜契约"
+	var tasks := [
+		["残月之下", "击败蚀骨守林兽  (0/1)"], ["清剿亡者", "消灭枯林尸鬼  (12/30)"]
+	]
+	_task = button(_journal, Rect2(0, 0, 156, 25), heading)
 	_task.toggle_mode = true
 	symbol(_task, Rect2(7, 3, 19, 19), "book")
-	label(_task, Rect2(36, 0, 93, 24), "旅途札记", 12, GOLD)
+	label(_task, Rect2(36, 0, 93, 24), heading, 12, GOLD)
 	_task_arrow = symbol(_task, Rect2(135, 5, 15, 15), "chevron")
 	_task_arrow.pivot_offset = _task_arrow.size * .5
 	_tasks = plate(_journal, Rect2(0, 25, 156, 78), Color("#111714df"), Color("#8f7249b0"), 5)
@@ -187,9 +224,9 @@ func build_left() -> void:
 		var active := i == 0
 		var y := i * 39
 		symbol(_tasks, Rect2(6, y+4, 17, 17), "diamond", GOLD if active else Color("#aab7bb"))
-		label(_tasks, Rect2(27, y+2, 122, 19), "森林的骚动" if active else "清理野猪群",
-			11, GOLD if active else PAPER, HORIZONTAL_ALIGNMENT_LEFT, true)
-		label(_tasks, Rect2(27, y+19, 125, 17), "击败棘角守林兽  (0/1)" if active else "消灭森林野猪  (12/30)", 10)
+		objective_names.append(label(_tasks, Rect2(27, y+2, 122, 19), tasks[i][0], 11, GOLD if active else PAPER,
+			HORIZONTAL_ALIGNMENT_LEFT, true))
+		objectives.append(label(_tasks, Rect2(27, y+19, 125, 17), tasks[i][1], 10))
 	_task.toggled.connect(func(expanded: bool) -> void:
 		_tasks.visible = expanded
 		_task_arrow.rotation = 0.0 if expanded else -PI / 2.0)
@@ -206,10 +243,9 @@ func build_left() -> void:
 
 func build_combat() -> void:
 	_actions = group(_chrome, Vector2(248, 188))
-	var attack := round_button(Vector2(178, 134), 93, "普攻", "sword", true)
-	attack.pressed.connect(func() -> void:
-		_world.show_hit()
-		_reward.show())
+	strike = round_button(Vector2(178, 134), 93, "普攻", "sword", true)
+	if not live:
+		strike.pressed.connect(preview_hit)
 	make_skill(Vector2(125, 67), "slash", "割风", 12, .37)
 	make_skill(Vector2(67, 101), "vortex", "踏影", 0, 0)
 	make_skill(Vector2(30, 156), "flare", "地火", 0, 0)
@@ -218,20 +254,27 @@ func build_combat() -> void:
 	_aim.toggle_mode = true
 	_aim.set_pressed_no_signal(true)
 	_aim.toggled.connect(update_target)
-	_potion = round_button(Vector2(225, 24), 45, "治疗药剂", "potion")
+	_potion = round_button(Vector2(225, 23), 45, "治疗药剂", "potion")
 	var count := plate(_potion, Rect2(24, 27, 19, 15), DARK, BRASS, 6)
 	_potion_count = label(count, Rect2(0, -1, 19, 16), "23", 10, PAPER, CENTER, true)
 	_potion.pressed.connect(func() -> void:
+		if live:
+			return
 		var remaining := maxi(0, _potion_count.text.to_int() - 1)
 		_potion_count.text = str(remaining)
 		_potion.disabled = remaining == 0)
-	_auto = round_button(Vector2(229, 70), 39, "自动战斗", "auto")
+	_auto = round_button(Vector2(225, 70), 39, "自动战斗", "auto")
 	_auto.toggle_mode = true
 	var auto_state := label(_auto, Rect2(1, 24, 37, 13), "自动", 9, PAPER, CENTER)
 	_auto.toggled.connect(func(active: bool) -> void:
 		auto_state.text = "开启" if active else "自动"
 		auto_state.modulate = GREEN if active else Color.WHITE)
 	var swap := round_button(Vector2(228, 174), 28, "切换目标", "cycle")
+	if live:
+		for inactive in [_auto,_potion]:
+			inactive.disabled = true
+			inactive.modulate = Color("#968c83")
+		_potion_count.get_parent().hide()
 	swap.pressed.connect(func() -> void: _aim.set_pressed(not _aim.button_pressed))
 
 
@@ -283,11 +326,14 @@ func make_skill(center: Vector2, glyph: String, caption: String, seconds: int, p
 	place(control, overlay, Rect2(0, 0, 58, 58))
 	var time_plate := plate(control, Rect2(12, 42, 34, 13), Color("#0b0c0bf2"), Color("#ab89569c"), 6)
 	var time := label(time_plate, Rect2(0, -1, 34, 14), "", 10, PAPER, CENTER, true)
-	_skill_state[glyph] = {"duration": 8, "total": 0.0, "left": 0.0, "overlay": overlay, "time": time}
+	_skill_state[glyph] = {"button": control, "duration": 8, "total": 0.0, "left": 0.0, "overlay": overlay, "time": time}
 	overlay.draw.connect(func() -> void:
 		var state := _skill_state[glyph]
 		if state.left > 0:
 			draw_cooldown(overlay, state.left / state.total))
+	if live:
+		time_plate.hide()
+		return
 	if seconds > 0:
 		set_skill(glyph, float(seconds), progress)
 	else:
@@ -295,9 +341,13 @@ func make_skill(center: Vector2, glyph: String, caption: String, seconds: int, p
 	control.pressed.connect(func() -> void:
 		if _skill_state[glyph].left <= 0:
 			set_skill(glyph, _skill_state[glyph].duration, 1.0)
-			_world.show_hit()
-			_reward.show()
+			preview_hit()
 			set_process(true))
+
+
+func preview_hit() -> void:
+	_world.show_hit()
+	_reward.show()
 
 
 func draw_cooldown(overlay: Control, ratio: float) -> void:
@@ -339,25 +389,33 @@ func update_target(selected: bool) -> void:
 	_world.queue_redraw()
 
 
+func show_gear() -> void:
+	_gear.text = "模拟换装   %s   ⇄" % ("失落月脊" if upgraded else "苔铁叶矛")
+	gear_changed.emit(upgraded)
+
+
 func build_footer() -> void:
 	_reward = plate(_chrome, Rect2(0, 0, 197, 21), Color("#211e13cc"), BRASS, 11)
-	var exp_marker := plate(_reward, Rect2(11, 3, 16, 16), Color("#39421e"), Color("#b9d574"), 8)
-	label(exp_marker, Rect2(0, -1, 16, 17), "EXP", 7, GREEN, CENTER, true)
-	label(_reward, Rect2(32, 0, 67, 21), "EXP +480", 10, GREEN)
-	symbol(_reward, Rect2(108, 2, 18, 18), "coin")
-	label(_reward, Rect2(130, 0, 64, 21), "金币 +112", 10)
+	if live:
+		_reward.size = Vector2(310,29)
+	else:
+		_gear = button(_reward, Rect2(0, -5, 197, 31), "切换装备外观")
+		_gear.pressed.connect(func() -> void:
+			upgraded = not upgraded
+			show_gear())
+		show_gear()
 
 	_chat = group(_chrome, Vector2(389, 33))
 	for i in range(2):
 		var voice := i == 1
-		var channel := button(_chat, Rect2(i*31, 2, 28, 30), "语音" if voice else "聊天")
-		symbol(channel, Rect2(3, 4, 22, 22), "mic" if voice else "chat")
+		var channel := button(_chat, Rect2(i*31, 0, 28, 33), "语音" if voice else "聊天")
+		symbol(channel, Rect2(3, 5.5, 22, 22), "mic" if voice else "chat")
 		channel.pressed.connect(open_modal.bind(channel.tooltip_text, channel))
 	_chat_body = plate(_chat, Rect2(62, 0, 327, 33), Color("#181b15e0"), BRASS, 8)
-	label(_chat_body, Rect2(7, 1, 40, 15), "【世界】", 10, GOLD)
-	label(_chat_body, Rect2(47, 1, 242, 15), "星谷旅人：密叶林地 1 线精英刷新了，速来组队！", 10)
-	label(_chat_body, Rect2(7, 16, 40, 15), "【行会】", 10, GREEN)
-	label(_chat_body, Rect2(47, 16, 243, 15), "青岚：晚上 20:00 行会 BOSS，大家记得上线！", 10)
+	channels.append(label(_chat_body, Rect2(7, 1, 40, 15), "【世界】", 10, GOLD))
+	messages.append(label(_chat_body, Rect2(47, 1, 242, 15), "烬歌：灰烬古道 1 线，旧月门外发现精英！", 10))
+	channels.append(label(_chat_body, Rect2(7, 16, 40, 15), "【行会】", 10, GREEN))
+	messages.append(label(_chat_body, Rect2(47, 16, 243, 15), "青岚：晚上 20:00 行会 BOSS，大家记得上线！", 10))
 	var fold := button(_chat, Rect2(360, 0, 29, 33), "收起聊天")
 	fold.toggle_mode = true
 	_chat_arrow = symbol(fold, Rect2(6, 7, 17, 17), "chevron")
@@ -372,10 +430,10 @@ func build_footer() -> void:
 	_network = group(_chrome, Vector2(154, 16))
 	symbol(_network, Rect2(0, 0, 16, 16), "signal", PAPER)
 	symbol(_network, Rect2(24, 0, 15, 16), "wifi", PAPER)
-	label(_network, Rect2(46, -1, 33, 18), "10:24", 10)
+	clock_text = label(_network, Rect2(46, -1, 33, 18), "10:24", 10)
 	symbol(_network, Rect2(79, 0, 20, 16), "battery", PAPER)
 	symbol(_network, Rect2(108, 0, 12, 16), "signal", GREEN)
-	label(_network, Rect2(123, -1, 30, 18), "58ms", 10, GREEN)
+	link_text = label(_network, Rect2(123, -1, 30, 18), "58ms", 10, GREEN)
 
 
 func build_modal() -> void:
@@ -403,13 +461,17 @@ func build_modal() -> void:
 
 
 func open_modal(section: String, source: Button) -> void:
+	show_modal(section,source)
+
+
+func show_modal(section: String, source: Button) -> void:
 	reset_touch_buttons()
 	_previous_focus = source
 	_modal_title.text = section
 	match section:
 		"角色": _modal_body.text = "守门人 · Lv. 28\n战力 12,840     生命 5,320 / 5,320"
-		"背包": _modal_body.text = "月脉矿石 ×1     治疗药剂 ×" + _potion_count.text
-		"地图线路": _modal_body.text = "密叶林地 · 1 线"
+		"背包": _modal_body.text = "月脉晶 ×1" + "     治疗药剂 ×" + _potion_count.text
+		"地图线路": _modal_body.text = "灰烬古道 · 1 线"
 		"状态效果": _modal_body.text = "强攻、护盾、迅步、复苏、战备"
 		"聊天": _modal_body.text = "世界 · 行会"
 		_: _modal_body.text = "预览入口"
@@ -455,21 +517,20 @@ func layout() -> void:
 	reset_touch_buttons()
 	var safe := safe_frame()
 	_chrome.size = size
-	var scale_top := minf(1.0, safe.size.x / 930)
+	var scale_top := minf(1.0, safe.size.x / 936)
 	_top.scale = Vector2.ONE * scale_top
-	_top.position = safe.position - Vector2(0, 3)
+	_top.position = safe.position
 	_top.size.x = safe.size.x / scale_top
 	_identity.position = Vector2.ZERO
 	_map.position = Vector2(_top.size.x - _map.size.x, 0)
-	_nav.position = Vector2(_map.position.x - _nav.size.x - 2, 1)
-	_target.position = Vector2(clampf(_top.size.x/2 - _target.size.x/2,
-		_identity.size.x + 6, _nav.position.x - _target.size.x - 6), 2)
-	_journal.position = safe.position + Vector2(5, 104)
-	_rail.position = safe.position + Vector2(2, 215)
+	_nav.position = Vector2(_map.position.x - _nav.size.x - 1, 0)
+	_target.position = Vector2((_top.size.x-_target.size.x)/2,2)
+	_journal.position = safe.position + Vector2(0, 104)
+	_rail.position = safe.position + Vector2(0, 215)
 	_stick.position = Vector2(safe.position.x + 50, safe.end.y - 162)
 	_actions.position = Vector2(safe.end.x - _actions.size.x, safe.end.y - 222)
 	_chat.position = Vector2(safe.get_center().x - _chat.size.x/2, safe.end.y - _chat.size.y - 2)
-	_reward.position = Vector2(safe.get_center().x - _reward.size.x/2, _chat.position.y - 30)
+	_reward.position = Vector2(safe.get_center().x - _reward.size.x/2, _chat.position.y - (34 if live else 30))
 	_network.position = Vector2(safe.position.x + 6, safe.end.y - 18)
 	_modal.position = safe.get_center() - _modal.size / 2
 	reset_stick()
@@ -507,29 +568,33 @@ func _input(event: InputEvent) -> void:
 
 
 func handle_touch(touch: InputEventScreenTouch) -> void:
-	if touch.canceled or not touch.pressed:
-		if touch.index == _move_finger:
+	route_pointer(touch.index,touch.position,touch.pressed,touch.canceled)
+	get_viewport().set_input_as_handled()
+
+
+func route_pointer(id: int, point: Vector2, pressed: bool, canceled := false) -> void:
+	if canceled or not pressed:
+		if id == _move_finger:
 			reset_stick()
-		if _touch_buttons.has(touch.index):
-			var held: Button = _touch_buttons[touch.index]
-			_touch_buttons.erase(touch.index)
+		if _touch_buttons.has(id):
+			var held: Button = _touch_buttons[id]
+			_touch_buttons.erase(id)
 			held.button_up.emit()
-			if not touch.canceled and touch_inside(held, touch.position):
+			if not canceled and touch_inside(held, point):
 				if held.toggle_mode:
 					held.button_pressed = not held.button_pressed
 				held.pressed.emit()
-	elif not _modal.visible and _move_finger == -1 and in_stick(touch.position):
-		_move_finger = touch.index
-		move_stick(touch.position)
+	elif not _modal.visible and _move_finger == -1 and in_stick(point):
+		_move_finger = id
+		move_stick(point)
 	else:
 		var available := [_close] if _modal.visible else _hud_buttons
 		for node in available:
 			var candidate := node as Button
-			if touch_inside(candidate, touch.position) and candidate not in _touch_buttons.values():
-				_touch_buttons[touch.index] = candidate
+			if touch_inside(candidate, point) and candidate not in _touch_buttons.values():
+				_touch_buttons[id] = candidate
 				candidate.button_down.emit()
 				break
-	get_viewport().set_input_as_handled()
 
 
 func touch_inside(control: Button, position_on_screen: Vector2) -> bool:
@@ -552,7 +617,7 @@ func in_stick(point: Vector2) -> bool:
 
 
 func move_stick(point: Vector2) -> void:
-	_stick_vector = ((point - _stick.get_global_rect().get_center()) / 36).limit_length()
+	_stick_vector = ((point - _stick.get_global_rect().get_center()) / 40).limit_length()
 	_thumb.position = (_stick.size - _thumb.size) / 2 + _stick_vector * 27
 
 
@@ -585,8 +650,7 @@ func replay() -> void:
 	close_modal()
 
 
-func check_preview() -> void:
-	await get_tree().process_frame
+func layout_errors() -> Array[String]:
 	var display_area := Rect2(Vector2.ZERO, size)
 	var safe := safe_frame()
 	var failures: Array[String] = []
@@ -613,6 +677,40 @@ func check_preview() -> void:
 				failures.append("Overlapping actions %s and %s" %
 					[controls[index].tooltip_text, controls[other].tooltip_text])
 
+	var center := safe.get_center().x
+	for element: Control in [_target,_chat,_reward]:
+		if absf(element.get_global_rect().get_center().x-center)>.1:
+			failures.append("Off-center HUD group %s" % element)
+	for element: Control in [_identity,_journal,_rail]:
+		if absf(element.get_global_rect().position.x-safe.position.x)>.1:
+			failures.append("Inconsistent HUD left edge %s" % element)
+	if absf(radar.get_global_rect().get_center().x-_map_button.get_global_rect().get_center().x)>.1:
+		failures.append("Radar and map caption have different center lines")
+	if _stick.size.x!=111 or strike.size.x!=93 or _skill_state.size()!=4 or shortcuts.size()!=12:
+		failures.append("Missing Nightfall controls or unexpected touch sizes")
+	for entry in _skill_state.values():
+		if entry.button.size.x!=58:
+			failures.append("Skill touch size changed")
+	for node in _chat.get_children():
+		if node is Button and node.size.y!=_chat_body.size.y:
+			failures.append("Chat row has unequal heights")
+	return failures
+
+
+func check_preview() -> void:
+	await get_tree().process_frame
+	var failures := layout_errors()
+	var previous := upgraded
+	var gear_touch := InputEventScreenTouch.new()
+	gear_touch.index = 5
+	gear_touch.position = _gear.get_global_rect().get_center()
+	for expected in [not previous, previous]:
+		gear_touch.pressed = true
+		_input(gear_touch)
+		gear_touch.pressed = false
+		_input(gear_touch)
+		if upgraded != expected:
+			failures.append("Gear preview tap did not swap equipment")
 	var finger := InputEventScreenTouch.new()
 	finger.position = _stick.get_global_rect().get_center() + Vector2(29, 12)
 	finger.index = 4
@@ -646,9 +744,11 @@ func check_preview() -> void:
 		failures.append("The task list did not collapse")
 	_task.set_pressed(true)
 	_aim.set_pressed(false)
-	if _target.visible or _world.selected:
+	if _target.visible or _world.selected or telegraph.visible:
 		failures.append("Clearing the target kept a target indicator")
 	_aim.set_pressed(true)
+	if not telegraph.visible:
+		failures.append("Reselecting the elite did not restore its warning")
 	open_modal("角色", _menu_button)
 	await get_tree().process_frame
 	if get_viewport().gui_get_focus_owner() != _close or _actions.visible:
@@ -660,5 +760,5 @@ func check_preview() -> void:
 	for failure in failures:
 		push_error(failure)
 	if failures.is_empty():
-		print("PASS Phase 2 HUD, logical size ", size, " safe ", safe)
+		print("PASS Phase 2 HUD, logical size ", size, " safe ", safe_frame())
 	get_tree().quit(0 if failures.is_empty() else 1)

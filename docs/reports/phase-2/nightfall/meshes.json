@@ -1,0 +1,26 @@
+{
+  "Set": {
+    "meshes": 18,
+    "triangles": 65298
+  },
+  "Waywatcher": {
+    "meshes": 9,
+    "triangles": 2602
+  },
+  "Common": {
+    "meshes": 3,
+    "triangles": 116
+  },
+  "Legendary": {
+    "meshes": 3,
+    "triangles": 178
+  },
+  "Barkkin": {
+    "meshes": 4,
+    "triangles": 1168
+  },
+  "Relic": {
+    "meshes": 2,
+    "triangles": 76
+  }
+}

@@ -75,29 +75,113 @@
 
 - 为高品质微缩奇幻与可持续产线重写 Phase 2 阶段分工。复核已有产品、架构、设计、阶段证据、Schema/编译器、Go 权威移动与 Godot 入口。以同一场景对照 A 苔门边境、B 余烬关隘、C 霜璃遗境；B 地表与危险同色域、C 地表与奖励接近，推荐 A。补充 Art Bible、UI、世界、反馈、生产和性能/质量规范，阶段签收集中在 [专项计划](production/PHASE_2_PLAN.md)。
 - 复用 Godot 4.7.2、Blender 4.5.17 LTS、Go 1.27.5 和已有工具，无需安装新的 MCP。Blender MCP 读到插件 2.0、协议 17（服务期望 19），状态和场景查询可用，外部资产/生成服务关闭。本轮通过 CLI 生成场景，无需改动交互现场。独立 Godot 工程在生产目录，不进入正式运行制品。
-- `xvfb-run -a production/art/phase2_preview/capture.sh` 采集三套 960×540、两种超宽及模块面板。以 `RENDERER=mobile` 跨 Vulkan 软件路径复拍，旧 Vulkan loader 使用 `VK_ICD_FILENAMES`。Movie Maker 用于固定时间线录像，静态截图改读实际 viewport，以便采集准确的超宽尺寸。两次独立 GLB 重建与网格统计逐字节相同。三比例 × 左右模拟内缩共六组 HUD 测试通过。 [证据和命令](reports/PHASE_2_0_REVIEW.md)
+- `xvfb-run -a production/art/phase2_preview/capture.sh` 采集三套 960×540、两种超宽及模块面板。以 `RENDERER=mobile` 跨 Vulkan 软件路径复拍，旧 Vulkan loader 使用 `VK_ICD_FILENAMES`。Movie Maker 用于固定时间线录像，静态截图改读实际 viewport，以便采集准确的超宽尺寸。两次独立 GLB 重建与网格统计逐字节相同。三比例 × 左右模拟内缩共六组 HUD 测试通过。 [证据和命令](https://github.com/bitallin/mini-mir/blob/9c5d849114fd54158ffffaad1dd98474d877f4d2/docs/reports/PHASE_2_0_REVIEW.md)
 - `capture-online.sh` 进入正常 Go/Godot 联机，保留按 D 前后另一客户端看到的画面。`NETEM_BASE_IMAGE=docker.m.daocloud.io/library/python:3.12-slim-bookworm make check` 通过，五档弱网各一轮。默认镜像超时后使用本机镜像；`POSTGRES_IMAGE=postgres:16 make postgres-check` 通过 PostgreSQL 16.16 幂等、回滚和备份恢复。
 - GitHub 托管首跑已确认失败。回归到 `client-import` 退出 1，日志缺原因；Android 下载 Blender HTTP 403。记录为 Phase 1 遗留，相关修复不属于本轮视觉评审。adb 列表为空，尚无真机安全区、性能、音视频体验、压力或人工美术签收。 [托管证据](https://github.com/bitallin/mini-mir/actions/runs/48727693016)
 - 下一步由产品确认方向与 HUD，并圈注差距。后续先完成渲染材质/遮挡和首件资产链，双拇指及设备规格在真机验证，按 2.7 证据控制 Phase 3 入口。
 
 ## 2026-12-11 · Phase 2.0 美术方向决议
 
-- 产品确认采用 A「苔门边境」。同步 [产品评审](reports/PHASE_2_0_REVIEW.md)、[Art Bible](design/ART_DIRECTION.md) 与阶段状态。HUD 布局继续等待产品确认，签收后推进渲染基线和首件产线。
+- 产品确认采用 A「苔门边境」。同步 [产品评审](https://github.com/bitallin/mini-mir/blob/9c5d849114fd54158ffffaad1dd98474d877f4d2/docs/reports/PHASE_2_0_REVIEW.md)、[Art Bible](design/ART_DIRECTION.md) 与阶段状态。HUD 布局继续等待产品确认，签收后推进渲染基线和首件产线。
 - 仅更新决议与阶段状态。GDD 严格检查和 `git diff --check` 通过。
 
 ## 2026-12-11 · Phase 2.0 按产品图重做 HUD
 
-- 用产品参考图替换 Godot 预览 HUD 和旧静态合成稿。重做左上资源与属性、状态栏、追踪栏、左下方向盘、精英条、右上导航和圆形小地图、右下动作组、聊天及奖励。保留苔门概念原图与 3D 场景源。右下五枚插画保留生成来源和切分脚本。 [视觉评审](reports/PHASE_2_0_REVIEW.md)
+- 用产品参考图替换 Godot 预览 HUD 和旧静态合成稿。重做左上资源与属性、状态栏、追踪栏、左下方向盘、精英条、右上导航和圆形小地图、右下动作组、聊天及奖励。保留苔门概念原图与 3D 场景源。右下五枚插画保留生成来源和切分脚本。 [视觉评审](https://github.com/bitallin/mini-mir/blob/9c5d849114fd54158ffffaad1dd98474d877f4d2/docs/reports/PHASE_2_0_REVIEW.md)
 - `CHECK_HUD=1 VIDEO=1 xvfb-run -a -s '-screen 0 1920x1080x24' production/art/phase2_preview/capture.sh` 通过，使用 Godot 4.7.2 和 Blender 4.5.17。三种比例各跑无内缩、左内缩与右内缩，共 9 组。覆盖绑定手指、并行按钮、取消、任务开合、目标切换、弹窗与焦点。另以 Xvfb 直接发送鼠标与 Escape 验证窗口交互，Compatibility 与 Mobile 软件渲染均已复拍。
 - `make client-check`、GDD 严格检查及技能图尺寸检查通过。五张 WebP 共 28,094 字节，切分重建逐字节一致。960 × 540 的 39 帧软件渲染录像平均约 108 ms/帧。窗口交互采样峰值 RSS 为 943,184 KiB，包含 3D 评审场景。真机字体、双拇指体验与帧时间仍待验证，正式业务按 2.5 及后续阶段接入。
 
 ## 2026-12-11 · Phase 2.0 拉高预览相机
 
-- 将场景相机高度从 12.3 m 调至 16.2 m，正交纵向跨度从 11.6 m 调至 14.0 m。960 × 540 下，Godot 投射到平地的覆盖约增加 23%，主角帽顶至靴底约 52 px，姓名、精英血条和掉落标签在实拍中可辨。 [前后对比](reports/phase-2/camera-comparison.jpg)
-- 以 Godot 4.7.2 和 Xvfb 运行 `capture.sh`，Compatibility 九组 HUD 检查、真实窗口鼠标与 Escape 验证通过，另用 Mobile 软件路径复拍。两次导出的场景 GLB 与上版字节一致。960 × 540、39 帧软件录制平均渲染约 119 ms/帧，窗口交互采样峰值 RSS 为 943,124 KiB。设备性能与多人标签密度留待真实同屏场景验证。 [证据与复现](reports/PHASE_2_0_REVIEW.md)
+- 将场景相机高度从 12.3 m 调至 16.2 m，正交纵向跨度从 11.6 m 调至 14.0 m。960 × 540 下，Godot 投射到平地的覆盖约增加 23%，主角帽顶至靴底约 52 px，姓名、精英血条和掉落标签在实拍中可辨。 [前后对比](https://github.com/bitallin/mini-mir/blob/9c5d849114fd54158ffffaad1dd98474d877f4d2/docs/reports/phase-2/camera-comparison.jpg)
+- 以 Godot 4.7.2 和 Xvfb 运行 `capture.sh`，Compatibility 九组 HUD 检查、真实窗口鼠标与 Escape 验证通过，另用 Mobile 软件路径复拍。两次导出的场景 GLB 与上版字节一致。960 × 540、39 帧软件录制平均渲染约 119 ms/帧，窗口交互采样峰值 RSS 为 943,124 KiB。设备性能与多人标签密度留待真实同屏场景验证。 [证据与复现](https://github.com/bitallin/mini-mir/blob/9c5d849114fd54158ffffaad1dd98474d877f4d2/docs/reports/PHASE_2_0_REVIEW.md)
 
 ## 2026-12-11 · Phase 2.1 渲染与遮挡样板
 
 - 沿用高位镜头和现有 HUD。独立预览增加 `--quality=low`，取消实时方向阴影和 3D MSAA，给角色和精英加接触影。标准档与上一轮 Compatibility 960 × 540 截图逐像素一致。沿用同一 3,485,400 字节 GLB，哈希一致。
-- 新增同场景画质采集工具。Godot 4.7.2、Xvfb 和 llvmpipe 下采四个组合各三次、每次 48 帧。Compatibility 帧间隔 P95 从 189.4 ms 降至 87.6 ms，Mobile 从 113.7 ms 降至 99.1 ms。Mobile 低档首帧和进程峰值 RSS 上升。3D 场景检查、两档三个比例 HUD 烟测、非法画质参数错误路径和 `make client-check` 均通过。 [结果、原始数据与命令](reports/PHASE_2_1_RENDER_REVIEW.md)
+- 新增同场景画质采集工具。Godot 4.7.2、Xvfb 和 llvmpipe 下采四个组合各三次、每次 48 帧。Compatibility 帧间隔 P95 从 189.4 ms 降至 87.6 ms，Mobile 从 113.7 ms 降至 99.1 ms。Mobile 低档首帧和进程峰值 RSS 上升。3D 场景检查、两档三个比例 HUD 烟测、非法画质参数错误路径和 `make client-check` 均通过。 [结果、原始数据与命令](https://github.com/bitallin/mini-mir/blob/9c5d849114fd54158ffffaad1dd98474d877f4d2/docs/reports/PHASE_2_1_RENDER_REVIEW.md)
 - 同一镜头回放穿门、路肩两条路线。穿门最长连续遮挡 0.70 秒，头胸同时被挡 87 / 300 采样，路肩绕行该计数为 0。保留并排录像。2.2 首件资产用同一流程复验，正式门洞、触控与多人密度随真实地图和设备验收。
+
+## 2026-12-13 · 产品定位与 Phase 2 美术复评
+
+- 产品负责人确认「暗黑魔幻风格的传奇类 MMORPG 手游」。更新[产品基线](product/PRODUCT_VISION.md)、玩法决策 D-003、[美术规范](design/ART_DIRECTION.md)与 Phase 2 验收要求。同服打怪爆装、换装成长与多人竞争沿用现有规划。
+- 旧版「苔门边境」日照场景仅作对照。复用镜头、触控与渲染采集流程，先在旧门同一视野试做暗黑魔幻样板，重点复评低亮度下的敌我、退路、预警与掉落辨识。造型与用色为提案，旧版测试数据只覆盖旧资产。
+- 本轮仅更新文档。运行 `python3 .agents/skills/game-docs/scripts/check_docs.py docs/design --gdd GAME_DESIGN.md --strict`，8 份设计文档零错误、零警告。`git diff --check` 通过。新样板、HUD 与真机表现待制作和验证。
+
+## 2026-12-13 · 夜幕独立样板与桌面复测
+
+- 依照已确认的暗黑魔幻方向，在原镜头下制作灰烬古道、枯树与断门、守门人护甲、两件装备和蚀骨守林兽。加入模拟换装、地面扇形预警、掉落和 HUD 配色。将最初覆盖模型的屏幕预警移至 3D 地面，移开与预警交叠的光柱。保留日照生成入口与原联机测试图。
+- `CHECK_HUD=1 xvfb-run -a -s '-screen 0 1920x1080x24' production/art/phase2_preview/capture.sh build/nightfall` 通过。两个目录导出的 GLB 一致。日照版重新生成通过。修复非法参数路径提前创建相机造成的资源泄漏。标准档九组与低档三组触控检查、三种非法输入、`make client-check` 通过。
+- `render-baseline.py --repetitions 1` 完成两种渲染器、两档画质桌面采集。穿门最长连续遮挡 0.70 秒，路肩无头胸同时遮挡。绘制调用和主角材质数量仍高。详见[评审实拍、样本与命令](reports/PHASE_2_NIGHTFALL.md)。下一步复评美术与 HUD，修正遮挡、拆分渲染开销并安排真机验证。尚未接入真实战斗、掉落和换装结算。
+
+## 2026-12-13 · 灰烬古道单人试战
+
+- 加入独立的 Go 试战命令及 Godot 动作、输入和反馈场景。试战沿用夜幕资产，按部位分组，以独立关节支点实现走位、挥击、精英蓄力和倒地。伤害、掉落、穿戴与再战由本地 Go 会话确认。正式地图、网络协议、数据库及历史预览保持独立。
+- `make trial-check OUT=build/trial-validation` 通过。两次导出的试战模型哈希相同。窗口复核发现顶部血条锚点偏移和接触影留在出生点，已修正并增加越界检查。复跑无头和 Xvfb 双指试战，首次击杀 4 次命中，拾取换装后 3 次。另通过 `make server-check OUT=build/trial-validation` 和两版旧 HUD 的 960 × 540 检查。[实拍、规则和限制](reports/PHASE_2_TRIAL.md)
+- 现阶段验证一段道路与一个精英，试战装备随进程结束清空。后续仍需验证手持设备触控、动作节奏、正式骨骼与地图可达性，继续跟进 Phase 2 产品复评。多人正式战斗、掉落归属和持久化仍按路线图推进。
+
+## 2026-12-13 · 灰烬古道野外试炼
+
+- 保留单精英入口，增加 `make field-play`。由 Go 结算两波猎犬的巡逻、追击与脱战、地火群攻、击杀经验和局内成长，清完后挑战精英。Godot 增加猎犬动作、伤害数字、技能冷却、经验条和两件装备切换。复看实录后调整合围站位，错开血条和受击提示，将波间等待缩短至 2 秒。
+- 分别运行 `make field-check`、`make trial-check`、`make server-check`，均使用 `OUT=build/validate-next`，通过。两次导出的野外场景 GLB 一致。无头和 Xvfb 模拟触控均完成 6 杀、升至 2 级余 50 经验、击败精英、拾取和再战，切换武器时攻击力为 98 → 68 → 98。原单精英场仍需 4 次和 3 次命中。[实录、复现与性能采样](reports/PHASE_2_FIELD.md)
+- 野外试炼仍限本地单人。软件渲染样本帧间隔中位数 97.27 毫秒，后续需分解绘制开销并用手机复测。复评群怪辨识度与成长节奏后，再推进多人共享怪物、掉落归属和背包持久化。
+
+## 2026-12-13 · 灰烬古道双人试炼
+
+- 新增 `make duo-play` 自动队友和 `make duo-manual` 同机双窗口。两个独立 Godot 进程共用一个 Go 试战房间。复用单人动作、出手、技能和命中逻辑，加入共享怪物、伤害仇恨、全队经验、复活、专属掉落和再战。正式地图、协议与数据库保持独立。
+- `make duo-check field-check trial-check server-check OUT=build/validate-duo` 通过，服务端无缓存竞态测试和 vet 通过。双窗口观察到 322 / 278 伤害归 1 号，窗口与无头队友观察到 278 / 322 归 2 号。两端均核实再战后只有一件装备。补测席位重复连接、真实双连接快照、过期与重复拾取。修正脚本检查中 JSON 数字类型导致的归属误判，复测通过。[实录与复现](reports/PHASE_2_DUO.md)
+- 目前仅同机、临时房间，双客户端软件渲染主窗口间隔中位数 73.43 毫秒。后续重点是掉落与装备的持久化、断线重试一致性及手持设备复测。保留 Phase 2 产品评审与真机验收要求。
+
+## 2026-12-13 · 双人试炼行囊与 PostgreSQL 存档
+
+- 增加 `make career-play` 和 `make career-manual`，两个固定席位沿用双人战斗，额外保存经验、等级、每人六格武器行囊、穿戴选择和待领取掉落。Go 生成独立物品与余烬加成，以修订号、专属席位和事务保护领取。Godot 显示品质、攻击、战力与换装差值。普通试战和正式联机世界维持原有数据边界。
+- `make career-check duo-check field-check trial-check server-check` 通过。另以真实 PostgreSQL、Xvfb 和模拟触控验证三次启动、两次数据库重启。窗口样本掉落攻击加成 35，切回初始武器后重启，攻击 68，重新穿戴后为 103，战力 480 → 655。独立无头样本加成 37。两组均核验同一实例只领取一次。修正嵌套控件自动点击坐标，复测重复领取回滚、确认丢失、错误修订与同库排他。另用隔离容器验证常规启动器停库后复用存档。
+- [操作、实拍与采样](reports/PHASE_2_CAREER.md)。当前仅同机存档和一个武器槽，不恢复战斗中途位置。下一步需验证断线续接、账号身份、数据库慢写和手机真机体验。设计文档严格检查、Go 非缓存竞态测试、vet 与差异空白检查通过。
+
+## 2026-12-13 · 双人试炼三职业试验
+
+- 保持首版单职业范围，新增独立的 `make classes-play` 和 `make classes-manual`。用单独存档试验战士焰轮斩、法师霜星和道士回春阵。Go 负责职业切换锁定、距离、冻结、减伤、治疗与存档。Godot 显示职业卡、法术轨迹和技能范围。保留原有装备和角色模型。
+- `make classes-check career-check duo-check field-check trial-check server-check` 通过。复看窗口测试时发现同一画面内受击和回血会相互抵消，改为每个服务端结算帧单独记录治疗量，错开飘字。最终版本再跑三职业无头和窗口测试，均验证 2 次 PostgreSQL 重启后两席职业、经验和装备一致。Go 竞态测试、vet、严格文档检查及差异空白检查通过。
+- [实拍与规则](reports/PHASE_2_CLASSES.md)。桌面软件渲染单独复测主循环间隔中位数 79.43 毫秒。当前固定精英攻击半径小于远程职业射程，下一步验证精英追击、远程反制和触控辨识度，继续跟进真机与产品评审。
+
+## 2026-12-13 · 三职业试炼的烬冠领主
+
+- 为解决远程职业在固定攻击范围外持续输出的问题，在三职业场景接入精英追击与锁定落火。精英结算后可选双人领主战，加入半血狂怒、焚地火环和攻击 +40 的烬冠月脊。待领取物品按真实落点恢复，旧档兼容原精英落点。
+- 首轮截图发现圆形预警的实际半径偏小，修正 Godot 平面尺寸，并核对实际网格和服务端圆心、半径。单窗口带无头队友和双窗口模拟触摸均完成领主挑战、重启后拾取、穿戴和再战。两次数据库重启后两件装备各记一次领取。
+- `make classes-check career-check duo-check field-check trial-check server-check`、Go 无缓存竞态测试、vet、设计文档严格校验和 `git diff --check` 通过。[实拍、规则与采样](reports/PHASE_2_BOSS.md)记录了 95 帧软件渲染样本，间隔中位数 75.78 毫秒。仍限同机两席，尚未在手机或公共地图验证。下一步优先处理六格行囊满后无法获得新掉落的问题，并复测高等级组队难度。
+
+## 2026-12-13 · 三职业试炼装备回收与强化
+
+- 为解决六格行囊装满后无法继续获取掉落的问题，加入个人金币、三档强化和备用武器回收。初始装备和穿戴装备受保护。回收有确认和取消，行囊展示强化费用、攻击加成和战力变化。Go 校验实例与个人操作序号，随队伍修订号保存余额、物品和强化等级。旧存档按零初始化。
+- `make classes-check career-check duo-check field-check trial-check server-check`、临时 PostgreSQL 无缓存竞态测试、vet、严格设计文档校验与 `git diff --check` 通过。双窗口模拟触摸完成五次启动、四次数据库重启，确认强化到 +2 后攻击 124 → 130、战力 800 → 830，队友仍持有 60 金币。另验证修订号冲突、重放、满包腾位和领主拾取。
+- [试验规则、实拍及采样](reports/PHASE_2_FORGE.md)。同机并行回归期间，软件渲染行囊主循环间隔中位数 129.83 毫秒。当前只有一个武器槽，自动队友不会自行处理装备。下一步评估多部位装备、掉落分配和长期金币收支，并在真机复测行囊触控及帧时间。
+
+## 2026-12-13 · 三职业试炼多部位装备
+
+- 新增防具与饰品页。两波猎犬、精英、烬冠领主为两个席位分别解锁头盔、护甲、项链、戒指。支持一键穿戴、逐件卸下、强化、独立存档和双端外显。四件绑定装备不占六格武器行囊，基础合计攻击 +11、防御 16%。Go 先计算防御减伤，再结算护体。
+- 无头测试复现重复输入积压，改为三职业客户端每个新快照最多提交一次输入。四次相同领主战由一次通过变为四次全部通过。合并图标色块并隐藏切页后的武器控件，软件渲染绘制调用中位数从 640 降至 440。
+- `make -j2 classes-check career-check duo-check field-check trial-check server-check`、无缓存 Go 竞态测试、vet、严格文档校验和 `git diff --check` 通过。优化后再次运行三职业流程，完成七次启动及六次 PostgreSQL 重启。双窗口模拟触控复拍确认两席防御各为 16% 和 18%。[操作、实拍与采样](reports/PHASE_2_RELICS.md)。
+- 本轮仅试验每部位一款绑定装备，保留正式切片范围。桌面软件渲染主循环间隔中位数 99.39 毫秒。还需验证手持设备外显、触摸操作、性能和多部位组合平衡。
+
+## 2026-12-13 · 三职业试炼随机词条与套装
+
+- 为重复挑战增加装备选择。服务端在生成地面实例时抽取锋锐、铁壁、咒力，按条数分为稀有、史诗和传说。拾取、强化、回收确认及换装比较均使用同一实例。保留旧武器原属性与领取账本。原有四件绑定装备按实际穿戴数激活「暮鸦契约」，两件防御 +3%，四件额外攻击 +6。
+- `make -j2 classes-check career-check duo-check field-check trial-check server-check`、无缓存 Go 竞态测试、vet、严格设计文档校验和 `git diff --check` 通过。独立运行夜幕服务端用例 20 轮通过，覆盖概率阈值、三职业效果、换装、旧档和损坏存档。
+- 双窗口模拟触摸跑通七次启动与六次 PostgreSQL 重启。实拍传说烬冠月脊在落地和入袋时保留同一组数值。一号角色重新穿上护甲后，防御从 13% 回到 23%，四件套恢复，攻击从 144 回到 150。[详细规则和实拍](reports/PHASE_2_AFFIXES.md)。
+- 单独采样中，桌面软件渲染装备页 84 帧的主循环间隔中位数为 91.32 毫秒，P95 为 111.30 毫秒。Go 进程 RSS 峰值 12.55 MiB。当前限本地两席，概率与数值为试验值。下一步验证真机可读性、触控与性能，并评估各职业通关耗时和装备平衡。
+
+## 2026-12-14 · 夜幕战斗 HUD 统一
+
+- 以用户确认的「夜幕」截图为基准，删除单精英和野外各自创建的简版 HUD。所有试炼复用同一组常驻控件，职业、背包、强化和套装保留为面板。重新构建时清理生成目录中的旧脚本与 UID。已刷新本机已有的预览副本。统一左边距、目标中轴、小地图及底部聊天行。实战使用真实快照，未接入的功能置灰。
+- 重做触控坐标检查和双窗口冰冻判定。断线排查发现客户端在读缓冲前判断超时，改为先读取有效快照。窗口复拍中多次命中的伤害数字改为合并展示。重拍单精英与三职业领主战均通过。
+- `make -j2 classes-check career-check duo-check field-check trial-check server-check` 通过。无头显示可能返回方形尺寸，显式设置画布后单独运行 `make -o field-build hud-check`，3 档尺寸和 3 种安全区均通过 31 项公共控件对照。临时右移普攻 2 个逻辑像素时对照检查按预期失败。双窗口模拟触控完成七次启动、六次数据库重启，装备与两席属性恢复正常。
+- [实拍、复现和性能记录](reports/PHASE_2_HUD.md)。双窗口软件渲染主循环间隔中位数 382.95 毫秒，帧率仍需优化。下一步实测目标手机文字、触控、发热和渲染性能。Phase 1 移动连线入口未改动。
+
+## 2026-12-14 · 清理过时场景、HUD 与实拍
+
+- 为防止预览入口重新产出旧版界面，删除日照场景、三套候选色板、旧地表着色器和 HUD 条件分支。预览、单精英和野外均从 `build_nightfall.py` 生成。共用模型部件移入 `scene_parts.py`。保留用户指定的[夜幕布局基准](reports/phase-2/nightfall/hud.png)、技能图源和使用记录。
+- 初版候选、历史评审和原始制图记录通过提交 `9c5d849` 查阅。删除旧界面录像，替换实战截图，同步角色和背包入口、装备品质与属性说明。收回 16 个过时的本地输出目录，重建三个现行工程。未修改存档和公共世界内容。
+- 在空输出目录运行 `make -j2 classes-check career-check duo-check field-check trial-check server-check` 通过。9 组横屏及安全区检查各比对 15 个常驻区域、12 个快捷入口、4 个技能槽。6 次数据库重启后职业、强化及套装恢复通过。另跑 `go test -race -count=1 ./...`、`go vet ./...`、`make content-test client-check android-export-test android-pack-check` 和设计文档严格检查通过。
+- 默认执行 `production/art/phase2_preview/capture.sh` 生成夜幕。三个 GLB 均与清理前逐字节一致。1600 × 900 默认图与[统一版预览](reports/phase-2/unified/reference.png)的 SHA-256 均为 `a6b07b600af81d12a3e8ed512d3c23726b7815269a164986340cfe290dccc352`。旧构建模式、三个旧场景名及非法画质均返回 2。核对场景材质、Godot 资源、当前文档及归档链接。
+- Linux、2 核配额、Blender 4.5.17 bpy、Godot 4.7.2、Go 1.27.5、PostgreSQL 16.16。并行录图和回归时一次野外试炼出现快照读取积压，服务端断开连接。分开运行 Xvfb 低档 960 × 540 后，野外、双人、存档和单精英均通过。性能数据见[统一 HUD 报告](reports/PHASE_2_HUD.md)。后续需在高负载下复测快照积压，并用真机核对触控和帧时间。
+- Vulkan Forward Mobile 标准档在 llvmpipe 首次复拍超出 90 秒窗口。延长采集窗口后成功输出 960 × 540 [桌面实拍](reports/phase-2/nightfall/mobile-standard.png)。本轮未做真机或公共世界网络复测。

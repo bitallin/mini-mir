@@ -1,6 +1,12 @@
 # Mini Legend
 
-面向 Android 和 iOS 横屏的轻量 3D Mini MMORPG。玩家在紧凑的奇幻地图里打怪、爆装、成长，并与同一个服务端世界中的其他玩家相遇。Phase 0 已验收，Phase 1 核心联机切片已验证。Phase 2.0 已选定 A「苔门边境」作为美术方向，新版 HUD 已按产品参考图在独立 Godot 场景实现。
+Mini Legend 的产品定位是**暗黑魔幻风格的传奇类 MMORPG 手游**，面向 Android 和 iOS，采用横屏、固定斜俯视的 3D 视角。玩家在同服世界里打怪爆装、换装变强，与其他玩家协作或争夺高价值目标。
+
+Phase 0 已验收，Phase 1 已验证双人联机移动和重连。Phase 2 已有[「夜幕」暗黑魔幻样板](docs/reports/PHASE_2_NIGHTFALL.md)。预览和各试炼统一使用夜幕场景与色板。另有[单人试战](docs/reports/PHASE_2_TRIAL.md)，支持走位、攻击、躲避、击杀拾取、换装和再战。[野外试炼](docs/reports/PHASE_2_FIELD.md)在此基础上加入两波猎犬、地火群攻、升级和再战换装。[双人试炼](docs/reports/PHASE_2_DUO.md)用两个独立客户端验证合击、仇恨和专属掉落。上述入口只保留局内进度。[双人存档版](docs/reports/PHASE_2_CAREER.md)另有独立入口，可保留两人的等级、经验、行囊、穿戴选择和未拾取掉落。[三职业试验](docs/reports/PHASE_2_CLASSES.md)使用独立存档，可选战士、法师或道士。精英结算后可挑战[烬冠领主](docs/reports/PHASE_2_BOSS.md)，体验两阶段双人首领战。清剿猎犬获得金币，接战前或结算后可打开行囊[强化装备、回收备用武器](docs/reports/PHASE_2_FORGE.md)。在[防具与饰品页](docs/reports/PHASE_2_RELICS.md)还可以穿戴头盔、护甲、项链和戒指。三职业试炼的新武器可获得 1 至 3 条[随机词条](docs/reports/PHASE_2_AFFIXES.md)，穿上两件或四件防具与饰品可激活「暮鸦契约」。
+
+**战斗 HUD 以[「夜幕」统一布局](docs/reports/PHASE_2_HUD.md)为准。** 预览、单精英、野外、双人、存档和三职业均使用 [hud.gd](production/art/phase2_preview/godot/hud.gd)。实战点右上「角色」重选职业，点「背包」打开行囊。接战后锁定职业。
+
+[布局基准](docs/reports/phase-2/nightfall/hud.png) · [三职业实战](docs/reports/phase-2/unified/frost.png) · [美术规范](docs/design/ART_DIRECTION.md)
 
 ## 本地运行
 
@@ -17,6 +23,22 @@ make check
 | 命令 | 结果 |
 | --- | --- |
 | `make doctor` | 校验开发工具链 |
+| `make classes-play` | 三职业试验，点职业卡出战，接战前按 C 重选，按 Q 施放职业技能，按 B 打开行囊切换武器或防具与饰品，精英结算后按 R 挑战领主。默认由第二客户端自动协助，需 Docker |
+| `make classes-manual` | 三职业双窗口，各自手动操作，沿用三职业存档 |
+| `make hud-check` | 以三种横屏尺寸和三种安全区逐项比较预览、战斗、行囊及职业界面的公共控件，验证触控、取消与弹窗焦点 |
+| `make classes-check` | 在临时库中验证选职、护体、冻结、治疗、精英与领主合击、地面预警、重启拾取、强化、回收、多部位穿戴和属性恢复 |
+| `make career-play` | 双人存档版，第二席自动协助。点背包或按 B 打开[装备比较](docs/reports/phase-2/career/compare.png)。需 Docker，首次启动创建本机专用 PostgreSQL 容器 |
+| `make career-manual` | 打开两个手动窗口，沿用存档版的两个固定角色 |
+| `make career-check` | 在单独的临时数据库中检查领取回滚、跨进程恢复、换装和数据库重启 |
+| `make duo-play` | 双人试炼，第二个 Godot 客户端自动协助，操控一个角色即可体验。[双人重击实拍](docs/reports/phase-2/duo/slam.png) |
+| `make duo-manual` | 同机打开两个独立窗口，分别手动控制。关闭任一窗口结束房间 |
+| `make duo-check` | 启动两个无头客户端，模拟触控验证合击、专属拾取和再战 |
+| `make field-play` | 启动「灰烬古道」野外试炼。按 Q 施放地火，清完两波后挑战精英，拾取装备再战后按 B 切换。[地火群攻实拍](docs/reports/phase-2/field/fire.png) |
+| `make field-check` | 重建野外试炼，执行 Go 竞态测试与 Godot 模拟触控，核对击杀、经验、攻击力和换装 |
+| `make trial-play` | 构建并启动「灰烬古道」本地试战。摇杆或 WASD 走位，普攻键或空格攻击、拾取和再战。[近战命中实拍](docs/reports/phase-2/trial/strike.png) |
+| `make trial-check` | 生成试战工程，执行 Go 竞态与 Godot 模拟双指两场战斗验证 |
+| `production/art/phase2_preview/capture.sh build/nightfall` | 生成并实拍夜幕样板。无显示器时按[复现说明](docs/reports/PHASE_2_NIGHTFALL.md)使用 Xvfb |
+| `godot --path build/nightfall/project` | 打开已生成的夜幕样板，在画面下方切换装备外观 |
 | `make asset` | 导出标尺 GLB 并生成预算和 SHA-256 清单 |
 | `make content` | 校验地图并编译客户端及服务端视图 |
 | `make client-run` | 导入资源并打开桌面技术预览 |
@@ -63,4 +85,4 @@ make android-debug GODOT_BIN=/path/to/godot \
 - [产品基线](docs/product/PRODUCT_VISION.md) · [玩法设计](docs/design/GAME_DESIGN.md) · [总体架构](docs/architecture/SYSTEM_ARCHITECTURE.md)
 - [内容管线](docs/production/CONTENT_PIPELINE.md) · [资产管线](docs/production/ASSET_PIPELINE.md) · [验收标准](docs/standards/QUALITY_GATES.md)
 
-- [Phase 2 实施计划](docs/production/PHASE_2_PLAN.md) · [Phase 2.0 视觉与 HUD 评审](docs/reports/PHASE_2_0_REVIEW.md) · [Phase 2.1 渲染与遮挡](docs/reports/PHASE_2_1_RENDER_REVIEW.md)
+- [Phase 2 实施计划](docs/production/PHASE_2_PLAN.md) · [夜幕场景与渲染复测](docs/reports/PHASE_2_NIGHTFALL.md) · [战斗 HUD 验收](docs/reports/PHASE_2_HUD.md)

@@ -1,0 +1,9 @@
+{
+  "ground": ["898687", "3c444d"],
+  "stone": "6c6a70", "stone_light": "8b8580", "rock": "33343f", "rock_light": "53535e",
+  "paver": "797579", "paver_light": "918b8c", "paver_dark": "625f64",
+  "wood": "392f36", "pine": "40333b", "pine_tip": "54424a", "grass": "585055", "grass_tip": "957868",
+  "petal": "b46c45", "banner": "922638", "bark": "34202c", "monster_moss": "b64332",
+  "deep": "171b26", "indigo": "8b1831", "ivory": "eadaba", "leather": "36221e", "skin": "3c3032",
+  "steel": "e5f0ff", "plate": "637087", "brass": "c89653", "flame": "ffbd50", "crystal": "ffe99c", "ember": "ff3719"
+}

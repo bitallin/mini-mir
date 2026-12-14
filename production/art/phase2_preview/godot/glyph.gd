@@ -118,10 +118,6 @@ func _draw() -> void:
 				Vector2(-9,-6)], tint)
 			poly([Vector2(0,-17), Vector2(2,3), Vector2(-11,7), Vector2(-9,-6)], light)
 			poly([Vector2(2,3), Vector2(10,-6), Vector2(12,7), Vector2(0,15)], shadow)
-		"coin":
-			draw_circle(Vector2.ZERO, 15, shadow, true, -1, true)
-			draw_arc(Vector2.ZERO, 13, 0, TAU, 36, light, 2, true)
-			star(Vector2.ZERO, 8, gold)
 		"aim":
 			draw_arc(Vector2.ZERO, 11, 0, TAU, 52, light, 1.9, true)
 			draw_circle(Vector2.ZERO, 2.8, light, true, -1, true)

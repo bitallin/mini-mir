@@ -1,19 +1,27 @@
 extends Node3D
 
 const HUD = preload("res://hud.gd")
-const GROUND = preload("res://ground.gdshader")
 const STONE = preload("res://stone.gdshader")
 const WAYGATE = preload("res://waygate.glb")
 const OCCLUSION_REPLAY = preload("res://occlusion_replay.gd")
 const RENDER_SAMPLE = preload("res://render_sample.gd")
 
-var camera := Camera3D.new()
+const NIGHT = preload("res://nightfall.gd")
+const NIGHT_GROUND = preload("res://night_ground.gdshader")
+
+var wardrobe := NIGHT.new()
+var camera: Camera3D
+var hero_shadow: MeshInstance3D
+var beast_shadow: MeshInstance3D
 var materials: Dictionary[String, Material] = {}
 
 
 func _ready() -> void:
 	var options := OS.get_cmdline_user_args()
-	var candidate := options[0] if not options.is_empty() else "mossgate"
+	if not options.is_empty() and not options[0].begins_with("--") and options[0] != "nightfall":
+		push_error("Expected nightfall")
+		get_tree().quit(2)
+		return
 	var quality := "standard"
 	for option in options:
 		if option.begins_with("--quality="):
@@ -24,12 +32,7 @@ func _ready() -> void:
 		return
 	var low := quality == "low"
 	var occlusion_replay := "--occlusion" in options or "--occlusion-verge" in options
-	var palettes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://palettes.json"))
-	if not palettes.has(candidate) or candidate == "shared":
-		push_error("Expected mossgate, cinderwatch or frostglass")
-		get_tree().quit(2)
-		return
-	var colors: Dictionary = palettes[candidate].merged(palettes.shared)
+	var colors: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://nightfall.json"))
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
 	make_lighting(self, not low)
 	var stage := WAYGATE.instantiate()
@@ -51,25 +54,44 @@ func _ready() -> void:
 			instance.set_surface_override_material(slot, palette_material(imported, colors))
 			if imported.resource_name == "ground":
 				instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wardrobe.collect_gear(instance, player)
+		if instance.name.begins_with("Relic_"):
+			instance.global_position += NIGHT.RELIC_OFFSET
 		if String(instance.name).begins_with("Waywatcher_"):
 			var copy := instance.duplicate() as MeshInstance3D
 			portrait_world.add_child(copy)
 			copy.transform = instance.global_transform
 			instance.reparent(player)
 
-	if low:
-		var contact := contact_material()
-		add_contact_shadow(player, Vector3(-1.15, .025, .62), Vector2(.98, .81), contact)
-		add_contact_shadow(stage, Vector3(2.14, .025, -1.22), Vector2(1.67, 1.43), contact)
+	if wardrobe.common.is_empty() or wardrobe.legendary.is_empty():
+		push_error("Missing equipment in nightfall GLB")
+		get_tree().quit(2)
+		return
+	NIGHT.light_stage(self, low)
+	var contact := contact_material()
+	hero_shadow = add_contact_shadow(player, Vector3(-1.15, .025, .62), Vector2(.98, .81), contact)
+	beast_shadow = add_contact_shadow(stage, Vector3(2.14, .025, -1.22), Vector2(1.67, 1.43), contact)
 
+	camera = Camera3D.new()
 	set_camera(camera, self, Vector3(9.8, 16.2, 14.0), Vector3(-.35, .05, .04), 14.0)
 	set_camera(Camera3D.new(), portrait_world, Vector3(-.62, 1.72, 2.14), Vector3(-1.15, 1.32, .62), .78)
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
+	var url := OS.get_environment("NIGHTFALL_TRIAL_URL")
+	if not url.is_empty():
+		var trial := preload("res://trial.gd").new()
+		add_child(trial)
+		trial.start(camera, player, stage, canvas, wardrobe, portrait_world.get_texture(), url)
+		hero_shadow.reparent(trial.motion.hero)
+		beast_shadow.reparent(trial.motion.beast)
+		return
 	var hud := HUD.new()
 	hud.hold_sample = occlusion_replay or "--measure-render" in options \
 		or Array(options).any(func(option: String) -> bool: return option.begins_with("--snapshot="))
 	hud.camera = camera
+	hud.telegraph = NIGHT.make_telegraph(self)
+	hud.upgraded = "--common" not in options
+	hud.gear_changed.connect(wardrobe.equip)
 	hud.portrait = portrait_world.get_texture()
 	hud.notch_left = "--notch-left" in options
 	hud.notch_right = "--notch-right" in options
@@ -78,11 +100,23 @@ func _ready() -> void:
 	if "--replay" in options:
 		hud.replay.call_deferred()
 	if "--check-hud" in options:
+		# The headless display can report a square dummy window regardless of --resolution.
+		for option in options:
+			if option.begins_with("--hud-size="):
+				var extent := option.trim_prefix("--hud-size=").split("x")
+				hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+				hud.size = Vector2(int(extent[0]),int(extent[1]))
+				hud.layout()
+		var errors := preload("res://hud_parity.gd").check(hud)
+		if not errors.is_empty():
+			push_error(str(errors))
+			get_tree().quit(1)
+			return
 		hud.check_preview.call_deferred()
 	if "--measure-render" in options:
 		var sample := RENDER_SAMPLE.new()
 		add_child(sample)
-		sample.collect.call_deferred(quality, candidate)
+		sample.collect.call_deferred(quality, "nightfall")
 	if occlusion_replay:
 		var route := OCCLUSION_REPLAY.new()
 		route.camera = camera
@@ -123,14 +157,19 @@ func make_lighting(parent: Node, shadows: bool) -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("#202d32")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#e5edf4")
-	environment.ambient_light_energy = .52
+	environment.ambient_light_color = Color("#abbde9")
+	environment.ambient_light_energy = .42
 	world.environment = environment
 	parent.add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-49, -38, 0)
-	sun.light_energy = .78
-	sun.light_color = Color("#ffe6c8")
+	sun.light_color = Color("#a4cbff")
+	sun.light_energy = .99
+	sun.rotation_degrees = Vector3(-48, 137, 0)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-17, 18, 0)
+	fill.light_energy = .27
+	fill.light_color = Color("#ffdbb5")
+	parent.add_child(fill)
 	sun.shadow_enabled = shadows
 	sun.shadow_bias = .13
 	sun.shadow_normal_bias = 1.22
@@ -157,7 +196,7 @@ func contact_material() -> StandardMaterial3D:
 	return material
 
 
-func add_contact_shadow(parent: Node3D, center: Vector3, footprint: Vector2, material: Material) -> void:
+func add_contact_shadow(parent: Node3D, center: Vector3, footprint: Vector2, material: Material) -> MeshInstance3D:
 	var decal := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = footprint
@@ -167,6 +206,7 @@ func add_contact_shadow(parent: Node3D, center: Vector3, footprint: Vector2, mat
 	decal.position = center
 	decal.rotation.x = -PI / 2
 	parent.add_child(decal)
+	return decal
 
 
 func palette_material(imported: Material, colors: Dictionary) -> Material:
@@ -175,7 +215,7 @@ func palette_material(imported: Material, colors: Dictionary) -> Material:
 		return materials[key]
 	if key == "ground":
 		var surface := ShaderMaterial.new()
-		surface.shader = GROUND
+		surface.shader = NIGHT_GROUND
 		surface.set_shader_parameter("earth", Color(colors.ground[0]))
 		surface.set_shader_parameter("verge", Color(colors.ground[1]))
 		materials[key] = surface
@@ -190,10 +230,10 @@ func palette_material(imported: Material, colors: Dictionary) -> Material:
 	painted.albedo_color = Color(colors.get(key, "ff00ff"))
 	painted.roughness = 0.76
 	painted.cull_mode = BaseMaterial3D.CULL_DISABLED if key == "banner" else BaseMaterial3D.CULL_BACK
-	if key in ["crystal", "flame"]:
+	if key in ["flame", "ember"]:
 		painted.emission_enabled = true
 		painted.emission = painted.albedo_color
-		painted.emission_energy_multiplier = .45
+		painted.emission_energy_multiplier = 1.5
 		painted.roughness = .28
 	elif key in ["steel", "brass"]:
 		painted.metallic = .2
