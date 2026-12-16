@@ -157,10 +157,13 @@ if __name__ == "__main__":
     landscape(dead_tree)
     ruins()
     trial = "--trial" in sys.argv
+    field = "--field" in sys.argv
+    mode = "field" if field else ("trial" if trial else "nightfall")
+    args = (["--trial"] if trial else []) + (["--field"] if field else [])
     guardian(trial)
     hollow_stag(trial)
     relic()
-    if "--field" in sys.argv:
+    if field:
         from hound import ash_hound
         ash_hound()
-    export(output)
+    export(output, mode, args)

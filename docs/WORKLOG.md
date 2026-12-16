@@ -362,3 +362,13 @@
 - 验证：`make field-takeover-check` 无头第 52 Tick PASS（自动 Tick 2，位置 0.55 → 0.35）；Xvfb 960×540 Compatibility 低档窗口第 78 Tick PASS（自动 Tick 25，位置 0.51 → 0.11），保存 `takeover.png`（自动按钮未按下、文字“自动”、角色与猎犬近身、摇杆已回中）。`hud-check` 九组、`field-check`、`field-auto-check`、`field-potion-check`、`field-loop-check`、`trial-check`、`duo-check`、`go test -race -count=1 ./...`、`go vet ./...` 通过。
 - 边界：仅单人灰烬古道试炼；移动/普攻/地火/拾取/换装触发接管，药剂点击与自动开关不触发；倒地和结算流程保持既有手动再战规则；其他模式未接入。真机手感、产品验收待评审。
 - 证据：新增 `docs/reports/phase-2/field/takeover.png`；更新 `PHASE_2_AUTO.md`（手动接管章节与边界）、`PHASE_2_FIELD.md`、`PHASE_2_POTION.md`、`PROJECT_STATUS.md`、`README.md`、`WORKLOG.md`。
+
+## 2026-12-16 · Phase 2.2 候选资产清单与校验
+
+- 启动 Phase 2.2 的首个可复现切片，把 `SOURCES.md` 的候选来源记录落实到机器校验：
+  - 新增 `production/art/phase2_preview/assets.json`：稳定组件 ID（`asset.nightfall.environment`、`waywatcher`、`common_weapon`、`legendary_weapon`、`barkkin`、`relic`、`ash_hound`）、三模式 bundle（`preview.nightfall`/`trial`/`field`）、来源脚本与色板清单、landscape seed 241 / ruins seed 713、组件/整包预算（三角面、材质、网格、字节）及权利声明。
+  - 新增 `production/art/phase2_preview/asset_manifest.py`：纯标准库校验器，严格读取 JSON（重复键拒绝）、校验 spec 结构、按组前缀归并组件（拒绝未知/重复/缺失组）、核对组件与整包预算、解析 GLB 二进制 JSON chunk 与 accessor 计数、校验导出与 Blender 统计的三角面/网格/材质名一致、核对来源文件 SHA-256；`write_manifest` 原子写入。更新 `scene_parts.py`/`build_nightfall.py`：三模式 Blender 导出自动写出 `output/waygate.asset.json`，并保持既有 GLB/`meshes.json`。
+  - 新增 `check-assets.py` CLI 与 `test_asset_manifest.py` 9 个用例（正常构建确定性、未知组、缺失组件组、组件/整包预算、GLB 不匹配/坏头、篡改组件/glTF/来源哈希/产物字节、缺失来源、错误参数、重复 JSON 属性、真实 spec 三模式检查）。Makefile 增加 `nightfall-assets` 目标（单测 + 三模式 Blender 重建 + CLI 校验）。
+- 实测：`make nightfall-assets` 通过；`preview.nightfall` 68,898 三角面 / 25 网格 / 20 材质 / 3,781,232 字节（SHA-256 `6873e4314390…`），`preview.trial` 68,898 / 31 / 20 / 3,784,832（`8b32aab8fb7f…`），`preview.field` 69,556 / 35 / 20 / 3,830,948（`5a6d7cabc6a6…`）；三模式 GLB 哈希与接入前已有构建逐字节一致。组件实测全部低于预算（环境 64,758≤70,000 面/18≤20 材质，守门人 2,602≤4,000/2，Barkkin 1,168≤2,000/2，灰烬猎犬 658≤1,000/2，武器 116/178≤300，圣物 76≤300，整包 68,898/69,556≤75,000、35≤40 网格、20≤24 材质、3.83 MiB≤4 MiB）。CLI 对篡改三角面的 manifest 以 `glTF geometry does not match group metrics` 退出 1。
+- 边界：仅覆盖 Blender 程序化 GLB 候选资产与清单/预算；未包含 HUD 矢量/字体授权、AI 技能插画、着色器/VFX、音频源清单，未做网格拓扑/UV/骨架/权重/贴图压缩检查、并发 staging/回滚策略与制作评审耗时；正式资产目录与产品/技术美术签收待后续。
+- 证据：新增 `docs/reports/PHASE_2_ASSETS.md`；更新 `docs/production/ASSET_PIPELINE.md`、`production/art/phase2_preview/SOURCES.md`、`PROJECT_STATUS.md`、`README.md`、`WORKLOG.md`。

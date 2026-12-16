@@ -26,7 +26,7 @@ MAP_SCHEMA := shared/schemas/map.schema.json
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview
+.PHONY: check doctor asset nightfall-assets content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview
 check: doctor content-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -35,6 +35,21 @@ doctor:
 asset:
 	"$(BLENDER_BIN)" --background --factory-startup --python-exit-code 1 --python production/generators/beacon.py -- \
 		production/art/fixtures/beacon.json "$(ASSET)" "$(ASSET_REPORT)"
+
+nightfall-assets:
+	"$(PYTHON_BIN)" -m unittest discover -s production/art/phase2_preview -p 'test_asset_manifest.py'
+	@set -e; for entry in "nightfall:" "trial:--trial" "field:--trial --field"; do \
+		mode="$${entry%%:*}"; \
+		flags="$${entry#*:}"; \
+		out="$(abspath $(OUT))/assets/phase2/$$mode"; \
+		mkdir -p "$$out"; \
+		"$(BLENDER_BIN)" --background --factory-startup --python-exit-code 1 \
+			--python production/art/phase2_preview/build_nightfall.py -- "$$out" $$flags; \
+	done
+	"$(PYTHON_BIN)" production/art/phase2_preview/check-assets.py production/art/phase2_preview/assets.json \
+		"$(abspath $(OUT))/assets/phase2/nightfall/waygate.asset.json" \
+		"$(abspath $(OUT))/assets/phase2/trial/waygate.asset.json" \
+		"$(abspath $(OUT))/assets/phase2/field/waygate.asset.json"
 
 content: asset
 	"$(PYTHON_BIN)" tools/content_pipeline/build_maps.py "$(MAP_SCHEMA)" content/maps "$(ASSET_REPORT)" "$(ASSET_DIR)" \

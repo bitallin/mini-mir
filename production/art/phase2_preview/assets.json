@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "generator": "production/art/phase2_preview/build_nightfall.py",
+  "status": "candidate",
+  "rights": "Mini Legend 项目原创程序化生成资产，仅用于内部候选评审；未引入外部模型、贴图或音频。",
+  "seeds": {
+    "landscape": 241,
+    "ruins": 713
+  },
+  "sources": [
+    "production/art/phase2_preview/build_nightfall.py",
+    "production/art/phase2_preview/scene_parts.py",
+    "production/art/phase2_preview/hound.py",
+    "production/art/phase2_preview/godot/nightfall.json"
+  ],
+  "components": {
+    "asset.nightfall.environment": {
+      "kind": "environment_kit",
+      "group_prefixes": ["Set"],
+      "budget": {"triangles": 70000, "materials": 20}
+    },
+    "asset.nightfall.waywatcher": {
+      "kind": "character",
+      "group_prefixes": ["Waywatcher"],
+      "budget": {"triangles": 4000, "materials": 2}
+    },
+    "asset.nightfall.common_weapon": {
+      "kind": "weapon",
+      "group_prefixes": ["Common"],
+      "budget": {"triangles": 300, "materials": 1}
+    },
+    "asset.nightfall.legendary_weapon": {
+      "kind": "weapon",
+      "group_prefixes": ["Legendary"],
+      "budget": {"triangles": 300, "materials": 1}
+    },
+    "asset.nightfall.barkkin": {
+      "kind": "monster",
+      "group_prefixes": ["Barkkin"],
+      "budget": {"triangles": 2000, "materials": 2}
+    },
+    "asset.nightfall.relic": {
+      "kind": "relic",
+      "group_prefixes": ["Relic"],
+      "budget": {"triangles": 300, "materials": 1}
+    },
+    "asset.nightfall.ash_hound": {
+      "kind": "monster",
+      "group_prefixes": ["Hound"],
+      "budget": {"triangles": 1000, "materials": 2}
+    }
+  },
+  "bundles": {
+    "nightfall": {
+      "id": "preview.nightfall",
+      "args": [],
+      "artifact": "waygate.glb",
+      "components": [
+        "asset.nightfall.environment",
+        "asset.nightfall.waywatcher",
+        "asset.nightfall.common_weapon",
+        "asset.nightfall.legendary_weapon",
+        "asset.nightfall.barkkin",
+        "asset.nightfall.relic"
+      ],
+      "budget": {"triangles": 75000, "materials": 24, "meshes": 40, "bytes": 4194304}
+    },
+    "trial": {
+      "id": "preview.trial",
+      "args": ["--trial"],
+      "artifact": "waygate.glb",
+      "components": [
+        "asset.nightfall.environment",
+        "asset.nightfall.waywatcher",
+        "asset.nightfall.common_weapon",
+        "asset.nightfall.legendary_weapon",
+        "asset.nightfall.barkkin",
+        "asset.nightfall.relic"
+      ],
+      "budget": {"triangles": 75000, "materials": 24, "meshes": 40, "bytes": 4194304}
+    },
+    "field": {
+      "id": "preview.field",
+      "args": ["--trial", "--field"],
+      "artifact": "waygate.glb",
+      "components": [
+        "asset.nightfall.environment",
+        "asset.nightfall.waywatcher",
+        "asset.nightfall.common_weapon",
+        "asset.nightfall.legendary_weapon",
+        "asset.nightfall.barkkin",
+        "asset.nightfall.relic",
+        "asset.nightfall.ash_hound"
+      ],
+      "budget": {"triangles": 75000, "materials": 24, "meshes": 40, "bytes": 4194304}
+    }
+  }
+}

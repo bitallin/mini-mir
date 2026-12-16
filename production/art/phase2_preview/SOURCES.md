@@ -35,3 +35,8 @@
 ## 随机词条与套装
 
 [品质色与词条文本](godot/loot_style.gd)由项目代码生成，复用既有掉落光柱、武器图标与行囊字体。套装状态栏使用 Godot 控件绘制。未引入外部素材。[实拍与复现方法](../../../docs/reports/PHASE_2_AFFIXES.md)。
+
+
+## 候选资产清单与校验
+
+2026-12-16：程序化 GLB 资产已登记到 [assets.json](assets.json)，按 `preview.nightfall`、`preview.trial`、`preview.field` 三个模式声明组件 ID、来源、权利与预算。Blender 构建会在输出目录生成 `waygate.asset.json`，记录来源脚本/色板 SHA-256、分组统计、GLB 哈希与校验结果；运行 `make nightfall-assets` 可执行单元负例并重建三模式进行校验。详见[候选资产清单与校验](../../../docs/reports/PHASE_2_ASSETS.md)。HUD 字体授权、AI 技能插画、着色器/VFX/音频来源仍待纳入同一清单。

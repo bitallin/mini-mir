@@ -7,6 +7,8 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+from asset_manifest import build_manifest, load_spec, write_manifest
+
 RNG = random.Random(241)
 GROUPS = {}
 PALETTE = json.loads((Path(__file__).resolve().parent / "godot" / "nightfall.json").read_text())
@@ -348,7 +350,7 @@ def relic():
          (x+.045,y+.03,.42,.095,.082),(x+.072,y+.05,.48,.012,.012)],6,.24)
 
 
-def export(output):
+def export(output, mode, args):
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
     for group, objects in GROUPS.items():
@@ -383,8 +385,20 @@ def export(output):
                              export_yup=True, export_vertex_color="ACTIVE",
                              export_cameras=False, export_lights=False)
     info = {}
+    groups = {}
     for group in GROUPS:
         meshes = [obj for obj in bpy.data.collections[group].objects if obj.type == "MESH"]
-        info[group] = {"meshes": len(meshes),
-                       "triangles": sum(len(obj.data.loop_triangles) for obj in meshes)}
+        for obj in meshes:
+            obj.data.calc_loop_triangles()
+        materials = sorted({slot.name for obj in meshes for slot in obj.data.materials if slot is not None})
+        if not meshes or not materials:
+            raise ValueError(f"group {group} has no meshes or materials")
+        triangles = sum(len(obj.data.loop_triangles) for obj in meshes)
+        info[group] = {"meshes": len(meshes), "triangles": triangles}
+        groups[group] = {"meshes": len(meshes), "triangles": triangles, "materials": materials}
     (output/"meshes.json").write_text(json.dumps(info,indent=2)+"\n")
+    folder = Path(__file__).resolve().parent
+    spec = load_spec(folder / "assets.json")
+    manifest = build_manifest(spec, mode, args, "Blender " + bpy.app.version_string,
+                              folder.parents[2], groups, output / "waygate.glb")
+    write_manifest(output / "waygate.asset.json", manifest)
