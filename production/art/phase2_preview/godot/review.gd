@@ -32,6 +32,8 @@ func _ready() -> void:
 		return
 	var low := quality == "low"
 	var occlusion_replay := "--occlusion" in options or "--occlusion-verge" in options
+	var hide_hud := "--hide-hud" in options
+	var no_lamps := "--no-lamps" in options
 	var colors: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://nightfall.json"))
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
 	make_lighting(self, not low)
@@ -67,7 +69,7 @@ func _ready() -> void:
 		push_error("Missing equipment in nightfall GLB")
 		get_tree().quit(2)
 		return
-	NIGHT.light_stage(self, low)
+	NIGHT.light_stage(self, low, not no_lamps)
 	var contact := contact_material()
 	hero_shadow = add_contact_shadow(player, Vector3(-1.15, .025, .62), Vector2(.98, .81), contact)
 	beast_shadow = add_contact_shadow(stage, Vector3(2.14, .025, -1.22), Vector2(1.67, 1.43), contact)
@@ -97,6 +99,7 @@ func _ready() -> void:
 	hud.notch_right = "--notch-right" in options
 	hud.show_components = "--components" in options
 	canvas.add_child(hud)
+	hud.visible = not hide_hud
 	if "--replay" in options:
 		hud.replay.call_deferred()
 	if "--check-hud" in options:

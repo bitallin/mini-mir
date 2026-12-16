@@ -25,10 +25,21 @@ Linux x86-64、AMD EPYC 7542（128 逻辑核，无 cgroup 配额）、Mesa 21.2.
 
 | 渲染器与档位 | 首次绘制 ms | 帧间隔 P50 / P95 ms | 峰值 RSS MiB | 绘制调用 / 图元中位数 |
 | --- | ---: | ---: | ---: | ---: |
-| Compatibility 标准 | 2725 | 236.8 / 282.1 | 983 | 1032 / 245638 |
-| Compatibility 低档 | 2210 | 109.4 / 134.9 | 865 | 976 / 147384 |
-| Mobile 标准 | 2588 | 155.8 / 183.3 | 846 | 992 / 245638 |
-| Mobile 低档 | 3740 | 90.0 / 95.3 | 920 | 976 / 147384 |
+| Compatibility 标准 | 2534 | 239.8 / 277.3 | 983 | 1032 / 245638 |
+| Compatibility 低档 | 2129 | 118.4 / 144.2 | 865 | 976 / 147384 |
+| Mobile 标准 | 2572 | 151.5 / 179.2 | 845 | 992 / 245638 |
+| Mobile 低档 | 3758 | 109.9 / 133.3 | 920 | 976 / 147384 |
+
+`render-baseline.py --breakdown` 另采 `--hide-hud` 与 `--no-lamps`（关闭 6 盏 / 低档 2 盏 OmniLight，保留光晕 Sprite3D）两组变体，各一轮 48 帧，数据见[拆分样本](phase-2/nightfall/render-breakdown.json)：
+
+| 渲染器与档位 | 基线绘制调用 / 图元 | 隐藏 HUD 后绘制调用 / 图元 | 基线 P50 → 隐藏 HUD P50 ms | 基线 P50 → 关闭局部灯 P50 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Compatibility 标准 | 1032 / 245638 | 101 / 167020 | 239.8 → 226.3 | 193.5 |
+| Compatibility 低档 | 976 / 147384 | 45 / 68766 | 118.4 → 80.4 | 84.6 |
+| Mobile 标准 | 992 / 245638 | 61 / 167020 | 151.5 → 119.1 | 115.9 |
+| Mobile 低档 | 976 / 147384 | 45 / 68766 | 109.9 → 77.5 | 76.5 |
+
+约 90–95% 的绘制调用来自 HUD（约 930 次），3D 场景本体仅 45–101 次；HUD 由 41 个 Panel、55 个 Label、43 个自绘 glyph 控件、29 个 Button 等组成。按[移动端初始预算](../standards/PERFORMANCE_BUDGET.md)低档总计 ≤ 100 Draw Calls 的首轮阈值，当前瓶颈在 HUD 静态底板、文字与图标，合并主角 9 个材质组只影响场景个位数调用；后续应优先做 HUD 合图/图集或合并自绘，再评估场景材质合批与烘焙。关闭局部 OmniLight 不改变绘制调用与图元，但降低各档软件帧间隔；是否削减火光数量留待美术与真机判断。
 
 即使只有静态样板，包含 HUD 和阴影通道的绘制调用也高于[移动端初始预算](../standards/PERFORMANCE_BUDGET.md)。后续先分别测量隐藏 HUD 和关闭局部灯光的开销，再决定图标、材质合批与烘焙策略。20/50/100 实体、实机温升和正常联机验收仍待补齐。
 
@@ -41,7 +52,7 @@ export LP_NUM_THREADS=5
 CHECK_HUD=1 xvfb-run -a -s '-screen 0 1920x1080x24' \
   production/art/phase2_preview/capture.sh build/nightfall
 xvfb-run -a -s '-screen 0 1280x800x24' python3 production/art/phase2_preview/render-baseline.py \
-  --godot "${GODOT_BIN:-godot}" --project build/nightfall/project --out build/nightfall/matrix --repetitions 1
+  --godot "${GODOT_BIN:-godot}" --project build/nightfall/project --out build/nightfall/matrix --repetitions 1 --breakdown
 python3 production/art/phase2_preview/occlusion-check.py --godot "${GODOT_BIN:-godot}" \
   --project build/nightfall/project --out build/nightfall/occlusion
 ```
@@ -50,4 +61,4 @@ python3 production/art/phase2_preview/occlusion-check.py --godot "${GODOT_BIN:-g
 godot --path build/nightfall/project
 ```
 
-追加 `-- nightfall --common` 从普通装备开始，追加 `-- nightfall --quality=low` 切换低档。省略模式时默认构建夜幕。历史候选只在原提交中保留。`occlusion-check.py` 在无 `DISPLAY` 时自动经 Xvfb 运行，要求两条 300 采样路线零遮挡、零单射线命中并写出 `occlusion.json`。
+追加 `-- nightfall --common` 从普通装备开始，追加 `-- nightfall --quality=low` 切换低档，追加 `--hide-hud` 隐藏 HUD，追加 `--no-lamps` 关闭局部 OmniLight。省略模式时默认构建夜幕。历史候选只在原提交中保留。`occlusion-check.py` 在无 `DISPLAY` 时自动经 Xvfb 运行，要求两条 300 采样路线零遮挡、零单射线命中并写出 `occlusion.json`。`render-baseline.py --breakdown` 在不带该参数时只产出基线 `render-samples.json`。

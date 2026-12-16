@@ -44,7 +44,7 @@ static func make_telegraph(parent: Node3D) -> MeshInstance3D:
 	return indicator
 
 
-static func light_stage(parent: Node3D, low: bool) -> void:
+static func light_stage(parent: Node3D, low: bool, lamps := true) -> void:
 	var halo := GradientTexture2D.new()
 	halo.width = 96
 	halo.height = 96
@@ -65,7 +65,7 @@ static func light_stage(parent: Node3D, low: bool) -> void:
 		glow.pixel_size = .022 if large else .011
 		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(glow)
-		if large or not low:
+		if lamps and (large or not low):
 			var lamp := OmniLight3D.new()
 			lamp.position = fire
 			lamp.light_color = Color("#ff873a")

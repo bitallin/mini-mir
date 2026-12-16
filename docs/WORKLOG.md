@@ -209,3 +209,12 @@
 - 已刷新 `docs/reports/PHASE_2_NIGHTFALL.md`、`docs/PROJECT_STATUS.md`、`docs/reports/phase-2/nightfall/*` 静态实拍/网格统计/渲染样本与 `docs/reports/phase-2/unified/reference.png`；12-14 的实战流程截图（trial/field/duo/classes 等）未重拍。
 - 实测环境：Linux 3.10.0 x86-64、AMD EPYC 7542（128 逻辑核无 cgroup 配额）、Blender 4.5.17 LTS、Godot 4.7.2、Mesa 21.2.6 llvmpipe GL（LLVM 12.0.0）与 llvmpipe Vulkan（LLVM 23.1.6）、`LP_NUM_THREADS=5`。渲染基线：Compatibility 标准 P50/P95 236.8/282.1 ms（1032/245638）、低档 109.4/134.9 ms（976/147384）；Mobile 标准 155.8/183.3 ms（992/245638）、低档 90.0/95.3 ms（976/147384）；与 12-14 的 2 vCPU 环境不可直接比较。
 - 未完成：主角材质 9 组压缩至正式目标 2 组（合图/合批/烘焙策略待决）、跟随视野回程检查、正式资产与真机。
+
+## 2026-12-16 · 夜幕渲染开销拆分测量
+
+- 按报告后续项先测隐藏 HUD 与关闭局部灯光的开销，再决定合批/烘焙方向。`review.gd` 增加 `--hide-hud` 与 `--no-lamps`（仅跳过 `NIGHT.light_stage` 的 OmniLight3D，保留光晕 Sprite3D）；`render-baseline.py` 增加 `--breakdown`，对两种渲染器 × 两档补采 `hide-hud`/`no-lamps` 各一轮并写出 `render-breakdown.json`，不带参数时只产出基线样本。
+- 结果（960 × 540，Godot 4.7.2，llvmpipe，单轮 48 帧）：基线绘制调用/图元为 Comp 标准 1032/245638、低档 976/147384、Mobile 标准 992/245638、低档 976/147384；隐藏 HUD 后降至 101/167020、45/68766、61/167020、45/68766，说明 HUD 约占 90–95% 绘制调用（约 930 次），3D 场景本体仅 45–101 次。HUD 节点含 41 Panel、55 Label、43 个自绘 glyph 控件、29 Button、10 环形控件等。关闭局部 OmniLight 不改绘制调用/图元，P50 帧间隔各档由 239.8/118.4/151.5/109.9 ms 降至 193.5/84.6/115.9/76.5 ms（软件渲染估算，存在波动）。
+- 结论：低档总预算首轮阈值为 100 Draw Calls，当前首要瓶颈是 HUD 静态底板、文字与图标，合并主角 9 个材质组只影响场景个位数调用；后续应先做 HUD 合图/图集或合并自绘，再评估场景材质合批与烘焙。局部火光约占 15–35% 软件帧耗时（低档仅 2 盏大灯），是否削减留待美术与实机判断。
+- 证据刷新：`docs/reports/phase-2/nightfall/render-samples.json` 与新增 `render-breakdown.json`；更新 `docs/reports/PHASE_2_NIGHTFALL.md`、`docs/PROJECT_STATUS.md`。基线在本轮重跑，与上一轮少量波动，表格以本轮样本为准。
+- 实测环境同前（AMD EPYC 7542 128 逻辑核无 cgroup 配额、Mesa 21.2.6 OpenGL llvmpipe、Vulkan llvmpipe LLVM 23.1.6、`LP_NUM_THREADS=5`、`VK_ICD_FILENAMES=/opt/mesa-gl/share/vulkan/icd.d/lvp_icd.x86_64.json`）。
+- 未完成：HUD 合批/图集重构本身、局部灯光预算定档、真机帧时与显存。
