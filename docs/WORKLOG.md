@@ -291,3 +291,26 @@
 - 验证：`make world-load-postgres` `rc=0`（脚本核对 24 角色/432 检查点行/最大修订 18）；内存模式复测 `persistence: "memory"` 且无 `checkpoints` 字段；`make -j2 server-check multiplayer-check persistence-check`（`POSTGRES_IMAGE=postgres:16`）`rc=0`，`go test -race`/`go vet`、双客户端断线续接、PostgreSQL SIGKILL/暂停恢复与所有权丢失退出均 PASS。
 - 证据：新增 `docs/reports/phase-1/world-load-postgres-24.json`；更新 `PHASE_1_REVIEW.md`（含内存与 PostgreSQL 两表、边界说明）、`PROJECT_STATUS.md`、`PERFORMANCE_BUDGET.md`、`README.md`。
 - 边界/下一步：同机回环、单轮、内存模式与 PostgreSQL 16 本地容器；未测数据库故障下持续负载、慢查询日志/pprof 对齐、多地图 64 会话、兴趣裁剪（当前快照含全部玩家，24 席下行已近 20 KiB/s 预算）、真实 WSS/移动网络/设备。下一可行项为兴趣范围/快照裁剪或客户端/服务端两端配对观察。
+
+## 2026-12-16 · 固定网格兴趣管理（地图兴趣半径 8 m）
+
+- 上一轮 24 会话 PostgreSQL 负载下行 P95 19.13 KiB/s 已逼近 20 KiB/s 预算，按[联网架构](architecture/NETWORK_ARCHITECTURE.md)“按客户端压测增加固定网格兴趣管理”实现首版可见集合裁剪：
+  - 地图内容：`shared/schemas/map.schema.json` 新增必填 `interest_radius_m`（正数），`content/maps/phase0_fixture.json` 设为 `8`；`build_maps.py` 将其写入服务端地图视图（客户端视图不变），新增非正半径负例；内容版本更新为 `1f62715228e81ef63cfca39fd28a0242c576f7a9b06ba20d326fbd60897a829a`。
+  - 服务端 `apps/server/world.go`：`mapLayout` 校验兴趣半径为正有限数；`step` 在每次下发快照时重建格宽等于半径的固定网格，以观察者所在格为中心查询 3×3 邻格并按欧氏距离 `<= radius` 过滤（自身始终包含，结果按 ID 排序）；`welcome.baseline` 通过 `snapshotFor` 使用同一过滤。手工单测 `mapLayout` 未设半径（0）时保持完整广播兼容；`world_test.go` 新增 `TestInterestRadiusFiltersVisiblePlayers` 覆盖远距过滤、近距同时可见、进入半径后重新出现与新加入者的 baseline 过滤。
+  - 客户端无需改协议：快照中缺席玩家由既有 `_sync_players` 移除，新出现玩家自动创建。`worldload` 的 `players_per_sample` 增加均值，便于观察可见密度。
+- 同轮对照（24 会话、10 Hz 输入、2 s 预热 + 15 s、同机回环、EPYC 7542 128 逻辑核空闲主机、Go 1.27.5，单轮样本）：
+
+| 指标 | 内存广播 | 内存 AOI 8 m | PostgreSQL 广播 | PostgreSQL AOI 8 m |
+| --- | ---: | ---: | ---: | ---: |
+| 每快照玩家数均值（最小–最大） | 24 | 10.50（6–20） | 24 | 10.52（6–20） |
+| 快照字节 P50 / P95 | 1,352 / 1,425 | 677 / 724 | 2,002 / 2,084 | 1,017 / 1,075 |
+| 每客户端下行 P50 / P95 KiB/s | 12.70 / 12.70 | 6.19 / 6.39 | 19.11 / 19.13 | 9.38 / 9.76 |
+| 15 s 总字节 | 4,680,096 | 2,283,660（-51.2%） | 7,043,506 | 3,458,390（-50.9%） |
+| 服务端 Tick P50 / P95 / P99 ms | 0.035 / 0.112 / 0.152 | 0.027 / 0.303 / 2.635 | 0.043 / 0.315 / 0.443 | 0.09 / 0.473 / 1.53 |
+| 服务进程 CPU / 峰值 RSS | 2.76 s / 14,344 KiB | 2.71 s / 16,632 KiB | 3.28 s / 18,064 KiB | 3.09 s / 18,896 KiB |
+
+  AOI 样本均 0 次 Tick 超过 50 ms、干净停机；PostgreSQL AOI 样本检查点 408/408 完成、0 失败/重试、积压峰值 23，保存 P50/P95 1.208/2.210 ms、总耗时 P50/P95 17.86/34.69 ms，停机后核对 24 角色/432 检查点行/最大修订 18；快照到达间隔 P50/P95 99.98/101.77 ms（最大 107.12 ms）。
+- 边界：兴趣裁剪后仍按完整可见子集下发，没有增量基线确认或事件订阅；可见集合随 24 席旋转移动轨迹变化（均值约 10.5），只代表 Phase 0 12×12 m 测试地图与当前负载，不代表 64 人同图密度或正式大图容量；内存 Tick P99 2.635 ms 为单次主机波动尖峰；未测数据库故障下持续负载、多地图 64 会话、真实 WSS/移动网络/设备。
+- 验证：`make content content-test` 通过（含正半径写入与 0 半径拒绝）；`go test -race ./...`、`go vet ./...` 通过；`make -j2 content-test server-check multiplayer-check multiplayer-touch-check persistence-check`（`POSTGRES_IMAGE=postgres:16`）`rc=0`（双客户端断线续接、触控入口、PostgreSQL SIGKILL/暂停/所有权退出全部 PASS）；`make world-load` 与 `make world-load-postgres` 均 `rc=0`（后者数据库核对 24 角色/432 检查点行）。
+- 证据：原广播记录保存为 `docs/reports/phase-1/world-load-24-broadcast.json` 与 `world-load-postgres-24-broadcast.json`，当前 AOI 记录为 `world-load-24.json` 与 `world-load-postgres-24.json`；更新 `PHASE_1_REVIEW.md`、`NETWORK_ARCHITECTURE.md`、`CONTENT_PIPELINE.md`、`PROJECT_STATUS.md`、`PERFORMANCE_BUDGET.md`。
+- 未完成/下一步：增量基线确认与进入/离开/区域事件订阅（当前靠完整可见子集）、多地图/64 会话调度与正式大图密度、数据库故障下持续负载与慢查询/pprof 对齐、真实 WSS/移动网络与设备；Phase 2 客户端渲染阶梯与 HUD/资产正式化仍按前记录待办。

@@ -39,7 +39,8 @@ class MapBuildTests(unittest.TestCase):
         self.assertEqual(client["content_version"], server["content_version"])
         key = self.record["id"]
         self.assertEqual(set(client["maps"][key]), {"display_name", "preview_asset"})
-        self.assertEqual(set(server["maps"][key]), {"bounds_m", "spawn_xz_m"})
+        self.assertEqual(set(server["maps"][key]), {"bounds_m", "interest_radius_m", "spawn_xz_m"})
+        self.assertEqual(server["maps"][key]["interest_radius_m"], self.record["interest_radius_m"])
         self.write_map(spawn_xz_m=[0, 3])
         self.assertNotEqual(self.compile()[0]["content_version"], client["content_version"])
 
@@ -66,6 +67,11 @@ class MapBuildTests(unittest.TestCase):
     def test_missing_asset_is_rejected(self):
         self.write_map(preview_asset="asset.unknown")
         with self.assertRaisesRegex(ValueError, "missing asset"):
+            self.compile()
+
+    def test_non_positive_interest_radius_is_rejected(self):
+        self.write_map(interest_radius_m=0)
+        with self.assertRaisesRegex(ValueError, "fixture.json"):
             self.compile()
 
     def test_out_of_bounds_spawn_is_rejected(self):

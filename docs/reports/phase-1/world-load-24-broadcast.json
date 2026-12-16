@@ -1,0 +1,58 @@
+{
+  "cpus": 128,
+  "duration_s": 15,
+  "go_version": "go1.27.5",
+  "input_hz": 10,
+  "os": "linux/amd64",
+  "rejected": {},
+  "requested": 24,
+  "server": {
+    "command_queue": 0,
+    "cpu_seconds_measure": 2.76,
+    "cpu_seconds_total": 3.23,
+    "log": [
+      "2026/12/16 10:18:54 local in-memory world enabled",
+      "2026/12/16 10:18:54 listening on 127.0.0.1:46263",
+      "2026/12/16 10:19:11 world shutdown completed"
+    ],
+    "peak_rss_kib": 14344,
+    "rss_kib": 12948,
+    "sessions": 24,
+    "shutdown_clean": true,
+    "tick": {
+      "count": 340,
+      "max_ms": 1.563,
+      "overruns": 0,
+      "p50_ms": 0.035,
+      "p95_ms": 0.112,
+      "p99_ms": 0.152,
+      "window": 340
+    }
+  },
+  "sessions": 24,
+  "snapshots": {
+    "bytes": {
+      "p50": 1352,
+      "p95": 1425,
+      "max": 1429
+    },
+    "downstream_kib_s": {
+      "p50": 12.7,
+      "p95": 12.7,
+      "max": 12.7
+    },
+    "interval_ms": {
+      "p50": 100,
+      "p95": 101.89,
+      "p99": 102.68,
+      "max": 104.56
+    },
+    "players_per_sample": {
+      "max": 24,
+      "min": 24
+    },
+    "received": 3600,
+    "total_bytes": 4680096
+  },
+  "warmup_s": 2
+}

@@ -81,6 +81,7 @@ def compile_maps(schema_path, source, manifest_path, asset_dir):
         }
         server_maps[key] = {
             "bounds_m": record["bounds_m"],
+            "interest_radius_m": record["interest_radius_m"],
             "spawn_xz_m": record["spawn_xz_m"],
         }
     if not server_maps:

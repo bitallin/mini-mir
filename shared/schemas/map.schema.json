@@ -3,7 +3,7 @@
   "title": "Map source definition v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "id", "display_name", "bounds_m", "spawn_xz_m", "preview_asset"],
+  "required": ["schema_version", "id", "display_name", "bounds_m", "interest_radius_m", "spawn_xz_m", "preview_asset"],
   "properties": {
     "schema_version": {"const": 1},
     "id": {"type": "string", "pattern": "^map\\.[a-z][a-z0-9_]{0,63}(?![\\s\\S])"},
@@ -14,6 +14,7 @@
       "maxItems": 2,
       "items": {"type": "integer", "minimum": 1}
     },
+    "interest_radius_m": {"type": "number", "exclusiveMinimum": 0},
     "spawn_xz_m": {
       "type": "array",
       "minItems": 2,

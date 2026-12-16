@@ -457,7 +457,7 @@ func run(args []string) (map[string]any, error) {
 	var snapshotSizes []float64
 	var downstreamKiB []float64
 	received, totalBytes := 0, 0
-	minPlayers, maxPlayers := math.MaxInt, 0
+	minPlayers, maxPlayers, playerTotal := math.MaxInt, 0, 0
 	for _, c := range clients {
 		c.mu.Lock()
 		samples := append([]sample(nil), c.samples...)
@@ -481,6 +481,7 @@ func run(args []string) (map[string]any, error) {
 			times = append(times, entry.at)
 			minPlayers = min(minPlayers, entry.players)
 			maxPlayers = max(maxPlayers, entry.players)
+			playerTotal += entry.players
 		}
 		totalBytes += bytes
 		downstreamKiB = append(downstreamKiB, float64(bytes)/duration.Seconds()/1024)
@@ -551,12 +552,14 @@ func run(args []string) (map[string]any, error) {
 		"input_hz":    *inputHz,
 		"server":      serverReport,
 		"snapshots": map[string]any{
-			"received":           received,
-			"total_bytes":        totalBytes,
-			"players_per_sample": map[string]int{"min": minPlayers, "max": maxPlayers},
-			"interval_ms":        summarize(intervalsMs, 2, true),
-			"bytes":              summarize(snapshotSizes, 1, false),
-			"downstream_kib_s":   summarize(downstreamKiB, 2, false),
+			"received":    received,
+			"total_bytes": totalBytes,
+			"players_per_sample": map[string]any{
+				"min": minPlayers, "max": maxPlayers, "mean": round(float64(playerTotal)/float64(received), 2),
+			},
+			"interval_ms":      summarize(intervalsMs, 2, true),
+			"bytes":            summarize(snapshotSizes, 1, false),
+			"downstream_kib_s": summarize(downstreamKiB, 2, false),
 		},
 	}
 	encoded, err := json.MarshalIndent(report, "", "  ")

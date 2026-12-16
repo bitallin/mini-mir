@@ -10,6 +10,6 @@
 
 ## Phase 0 可执行样例
 
-`make content` 生成 [标尺资产](../../production/art/fixtures/beacon.json)，校验 [地图定义](../../content/maps/phase0_fixture.json) 和 [Schema](../../shared/schemas/map.schema.json)。编译检查地图 ID 唯一、出生点位于地图中心坐标系内、资产引用存在及 GLB 的 SHA-256 匹配。客户端视图进入 `apps/client/generated/maps.json`，服务端视图进入 `build/server-content/maps.json`。内容指纹由两个有序视图及资产哈希计算。测试核对重复 ID、越界、过期清单、权限字段分离与确定性。Godot 烟测通过资产引用对照实际预览，Go 运行时接入编译数据排在 Phase 1。
+`make content` 生成 [标尺资产](../../production/art/fixtures/beacon.json)，校验 [地图定义](../../content/maps/phase0_fixture.json) 和 [Schema](../../shared/schemas/map.schema.json)。编译检查地图 ID 唯一、出生点位于地图中心坐标系内、`interest_radius_m` 为正数、资产引用存在及 GLB 的 SHA-256 匹配。客户端视图进入 `apps/client/generated/maps.json`，服务端视图进入 `build/server-content/maps.json`。内容指纹由两个有序视图及资产哈希计算。测试核对重复 ID、越界、过期清单、权限字段分离与确定性。Godot 烟测通过资产引用对照实际预览，Go 运行时接入编译数据排在 Phase 1。
 
 Schema 版本描述结构兼容性，内容指纹描述同结构中具体内容差异，协议版本描述网络语义。首版地图示例只有单个导出资产注册项。新增资产家族会扩展为经验证的资产目录，并保持客户端绑定格式。

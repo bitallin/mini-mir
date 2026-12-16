@@ -16,77 +16,78 @@
       "queue_length": 0,
       "queue_wait_ms": {
         "count": 408,
-        "max_ms": 59.811,
-        "p50_ms": 19.165,
-        "p95_ms": 38.083,
-        "p99_ms": 54.404,
+        "max_ms": 39.984,
+        "p50_ms": 16.669,
+        "p95_ms": 33.341,
+        "p99_ms": 37.868,
         "window": 408
       },
       "queued": 408,
       "retries": 0,
       "save_ms": {
         "count": 408,
-        "max_ms": 19.418,
-        "p50_ms": 1.281,
-        "p95_ms": 2.772,
-        "p99_ms": 5.204,
+        "max_ms": 11.479,
+        "p50_ms": 1.208,
+        "p95_ms": 2.21,
+        "p99_ms": 4.869,
         "window": 408
       },
       "total_ms": {
         "count": 408,
-        "max_ms": 61.065,
-        "p50_ms": 20.311,
-        "p95_ms": 39.719,
-        "p99_ms": 55.855,
+        "max_ms": 41.085,
+        "p50_ms": 17.859,
+        "p95_ms": 34.687,
+        "p99_ms": 38.996,
         "window": 408
       }
     },
     "command_queue": 0,
-    "cpu_seconds_measure": 3.28,
-    "cpu_seconds_total": 3.88,
+    "cpu_seconds_measure": 3.09,
+    "cpu_seconds_total": 3.58,
     "log": [
-      "2026/12/16 10:32:24 PostgreSQL character persistence enabled",
-      "2026/12/16 10:32:24 listening on 127.0.0.1:39089",
-      "2026/12/16 10:32:41 world shutdown completed"
+      "2026/12/16 10:47:43 PostgreSQL character persistence enabled",
+      "2026/12/16 10:47:43 listening on 127.0.0.1:43006",
+      "2026/12/16 10:48:00 world shutdown completed"
     ],
-    "peak_rss_kib": 18064,
-    "rss_kib": 17172,
+    "peak_rss_kib": 18896,
+    "rss_kib": 15616,
     "sessions": 24,
     "shutdown_clean": true,
     "tick": {
       "count": 341,
-      "max_ms": 1.79,
+      "max_ms": 2.503,
       "overruns": 0,
-      "p50_ms": 0.043,
-      "p95_ms": 0.315,
-      "p99_ms": 0.443,
+      "p50_ms": 0.09,
+      "p95_ms": 0.473,
+      "p99_ms": 1.53,
       "window": 341
     }
   },
   "sessions": 24,
   "snapshots": {
     "bytes": {
-      "p50": 2002,
-      "p95": 2084,
-      "max": 2091
+      "p50": 1017,
+      "p95": 1075,
+      "max": 1704
     },
     "downstream_kib_s": {
-      "p50": 19.11,
-      "p95": 19.13,
-      "max": 19.14
+      "p50": 9.38,
+      "p95": 9.76,
+      "max": 9.84
     },
     "interval_ms": {
-      "p50": 100.03,
-      "p95": 102.29,
-      "p99": 103.16,
-      "max": 104.75
+      "p50": 99.98,
+      "p95": 101.77,
+      "p99": 102.59,
+      "max": 107.12
     },
     "players_per_sample": {
-      "max": 24,
-      "min": 24
+      "max": 20,
+      "mean": 10.52,
+      "min": 6
     },
     "received": 3600,
-    "total_bytes": 7043506
+    "total_bytes": 3458390
   },
   "warmup_s": 2
 }

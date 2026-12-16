@@ -36,4 +36,4 @@ Phase 1 Android 内部调试 APK 80,136,718 字节为历史静态实测。Phase 
 
 Phase 2.1 已保留同镜头双渲染器和两档桌面样本，并以确定性克隆实体补齐 20/50/100 本地渲染压力阶梯（桌面软件渲染单轮诊断，非真实联机容量）。实际设备矩阵沿用相同内容及画质档，另采 PSS、CPU/GPU 和热衰减。 [采集命令与原始数据](../reports/PHASE_2_NIGHTFALL.md)
 
-服务端本地首轮：`make world-load` 以真实 Go 进程、内存模式和回环 24 会话（10 Hz 输入、2 s 预热 + 15 s）测得 Tick P50/P95/P99 0.035/0.112/0.152 ms、下行 12.70 KiB/s/客户端、峰值 RSS 14,344 KiB；`make world-load-postgres` 以临时 PostgreSQL 16.16 测得 Tick 0.043/0.315/0.443 ms、下行 19.13 KiB/s/客户端、408 个检查点 0 重试、保存 P50/P95 1.28/2.77 ms、总耗时 P50/P95 20.31/39.72 ms、峰值 RSS 18,064 KiB，停机后核对 24 角色/432 检查点行。详见 [Phase 1 评审](../reports/PHASE_1_REVIEW.md)。64 会话跨多地图、兴趣裁剪、数据库故障下持续负载、真实 WSS/移动网络与设备仍待测量。
+服务端本地首轮：`make world-load` / `make world-load-postgres` 以真实 Go 进程和回环 24 会话（10 Hz 输入、2 s 预热 + 15 s）测量，并在 2026-12-16 按地图 `interest_radius_m: 8` 启用固定网格兴趣裁剪。裁剪后内存模式下行 P95 12.70→6.39 KiB/s、PostgreSQL 16.16 下行 19.13→9.76 KiB/s；PostgreSQL Tick P50/P95/P99 0.09/0.473/1.53 ms（0 超时）、408 个检查点 0 重试、保存 P50/P95 1.21/2.21 ms、总耗时 P50/P95 17.86/34.69 ms、峰值 RSS 18,896 KiB，停机后核对 24 角色/432 检查点行。广播对照与明细见 [Phase 1 评审](../reports/PHASE_1_REVIEW.md)。增量事件订阅、64 会话跨多地图、正式大图密度、数据库故障下持续负载、真实 WSS/移动网络与设备仍待测量。

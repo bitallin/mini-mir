@@ -58,6 +58,59 @@ func TestInstanceMovementAndInputExpiry(t *testing.T) {
 	}
 }
 
+func TestInterestRadiusFiltersVisiblePlayers(t *testing.T) {
+	world := newInstance(mapLayout{Bounds: [2]float64{12, 12}, InterestRadiusM: 4})
+	now := time.Now()
+	first := newTestPeer(t)
+	joined1, code := world.attachWithCreation(first, "", true, now)
+	if code != "" {
+		t.Fatal(code)
+	}
+	second := newTestPeer(t)
+	joined2, code := world.attachWithCreation(second, "", true, now.Add(time.Millisecond))
+	if code != "" {
+		t.Fatal(code)
+	}
+	if len(joined2.Baseline.Players) != 2 {
+		t.Fatalf("near spawn did not share baseline: %+v", joined2.Baseline.Players)
+	}
+
+	one, two := world.players[joined1.ResumeToken], world.players[joined2.ResumeToken]
+	one.position = position{ID: one.ID, X: -4, Z: 0}
+	two.position = position{ID: two.ID, X: 4, Z: 0}
+	for step := 1; step <= 2; step++ {
+		world.step(now.Add(time.Duration(step) * tickPeriod))
+	}
+	if latest := <-first.state; len(latest.Players) != 1 || latest.Players[0].ID != one.ID {
+		t.Fatalf("far player leaked into first snapshot: %+v", latest.Players)
+	}
+	if latest := <-second.state; len(latest.Players) != 1 || latest.Players[0].ID != two.ID {
+		t.Fatalf("far player leaked into second snapshot: %+v", latest.Players)
+	}
+
+	two.position = position{ID: two.ID, X: 0, Z: 0}
+	for step := 3; step <= 4; step++ {
+		world.step(now.Add(time.Duration(step) * tickPeriod))
+	}
+	for _, peer := range []*peer{first, second} {
+		latest := <-peer.state
+		if len(latest.Players) != 2 || latest.Players[0].ID != one.ID || latest.Players[1].ID != two.ID {
+			t.Fatalf("nearby players were not both visible: %+v", latest.Players)
+		}
+	}
+
+	third := newTestPeer(t)
+	two.position = position{ID: two.ID, X: 2, Z: 0}
+	joined3, code := world.attachWithCreation(third, "", true, now.Add(5*tickPeriod))
+	if code != "" {
+		t.Fatal(code)
+	}
+	trio := joined3.Baseline.Players
+	if len(trio) != 2 || trio[0].ID != two.ID || trio[1].ID != world.players[joined3.ResumeToken].ID {
+		t.Fatalf("baseline was not filtered around joining player: %+v", trio)
+	}
+}
+
 func TestCheckpointCatchesUpAfterInFlightSave(t *testing.T) {
 	now := time.Now()
 	world := newInstance(mapLayout{Bounds: [2]float64{12, 12}})

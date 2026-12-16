@@ -25,8 +25,9 @@ const (
 )
 
 type mapLayout struct {
-	Bounds [2]float64 `json:"bounds_m"`
-	Spawn  [2]float64 `json:"spawn_xz_m"`
+	Bounds          [2]float64 `json:"bounds_m"`
+	InterestRadiusM float64    `json:"interest_radius_m"`
+	Spawn           [2]float64 `json:"spawn_xz_m"`
 }
 
 type worldConfig struct {
@@ -53,6 +54,9 @@ func loadWorldConfig(path string) (worldConfig, error) {
 	layout, ok := bundle.Maps[testMap]
 	if !ok {
 		return worldConfig{}, fmt.Errorf("server content lacks %s", testMap)
+	}
+	if layout.InterestRadiusM <= 0 || math.IsNaN(layout.InterestRadiusM) || math.IsInf(layout.InterestRadiusM, 0) {
+		return worldConfig{}, fmt.Errorf("invalid interest radius for %s", testMap)
 	}
 	for axis, extent := range layout.Bounds {
 		if extent <= 0 || math.Abs(layout.Spawn[axis]) >= extent/2 {
@@ -149,7 +153,7 @@ func (w *instance) attachStored(p *peer, token string, record storedPlayer, now 
 	return welcome{
 		Type: "welcome", Protocol: protocolVersion, RealmID: testRealm, MapID: testMap,
 		Bounds: w.layout.Bounds, SelfID: current.ID, Generation: current.generation, ResumeToken: token,
-		Baseline: w.snapshot(current, w.positions()),
+		Baseline: w.snapshotFor(current),
 	}, ""
 }
 
@@ -195,7 +199,7 @@ func (w *instance) attachWithCreation(p *peer, token string, createIfMissing boo
 	return welcome{
 		Type: "welcome", Protocol: protocolVersion, RealmID: testRealm, MapID: testMap,
 		Bounds: w.layout.Bounds, SelfID: current.ID, Generation: current.generation, ResumeToken: token,
-		Baseline: w.snapshot(current, w.positions()),
+		Baseline: w.snapshotFor(current),
 	}, ""
 }
 
@@ -237,6 +241,10 @@ func (w *instance) step(now time.Time) {
 	w.scheduleCheckpoints(now)
 	if w.tick%2 == 0 {
 		positions := w.positions()
+		var grid map[gridCell][]position
+		if w.layout.InterestRadiusM > 0 {
+			grid = buildInterestGrid(positions, w.layout.InterestRadiusM)
+		}
 		for _, p := range w.players {
 			if p.connection == nil {
 				continue
@@ -247,9 +255,56 @@ func (w *instance) step(now time.Time) {
 			case <-outbox:
 			default:
 			}
-			outbox <- w.snapshot(p, positions)
+			outbox <- w.snapshot(p, w.visible(p, positions, grid))
 		}
 	}
+}
+
+type gridCell struct {
+	x, z int
+}
+
+func buildInterestGrid(positions []position, cell float64) map[gridCell][]position {
+	grid := make(map[gridCell][]position, len(positions))
+	for _, point := range positions {
+		key := gridCell{int(math.Floor(point.X / cell)), int(math.Floor(point.Z / cell))}
+		grid[key] = append(grid[key], point)
+	}
+	return grid
+}
+
+// visible returns the viewer and players inside the map's interest radius.
+// Grid cells are one radius wide, so every point in range lies in the 3x3 neighborhood.
+func (w *instance) visible(player *player, positions []position, grid map[gridCell][]position) []position {
+	radius := w.layout.InterestRadiusM
+	if radius <= 0 || len(positions) == 0 {
+		return positions
+	}
+	if grid == nil {
+		grid = buildInterestGrid(positions, radius)
+	}
+	cellX := int(math.Floor(player.X / radius))
+	cellZ := int(math.Floor(player.Z / radius))
+	subset := make([]position, 0, len(grid[gridCell{cellX, cellZ}]))
+	for x := cellX - 1; x <= cellX+1; x++ {
+		for z := cellZ - 1; z <= cellZ+1; z++ {
+			for _, point := range grid[gridCell{x, z}] {
+				if point.ID == player.ID || math.Hypot(point.X-player.X, point.Z-player.Z) <= radius {
+					subset = append(subset, point)
+				}
+			}
+		}
+	}
+	slices.SortFunc(subset, comparePosition)
+	return subset
+}
+
+func (w *instance) snapshotFor(player *player) snapshot {
+	positions := w.positions()
+	if w.layout.InterestRadiusM > 0 {
+		positions = w.visible(player, positions, nil)
+	}
+	return w.snapshot(player, positions)
 }
 
 func (w *instance) connected() int {
@@ -269,16 +324,18 @@ func (w *instance) positions() []position {
 			positions = append(positions, p.position)
 		}
 	}
-	slices.SortFunc(positions, func(a, b position) int {
-		if a.ID < b.ID {
-			return -1
-		}
-		if a.ID == b.ID {
-			return 0
-		}
-		return 1
-	})
+	slices.SortFunc(positions, comparePosition)
 	return positions
+}
+
+func comparePosition(a, b position) int {
+	if a.ID < b.ID {
+		return -1
+	}
+	if a.ID == b.ID {
+		return 0
+	}
+	return 1
 }
 
 func (w *instance) snapshot(player *player, positions []position) snapshot {
