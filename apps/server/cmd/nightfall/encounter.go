@@ -45,6 +45,13 @@ func newEncounter() encounter {
 
 func (s *encounter) step(in intent) {
 	action := s.readIntent(in)
+	if action == "auto" {
+		if f := s.Field; f != nil {
+			f.Auto = !f.Auto
+		}
+		s.dx, s.dz, s.held = 0, 0, false
+		return
+	}
 	if s.HP == 0 || s.Cleared {
 		if action == "retry" {
 			if s.Field != nil {
@@ -57,6 +64,9 @@ func (s *encounter) step(in intent) {
 			*s = next
 		}
 		return
+	}
+	if s.Field != nil && s.Field.Auto {
+		action = s.autoIntent()
 	}
 
 	s.advance(action)

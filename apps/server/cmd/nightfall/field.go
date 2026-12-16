@@ -35,6 +35,7 @@ type hunt struct {
 	Wave, Kills, Respawn     int
 	Level, XP, MaxHP, Attack int
 	HasMoon                  bool
+	Auto                     bool `json:",omitempty"`
 	Pack                     []hound
 	Target                   int
 	FireCD, Casts            int
@@ -68,6 +69,7 @@ func (s *encounter) retryField() {
 	next.Field.HasMoon = old.HasMoon
 	next.Field.Level, next.Field.XP = old.Level, old.XP
 	next.Field.MaxHP, next.HP = old.MaxHP, old.MaxHP
+	next.Field.Auto = old.Auto
 	if old.Job != nil {
 		next.Field.choose(old.Job.ID)
 	}
@@ -122,6 +124,68 @@ func (h *hound) approach(x, z, speed float64) {
 	scale := speed / math.Max(speed, math.Hypot(dx, dz))
 	h.X += dx * scale
 	h.Z += dz * scale
+}
+
+// autoIntent drives one tick of the field trial's auto-battle toggle. It chooses
+// the nearest living hound (or the elite/loot after both waves), walks into
+// range, fires when ready and holds basic attack otherwise.
+func (s *encounter) autoIntent() string {
+	f := s.Field
+	s.dx, s.dz, s.held = 0, 0, false
+	if f == nil || s.HP == 0 || s.Cleared {
+		return ""
+	}
+	if f.Pack != nil {
+		target, nearest := -1, math.Inf(1)
+		for i := range f.Pack {
+			h := &f.Pack[i]
+			if h.HP == 0 {
+				continue
+			}
+			if d := math.Hypot(s.X-h.X, s.Z-h.Z); d < nearest {
+				target, nearest = i, d
+			}
+		}
+		if target < 0 || f.Respawn > 0 {
+			return ""
+		}
+		h := &f.Pack[target]
+		reach := f.reach()
+		if nearest > reach-.15 {
+			if dx, dz := h.X-s.X, h.Z-s.Z; math.Hypot(dx, dz) > 1e-6 {
+				length := math.Hypot(dx, dz)
+				s.dx, s.dz = dx/length, dz/length
+			}
+		}
+		if f.FireCD == 0 && nearest <= f.FireRadius {
+			return "fire"
+		}
+		if nearest <= reach {
+			s.held = true
+			return "attack"
+		}
+		return ""
+	}
+	dx, dz := eliteX-s.X, eliteZ-s.Z
+	distance := math.Hypot(dx, dz)
+	if s.Loot {
+		if distance > 1.6 {
+			if distance > 1e-6 {
+				s.dx, s.dz = dx/distance, dz/distance
+			}
+			return ""
+		}
+		return "pickup"
+	}
+	if distance > 1.65 {
+		s.dx, s.dz = dx/distance, dz/distance
+		return ""
+	}
+	if f.FireCD == 0 {
+		return "fire"
+	}
+	s.held = true
+	return "attack"
 }
 
 func (h *hound) tick(s *encounter, slot int) {

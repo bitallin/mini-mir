@@ -149,6 +149,58 @@ func TestFieldTargetLock(t *testing.T) {
 	}
 }
 
+func TestAutoFieldClearsWavesEliteAndLoot(t *testing.T) {
+	s := newField()
+	s.input("auto")
+	if !s.Field.Auto {
+		t.Fatal("auto toggle did not enable")
+	}
+	ticks := 0
+	for ; ticks < 1200 && !s.Cleared; ticks++ {
+		s.step(intent{})
+	}
+	f := s.Field
+	if !s.Cleared || !f.HasMoon || !s.Upgraded || f.Kills != 6 || f.Level != 2 || f.XP != 50 ||
+		f.Attack != 98 || f.Casts == 0 || s.HP == 0 {
+		t.Fatalf("auto field did not clear in %d ticks: hp=%d %+v", ticks, s.HP, f)
+	}
+	t.Logf("auto cleared in %d ticks, hp=%d, casts=%d", ticks, s.HP, f.Casts)
+	clearTick := s.Tick
+	for range 30 {
+		s.step(intent{})
+	}
+	if s.Tick != clearTick+30 || f.Kills != 6 || f.Attack != 98 {
+		t.Fatalf("auto changed cleared state: %+v", f)
+	}
+}
+
+func TestAutoToggleOffStopsAndRetryKeepsToggle(t *testing.T) {
+	s := newField()
+	s.input("auto")
+	for range 20 {
+		s.step(intent{})
+	}
+	s.input("auto")
+	if s.Field.Auto {
+		t.Fatal("auto toggle did not disable")
+	}
+	x, z, kills, casts := s.X, s.Z, s.Field.Kills, s.Field.Casts
+	for range 80 {
+		s.step(intent{})
+	}
+	if s.X != x || s.Z != z || s.Field.Kills != kills || s.Field.Casts != casts {
+		t.Fatalf("manual idle moved or attacked after auto off: %v %v %+v", x, z, s.Field)
+	}
+	s.input("auto")
+	s.Field.Wave = waveCount
+	s.Field.Pack = nil
+	s.Cleared = true
+	s.input("retry")
+	if !s.Field.Auto || s.Field.Kills != 0 || s.Field.Pack == nil || s.Cleared {
+		t.Fatalf("retry did not keep auto armed: %+v", s.Field)
+	}
+}
+
 func TestPackConvergesOnSeparateSides(t *testing.T) {
 	s := newField()
 	s.X, s.Z = 1.65, -.2

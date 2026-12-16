@@ -137,7 +137,7 @@ trial-check: trial-build
 	tools/development/godot-check.sh "$(TRIAL_DIR)/nightfall" "$(GODOT_BIN)" --path "$(TRIAL_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial
 
 # Two hunting waves and an elite, using the same isolated trial service.
-.PHONY: field-build field-play field-check
+.PHONY: field-build field-play field-check field-auto-check
 FIELD_DIR := $(abspath $(OUT)/field)
 field-build:
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(FIELD_DIR)/nightfall" ./cmd/nightfall
@@ -149,6 +149,11 @@ field-play: field-build
 field-check: field-build
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
 	tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial
+
+# Auto-battle toggle study on the single-seat field trial.
+field-auto-check: field-build
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
+	tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial --auto-check
 
 # Both clients use the same field asset. In practice mode seat two runs headless.
 .PHONY: duo-play duo-manual duo-check

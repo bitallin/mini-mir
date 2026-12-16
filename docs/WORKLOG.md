@@ -324,3 +324,13 @@
 - 验证：`go test -race ./...`、`go vet ./...` 通过；受限运行由当前 `build/bin/worldload` 与 `mini-legend-server` 直接执行并写 JSON（`world-load-24-2vcpu.json`、`world-load-postgres-24-2vcpu.json`），PostgreSQL 脚本再次核对数据库行数 PASS。
 - 证据：新增 `docs/reports/phase-1/world-load-24-2vcpu.json` 与 `world-load-postgres-24-2vcpu.json`；更新 `PHASE_1_REVIEW.md`（2 vCPU 表、AOI 端到端回归说明、待解决项）、`PROJECT_STATUS.md`、`PERFORMANCE_BUDGET.md`。
 - 未完成/下一步：增量基线/事件订阅、多地图 64 会话与正式大图密度、数据库故障下持续负载与慢查询/pprof 对齐、真实 WSS/移动网络与设备；客户端渲染与资产/HUD 仍按前记录待办。
+
+## 2026-12-16 · 灰烬古道自动战斗试验
+
+- HUD 中的“自动战斗”按钮原为预览/试炼静态占位（`live` 时禁用）。本轮在单人灰烬古道野外试炼中接入 Go 权威自动战斗，补齐传奇式自动打怪/拾取的首个可玩试验：
+  - 服务端 `apps/server/cmd/nightfall/field.go`/`encounter.go`：`intent.Action == "auto"` 翻转本席 `Field.Auto`（`hunt` 字段带 `json:",omitempty"`，随快照返回）；自动开启后每 Tick 由 `autoIntent()` 覆盖移动/普攻/地火：波次中选最近存活猎犬，距离大于 `reach-0.15 m` 直线靠近，地火冷却结束且目标在 `FireRadius` 内施放地火，进入 `reach` 保持普攻；两波后对精英点靠近至 1.65 m 普攻/地火，出现掉落时走到 1.6 m 内提交 `pickup`；关闭自动立即清除移动与按压意图，`retryField` 保留 `Auto` 状态供手动重试后续挂。
+  - 客户端 `hud.gd` 增加 `auto_available` 与 `auto_changed(active)` 信号；`live` 模式下仅当 `auto_available` 时保持“自动战斗”按钮可用（其它试炼/预览维持禁用）。`trial.gd` 仅在单人野外（`field` 且非 `classes`/`career`/`NIGHTFALL_SEAT`）置 `auto_available=true`，把按钮切换转成一次性 `Action:"auto"` 发送，并新增 `--auto-check` 观察器选择。无协议新消息类型。
+  - 新增 `field_auto_check.gd`：真实客户端只触摸点击一次 HUD“自动”按钮，其余完全交给服务端自动结算；断言 `Field.Auto` 与施法，完成两波 6 杀、Lv.2、50 XP、精英、拾取与攻击 98；吸收现有 `field_check.gd` 的触控/截图工具。Makefile 增加 `field-auto-check` 目标。
+- 实测：Go 单元 `TestAutoFieldClearsWavesEliteAndLoot` 235 Tick 清完、HP 140、地火 4 次；`TestAutoToggleOffStopsAndRetryKeepsToggle` 关闭自动后 80 Tick 不移动/不击杀/不施法，重试保留开关。`make field-auto-check` 无头端到端第 233 Tick PASS（切换 Tick 1，地火 4 次）；Xvfb 960×540 Compatibility 低档窗口第 250 Tick PASS（切换 Tick 19）并保存 `auto-fire.png`（地火命中三只猎犬、-110、按钮显示“开启”）与 `auto-elite.png`。手工 `make field-check`（PASS field: 6 kills、swap 98/68/98）与 `make trial-check`（PASS trial hits [4,3]）均保持通过，`go test -race ./cmd/nightfall` 通过。
+- 边界：仅单人灰烬古道；双人/职业/行囊领主/存档模式按钮仍禁用，`duo.step` 不处理 `auto`；自动走位是开放场地直线靠近，无障碍寻路与危险闪避；关闭/断开客户端不后台托管；手动输入在自动开启期间被覆盖。手机触控、长时挂机收益曲线、是否接入正式系统与产品验收待评审。
+- 证据：新增 `docs/reports/PHASE_2_AUTO.md` 与 `docs/reports/phase-2/field/auto.png`；更新 `PHASE_2_FIELD.md`、`PROJECT_STATUS.md`、`README.md`、`WORKLOG.md`。

@@ -35,6 +35,7 @@ make check
 | `make duo-check` | 启动两个无头客户端，模拟触控验证合击、专属拾取和再战 |
 | `make field-play` | 启动「灰烬古道」野外试炼。按 Q 施放地火，清完两波后挑战精英，拾取装备再战后按 B 切换。[地火群攻实拍](docs/reports/phase-2/field/fire.png) |
 | `make field-check` | 重建野外试炼，执行 Go 竞态测试与 Godot 模拟触控，核对击杀、经验、攻击力和换装 |
+| `make field-auto-check` | 在野外试炼中点击一次 HUD“自动战斗”，验证自动选敌、走位、普攻、地火、精英与拾取到 Lv.2 + 50 XP 的完整流程；[自动战斗试验](docs/reports/PHASE_2_AUTO.md) |
 | `make trial-play` | 构建并启动「灰烬古道」本地试战。摇杆或 WASD 走位，普攻键或空格攻击、拾取和再战。[近战命中实拍](docs/reports/phase-2/trial/strike.png) |
 | `make trial-check` | 生成试战工程，执行 Go 竞态与 Godot 模拟双指两场战斗验证 |
 | `production/art/phase2_preview/capture.sh build/nightfall` | 生成并实拍夜幕样板。无显示器时按[复现说明](docs/reports/PHASE_2_NIGHTFALL.md)使用 Xvfb |

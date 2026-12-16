@@ -16,6 +16,7 @@ var wardrobe: NIGHT
 var camera: Camera3D
 var state: Dictionary = {}
 var seq := 0
+var auto_toggle := false
 var next_send := 0
 var input_tick := -1
 var deadline := 0
@@ -50,6 +51,9 @@ func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
 	ui.notch_left = "--notch-left" in OS.get_cmdline_user_args()
 	ui.notch_right = "--notch-right" in OS.get_cmdline_user_args()
 	ui.portrait = portrait
+	if field and not classes and not career and not OS.has_environment("NIGHTFALL_SEAT"):
+		ui.auto_available = true
+	ui.auto_changed.connect(func(_active: bool) -> void: auto_toggle = true)
 	canvas.add_child(ui)
 	if field and OS.has_environment("NIGHTFALL_SEAT"):
 		get_window().title = "灰烬古道 · 双人试炼 · " + OS.get_environment("NIGHTFALL_SEAT")
@@ -96,7 +100,12 @@ func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
 	elif duo and (testing or OS.has_environment("NIGHTFALL_ASSIST")):
 		observer = preload("res://duo_check.gd").new()
 	elif testing:
-		observer = preload("res://field_check.gd").new() if field else preload("res://trial_check.gd").new()
+		if field and "--auto-check" in OS.get_cmdline_user_args():
+			observer = preload("res://field_auto_check.gd").new()
+		elif field:
+			observer = preload("res://field_check.gd").new()
+		else:
+			observer = preload("res://trial_check.gd").new()
 	if observer:
 		add_child(observer)
 	deadline = Time.get_ticks_msec()+15000
@@ -157,7 +166,11 @@ func _process(dt: float) -> void:
 		seq += 1
 		var move := ui.movement()
 		var ground := Vector3(move.x,0,move.y).rotated(Vector3.UP,camera.rotation.y)
-		var cmd := {"Seq":seq,"DX":ground.x,"DZ":ground.z,"Action":ui.take_action()}
+		var action: String = ui.take_action()
+		if auto_toggle and action.is_empty():
+			action = "auto"
+			auto_toggle = false
+		var cmd := {"Seq":seq,"DX":ground.x,"DZ":ground.z,"Action":action}
 		if classes and cmd.Action == "class":
 			cmd.Class = ui.chosen
 		if classes and cmd.Action in ui.ORDERS:

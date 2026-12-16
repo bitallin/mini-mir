@@ -1,6 +1,7 @@
 extends "res://hud_skin.gd"
 
 signal gear_changed(upgraded: bool)
+signal auto_changed(active: bool)
 
 const RING = preload("res://hud_ring.gd")
 const ROUND_BUTTON = preload("res://hud_round_button.gd")
@@ -20,6 +21,7 @@ const SIDE_NOTCH := 44.0
 
 # The preview and every playable mode share these nodes and layout.
 var live := false
+var auto_available := false
 var hero_name: Label
 var hero_level: Label
 var hero_hp: HudMeter
@@ -268,12 +270,15 @@ func build_combat() -> void:
 	var auto_state := label(_auto, Rect2(1, 24, 37, 13), "自动", 9, PAPER, CENTER)
 	_auto.toggled.connect(func(active: bool) -> void:
 		auto_state.text = "开启" if active else "自动"
-		auto_state.modulate = GREEN if active else Color.WHITE)
+		auto_state.modulate = GREEN if active else Color.WHITE
+		auto_changed.emit(active))
 	var swap := round_button(Vector2(228, 174), 28, "切换目标", "cycle")
 	if live:
-		for inactive in [_auto,_potion]:
-			inactive.disabled = true
-			inactive.modulate = Color("#968c83")
+		if not auto_available:
+			_auto.disabled = true
+			_auto.modulate = Color("#968c83")
+		_potion.disabled = true
+		_potion.modulate = Color("#968c83")
 		_potion_count.get_parent().hide()
 	swap.pressed.connect(func() -> void: _aim.set_pressed(not _aim.button_pressed))
 
