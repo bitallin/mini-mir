@@ -1,6 +1,6 @@
 # 项目当前状态
 
-更新于 2026-12-14。**产品定位已确认为暗黑魔幻风格的传奇类 MMORPG 手游。** Phase 0 已验收，Phase 1 核心联机切片已验收，整阶段仍有遗留项。Phase 2 已生成[「夜幕」样板](reports/PHASE_2_NIGHTFALL.md)，[单精英试战](reports/PHASE_2_TRIAL.md)、[野外试炼](reports/PHASE_2_FIELD.md)、[双人试炼](reports/PHASE_2_DUO.md)、[双人存档版](reports/PHASE_2_CAREER.md)和[三职业双人领主战](reports/PHASE_2_BOSS.md)已跑通，整体美术与 HUD 待产品复评。开发入口和运行方式见 [README](../README.md)。
+更新于 2026-12-16。**产品定位已确认为暗黑魔幻风格的传奇类 MMORPG 手游。** Phase 0 已验收，Phase 1 核心联机切片已验收，整阶段仍有遗留项。Phase 2 已生成[「夜幕」样板](reports/PHASE_2_NIGHTFALL.md)，[单精英试战](reports/PHASE_2_TRIAL.md)、[野外试炼](reports/PHASE_2_FIELD.md)、[双人试炼](reports/PHASE_2_DUO.md)、[双人存档版](reports/PHASE_2_CAREER.md)和[三职业双人领主战](reports/PHASE_2_BOSS.md)已跑通，整体美术与 HUD 待产品复评。开发入口和运行方式见 [README](../README.md)。
 
 | 工作面 | 实际状态 |
 | --- | --- |
@@ -16,7 +16,7 @@
 | 受控弱网 | 同机双客户端经隔离容器的中间 TCP 跳注入 40/150/300 ms RTT 和 150 ms 下 1%/5% 丢包，五档各三次通过断线重连与移动验证。150 ms / 5% 样本中最多 7 条输入未确认，快照与画面最大相差 1.8 米，须继续评估体验 |
 | 自动化 | `make check` 包含弱网与临时 PostgreSQL 故障回归；数据库集成测试禁用 Go 测试缓存。首次托管运行已发生，回归停在 Godot 导入，Android 作业下载 Blender 收到 HTTP 403。本轮本地完整回归和备份恢复通过。 [GitHub Actions](https://github.com/bitallin/mini-mir/actions/runs/48727693016) |
 | Phase 2.0 视觉 | [夜幕实拍](reports/phase-2/nightfall/hud.png)已呈现断门、烛火、守门人、蚀骨守林兽、贴地预警和掉落。可切换两种装备外观，标准档九组模拟触控检查通过。仅构建夜幕场景，初版[日照资料](https://github.com/bitallin/mini-mir/blob/9c5d849114fd54158ffffaad1dd98474d877f4d2/docs/reports/PHASE_2_0_REVIEW.md)随原提交归档 |
-| Phase 2 战斗 HUD | [夜幕统一布局](reports/PHASE_2_HUD.md)用于视觉预览和所有试炼。已删除独立简版布局，背包、职业、强化与套装保留为功能面板。3 种横屏尺寸 × 3 种模拟安全区通过 31 项控件位置和尺寸对照。窗口单独复测通过。高负载并行录图曾出现快照积压断连，真机显示和触控待验 |
+| Phase 2 战斗 HUD | [夜幕统一布局](reports/PHASE_2_HUD.md)用于视觉预览和所有试炼。已删除独立简版布局，背包、职业、强化与套装保留为功能面板。3 种横屏尺寸 × 3 种模拟安全区通过 31 项控件位置和尺寸对照。窗口单独复测通过。服务端快照队列改为每席位最新覆盖后，2 核并行软件渲染与全量试炼回归复测通过（单帧积压 105 个快照不再断连）。真机显示和触控待验 |
 | Phase 2.1 渲染与遮挡 | 「夜幕」已采集两档画质与双渲染器桌面软件样本。穿门时头胸同时被挡 47/300 次，最长 0.70 秒。路肩绕行全程可见。正式资产、技术美术与真机待验。 [夜幕复测](reports/PHASE_2_NIGHTFALL.md) · [日照版](https://github.com/bitallin/mini-mir/blob/9c5d849114fd54158ffffaad1dd98474d877f4d2/docs/reports/PHASE_2_1_RENDER_REVIEW.md) |
 | Phase 2 动作与反馈 | [灰烬古道试战](reports/PHASE_2_TRIAL.md)使用独立 Go 进程结算走位、近战、精英预警、掉落和穿戴。无头与窗口双指测试均从 4 次命中降至换装后 3 次。仅局内单人试验，正式联机仍限于原有能力 |
 | Phase 2 野外试炼 | [野外试炼](reports/PHASE_2_FIELD.md)支持猎犬合围、地火群攻、清两波升至 2 级、挑战精英与更换装备。Go 会话内保留等级、经验与两件装备，关闭后清空。仅限本地单人，未接入联机世界 |

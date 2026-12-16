@@ -21,16 +21,38 @@ import (
 	"github.com/coder/websocket/wsjson"
 )
 
+// Snapshots carry complete state. A seat keeps only its newest pending
+// snapshot, so a reader that falls behind skips stale frames instead of
+// stalling or failing the room.
 type endpoint struct {
 	joined chan struct{}
-	closed chan struct{}
 	input  chan intent
-	output chan []byte
 	taken  atomic.Bool
+	mu     sync.Mutex
+	latest []byte
+	notify chan struct{}
 }
 
 func newEndpoint() *endpoint {
-	return &endpoint{joined: make(chan struct{}), closed: make(chan struct{}), input: make(chan intent, 8), output: make(chan []byte, 4)}
+	return &endpoint{joined: make(chan struct{}), input: make(chan intent, 8), notify: make(chan struct{}, 1)}
+}
+
+func (e *endpoint) offer(data []byte) {
+	e.mu.Lock()
+	e.latest = data
+	e.mu.Unlock()
+	select {
+	case e.notify <- struct{}{}:
+	default:
+	}
+}
+
+func (e *endpoint) take() []byte {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	data := e.latest
+	e.latest = nil
+	return data
 }
 
 func (e *endpoint) serve(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +70,6 @@ func (e *endpoint) serve(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	close(e.joined)
-	defer close(e.closed)
 	go func() {
 		defer cancel()
 		for {
@@ -68,11 +89,10 @@ func (e *endpoint) serve(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-ctx.Done():
 			return
-		case data := <-e.output:
-			writeCtx, stop := context.WithTimeout(ctx, 2*time.Second)
-			err := conn.Write(writeCtx, websocket.MessageText, data)
-			stop()
-			if err != nil {
+		case <-e.notify:
+		}
+		for data := e.take(); data != nil; data = e.take() {
+			if err := conn.Write(ctx, websocket.MessageText, data); err != nil {
 				return
 			}
 		}
@@ -129,12 +149,7 @@ func simulate(ctx context.Context, seats []*endpoint, field bool, save *career) 
 				if err != nil {
 					return err
 				}
-				select {
-				case <-seat.closed:
-				case seat.output <- data:
-				default:
-					return fmt.Errorf("seat %d stopped reading snapshots", i+1)
-				}
+				seat.offer(data)
 			}
 		}
 	}

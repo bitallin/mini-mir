@@ -190,3 +190,12 @@
 
 - 本机 2026-12-15 产出的 Phase 2.2/2.3/2.4（苔门边境日照方向：首件资产链、三档武器与怪物样板、`map.mossgate_border` 地图样板）未采纳 12-13/14 的「夜幕」转向，且与远端历史无共同祖先。按 12-16 决议提交为独立分支 `phase2-mossgate-2-4`（`5f9daac`，138 文件，含三份评审、Schema、生成器、内容与证据），不合并进 `main`。
 - `main` 保持夜幕线，本地工作区对齐 `4a6b71f`。日照场景、旧评审和旧录像仍按 12-14 记录从现存树移除并通过 `9c5d849` 查阅。若需苔门线的资产或地图管线，按夜幕方向重新接入并走本线评审。
+
+## 2026-12-16 · 夜幕试炼快照积压修复
+
+- 处理 12-14 遗留的慢帧断连：并行录图与回归时一个野外试炼出现快照读取积压，服务端退出。根因在 `apps/server/cmd/nightfall/main.go`：每席位仅 4 槽快照队列（约 200 ms），满队列直接返回 `seat N stopped reading snapshots` 终止整场；服务端写入还带 2 秒超时，会误杀短暂卡顿的慢客户端（HUD 报告实测双窗口软件渲染主循环间隔 P95 为 1.63 秒）。
+- 快照为完整状态，改为每席位最新覆盖信箱（`offer/take` + 单槽通知）：未发出的旧快照被新快照替换，慢客户端只跳过旧帧，不再阻塞或终止房间；写超时移除，读写错误与会话结束由 ctx 取消处理。
+- 新增 `endpoint_test.go` 3 项：最新覆盖与清空；无消费者时房间不早退且两个席位保留最新 Tick（旧实现等价用例 0.25 秒报 `seat 1 stopped reading snapshots`）；websocket 端到端中暂停读取的席位不阻塞另一席位，恢复后继续收到快照。`go test -race -count=1 ./cmd/nightfall` 与 vet 通过。
+- 回归全部通过：`field-check`、`trial-check`、`duo-check`、`server-check`，以及 `POSTGRES_IMAGE=postgres:16 make -j2 -o field-build classes-check career-check`（含 `hud-check` 九组控件对照、七阶段职业回归与六次 PostgreSQL 重启）。2 核 `taskset -c 0,1` 下并行软件渲染录图与两个 960 × 540 渲染窗口野外校验均通过，其中一次窗口单帧积压 105 个快照（约 5.25 秒）后仍完成试炼；同条件旧二进制对照未赶上长卡顿，慢消费失败由确定性 Go 用例证明。
+- 环境：Linux x86-64、Blender 4.5.17 LTS、Godot 4.7.2、Go 1.27.5、Mesa 21.2.6 llvmpipe、`POSTGRES_IMAGE=postgres:16`。本机无独立 `ripgrep`，运行 `godot-check.sh` 时临时以 `grep -En` 兼容脚本替代（未入库）；`docker.m.daocloud.io` 拉取镜像超时后使用本机同名 `postgres:16` 镜像。
+- 未完成：真机显示、触控与帧率，高负载快照积压的量化阈值，写阻塞时的断线检测与公共世界接入仍待后续。
