@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.eclipse_moonspine",
+  "textures": [
+    {
+      "name": "eclipse_moonspine_eclipsemetal_albedo.png",
+      "material": "EclipseMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 59,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "eclipse_moonspine_eclipsemetal_orm.png",
+      "material": "EclipseMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 63,
+        "roughness": [
+          0.24,
+          0.42
+        ],
+        "metallic": [
+          0.45,
+          0.65
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "eclipse_moonspine_eclipsebone_albedo.png",
+      "material": "EclipseBone",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "stone",
+        "seed": 63,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "eclipse_moonspine_eclipsebone_orm.png",
+      "material": "EclipseBone",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 67,
+        "roughness": [
+          0.56,
+          0.76
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    }
+  ]
+}

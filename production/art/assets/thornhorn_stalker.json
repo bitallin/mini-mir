@@ -1,0 +1,80 @@
+{
+  "id": "asset.thornhorn_stalker",
+  "display_name": "棘角守林兽",
+  "category": "monster",
+  "version": 1,
+  "seed": 61,
+  "purpose": "phase2_3_normal_monster",
+  "generator": "monster",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "feet_between",
+  "tier": "normal",
+  "style": "beast_of_thorns",
+  "sockets": [],
+  "materials": [
+    "ThornHide"
+  ],
+  "palette": {
+    "hide": "5f7355",
+    "moss": "7e9563",
+    "bone": "e6d8ae",
+    "eye": "ffc45a",
+    "deep": "36443a"
+  },
+  "geometry": {
+    "height_m": 1.42,
+    "body_length_m": 1.72,
+    "body_radius_m": 0.34,
+    "body_center_z_m": 0.72,
+    "leg_spread_m": 0.3,
+    "front_leg_y_m": 0.44,
+    "hind_leg_y_m": -0.46,
+    "leg_radius_m": 0.095,
+    "neck_length_m": 0.46,
+    "head_radius_m": 0.21,
+    "horn_length_m": 0.34,
+    "tail_length_m": 0.68
+  },
+  "features": {
+    "side_antler_branches": 0,
+    "back_plates": 0,
+    "raised_foreclaw": false,
+    "hulking": false,
+    "forelimb_scale": 1.0,
+    "shoulder_hump": 0.0
+  },
+  "animations": {
+    "idle": {
+      "frames": 30,
+      "loop": true
+    },
+    "move": {
+      "frames": 30,
+      "loop": true
+    },
+    "attack": {
+      "frames": 24,
+      "loop": false
+    },
+    "hit": {
+      "frames": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 30,
+      "loop": false
+    }
+  },
+  "budget": {
+    "triangles": 1800,
+    "materials": 1,
+    "bones": 28,
+    "bytes": 589824,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.7
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

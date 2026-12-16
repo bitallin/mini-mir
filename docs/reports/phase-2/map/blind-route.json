@@ -1,0 +1,251 @@
+{
+  "aspect": "16:9",
+  "content_version": "bc91280ff1a17edbe95e5b2c64387cfef6ec655ea419ed4139f0210f308adb8d",
+  "map_id": "map.mossgate_border",
+  "method": "rule_proxy_camera_visibility",
+  "note": "Automated cue visibility proxy; human blind-navigation review stays pending.",
+  "passed": true,
+  "probes": [
+    {
+      "expect_points": [],
+      "expect_visible": [
+        "landmark.old_moon_gate",
+        "landmark.camp_hearth"
+      ],
+      "id": "first_target_at_spawn",
+      "kind": "spawn_look",
+      "occluded_landmarks": {},
+      "offscreen_landmarks": [
+        "landmark.forge_anvil",
+        "landmark.camp_banner",
+        "landmark.fork_sign",
+        "landmark.rock_terrace",
+        "landmark.orchard_wall",
+        "landmark.root_crown_altar"
+      ],
+      "passed": true,
+      "position_xz": [
+        -31.5,
+        19.5
+      ],
+      "span": "follow",
+      "span_m": 7.0,
+      "visible_landmarks": [
+        "landmark.old_moon_gate",
+        "landmark.camp_hearth"
+      ],
+      "visible_points": []
+    },
+    {
+      "expect_points": [],
+      "expect_visible": [
+        "landmark.old_moon_gate"
+      ],
+      "id": "lookback_at_gate_wilds_follow",
+      "kind": "wilds_lookback",
+      "occluded_landmarks": {},
+      "offscreen_landmarks": [
+        "landmark.camp_hearth",
+        "landmark.forge_anvil",
+        "landmark.camp_banner",
+        "landmark.fork_sign",
+        "landmark.rock_terrace",
+        "landmark.orchard_wall",
+        "landmark.root_crown_altar"
+      ],
+      "passed": true,
+      "position_xz": [
+        -25.6,
+        20.0
+      ],
+      "span": "follow",
+      "span_m": 7.0,
+      "visible_landmarks": [
+        "landmark.old_moon_gate"
+      ],
+      "visible_points": []
+    },
+    {
+      "expect_points": [],
+      "expect_visible": [
+        "landmark.old_moon_gate",
+        "landmark.camp_banner"
+      ],
+      "id": "lookback_at_gate_wilds_review",
+      "kind": "wilds_lookback",
+      "occluded_landmarks": {},
+      "offscreen_landmarks": [
+        "landmark.forge_anvil",
+        "landmark.fork_sign",
+        "landmark.rock_terrace",
+        "landmark.orchard_wall",
+        "landmark.root_crown_altar"
+      ],
+      "passed": true,
+      "position_xz": [
+        -25.6,
+        20.0
+      ],
+      "span": "review",
+      "span_m": 14.0,
+      "visible_landmarks": [
+        "landmark.old_moon_gate",
+        "landmark.camp_hearth",
+        "landmark.camp_banner"
+      ],
+      "visible_points": []
+    },
+    {
+      "expect_points": [],
+      "expect_visible": [
+        "landmark.fork_sign"
+      ],
+      "id": "fork_cue_follow",
+      "kind": "fork_cue",
+      "occluded_landmarks": {},
+      "offscreen_landmarks": [
+        "landmark.old_moon_gate",
+        "landmark.camp_hearth",
+        "landmark.forge_anvil",
+        "landmark.camp_banner",
+        "landmark.rock_terrace",
+        "landmark.orchard_wall",
+        "landmark.root_crown_altar"
+      ],
+      "passed": true,
+      "position_xz": [
+        -3.0,
+        18.0
+      ],
+      "span": "follow",
+      "span_m": 7.0,
+      "visible_landmarks": [
+        "landmark.fork_sign"
+      ],
+      "visible_points": []
+    },
+    {
+      "expect_points": [],
+      "expect_visible": [
+        "landmark.fork_sign"
+      ],
+      "id": "fork_overview",
+      "kind": "fork_cue",
+      "occluded_landmarks": {},
+      "offscreen_landmarks": [
+        "landmark.old_moon_gate",
+        "landmark.camp_hearth",
+        "landmark.forge_anvil",
+        "landmark.camp_banner",
+        "landmark.orchard_wall",
+        "landmark.root_crown_altar"
+      ],
+      "passed": true,
+      "position_xz": [
+        -3.0,
+        18.0
+      ],
+      "span": "review",
+      "span_m": 14.0,
+      "visible_landmarks": [
+        "landmark.fork_sign",
+        "landmark.rock_terrace"
+      ],
+      "visible_points": []
+    },
+    {
+      "expect_points": [],
+      "expect_visible": [
+        "landmark.rock_terrace"
+      ],
+      "id": "side_loop_terrace_cue",
+      "kind": "landmark_cue",
+      "occluded_landmarks": {},
+      "offscreen_landmarks": [
+        "landmark.old_moon_gate",
+        "landmark.camp_hearth",
+        "landmark.forge_anvil",
+        "landmark.camp_banner",
+        "landmark.fork_sign",
+        "landmark.orchard_wall",
+        "landmark.root_crown_altar"
+      ],
+      "passed": true,
+      "position_xz": [
+        11.0,
+        30.0
+      ],
+      "span": "review",
+      "span_m": 14.0,
+      "visible_landmarks": [
+        "landmark.rock_terrace"
+      ],
+      "visible_points": []
+    },
+    {
+      "expect_points": [],
+      "expect_visible": [
+        "landmark.orchard_wall"
+      ],
+      "id": "side_loop_orchard_cue",
+      "kind": "landmark_cue",
+      "occluded_landmarks": {},
+      "offscreen_landmarks": [
+        "landmark.old_moon_gate",
+        "landmark.camp_hearth",
+        "landmark.forge_anvil",
+        "landmark.camp_banner",
+        "landmark.fork_sign",
+        "landmark.rock_terrace",
+        "landmark.root_crown_altar"
+      ],
+      "passed": true,
+      "position_xz": [
+        19.0,
+        29.0
+      ],
+      "span": "review",
+      "span_m": 14.0,
+      "visible_landmarks": [
+        "landmark.orchard_wall"
+      ],
+      "visible_points": []
+    },
+    {
+      "expect_points": [
+        "anchor.altar_entry_main",
+        "anchor.altar_entry_side"
+      ],
+      "expect_visible": [
+        "landmark.root_crown_altar"
+      ],
+      "id": "arena_two_exits",
+      "kind": "boss_retreat",
+      "occluded_landmarks": {},
+      "offscreen_landmarks": [
+        "landmark.old_moon_gate",
+        "landmark.camp_hearth",
+        "landmark.forge_anvil",
+        "landmark.camp_banner",
+        "landmark.fork_sign",
+        "landmark.rock_terrace",
+        "landmark.orchard_wall"
+      ],
+      "passed": true,
+      "position_xz": [
+        30.0,
+        -12.0
+      ],
+      "span": "review",
+      "span_m": 14.0,
+      "visible_landmarks": [
+        "landmark.root_crown_altar"
+      ],
+      "visible_points": [
+        "anchor.altar_entry_main",
+        "anchor.altar_entry_side"
+      ]
+    }
+  ],
+  "uses_cutaway": false
+}

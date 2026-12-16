@@ -1,0 +1,134 @@
+{
+  "id": "scene.mossgate_border",
+  "map": "content/maps/mossgate_border.json",
+  "generator": "production/generators/map_scene.py",
+  "seed": 2041,
+  "glb": "mossgate_border.glb",
+  "bytes": 1453372,
+  "triangles": 35620,
+  "vertices": 19532,
+  "materials": [
+    "Brass",
+    "Cloth",
+    "Ember",
+    "Flame",
+    "Ground",
+    "Moss",
+    "OrchardLeaf",
+    "Paving",
+    "Pine",
+    "PineTip",
+    "Rock",
+    "RockLight",
+    "Root",
+    "Soil",
+    "Stone",
+    "StoneLight",
+    "WarnGround",
+    "Wood"
+  ],
+  "meshes": {
+    "Brass": {
+      "object": "Map_Brass",
+      "vertices": 400,
+      "triangles": 568
+    },
+    "Cloth": {
+      "object": "Map_Cloth",
+      "vertices": 18,
+      "triangles": 18
+    },
+    "Ember": {
+      "object": "Map_Ember",
+      "vertices": 86,
+      "triangles": 136
+    },
+    "Flame": {
+      "object": "Map_Flame",
+      "vertices": 102,
+      "triangles": 152
+    },
+    "Ground": {
+      "object": "Map_Ground",
+      "vertices": 7081,
+      "triangles": 13824
+    },
+    "Moss": {
+      "object": "Map_Moss",
+      "vertices": 30,
+      "triangles": 56
+    },
+    "OrchardLeaf": {
+      "object": "Map_OrchardLeaf",
+      "vertices": 432,
+      "triangles": 816
+    },
+    "Paving": {
+      "object": "Map_Paving",
+      "vertices": 880,
+      "triangles": 1320
+    },
+    "Pine": {
+      "object": "Map_Pine",
+      "vertices": 2736,
+      "triangles": 5168
+    },
+    "PineTip": {
+      "object": "Map_PineTip",
+      "vertices": 2736,
+      "triangles": 5168
+    },
+    "Rock": {
+      "object": "Map_Rock",
+      "vertices": 512,
+      "triangles": 920
+    },
+    "RockLight": {
+      "object": "Map_RockLight",
+      "vertices": 390,
+      "triangles": 692
+    },
+    "Root": {
+      "object": "Map_Root",
+      "vertices": 137,
+      "triangles": 250
+    },
+    "Soil": {
+      "object": "Map_Soil",
+      "vertices": 11,
+      "triangles": 10
+    },
+    "Stone": {
+      "object": "Map_Stone",
+      "vertices": 756,
+      "triangles": 1192
+    },
+    "StoneLight": {
+      "object": "Map_StoneLight",
+      "vertices": 770,
+      "triangles": 1172
+    },
+    "WarnGround": {
+      "object": "Map_WarnGround",
+      "vertices": 96,
+      "triangles": 48
+    },
+    "Wood": {
+      "object": "Map_Wood",
+      "vertices": 2359,
+      "triangles": 4110
+    }
+  },
+  "bounds_m": {
+    "min": [
+      -48.0,
+      -0.041,
+      -36.0
+    ],
+    "max": [
+      48.0,
+      6.554,
+      36.459
+    ]
+  }
+}

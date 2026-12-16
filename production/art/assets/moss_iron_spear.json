@@ -1,0 +1,41 @@
+{
+  "id": "asset.moss_iron_spear",
+  "display_name": "苔铁叶矛",
+  "category": "equipment",
+  "version": 1,
+  "seed": 17,
+  "purpose": "phase2_first_equipment",
+  "generator": "equipment",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "grip",
+  "attachment_socket": "weapon_r",
+  "palette": {
+    "wood": "5f4937",
+    "bark": "4e372c",
+    "steel": "adbec4",
+    "moss_steel": "6f8e86",
+    "brass": "c1a366"
+  },
+  "geometry": {
+    "shaft_below_grip_m": 0.92,
+    "shaft_above_grip_m": 0.78,
+    "shaft_radius_m": 0.028,
+    "grip_radius_m": 0.031,
+    "butt_radius_m": 0.036,
+    "socket_length_m": 0.14,
+    "blade_length_m": 0.42,
+    "blade_width_m": 0.17,
+    "blade_ridge_m": 0.032
+  },
+  "budget": {
+    "triangles": 600,
+    "materials": 2,
+    "bytes": 393216,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.7
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

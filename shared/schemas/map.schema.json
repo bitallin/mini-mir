@@ -14,12 +14,273 @@
       "maxItems": 2,
       "items": {"type": "integer", "minimum": 1}
     },
-    "spawn_xz_m": {
+    "spawn_xz_m": {"$ref": "#/$defs/point_xz"},
+    "preview_asset": {"type": "string", "pattern": "^asset\\.[a-z][a-z0-9_]{0,63}(?![\\s\\S])"},
+    "scene_glb": {"type": "string", "pattern": "^[a-z0-9_]+(/[a-z0-9_]+)*\\.glb$"},
+    "layout": {"$ref": "#/$defs/layout"}
+  },
+  "$defs": {
+    "point_xz": {
       "type": "array",
       "minItems": 2,
       "maxItems": 2,
       "items": {"type": "number"}
     },
-    "preview_asset": {"type": "string", "pattern": "^asset\\.[a-z][a-z0-9_]{0,63}(?![\\s\\S])"}
+    "polygon_xz": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 64,
+      "items": {"$ref": "#/$defs/point_xz"}
+    },
+    "occlusion_tag": {
+      "type": "string",
+      "enum": ["canopy", "tall_cover", "low_cover", "gate_frame", "signpost", "structure", "terrace"]
+    },
+    "walkable": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "kind", "points_xz", "width_m"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^walk\\.[a-z0-9_]+$"},
+            "kind": {"enum": ["corridor", "camp", "arena", "clearing"]},
+            "points_xz": {"type": "array", "minItems": 2, "maxItems": 64, "items": {"$ref": "#/$defs/point_xz"}},
+            "width_m": {"type": "number", "minimum": 1.0, "maximum": 20.0}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "kind", "polygon_xz"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^walk\\.[a-z0-9_]+$"},
+            "kind": {"enum": ["corridor", "camp", "arena", "clearing"]},
+            "polygon_xz": {"$ref": "#/$defs/polygon_xz"}
+          }
+        }
+      ]
+    },
+    "blocker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "center_xz", "height_m"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^block\\.[a-z0-9_]+$"},
+        "kind": {"enum": ["circle", "box"]},
+        "center_xz": {"$ref": "#/$defs/point_xz"},
+        "radius_m": {"type": "number", "minimum": 0.05, "maximum": 30.0},
+        "size_xz": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {"type": "number", "minimum": 0.05, "maximum": 60.0}
+        },
+        "height_m": {"type": "number", "minimum": 0.05, "maximum": 12.0},
+        "occlusion_tag": {"$ref": "#/$defs/occlusion_tag"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"const": "circle"}}, "required": ["kind"]},
+          "then": {"required": ["radius_m"], "not": {"required": ["size_xz"]}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "box"}}, "required": ["kind"]},
+          "then": {"required": ["size_xz"], "not": {"required": ["radius_m"]}}
+        }
+      ]
+    },
+    "anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "role", "position_xz"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^anchor\\.[a-z0-9_]+$"},
+        "role": {"enum": ["spawn", "return", "gate", "junction", "arena_entry", "retreat"]},
+        "position_xz": {"$ref": "#/$defs/point_xz"},
+        "facing_xz": {"$ref": "#/$defs/point_xz"}
+      }
+    },
+    "landmark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "display_name", "kind", "position_xz", "approach_xz", "radius_m", "height_m", "occlusion_tags", "minimap_symbol"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^landmark\\.[a-z0-9_]+$"},
+        "display_name": {"type": "string", "minLength": 1, "maxLength": 40, "pattern": "\\S"},
+        "kind": {"enum": ["gate", "hearth", "anvil", "banner", "signpost", "terrace", "orchard", "altar"]},
+        "position_xz": {"$ref": "#/$defs/point_xz"},
+        "approach_xz": {"$ref": "#/$defs/point_xz"},
+        "radius_m": {"type": "number", "minimum": 0.1, "maximum": 12.0},
+        "height_m": {"type": "number", "minimum": 0.2, "maximum": 10.0},
+        "occlusion_tags": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/occlusion_tag"}},
+        "minimap_symbol": {"enum": ["circle", "diamond", "square", "gate", "tree", "altar"]},
+        "asset": {"type": "string", "pattern": "^asset\\.[a-z][a-z0-9_]{0,63}$"}
+      }
+    },
+    "road": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "width_m", "points_xz"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^road\\.[a-z0-9_]+$"},
+        "kind": {"enum": ["camp", "main", "side"]},
+        "width_m": {"type": "number", "minimum": 1.5, "maximum": 8.0},
+        "points_xz": {"type": "array", "minItems": 2, "maxItems": 64, "items": {"$ref": "#/$defs/point_xz"}}
+      }
+    },
+    "roster_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset", "count"],
+      "properties": {
+        "asset": {"type": "string", "pattern": "^asset\\.[a-z][a-z0-9_]{0,63}$"},
+        "count": {"type": "integer", "minimum": 1, "maximum": 10}
+      }
+    },
+    "slot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "position_xz", "group_radius_m", "roster"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^slot\\.[a-z0-9_]+$"},
+        "kind": {"enum": ["encounter", "boss"]},
+        "position_xz": {"$ref": "#/$defs/point_xz"},
+        "group_radius_m": {"type": "number", "minimum": 0.5, "maximum": 8.0},
+        "roster": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"$ref": "#/$defs/roster_entry"}},
+        "first_encounter": {"type": "boolean"}
+      }
+    },
+    "occluder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "position_xz", "radius_m", "height_m", "tags", "policy"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^occ\\.[a-z0-9_]+$"},
+        "kind": {"enum": ["tree_cluster", "rock_cluster", "terrace", "gate", "banner", "signpost", "orchard", "altar", "wall"]},
+        "position_xz": {"$ref": "#/$defs/point_xz"},
+        "radius_m": {"type": "number", "minimum": 0.2, "maximum": 12.0},
+        "height_m": {"type": "number", "minimum": 0.3, "maximum": 12.0},
+        "tags": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/occlusion_tag"}},
+        "policy": {"enum": ["reposition_first", "fade_candidate"]},
+        "count": {"type": "integer", "minimum": 1, "maximum": 16}
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "points_xz"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^route\\.[a-z0-9_]+$"},
+        "kind": {"enum": ["exit", "return", "loop_main", "loop_side"]},
+        "points_xz": {"type": "array", "minItems": 2, "maxItems": 64, "items": {"$ref": "#/$defs/point_xz"}}
+      }
+    },
+    "bearing_anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["world_xz", "px"],
+      "properties": {
+        "world_xz": {"$ref": "#/$defs/point_xz"},
+        "px": {"$ref": "#/$defs/point_xz"}
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "coordinate_system", "tile_origin_xz_m", "character_radius_m", "safe_zone",
+        "walkable_areas", "blockers", "anchors", "landmarks", "roads", "boss_arena",
+        "slots", "occluders", "routes", "minimap", "camera"
+      ],
+      "properties": {
+        "coordinate_system": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["up", "plane", "unit"],
+          "properties": {
+            "up": {"const": "+y"},
+            "plane": {"const": "xz"},
+            "unit": {"const": "m"}
+          }
+        },
+        "tile_origin_xz_m": {"$ref": "#/$defs/point_xz"},
+        "character_radius_m": {"type": "number", "minimum": 0.25, "maximum": 0.65},
+        "safe_zone": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "polygon_xz"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^safe\\.[a-z0-9_]+$"},
+            "polygon_xz": {"$ref": "#/$defs/polygon_xz"}
+          }
+        },
+        "walkable_areas": {"type": "array", "minItems": 2, "maxItems": 16, "items": {"$ref": "#/$defs/walkable"}},
+        "blockers": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/blocker"}},
+        "anchors": {"type": "array", "minItems": 3, "maxItems": 24, "items": {"$ref": "#/$defs/anchor"}},
+        "landmarks": {"type": "array", "minItems": 2, "maxItems": 24, "items": {"$ref": "#/$defs/landmark"}},
+        "roads": {"type": "array", "minItems": 2, "maxItems": 16, "items": {"$ref": "#/$defs/road"}},
+        "boss_arena": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "center_xz", "size_m", "entry_anchor_ids"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^arena\\.[a-z0-9_]+$"},
+            "center_xz": {"$ref": "#/$defs/point_xz"},
+            "size_m": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {"type": "number", "minimum": 8.0, "maximum": 48.0}
+            },
+            "entry_anchor_ids": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"type": "string", "pattern": "^anchor\\.[a-z0-9_]+$"}}
+          }
+        },
+        "slots": {"type": "array", "minItems": 2, "maxItems": 16, "items": {"$ref": "#/$defs/slot"}},
+        "occluders": {"type": "array", "minItems": 1, "maxItems": 96, "items": {"$ref": "#/$defs/occluder"}},
+        "routes": {"type": "array", "minItems": 2, "maxItems": 16, "items": {"$ref": "#/$defs/route"}},
+        "minimap": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width_px", "height_px", "meters_per_px", "origin_px", "north", "bearing_anchors"],
+          "properties": {
+            "width_px": {"type": "integer", "minimum": 64, "maximum": 2048},
+            "height_px": {"type": "integer", "minimum": 64, "maximum": 2048},
+            "meters_per_px": {"type": "number", "minimum": 0.02, "maximum": 2.0},
+            "origin_px": {"$ref": "#/$defs/point_xz"},
+            "north": {"const": "-z"},
+            "bearing_anchors": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["north", "south", "west", "east"],
+              "properties": {
+                "north": {"$ref": "#/$defs/bearing_anchor"},
+                "south": {"$ref": "#/$defs/bearing_anchor"},
+                "west": {"$ref": "#/$defs/bearing_anchor"},
+                "east": {"$ref": "#/$defs/bearing_anchor"}
+              }
+            }
+          }
+        },
+        "camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["azimuth_deg", "pitch_deg", "follow_span_m", "crowded_span_m", "review_span_m", "occlusion_policy_order"],
+          "properties": {
+            "azimuth_deg": {"type": "number", "minimum": 0, "maximum": 360},
+            "pitch_deg": {"type": "number", "minimum": 15, "maximum": 80},
+            "follow_span_m": {"type": "number", "minimum": 5.0, "maximum": 10.0},
+            "crowded_span_m": {"type": "number", "minimum": 6.0, "maximum": 12.0},
+            "review_span_m": {"type": "number", "minimum": 10.0, "maximum": 24.0},
+            "occlusion_policy_order": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {"enum": ["composition_placement", "camera_height", "local_cutaway"]}
+            }
+          }
+        }
+      }
+    }
   }
 }

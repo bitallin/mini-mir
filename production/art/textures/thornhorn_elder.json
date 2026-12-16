@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.thornhorn_elder",
+  "textures": [
+    {
+      "name": "thornhorn_elder_thornhide_albedo.png",
+      "material": "ThornHide",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 67,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "thornhorn_elder_thornhide_orm.png",
+      "material": "ThornHide",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 71,
+        "roughness": [
+          0.6,
+          0.8
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "thornhorn_elder_thornbone_albedo.png",
+      "material": "ThornBone",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "stone",
+        "seed": 71,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "thornhorn_elder_thornbone_orm.png",
+      "material": "ThornBone",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 75,
+        "roughness": [
+          0.5,
+          0.72
+        ],
+        "metallic": [
+          0.0,
+          0.05
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    }
+  ]
+}

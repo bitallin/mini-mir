@@ -1,0 +1,47 @@
+{
+  "anchors": 9,
+  "blockers": 11,
+  "boss_arena_m": [
+    24.0,
+    24.0
+  ],
+  "bounds_m": [
+    96.0,
+    72.0
+  ],
+  "content_version": "bc91280ff1a17edbe95e5b2c64387cfef6ec655ea419ed4139f0210f308adb8d",
+  "encounter_groups": 4,
+  "first_encounter_distance_m": 18.53,
+  "landmarks": 8,
+  "map_id": "map.mossgate_border",
+  "minimap_anchors_checked": 4,
+  "minimap_px": [
+    768,
+    576
+  ],
+  "occluders": 20,
+  "route_samples_checked": 745,
+  "routes": 6,
+  "scene_bounds_max": [
+    48.0,
+    6.55,
+    36.46
+  ],
+  "scene_bounds_min": [
+    -48.0,
+    -0.04,
+    -36.0
+  ],
+  "scene_meshes": 18,
+  "scene_sha256": "535c0980487776ea9f7438f8690a8568d243deb0f5ecf85e0d30dd8aadc20f85",
+  "scene_triangles": 35620,
+  "server_view_keys": [
+    "bounds_m",
+    "spawn_xz_m"
+  ],
+  "spawn_xz_m": [
+    -31.5,
+    19.5
+  ],
+  "walkable_areas": 5
+}

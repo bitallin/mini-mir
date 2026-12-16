@@ -1,0 +1,450 @@
+{
+  "assets": {
+    "asset.eclipse_moonspine": {
+      "bounds_max": [
+        0.334551811218262,
+        1.49968028068542,
+        0.0810000002384186
+      ],
+      "bounds_min": [
+        -0.338523149490356,
+        -0.931999981403351,
+        -0.0810000002384186
+      ],
+      "budget": {
+        "bytes": 458752.0,
+        "lod1_max_ratio": 0.7,
+        "materials": 2.0,
+        "texture_max_px": 256.0,
+        "triangles": 1150.0
+      },
+      "lods": [
+        {
+          "level": 0,
+          "materials": 2,
+          "node": "SM_EclipseMoonspine",
+          "ratio": 1.0,
+          "triangles": 832
+        },
+        {
+          "level": 1,
+          "materials": 2,
+          "node": "SM_EclipseMoonspine_LOD1",
+          "ratio": 0.6478,
+          "triangles": 539
+        }
+      ],
+      "materials": 2,
+      "textures": 4,
+      "triangles": 832
+    },
+    "asset.feedback_pickup": {
+      "bounds_max": [
+        0.360000014305115,
+        1.35000002384186,
+        0.360000014305115
+      ],
+      "bounds_min": [
+        -0.360000014305115,
+        0.0,
+        -0.364844739437103
+      ],
+      "budget": {
+        "bytes": 327680.0,
+        "lod1_max_ratio": 0.7,
+        "materials": 2.0,
+        "texture_max_px": 256.0,
+        "triangles": 400.0
+      },
+      "lods": [
+        {
+          "level": 0,
+          "materials": 2,
+          "node": "SM_FeedbackPickup",
+          "ratio": 1.0,
+          "triangles": 384
+        },
+        {
+          "level": 1,
+          "materials": 2,
+          "node": "SM_FeedbackPickup_LOD1",
+          "ratio": 0.6458,
+          "triangles": 248
+        }
+      ],
+      "materials": 2,
+      "textures": 4,
+      "triangles": 384
+    },
+    "asset.lost_moonspine": {
+      "bounds_max": [
+        0.299166977405548,
+        1.37519288063049,
+        0.0759999975562096
+      ],
+      "bounds_min": [
+        -0.299613893032074,
+        -0.871999979019165,
+        -0.0759999975562096
+      ],
+      "budget": {
+        "bytes": 393216.0,
+        "lod1_max_ratio": 0.7,
+        "materials": 2.0,
+        "texture_max_px": 256.0,
+        "triangles": 900.0
+      },
+      "lods": [
+        {
+          "level": 0,
+          "materials": 2,
+          "node": "SM_LostMoonspine",
+          "ratio": 1.0,
+          "triangles": 700
+        },
+        {
+          "level": 1,
+          "materials": 2,
+          "node": "SM_LostMoonspine_LOD1",
+          "ratio": 0.6486,
+          "triangles": 454
+        }
+      ],
+      "materials": 2,
+      "textures": 4,
+      "triangles": 700
+    },
+    "asset.mirebone_colossus": {
+      "bounds_max": [
+        1.04939317703247,
+        3.07852530479431,
+        1.25352811813354
+      ],
+      "bounds_min": [
+        -1.04939317703247,
+        0.0,
+        -2.74877500534058
+      ],
+      "budget": {
+        "bones": 28.0,
+        "bytes": 655360.0,
+        "lod1_max_ratio": 0.7,
+        "materials": 2.0,
+        "texture_max_px": 256.0,
+        "triangles": 5000.0
+      },
+      "lods": [
+        {
+          "level": 0,
+          "materials": 2,
+          "node": "SM_MireboneColossus",
+          "ratio": 1.0,
+          "triangles": 976
+        },
+        {
+          "level": 1,
+          "materials": 2,
+          "node": "SM_MireboneColossus_LOD1",
+          "ratio": 0.6434,
+          "triangles": 628
+        }
+      ],
+      "materials": 2,
+      "rig": {
+        "actions": {
+          "attack": 0.800000011920929,
+          "death": 1.0,
+          "hit": 0.400000005960464,
+          "idle": 1.0,
+          "move": 1.0
+        },
+        "bones": 24
+      },
+      "textures": 4,
+      "triangles": 976
+    },
+    "asset.moss_iron_spear": {
+      "bounds_max": [
+        0.0850000008940697,
+        1.35000014305115,
+        0.0436800010502338
+      ],
+      "bounds_min": [
+        -0.0850000008940697,
+        -0.931999981403351,
+        -0.0436800010502338
+      ],
+      "budget": {
+        "bytes": 393216.0,
+        "lod1_max_ratio": 0.7,
+        "materials": 2.0,
+        "texture_max_px": 256.0,
+        "triangles": 600.0
+      },
+      "lods": [
+        {
+          "level": 0,
+          "materials": 2,
+          "node": "SM_MossIronSpear",
+          "ratio": 1.0,
+          "triangles": 488
+        },
+        {
+          "level": 1,
+          "materials": 2,
+          "node": "SM_MossIronSpear_LOD1",
+          "ratio": 0.6475,
+          "triangles": 316
+        }
+      ],
+      "materials": 2,
+      "textures": 4,
+      "triangles": 488
+    },
+    "asset.thornhorn_elder": {
+      "bounds_max": [
+        0.625042200088501,
+        1.94794619083405,
+        1.21079015731812
+      ],
+      "bounds_min": [
+        -0.624813795089722,
+        0.0,
+        -1.65484142303467
+      ],
+      "budget": {
+        "bones": 28.0,
+        "bytes": 786432.0,
+        "lod1_max_ratio": 0.7,
+        "materials": 2.0,
+        "texture_max_px": 256.0,
+        "triangles": 2800.0
+      },
+      "lods": [
+        {
+          "level": 0,
+          "materials": 2,
+          "node": "SM_ThornhornElder",
+          "ratio": 1.0,
+          "triangles": 1072
+        },
+        {
+          "level": 1,
+          "materials": 2,
+          "node": "SM_ThornhornElder_LOD1",
+          "ratio": 0.6493,
+          "triangles": 696
+        }
+      ],
+      "materials": 2,
+      "rig": {
+        "actions": {
+          "attack": 0.800000011920929,
+          "death": 1.0,
+          "hit": 0.400000005960464,
+          "idle": 1.0,
+          "move": 1.0
+        },
+        "bones": 24
+      },
+      "textures": 4,
+      "triangles": 1072
+    },
+    "asset.thornhorn_stalker": {
+      "bounds_max": [
+        0.426608145236969,
+        1.50869905948639,
+        1.06369948387146
+      ],
+      "bounds_min": [
+        -0.426608145236969,
+        0.0,
+        -1.42022681236267
+      ],
+      "budget": {
+        "bones": 28.0,
+        "bytes": 589824.0,
+        "lod1_max_ratio": 0.7,
+        "materials": 1.0,
+        "texture_max_px": 256.0,
+        "triangles": 1800.0
+      },
+      "lods": [
+        {
+          "level": 0,
+          "materials": 1,
+          "node": "SM_ThornhornStalker",
+          "ratio": 1.0,
+          "triangles": 868
+        },
+        {
+          "level": 1,
+          "materials": 1,
+          "node": "SM_ThornhornStalker_LOD1",
+          "ratio": 0.6475,
+          "triangles": 562
+        }
+      ],
+      "materials": 1,
+      "rig": {
+        "actions": {
+          "attack": 0.800000011920929,
+          "death": 1.0,
+          "hit": 0.400000005960464,
+          "idle": 1.0,
+          "move": 1.0
+        },
+        "bones": 24
+      },
+      "textures": 2,
+      "triangles": 868
+    },
+    "asset.waygate_arch": {
+      "bounds_max": [
+        1.67499995231628,
+        3.64000010490417,
+        0.550000071525574
+      ],
+      "bounds_min": [
+        -1.67499995231628,
+        0.0,
+        -0.577000021934509
+      ],
+      "budget": {
+        "bytes": 524288.0,
+        "lod1_max_ratio": 0.75,
+        "materials": 3.0,
+        "texture_max_px": 256.0,
+        "triangles": 6000.0
+      },
+      "lods": [
+        {
+          "level": 0,
+          "materials": 3,
+          "node": "SM_WaygateArch",
+          "ratio": 1.0,
+          "triangles": 464
+        },
+        {
+          "level": 1,
+          "materials": 3,
+          "node": "SM_WaygateArch_LOD1",
+          "ratio": 0.7004,
+          "triangles": 325
+        }
+      ],
+      "materials": 3,
+      "textures": 6,
+      "triangles": 464
+    },
+    "asset.waywatcher": {
+      "bounds_max": [
+        0.412514418363571,
+        1.6599999666214,
+        0.363284587860107
+      ],
+      "bounds_min": [
+        -0.412514418363571,
+        0.0,
+        -0.260764122009277
+      ],
+      "budget": {
+        "bones": 40.0,
+        "bytes": 1048576.0,
+        "lod1_max_ratio": 0.7,
+        "materials": 2.0,
+        "texture_max_px": 256.0,
+        "triangles": 4000.0
+      },
+      "lods": [
+        {
+          "level": 0,
+          "materials": 2,
+          "node": "SM_Waywatcher",
+          "ratio": 1.0,
+          "triangles": 2214
+        },
+        {
+          "level": 1,
+          "materials": 2,
+          "node": "SM_Waywatcher_LOD1",
+          "ratio": 0.6495,
+          "triangles": 1438
+        }
+      ],
+      "materials": 2,
+      "textures": 4,
+      "triangles": 2214
+    }
+  },
+  "attachment": {
+    "asset": "asset.moss_iron_spear",
+    "default": true,
+    "max_grip_drift_m": 0.0,
+    "max_grip_travel_m": 0.542407929897308,
+    "samples": 10,
+    "socket": "weapon_r"
+  },
+  "attachments": [
+    {
+      "asset": "asset.moss_iron_spear",
+      "default": true,
+      "max_grip_drift_m": 0.0,
+      "max_grip_travel_m": 0.542407929897308,
+      "samples": 10,
+      "socket": "weapon_r"
+    },
+    {
+      "asset": "asset.lost_moonspine",
+      "default": false,
+      "max_grip_drift_m": 0.0,
+      "max_grip_travel_m": 0.542407929897308,
+      "samples": 10,
+      "socket": "weapon_r"
+    },
+    {
+      "asset": "asset.eclipse_moonspine",
+      "default": false,
+      "max_grip_drift_m": 0.0,
+      "max_grip_travel_m": 0.542407929897308,
+      "samples": 10,
+      "socket": "weapon_r"
+    }
+  ],
+  "character_rig": {
+    "actions": {
+      "attack": 0.800000011920929,
+      "death": 1.0,
+      "hit": 0.400000005960464,
+      "idle": 1.0,
+      "interact": 0.800000011920929,
+      "move": 0.800000011920929
+    },
+    "bones": 24,
+    "weapon_r_rest": [
+      0.344999879598618,
+      0.999999940395355,
+      -0.199999988079071
+    ]
+  },
+  "environment": {
+    "blocking": 2,
+    "passage_clearance_m": 1.72000002861023,
+    "proxies": 3
+  },
+  "feedback": {
+    "hover_m": 0.04,
+    "period_s": 1.6
+  },
+  "monster_skeleton": {
+    "actions": {
+      "attack": 0.800000011920929,
+      "death": 1.0,
+      "hit": 0.400000005960464,
+      "idle": 1.0,
+      "move": 1.0
+    },
+    "bones": 24,
+    "names_count": 24
+  }
+}

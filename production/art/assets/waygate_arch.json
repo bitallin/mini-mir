@@ -1,0 +1,90 @@
+{
+  "id": "asset.waygate_arch",
+  "display_name": "苔门 · 半环石门套件",
+  "category": "environment",
+  "version": 1,
+  "seed": 241,
+  "purpose": "phase2_first_environment_kit",
+  "generator": "environment",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "base_center",
+  "palette": {
+    "stone": "a28b6b",
+    "stone_light": "c0a77f",
+    "rock": "54605a",
+    "rock_light": "79796a",
+    "brass": "c1a366",
+    "banner": "324d62",
+    "wood": "5f4937"
+  },
+  "geometry": {
+    "post_clear_width_m": 1.72,
+    "post_width_m": 0.72,
+    "post_depth_m": 0.92,
+    "post_height_m": 1.94,
+    "plinth_height_m": 0.16,
+    "arch_inner_radius_m": 0.86,
+    "arch_outer_radius_m": 1.52,
+    "arch_depth_m": 0.78,
+    "banner_drop_m": 0.86,
+    "min_passage_m": 1.6
+  },
+  "collision": [
+    {
+      "name": "post_l",
+      "type": "box",
+      "purpose": "blocking",
+      "center_m": [
+        -1.22,
+        0.97,
+        0.0
+      ],
+      "size_m": [
+        0.72,
+        1.94,
+        0.92
+      ]
+    },
+    {
+      "name": "post_r",
+      "type": "box",
+      "purpose": "blocking",
+      "center_m": [
+        1.22,
+        0.97,
+        0.0
+      ],
+      "size_m": [
+        0.72,
+        1.94,
+        0.92
+      ]
+    },
+    {
+      "name": "arch_overhead",
+      "type": "box",
+      "purpose": "overhead",
+      "center_m": [
+        0.0,
+        2.6,
+        0.0
+      ],
+      "size_m": [
+        2.0,
+        1.2,
+        0.78
+      ]
+    }
+  ],
+  "budget": {
+    "triangles": 6000,
+    "materials": 3,
+    "bytes": 524288,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.75
+  },
+  "lod": {
+    "decimate_ratio": 0.72
+  }
+}

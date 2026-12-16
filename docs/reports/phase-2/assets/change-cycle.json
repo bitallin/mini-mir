@@ -1,0 +1,70 @@
+{
+  "baseline": {
+    "build_wrapper_ms": 23308.0,
+    "content_version": "099853ee326b3858520e5f1caab2c1a4491f2147d2f745b416722b4fc26e1810",
+    "godot_check_ms": 866.4,
+    "godot_import_ms": 5677.8,
+    "stages_ms": {
+      "generate_ms": 11750.6,
+      "publish_ms": 30.9,
+      "textures_ms": 10565.7,
+      "validate_ms": 496.0
+    }
+  },
+  "blender": "Blender 4.5.17 LTS",
+  "single_change": {
+    "asset": "asset.moss_iron_spear",
+    "content_version": "4edf7a666869bb9f5b719847bb17a5b8208e4beea8873563833bcdd1ad6ea94d",
+    "from": 0.17,
+    "glb_sha256_after": "d90e904f18d0d1f6b51615fc459f5b658dfd9eb02c1b704b2ed7ced93a68e49f",
+    "glb_sha256_before": "106e6c585d943fad0eb7db8e60e4402f5c46e3bb5617a753b7459225fc09e91f",
+    "godot_bounds_after": {
+      "bounds_max": [
+        0.0750000029802322,
+        1.35000014305115,
+        0.0436800010502338
+      ],
+      "bounds_min": [
+        -0.0750000029802322,
+        -0.931999981403351,
+        -0.0436800010502338
+      ],
+      "budget": {
+        "bytes": 393216.0,
+        "lod1_max_ratio": 0.7,
+        "materials": 2.0,
+        "texture_max_px": 256.0,
+        "triangles": 600.0
+      },
+      "lods": [
+        {
+          "level": 0,
+          "materials": 2,
+          "node": "SM_MossIronSpear",
+          "ratio": 1.0,
+          "triangles": 488
+        },
+        {
+          "level": 1,
+          "materials": 2,
+          "node": "SM_MossIronSpear_LOD1",
+          "ratio": 0.6475,
+          "triangles": 316
+        }
+      ],
+      "materials": 2,
+      "textures": 4,
+      "triangles": 488
+    },
+    "parameter": "geometry.blade_width_m",
+    "stages_ms": {
+      "blender_regenerate": 916.5,
+      "catalog_validate_and_publish": 490.3,
+      "godot_check": 1016.7,
+      "godot_import": 5828.1,
+      "preview_refresh": 13.3
+    },
+    "to": 0.15,
+    "total_ms": 8264.9
+  }
+}

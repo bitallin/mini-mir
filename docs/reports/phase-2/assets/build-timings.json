@@ -1,0 +1,40 @@
+{
+  "assets": {
+    "asset.eclipse_moonspine": {
+      "generator_ms": 972.0
+    },
+    "asset.feedback_pickup": {
+      "generator_ms": 891.7
+    },
+    "asset.lost_moonspine": {
+      "generator_ms": 954.5
+    },
+    "asset.mirebone_colossus": {
+      "generator_ms": 1608.2
+    },
+    "asset.moss_iron_spear": {
+      "generator_ms": 802.8
+    },
+    "asset.thornhorn_elder": {
+      "generator_ms": 1774.5
+    },
+    "asset.thornhorn_stalker": {
+      "generator_ms": 1469.8
+    },
+    "asset.waygate_arch": {
+      "generator_ms": 849.5
+    },
+    "asset.waywatcher": {
+      "generator_ms": 1841.6
+    }
+  },
+  "assets_count": 9,
+  "blender": "Blender 4.5.17 LTS",
+  "content_version": "099853ee326b3858520e5f1caab2c1a4491f2147d2f745b416722b4fc26e1810",
+  "stages": {
+    "generate_ms": 11167.8,
+    "publish_ms": 37.6,
+    "textures_ms": 10868.7,
+    "validate_ms": 394.9
+  }
+}

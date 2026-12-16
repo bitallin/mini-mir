@@ -1,0 +1,74 @@
+{
+  "id": "asset.waywatcher",
+  "display_name": "洛青 · 守门人",
+  "category": "character",
+  "version": 1,
+  "seed": 241,
+  "purpose": "phase2_3_guard_anchor",
+  "generator": "character",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "feet_between",
+  "palette": {
+    "deep": "232d35",
+    "indigo": "274c7b",
+    "ivory": "e1c8a1",
+    "leather": "4e372c",
+    "skin": "be8e70",
+    "steel": "adbec4",
+    "brass": "c1a366"
+  },
+  "geometry": {
+    "height_m": 1.66,
+    "boot_spread_m": 0.135,
+    "shoulder_half_width_m": 0.24,
+    "cape_top_width_m": 0.3,
+    "cape_bottom_width_m": 0.82,
+    "cape_length_m": 0.62,
+    "grip_height_m": 1.0,
+    "grip_lateral_m": 0.345,
+    "grip_forward_m": 0.2
+  },
+  "sockets": [
+    "weapon_r",
+    "weapon_l",
+    "back"
+  ],
+  "animations": {
+    "idle": {
+      "frames": 30,
+      "loop": true
+    },
+    "move": {
+      "frames": 24,
+      "loop": true
+    },
+    "attack": {
+      "frames": 24,
+      "loop": false
+    },
+    "hit": {
+      "frames": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 30,
+      "loop": false
+    },
+    "interact": {
+      "frames": 24,
+      "loop": false
+    }
+  },
+  "budget": {
+    "triangles": 4000,
+    "materials": 2,
+    "bones": 40,
+    "bytes": 1048576,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.7
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "build_ms": 22639,
+  "godot_import_ms": 5452,
+  "godot_check_ms": 905,
+  "snapshots_ms": {
+    "cast-gameplay": 2604,
+    "cast-low": 1913,
+    "cast-no-emission": 2150,
+    "weapon-tiers": 2021,
+    "weapon-closeup-moss": 1966,
+    "weapon-closeup-rare": 2206,
+    "weapon-closeup-legendary": 1914,
+    "monster-lineup": 2129,
+    "monster-attack": 2236,
+    "guard-idle": 2258,
+    "guard-move": 2009,
+    "guard-attack": 1876,
+    "guard-hit": 2218,
+    "guard-death": 1880,
+    "guard-interact": 1972
+  }
+}

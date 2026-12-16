@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "id": "scene.mossgate_border",
+  "display_name": "苔门边境 · 营地到野外场景",
+  "map_source": "content/maps/mossgate_border.json",
+  "generator": "production/generators/map_scene.py",
+  "seed": 2041,
+  "origin": "map_center_xz",
+  "units": "m",
+  "palette": {
+    "earth": "7a5f3f",
+    "verge": "4c6340",
+    "road": "a17e4e",
+    "paving": "8d7b65",
+    "stone": "8a7a63",
+    "stone_light": "ad9b7d",
+    "rock": "58615c",
+    "rock_light": "808071",
+    "wood": "5f4835",
+    "root": "57402e",
+    "pine": "2f4a40",
+    "pine_tip": "4d6c53",
+    "orchard_leaf": "637a42",
+    "moss": "5c7449",
+    "cloth": "2c4a62",
+    "brass": "c09a58",
+    "flame": "f0a03a",
+    "ember": "e0702f",
+    "warn_ground": "b07a3c",
+    "soil": "66523a"
+  },
+  "ground": {
+    "grid_m": 1.0,
+    "road_falloff_m": 1.1,
+    "paving_tile_m": 1.5
+  },
+  "trees": {
+    "trunk_radius_m": 0.18,
+    "base_height_m": 3.6,
+    "sides": 9
+  },
+  "rocks": {
+    "sides": 8
+  }
+}

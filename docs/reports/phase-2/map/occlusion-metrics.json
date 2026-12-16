@@ -1,0 +1,601 @@
+{
+  "content_version": "bc91280ff1a17edbe95e5b2c64387cfef6ec655ea419ed4139f0210f308adb8d",
+  "map_id": "map.mossgate_border",
+  "routes": [
+    {
+      "aspects": {
+        "16:9": {
+          "mitigated": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          },
+          "raw": {
+            "blocker_hits": {
+              "SM_WaygateArch": 34
+            },
+            "both_hidden": 15,
+            "chest_hidden": 18,
+            "first_retreat_occluded_xz": [
+              -25.39,
+              20.0
+            ],
+            "head_hidden": 16,
+            "hidden_runs": [
+              {
+                "duration_ms": 250,
+                "end_xz": [
+                  -27.26,
+                  19.97
+                ],
+                "start_s": 0.83,
+                "start_xz": [
+                  -28.19,
+                  19.87
+                ]
+              }
+            ],
+            "longest_hidden_ms": 250,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 350,
+            "retreat_occluded": 21,
+            "retreat_offscreen": 0
+          }
+        },
+        "20:9": {
+          "mitigated": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          },
+          "raw": {
+            "blocker_hits": {
+              "SM_WaygateArch": 34
+            },
+            "both_hidden": 15,
+            "chest_hidden": 18,
+            "first_retreat_occluded_xz": [
+              -25.39,
+              20.0
+            ],
+            "head_hidden": 16,
+            "hidden_runs": [
+              {
+                "duration_ms": 250,
+                "end_xz": [
+                  -27.26,
+                  19.97
+                ],
+                "start_s": 0.83,
+                "start_xz": [
+                  -28.19,
+                  19.87
+                ]
+              }
+            ],
+            "longest_hidden_ms": 250,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 350,
+            "retreat_occluded": 21,
+            "retreat_offscreen": 0
+          }
+        }
+      },
+      "cutaway_occluders": 1,
+      "duration_s": 5.77,
+      "kind": "exit",
+      "landmarks_crossed": [
+        {
+          "both_hidden_ms": 250,
+          "both_hidden_samples": 15,
+          "id": "landmark.old_moon_gate",
+          "mitigated_both_hidden_ms": 0,
+          "mitigated_both_hidden_samples": 0,
+          "radius_m": 2.0,
+          "samples": 96
+        }
+      ],
+      "length_m": 23.07,
+      "route": "route.camp_exit",
+      "samples": 347,
+      "span_m": 7.0
+    },
+    {
+      "aspects": {
+        "16:9": {
+          "mitigated": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          },
+          "raw": {
+            "blocker_hits": {
+              "SM_WaygateArch": 33
+            },
+            "both_hidden": 15,
+            "chest_hidden": 17,
+            "first_retreat_occluded_xz": [
+              -30.04,
+              20.23
+            ],
+            "head_hidden": 16,
+            "hidden_runs": [
+              {
+                "duration_ms": 250,
+                "end_xz": [
+                  -28.19,
+                  20.0
+                ],
+                "start_s": 4.7,
+                "start_xz": [
+                  -27.26,
+                  20.0
+                ]
+              }
+            ],
+            "longest_hidden_ms": 250,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 333,
+            "retreat_occluded": 20,
+            "retreat_offscreen": 0
+          }
+        },
+        "20:9": {
+          "mitigated": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          },
+          "raw": {
+            "blocker_hits": {
+              "SM_WaygateArch": 33
+            },
+            "both_hidden": 15,
+            "chest_hidden": 17,
+            "first_retreat_occluded_xz": [
+              -30.04,
+              20.23
+            ],
+            "head_hidden": 16,
+            "hidden_runs": [
+              {
+                "duration_ms": 250,
+                "end_xz": [
+                  -28.19,
+                  20.0
+                ],
+                "start_s": 4.7,
+                "start_xz": [
+                  -27.26,
+                  20.0
+                ]
+              }
+            ],
+            "longest_hidden_ms": 250,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 333,
+            "retreat_occluded": 20,
+            "retreat_offscreen": 0
+          }
+        }
+      },
+      "cutaway_occluders": 1,
+      "duration_s": 5.89,
+      "kind": "return",
+      "landmarks_crossed": [
+        {
+          "both_hidden_ms": 250,
+          "both_hidden_samples": 15,
+          "id": "landmark.old_moon_gate",
+          "mitigated_both_hidden_ms": 0,
+          "mitigated_both_hidden_samples": 0,
+          "radius_m": 2.0,
+          "samples": 96
+        }
+      ],
+      "length_m": 23.58,
+      "route": "route.return_to_camp",
+      "samples": 354,
+      "span_m": 7.0
+    },
+    {
+      "aspects": {
+        "16:9": {
+          "mitigated": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          },
+          "raw": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          }
+        },
+        "20:9": {
+          "mitigated": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          },
+          "raw": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          }
+        }
+      },
+      "cutaway_occluders": 1,
+      "duration_s": 11.45,
+      "kind": "loop_main",
+      "landmarks_crossed": [],
+      "length_m": 45.79,
+      "route": "route.loop_main",
+      "samples": 687,
+      "span_m": 7.0
+    },
+    {
+      "aspects": {
+        "16:9": {
+          "mitigated": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          },
+          "raw": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          }
+        },
+        "20:9": {
+          "mitigated": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          },
+          "raw": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          }
+        }
+      },
+      "cutaway_occluders": 1,
+      "duration_s": 19.43,
+      "kind": "loop_side",
+      "landmarks_crossed": [],
+      "length_m": 77.71,
+      "route": "route.loop_side",
+      "samples": 1166,
+      "span_m": 7.0
+    },
+    {
+      "aspects": {
+        "16:9": {
+          "mitigated": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          },
+          "raw": {
+            "blocker_hits": {
+              "SM_WaygateArch": 35
+            },
+            "both_hidden": 15,
+            "chest_hidden": 18,
+            "first_retreat_occluded_xz": [
+              -30.06,
+              19.66
+            ],
+            "head_hidden": 17,
+            "hidden_runs": [
+              {
+                "duration_ms": 250,
+                "end_xz": [
+                  -28.21,
+                  19.87
+                ],
+                "start_s": 17.55,
+                "start_xz": [
+                  -27.28,
+                  19.97
+                ]
+              }
+            ],
+            "longest_hidden_ms": 250,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 350,
+            "retreat_occluded": 21,
+            "retreat_offscreen": 0
+          }
+        },
+        "20:9": {
+          "mitigated": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          },
+          "raw": {
+            "blocker_hits": {
+              "SM_WaygateArch": 35
+            },
+            "both_hidden": 15,
+            "chest_hidden": 18,
+            "first_retreat_occluded_xz": [
+              -30.06,
+              19.66
+            ],
+            "head_hidden": 17,
+            "hidden_runs": [
+              {
+                "duration_ms": 250,
+                "end_xz": [
+                  -28.21,
+                  19.87
+                ],
+                "start_s": 17.55,
+                "start_xz": [
+                  -27.28,
+                  19.97
+                ]
+              }
+            ],
+            "longest_hidden_ms": 250,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 350,
+            "retreat_occluded": 21,
+            "retreat_offscreen": 0
+          }
+        }
+      },
+      "cutaway_occluders": 1,
+      "duration_s": 18.61,
+      "kind": "return",
+      "landmarks_crossed": [
+        {
+          "both_hidden_ms": 250,
+          "both_hidden_samples": 15,
+          "id": "landmark.old_moon_gate",
+          "mitigated_both_hidden_ms": 0,
+          "mitigated_both_hidden_samples": 0,
+          "radius_m": 2.0,
+          "samples": 96
+        }
+      ],
+      "length_m": 74.44,
+      "route": "route.retreat_north",
+      "samples": 1117,
+      "span_m": 7.0
+    },
+    {
+      "aspects": {
+        "16:9": {
+          "mitigated": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          },
+          "raw": {
+            "blocker_hits": {
+              "SM_WaygateArch": 34
+            },
+            "both_hidden": 15,
+            "chest_hidden": 18,
+            "first_retreat_occluded_xz": [
+              -30.08,
+              19.66
+            ],
+            "head_hidden": 16,
+            "hidden_runs": [
+              {
+                "duration_ms": 250,
+                "end_xz": [
+                  -28.16,
+                  19.87
+                ],
+                "start_s": 25.52,
+                "start_xz": [
+                  -27.23,
+                  19.97
+                ]
+              }
+            ],
+            "longest_hidden_ms": 250,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 333,
+            "retreat_occluded": 20,
+            "retreat_offscreen": 0
+          }
+        },
+        "20:9": {
+          "mitigated": {
+            "blocker_hits": {},
+            "both_hidden": 0,
+            "chest_hidden": 0,
+            "first_retreat_occluded_xz": null,
+            "head_hidden": 0,
+            "hidden_runs": [],
+            "longest_hidden_ms": 0,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 0,
+            "retreat_occluded": 0,
+            "retreat_offscreen": 0
+          },
+          "raw": {
+            "blocker_hits": {
+              "SM_WaygateArch": 34
+            },
+            "both_hidden": 15,
+            "chest_hidden": 18,
+            "first_retreat_occluded_xz": [
+              -30.08,
+              19.66
+            ],
+            "head_hidden": 16,
+            "hidden_runs": [
+              {
+                "duration_ms": 250,
+                "end_xz": [
+                  -28.16,
+                  19.87
+                ],
+                "start_s": 25.52,
+                "start_xz": [
+                  -27.23,
+                  19.97
+                ]
+              }
+            ],
+            "longest_hidden_ms": 250,
+            "off_screen": 0,
+            "retreat_longest_occluded_ms": 333,
+            "retreat_occluded": 20,
+            "retreat_offscreen": 0
+          }
+        }
+      },
+      "cutaway_occluders": 1,
+      "duration_s": 26.59,
+      "kind": "return",
+      "landmarks_crossed": [
+        {
+          "both_hidden_ms": 250,
+          "both_hidden_samples": 15,
+          "id": "landmark.old_moon_gate",
+          "mitigated_both_hidden_ms": 0,
+          "mitigated_both_hidden_samples": 0,
+          "radius_m": 2.0,
+          "samples": 96
+        }
+      ],
+      "length_m": 106.36,
+      "route": "route.retreat_south",
+      "samples": 1596,
+      "span_m": 7.0
+    }
+  ],
+  "sample_hz": 60.0,
+  "span_m": 7.0,
+  "speed_mps": 4.0
+}

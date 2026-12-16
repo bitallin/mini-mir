@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.lost_moonspine",
+  "textures": [
+    {
+      "name": "lost_moonspine_moonspinewrap_albedo.png",
+      "material": "MoonspineWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 53,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "lost_moonspine_moonspinewrap_orm.png",
+      "material": "MoonspineWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 57,
+        "roughness": [
+          0.66,
+          0.84
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "lost_moonspine_moonspinemetal_albedo.png",
+      "material": "MoonspineMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 57,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "lost_moonspine_moonspinemetal_orm.png",
+      "material": "MoonspineMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 61,
+        "roughness": [
+          0.28,
+          0.46
+        ],
+        "metallic": [
+          0.35,
+          0.55
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

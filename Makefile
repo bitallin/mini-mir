@@ -23,8 +23,8 @@ MAP_SCHEMA := shared/schemas/map.schema.json
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check preview
-check: doctor content-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
+.PHONY: check doctor asset map-scene content content-test phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check preview
+check: doctor content-test phase2-asset-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
 	GODOT_BIN="$(GODOT_BIN)" BLENDER_BIN="$(BLENDER_BIN)" GO_BIN="$(GO_BIN)" PYTHON_BIN="$(PYTHON_BIN)" tools/development/check-env.sh
@@ -33,18 +33,51 @@ asset:
 	"$(BLENDER_BIN)" --background --factory-startup --python-exit-code 1 --python production/generators/beacon.py -- \
 		production/art/fixtures/beacon.json "$(ASSET)" "$(ASSET_REPORT)"
 
-content: asset
-	"$(PYTHON_BIN)" tools/content_pipeline/build_maps.py "$(MAP_SCHEMA)" content/maps "$(ASSET_REPORT)" "$(ASSET_DIR)" \
+map-scene:
+	mkdir -p "$(ASSET_DIR)/maps" "$(OUT)/phase2-map"
+	"$(BLENDER_BIN)" --background --factory-startup --python-exit-code 1 --python production/generators/map_scene.py -- \
+		content/maps/mossgate_border.json production/art/maps/mossgate_border.json \
+		"$(ASSET_DIR)/maps/mossgate_border.glb" "$(OUT)/phase2-map/scene-report.json"
+
+content: asset phase2-assets map-scene
+	mkdir -p "$(OUT)/content-manifests"
+	rm -f "$(OUT)/content-manifests/"*.json
+	cp "$(ASSET_REPORT)" "$(OUT)/content-manifests/"
+	cp "$(OUT)/phase2-assets/manifests/"*.json "$(OUT)/content-manifests/"
+	"$(PYTHON_BIN)" tools/content_pipeline/build_maps.py "$(MAP_SCHEMA)" content/maps "$(OUT)/content-manifests" "$(ASSET_DIR)" \
 		"$(CLIENT)/generated/maps.json" "$(OUT)/server-content/maps.json"
 
 content-test:
 	"$(PYTHON_BIN)" -m unittest discover -s tools/content_pipeline
 
-client-import: content
+phase2-assets:
+	"$(PYTHON_BIN)" tools/asset_pipeline/build.py --blender "$(BLENDER_BIN)" --out "$(OUT)/phase2-assets" --client "$(CLIENT)"
+
+phase2-asset-test:
+	BLENDER_BIN="$(BLENDER_BIN)" "$(PYTHON_BIN)" -m unittest discover -s tools/asset_pipeline
+
+phase2-preview:
+	RENDERER="$(RENDERER)" GODOT_BIN="$(GODOT_BIN)" BLENDER_BIN="$(BLENDER_BIN)" PYTHON_BIN="$(abspath $(PYTHON_BIN))" \
+		xvfb-run -a -s '-screen 0 1280x800x24' production/art/phase2_assets/capture.sh "$(OUT)/phase2-preview"
+
+phase2-3-preview:
+	RENDERER="$(RENDERER)" GODOT_BIN="$(GODOT_BIN)" BLENDER_BIN="$(BLENDER_BIN)" PYTHON_BIN="$(abspath $(PYTHON_BIN))" \
+		xvfb-run -a -s '-screen 0 1280x800x24' production/art/phase2_3/capture.sh "$(OUT)/phase2-3-preview"
+
+phase2-4-preview: client-import
+	RENDERER="$(RENDERER)" GODOT_BIN="$(GODOT_BIN)" BLENDER_BIN="$(BLENDER_BIN)" PYTHON_BIN="$(abspath $(PYTHON_BIN))" \
+		xvfb-run -a -s '-screen 0 1280x800x24' production/art/phase2_4/capture.sh "$(OUT)/phase2-4-preview"
+
+phase2-change-cycle:
+	"$(PYTHON_BIN)" tools/asset_pipeline/change_cycle.py --blender "$(BLENDER_BIN)" --godot "$(GODOT_BIN)" --out "$(OUT)/phase2-assets/change-cycle"
+
+client-import: content phase2-assets
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --import
 
 client-check: client-import
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/phase0_smoke.gd
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/assets_smoke.gd
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/maps_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/touch_move_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/mobile_entry_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --quit-after 3

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "asset.thornhorn_elder",
+  "display_name": "棘角长老",
+  "category": "monster",
+  "version": 1,
+  "generator": "production/generators/monster.py",
+  "source": "production/art/assets/thornhorn_elder.json",
+  "texture_spec": "production/art/textures/thornhorn_elder.json",
+  "model": "thornhorn_elder.glb",
+  "manifest": "thornhorn_elder.json",
+  "origin": "feet_between",
+  "units": "m",
+  "provenance": {
+    "author": "Mini Legend",
+    "license": "internal-original",
+    "usage": "Mini Legend runtime, previews and production review",
+    "restrictions": "Generated from the checked-in specification; no external art, textures or third-party models",
+    "external_sources": []
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null,
+    "notes": "Phase 2.3 elite monster silhouette on the shared beast skeleton; monster art review pending"
+  },
+  "preview": "docs/reports/phase-2/assets/phase23-monster-lineup.png",
+  "import": {
+    "format": "glb",
+    "y_up": true,
+    "fps": 30,
+    "generate_lods": true
+  }
+}

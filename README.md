@@ -1,6 +1,6 @@
 # Mini Legend
 
-面向 Android 和 iOS 横屏的轻量 3D Mini MMORPG。玩家在紧凑的奇幻地图里打怪、爆装、成长，并与同一个服务端世界中的其他玩家相遇。Phase 0 已验收，Phase 1 核心联机切片已验证。Phase 2.0 已选定 A「苔门边境」作为美术方向，新版 HUD 已按产品参考图在独立 Godot 场景实现。
+面向 Android 和 iOS 横屏的轻量 3D Mini MMORPG。玩家在紧凑的奇幻地图里打怪、爆装、成长，并与同一个服务端世界中的其他玩家相遇。Phase 0 已验收，Phase 1 核心联机切片已验证。Phase 2.0 已选定 A「苔门边境」作为美术方向，新版 HUD 已按产品参考图在独立 Godot 场景实现，Phase 2.2 首件资产链、Phase 2.3 首批角色/三档武器/怪物样板（含程序化纹理与显式 LOD）与 Phase 2.4 营地到野外地图样板已实现并通过本地回归，待制作/地图评审。
 
 ## 本地运行
 
@@ -19,6 +19,12 @@ make check
 | `make doctor` | 校验开发工具链 |
 | `make asset` | 导出标尺 GLB 并生成预算和 SHA-256 清单 |
 | `make content` | 校验地图并编译客户端及服务端视图 |
+| `make phase2-assets` | 生成 Phase 2.2 程序化纹理并用固定 Blender CLI 生成角色/武器/环境/反馈首件资产（含显式 LOD1），校验清单、贴图、LOD 与预算并发布客户端/服务端资产目录 |
+| `make phase2-asset-test` | 运行资产注册、纹理、LOD、清单、引用、失败路径与 Blender 重复构建回归 |
+| `make phase2-preview` | 经 Xvfb 生成首件资产并在隔离 Godot 工程检查导入/贴图/LOD/骨架/挂点/碰撞，输出 960 × 540 截图与耗时到 `build/phase2-preview/` |
+| `make phase2-3-preview` | 生成 2.3 角色/三档武器/普通·精英·BOSS 怪物，检查导入/动作表/多握点适配，输出阵容、武器近景、动作与关发光截图到 `build/phase2-3-preview/` |
+| `make phase2-4-preview` | 生成 2.4 苔门边境地图场景与小地图底图，检查地图元数据/边界/碰撞/小地图方位，采集 960 × 540 与 1200 × 540 截图、路线 AVI、遮挡与盲测指标到 `build/phase2-4-preview/` |
+| `make phase2-change-cycle` | 在临时副本中做一次单点改源并测量到 Godot 复验的完整耗时 |
 | `make client-run` | 导入资源并打开桌面技术预览 |
 | `xvfb-run -a make preview` | 输出固定相机 PNG 到 `build/preview/gl_compatibility/` |
 | `xvfb-run -a make preview RENDERER=mobile` | 使用支持 Vulkan 的环境生成 Mobile 对照图 |
@@ -63,4 +69,4 @@ make android-debug GODOT_BIN=/path/to/godot \
 - [产品基线](docs/product/PRODUCT_VISION.md) · [玩法设计](docs/design/GAME_DESIGN.md) · [总体架构](docs/architecture/SYSTEM_ARCHITECTURE.md)
 - [内容管线](docs/production/CONTENT_PIPELINE.md) · [资产管线](docs/production/ASSET_PIPELINE.md) · [验收标准](docs/standards/QUALITY_GATES.md)
 
-- [Phase 2 实施计划](docs/production/PHASE_2_PLAN.md) · [Phase 2.0 视觉与 HUD 评审](docs/reports/PHASE_2_0_REVIEW.md) · [Phase 2.1 渲染与遮挡](docs/reports/PHASE_2_1_RENDER_REVIEW.md)
+- [Phase 2 实施计划](docs/production/PHASE_2_PLAN.md) · [Phase 2.0 视觉与 HUD 评审](docs/reports/PHASE_2_0_REVIEW.md) · [Phase 2.1 渲染与遮挡](docs/reports/PHASE_2_1_RENDER_REVIEW.md) · [Phase 2.2 首件资产链](docs/reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md) · [Phase 2.3 角色/武器/怪物样板](docs/reports/PHASE_2_3_ASSET_REVIEW.md) · [Phase 2.4 地图样板](docs/reports/PHASE_2_4_MAP_REVIEW.md)

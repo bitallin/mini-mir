@@ -1,0 +1,36 @@
+{
+  "assets_ms": 22933,
+  "map_scene_ms": 1193,
+  "content_compile_ms": 5060,
+  "godot_import_ms": 6003,
+  "map_check_ms": 408,
+  "occlusion_ms": 669,
+  "blind_ms": 596,
+  "snapshots_ms": {
+    "overview": 2644,
+    "slots-overview": 3090,
+    "camp-spawn-follow": 2710,
+    "camp-spawn-review": 2539,
+    "camp-spawn-low": 2192,
+    "camp-spawn-ultrawide": 2622,
+    "gate-wilds-lookback": 2674,
+    "fork-follow": 2563,
+    "fork-review": 2584,
+    "terrace-approach": 2442,
+    "orchard-approach": 2817,
+    "boss-arena-review": 2948,
+    "multiplayer-gate": 3084,
+    "multiplayer-orchard": 2687,
+    "multiplayer-orchard-low": 2276,
+    "multiplayer-orchard-ultrawide": 2928,
+    "multiplayer-arena": 2627,
+    "gate-cutaway-off": 2748,
+    "gate-cutaway-on": 2731,
+    "minimap": 1449
+  },
+  "videos_ms": {
+    "route-camp-exit-16x9": 7021,
+    "route-loop-side-16x9": 16085,
+    "route-loop-side-20x9": 15926
+  }
+}
