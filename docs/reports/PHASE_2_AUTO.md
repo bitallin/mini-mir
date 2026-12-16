@@ -11,8 +11,8 @@
 - 自动策略（仅开放场地直线移动）：
   - 每个 Tick 先检查生命：`2 * HP <= MaxHP` 且还有治疗药剂、冷却结束时优先返回 `potion`，由同一步结算回血并跳过本 Tick 战斗；否则再按下列规则行动（详见[治疗药剂试验](PHASE_2_POTION.md)）。
   - 猎犬波次中选最近的存活猎犬。距目标大于 `reach - 0.15 m`（默认 1.65 m）时沿直线靠近；地火冷却结束且最近目标在 `FireRadius`（2.45 m）内时施放地火；进入 `reach` 后保持普攻。
-  - 两波清完后目标切到场地精英点：进入 1.65 m 内普攻并在冷却结束施放地火；出现掉落时走到 1.6 m 内提交 `pickup`；拾取完成即停止动作。
-  - 倒地或被清场后仍可手动重试；`retryField` 保留 `Auto` 状态，重试后自动继续。状态由快照驱动，与手动试炼共用动作、特效、血条、经验与 HUD 逻辑。
+  - 两波清完后目标切到场地精英点：进入 1.65 m 内普攻并在冷却结束施放地火；出现掉落时走到 1.6 m 内提交 `pickup`；拾取完成即清场，并在自动仍开启时进入 3.0 秒自动再战倒计时（见下节）。
+  - 倒地后仍可手动重试；清场后若自动仍开启则进入 3 秒自动再战倒计时，手动再战或关闭自动立即接管；`retryField` 保留 `Auto` 状态，重试后自动继续。状态由快照驱动，与手动试炼共用动作、特效、血条、经验与 HUD 逻辑。
 
 ## 验证
 
@@ -29,8 +29,28 @@ xvfb-run -a build/field/nightfall --field "${GODOT_BIN:-godot}" \
   nightfall --quality=low --check-trial --auto-check --trial-frames="$PWD/build/field/auto-frames"
 ```
 
+## 自动再战循环
+
+2026-12-16 补充：自动战斗清场后不再停在结算画面等待手动再战，而是进入 60 Tick（3.0 秒）倒计时并自动开始下一场，形成单人在线试炼内的连续挑战循环。
+
+![自动再战倒计时](phase-2/field/loop.png)
+
+- 服务端：`hunt` 新增导出的 `AutoWait`（`json:",omitempty"`）。清场动作（拾取完成或已拥有月脊击败精英）在自动开启时把 `AutoWait` 置为 60；已清场且存活时每个服务端 Tick 递减，归零后调用 `retryField()` 进入下一场，保留等级、经验、装备与 `Auto`，补满生命和 3 瓶药剂并清空冷却与倒计时。`Action:"retry"` 立即再战并保留自动；关闭自动将 `AutoWait` 清 0 并取消倒计时；倒地不自动复活，仍需手动再战。
+- 客户端：`combat_bindings.gd` 在已清场且自动开启时于提示区显示 `自动再战 X.X 秒`；`trial.gd` 新增 `--loop-check` 观察器选择。
+- Go 用例（[field_test.go](../../apps/server/cmd/nightfall/field_test.go)）：`TestAutoFieldRetriesClearedRound` 验证自动清场时 `AutoWait=60`、倒计时结束前保持第一场、第 60 Tick 自动进入第二场（Lv.2 / 50 XP / 攻击 98 / 生命 140 / 3 瓶药剂 / 自动仍开启）；`TestAutoRetryCancelsAndIgnoresDeath` 验证关闭自动取消倒计时、重新开启重新计时、手动再战立即接管，以及倒地不自动重试。
+- 端到端：`make field-loop-check` 无头通过 `PASS auto loop field: 60-tick retry countdown, Round 2 ready at tick 293 (clear tick 233, toggle tick 1, auto true)`；Xvfb 960 × 540 Compatibility 低档窗口通过，输出 `PASS auto loop field: 60-tick retry countdown, Round 2 ready at tick 310 (clear tick 250, toggle tick 19, auto true)`，并保存 `loop.png`（图中已清场结算画面下方显示 `自动再战 2.5 秒`、Lv.2、攻击 98、药剂计数 3、自动按钮“开启”）。
+
+```sh
+make field-loop-check
+mkdir -p build/field/loop-frames
+xvfb-run -a build/field/nightfall --field "${GODOT_BIN:-godot}" \
+  --path "$PWD/build/field/project" --resolution 960x540 --rendering-method gl_compatibility \
+  --audio-driver Dummy -- nightfall --quality=low --check-trial --loop-check \
+  --trial-frames="$PWD/build/field/loop-frames"
+```
+
 ## 边界与下一步
 
-- 仅单人灰烬古道试炼；双人、职业、行囊/领主/存档模式仍禁用按钮且服务端不处理双人房间的 `auto`。没有离线挂机、后台运行、自动重试循环或掉线后托管。
+- 仅单人灰烬古道试炼；双人、职业、行囊/领主/存档模式仍禁用按钮且服务端不处理双人房间的 `auto`。没有离线挂机、后台运行、掉线后托管或跨会话恢复；自动再战只在客户端保持连接的试炼会话内循环，长期轮次收益曲线尚未调优。
 - 自动走位只有开放场地直线靠近，没有障碍寻路、走位闪避预警或目标切换策略；地火按冷却与最近目标距离施放，不做多目标密度判断。手动输入在自动开启期间被覆盖，未提供“手动立即接管”。
 - 现有 HUD 布局、截屏与数值未改；自动按钮在预览静态样式中仍为占位外观。手机触控体验、长时间挂机收益曲线、掉线/重连下的自动状态、是否进入正式联机与产品验收留待后续评审。

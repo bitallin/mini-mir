@@ -13,6 +13,7 @@ const (
 	potionCharges  = 3
 	potionHeal     = 50
 	potionCooldown = 20 // 1.0 s at 20 Hz
+	autoRetryTicks = 60 // 3.0 s at 20 Hz
 )
 
 type hound struct {
@@ -39,6 +40,7 @@ type hunt struct {
 	Level, XP, MaxHP, Attack int
 	HasMoon                  bool
 	Auto                     bool `json:",omitempty"`
+	AutoWait                 int  `json:",omitempty"`
 	Potions                  int  `json:",omitempty"`
 	PotionCD                 int  `json:",omitempty"`
 	Pack                     []hound

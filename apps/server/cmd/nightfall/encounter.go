@@ -51,6 +51,7 @@ func (s *encounter) step(in intent) {
 	if action == "auto" {
 		if f := s.Field; f != nil {
 			f.Auto = !f.Auto
+			f.AutoWait = 0
 		}
 		s.dx, s.dz, s.held = 0, 0, false
 		return
@@ -65,6 +66,17 @@ func (s *encounter) step(in intent) {
 			next.Round, next.Tick = s.Round+1, s.Tick
 			next.Upgraded, next.lastSeq = s.Upgraded, s.lastSeq
 			*s = next
+		} else if f := s.Field; f != nil && f.Auto && s.Cleared && s.HP > 0 {
+			if f.AutoWait == 0 {
+				f.AutoWait = autoRetryTicks
+			} else {
+				f.AutoWait--
+				if f.AutoWait == 0 {
+					s.retryField()
+				}
+			}
+		} else if f := s.Field; f != nil {
+			f.AutoWait = 0
 		}
 		return
 	}
@@ -97,7 +109,7 @@ func (s *encounter) step(in intent) {
 	s.InRange = d <= 1.8
 	if s.Loot {
 		if action == "pickup" && s.InRange {
-			s.Loot, s.Cleared = false, true
+			s.markCleared()
 			s.setGear(true)
 			if s.Field != nil {
 				s.Field.HasMoon = true
@@ -127,12 +139,23 @@ func (s *encounter) step(in intent) {
 	}
 }
 
+func (s *encounter) markCleared() {
+	s.Loot, s.Cleared = false, true
+	if f := s.Field; f != nil && f.Auto {
+		f.AutoWait = autoRetryTicks
+	}
+}
+
 func (s *encounter) hitElite(damage int) {
 	s.EnemyHP = max(0, s.EnemyHP-damage)
 	if s.EnemyHP == 0 {
 		s.Warning, s.Swing = 0, 0
 		owned := s.Upgraded || (s.Field != nil && s.Field.HasMoon)
-		s.Loot, s.Cleared = !owned, owned
+		if owned {
+			s.markCleared()
+		} else {
+			s.Loot = true
+		}
 	}
 }
 

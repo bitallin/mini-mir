@@ -107,6 +107,8 @@ func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
 			observer = preload("res://field_auto_check.gd").new()
 		elif field and "--potion-check" in OS.get_cmdline_user_args():
 			observer = preload("res://field_potion_check.gd").new()
+		elif field and "--loop-check" in OS.get_cmdline_user_args():
+			observer = preload("res://field_loop_check.gd").new()
 		elif field:
 			observer = preload("res://field_check.gd").new()
 		else:

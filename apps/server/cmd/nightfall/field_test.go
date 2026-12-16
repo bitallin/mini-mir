@@ -288,6 +288,79 @@ func TestAutoFieldUsesPotionAtLowLife(t *testing.T) {
 	}
 }
 
+func TestAutoFieldRetriesClearedRound(t *testing.T) {
+	s := newField()
+	s.input("auto")
+	for ticks := 0; ticks < 1200 && !s.Cleared; ticks++ {
+		s.step(intent{})
+	}
+	f := s.Field
+	if !s.Cleared || !f.Auto || f.AutoWait != autoRetryTicks {
+		t.Fatalf("auto clear did not start retry countdown: round=%d hp=%d %+v", s.Round, s.HP, f)
+	}
+	clearTick := s.Tick
+	for range autoRetryTicks - 1 {
+		s.step(intent{})
+	}
+	if s.Round != 1 || !s.Cleared || f.AutoWait != 1 {
+		t.Fatalf("retried before countdown ended: round=%d tick=%d %+v", s.Round, s.Tick, f)
+	}
+	s.step(intent{})
+	f = s.Field
+	if s.Round != 2 || s.Cleared || s.Tick != clearTick+autoRetryTicks || f == nil ||
+		f.AutoWait != 0 || !f.Auto || f.Pack == nil || f.Level != 2 || f.XP != 50 ||
+		f.Attack != 98 || !f.HasMoon || !s.Upgraded || s.HP != 140 || f.MaxHP != 140 ||
+		f.Potions != potionCharges || f.PotionCD != 0 {
+		t.Fatalf("auto retry state invalid: round=%d tick=%d hp=%d %+v", s.Round, s.Tick, s.HP, f)
+	}
+}
+
+func TestAutoRetryCancelsAndIgnoresDeath(t *testing.T) {
+	s := newField()
+	f := s.Field
+	s.input("auto")
+	s.Cleared = true
+	f.AutoWait = autoRetryTicks
+	s.HP = f.MaxHP
+	for range autoRetryTicks - 1 {
+		s.step(intent{})
+	}
+	if !s.Cleared || s.Round != 1 || f.AutoWait != 1 {
+		t.Fatalf("countdown state: round=%d %+v", s.Round, f)
+	}
+	s.input("auto")
+	if f.Auto || f.AutoWait != 0 {
+		t.Fatalf("toggle off did not cancel retry: %+v", f)
+	}
+	for range autoRetryTicks + 5 {
+		s.step(intent{})
+	}
+	if !s.Cleared || s.Round != 1 {
+		t.Fatalf("retry ran with auto off: round=%d %+v", s.Round, f)
+	}
+	s.input("auto")
+	if !f.Auto || !s.Cleared || f.AutoWait != 0 {
+		t.Fatalf("toggle on cleared auto: %+v", f)
+	}
+	s.step(intent{})
+	if f.AutoWait != autoRetryTicks {
+		t.Fatalf("re-enabled auto did not start countdown: %+v", f)
+	}
+	s.input("retry")
+	if s.Round != 2 || s.Cleared || !s.Field.Auto || s.Field.AutoWait != 0 || s.Field.Pack == nil {
+		t.Fatalf("manual retry failed during auto countdown: round=%d %+v", s.Round, s.Field)
+	}
+	d := newField()
+	d.HP = 0
+	d.input("auto")
+	for range autoRetryTicks + 5 {
+		d.step(intent{})
+	}
+	if d.Round != 1 || d.HP != 0 || !d.Field.Auto || d.Field.AutoWait != 0 {
+		t.Fatalf("auto retried while dead: round=%d hp=%d %+v", d.Round, d.HP, d.Field)
+	}
+}
+
 func TestPackConvergesOnSeparateSides(t *testing.T) {
 	s := newField()
 	s.X, s.Z = 1.65, -.2

@@ -285,7 +285,14 @@ func field_hint(state: Dictionary,f: Dictionary,hunting: bool) -> void:
 	if state.HP == 0:
 		return
 	if state.Cleared:
-		instruction.text = "已装备失落月脊   ·   攻击 +30   ·   再战" if state.JustEquipped else "试炼完成   ·   再战保留等级和装备"
+		if f.get("Auto", false):
+			var wait := int(f.get("AutoWait", 0))
+			if wait > 0:
+				instruction.text = "自动再战   %.1f 秒" % (wait / 20.0)
+			else:
+				instruction.text = "自动再战准备中"
+		else:
+			instruction.text = "已装备失落月脊   ·   攻击 +30   ·   再战" if state.JustEquipped else "试炼完成   ·   再战保留等级和装备"
 	elif f.Respawn > 0:
 		var next := "第二波猎犬" if f.Wave == 1 else "精英守林兽"
 		instruction.text = "%s将在 %.1f 秒后出现" % [next, f.Respawn/20.]
