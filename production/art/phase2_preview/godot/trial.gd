@@ -17,6 +17,7 @@ var camera: Camera3D
 var state: Dictionary = {}
 var seq := 0
 var auto_toggle := false
+var potion_request := false
 var next_send := 0
 var input_tick := -1
 var deadline := 0
@@ -53,7 +54,9 @@ func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
 	ui.portrait = portrait
 	if field and not classes and not career and not OS.has_environment("NIGHTFALL_SEAT"):
 		ui.auto_available = true
+		ui.potion_available = true
 	ui.auto_changed.connect(func(_active: bool) -> void: auto_toggle = true)
+	ui.potion_requested.connect(func() -> void: potion_request = true)
 	canvas.add_child(ui)
 	if field and OS.has_environment("NIGHTFALL_SEAT"):
 		get_window().title = "灰烬古道 · 双人试炼 · " + OS.get_environment("NIGHTFALL_SEAT")
@@ -102,6 +105,8 @@ func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
 	elif testing:
 		if field and "--auto-check" in OS.get_cmdline_user_args():
 			observer = preload("res://field_auto_check.gd").new()
+		elif field and "--potion-check" in OS.get_cmdline_user_args():
+			observer = preload("res://field_potion_check.gd").new()
 		elif field:
 			observer = preload("res://field_check.gd").new()
 		else:
@@ -170,6 +175,9 @@ func _process(dt: float) -> void:
 		if auto_toggle and action.is_empty():
 			action = "auto"
 			auto_toggle = false
+		elif potion_request and action.is_empty():
+			action = "potion"
+			potion_request = false
 		var cmd := {"Seq":seq,"DX":ground.x,"DZ":ground.z,"Action":action}
 		if classes and cmd.Action == "class":
 			cmd.Class = ui.chosen
@@ -212,6 +220,8 @@ func receive(data: Dictionary) -> void:
 				field.incoming(self,state.HP-data.HP)
 			else:
 				float_text(motion.hero.position, "-%d" % (state.HP-data.HP), Color("#ff7965"))
+		if ui.potion_available and int(data.get("Field",{}).get("Healed",0)) > 0:
+			float_text(motion.hero.position,"+%d" % int(data.Field.Healed),ui.GREEN)
 		if state.Warning > 0 and data.Warning == 0 and data.EnemyHP > 0:
 			motion.slam = 1.
 		if data.Result in ["dodge","miss"]:

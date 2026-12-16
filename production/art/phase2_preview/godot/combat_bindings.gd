@@ -216,6 +216,8 @@ func display(state: Dictionary) -> void:
 	var boss: bool = state.get("Foe",{}).get("Boss",false)
 	var hunting := f.get("Pack")!=null
 	var kills := int(f.get("Kills",0))
+	if potion_available and not f.is_empty():
+		set_potions(int(f.get("Potions",0)), int(f.get("PotionCD",0)) == 0 and state.HP > 0 and state.HP < hp_limit and not state.Cleared)
 	hero_hp.update_value(state.HP,hp_limit,"%d / %d" % [state.HP,hp_limit])
 	hero_level.text = "Lv. %d" % f.get("Level",1)
 	experience.update_value(xp,100,"EXP  %d / 100" % xp if not f.is_empty() else "单人试战")

@@ -2,6 +2,7 @@ extends "res://hud_skin.gd"
 
 signal gear_changed(upgraded: bool)
 signal auto_changed(active: bool)
+signal potion_requested
 
 const RING = preload("res://hud_ring.gd")
 const ROUND_BUTTON = preload("res://hud_round_button.gd")
@@ -22,6 +23,7 @@ const SIDE_NOTCH := 44.0
 # The preview and every playable mode share these nodes and layout.
 var live := false
 var auto_available := false
+var potion_available := false
 var hero_name: Label
 var hero_level: Label
 var hero_hp: HudMeter
@@ -261,6 +263,8 @@ func build_combat() -> void:
 	_potion_count = label(count, Rect2(0, -1, 19, 16), "23", 10, PAPER, CENTER, true)
 	_potion.pressed.connect(func() -> void:
 		if live:
+			if potion_available:
+				potion_requested.emit()
 			return
 		var remaining := maxi(0, _potion_count.text.to_int() - 1)
 		_potion_count.text = str(remaining)
@@ -277,10 +281,17 @@ func build_combat() -> void:
 		if not auto_available:
 			_auto.disabled = true
 			_auto.modulate = Color("#968c83")
-		_potion.disabled = true
-		_potion.modulate = Color("#968c83")
-		_potion_count.get_parent().hide()
+		if not potion_available:
+			_potion.disabled = true
+			_potion.modulate = Color("#968c83")
+			_potion_count.get_parent().hide()
 	swap.pressed.connect(func() -> void: _aim.set_pressed(not _aim.button_pressed))
+
+
+func set_potions(remaining: int, ready: bool) -> void:
+	_potion_count.text = str(remaining)
+	_potion.disabled = remaining <= 0 or not ready
+	_potion.modulate = Color("#968c83") if _potion.disabled else Color.WHITE
 
 
 func round_button(center: Vector2, diameter: float, caption: String, glyph: String,

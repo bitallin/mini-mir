@@ -45,6 +45,9 @@ func newEncounter() encounter {
 
 func (s *encounter) step(in intent) {
 	action := s.readIntent(in)
+	if f := s.Field; f != nil {
+		f.Healed = 0
+	}
 	if action == "auto" {
 		if f := s.Field; f != nil {
 			f.Auto = !f.Auto
@@ -65,8 +68,20 @@ func (s *encounter) step(in intent) {
 		}
 		return
 	}
-	if s.Field != nil && s.Field.Auto {
+	if action != "potion" && s.Field != nil && s.Field.Auto {
 		action = s.autoIntent()
+	}
+	if action == "potion" {
+		if s.drinkPotion() {
+			return
+		}
+		action = ""
+		if s.Field != nil && s.Field.Auto {
+			action = s.autoIntent()
+			if action == "potion" {
+				action = ""
+			}
+		}
 	}
 
 	s.advance(action)
@@ -143,6 +158,9 @@ func (s *encounter) advance(action string) {
 	if f := s.Field; f != nil {
 		if f.FireCD > 0 {
 			f.FireCD--
+		}
+		if f.PotionCD > 0 {
+			f.PotionCD--
 		}
 		if action == "swap" && f.Bag == nil && f.HasMoon && s.Swing == 0 && !s.Loot {
 			s.setGear(!s.Upgraded)

@@ -4,12 +4,15 @@ import "math"
 
 // The field is optional. No changes to the single-elite trial's balance or the shared world.
 const (
-	packSize     = 3
-	waveCount    = 2
-	houndHP      = 150
-	respawnTicks = 40
-	fireCooldown = 60
-	fireRadius   = 2.45
+	packSize       = 3
+	waveCount      = 2
+	houndHP        = 150
+	respawnTicks   = 40
+	fireCooldown   = 60
+	fireRadius     = 2.45
+	potionCharges  = 3
+	potionHeal     = 50
+	potionCooldown = 20 // 1.0 s at 20 Hz
 )
 
 type hound struct {
@@ -36,6 +39,8 @@ type hunt struct {
 	Level, XP, MaxHP, Attack int
 	HasMoon                  bool
 	Auto                     bool `json:",omitempty"`
+	Potions                  int  `json:",omitempty"`
+	PotionCD                 int  `json:",omitempty"`
 	Pack                     []hound
 	Target                   int
 	FireCD, Casts            int
@@ -47,7 +52,7 @@ type hunt struct {
 
 func newField() encounter {
 	s := newEncounter()
-	s.Field = &hunt{Level: 1, MaxHP: 120, Attack: 60, FireRadius: fireRadius}
+	s.Field = &hunt{Level: 1, MaxHP: 120, Attack: 60, FireRadius: fireRadius, Potions: potionCharges}
 	s.Field.spawn()
 	return s
 }
@@ -135,6 +140,9 @@ func (s *encounter) autoIntent() string {
 	if f == nil || s.HP == 0 || s.Cleared {
 		return ""
 	}
+	if s.HP*2 <= f.MaxHP && f.Potions > 0 && f.PotionCD == 0 {
+		return "potion"
+	}
 	if f.Pack != nil {
 		target, nearest := -1, math.Inf(1)
 		for i := range f.Pack {
@@ -186,6 +194,21 @@ func (s *encounter) autoIntent() string {
 	}
 	s.held = true
 	return "attack"
+}
+
+// drinkPotion spends one charge for a flat heal. The tick that drinks skips
+// movement and combat so the potion has a visible cost.
+func (s *encounter) drinkPotion() bool {
+	f := s.Field
+	if f == nil || s.HP == 0 || s.Cleared || f.Potions <= 0 || f.PotionCD > 0 || s.HP >= f.MaxHP {
+		return false
+	}
+	healed := min(f.MaxHP-s.HP, potionHeal)
+	s.HP += healed
+	f.Healed = healed
+	f.Potions--
+	f.PotionCD = potionCooldown
+	return true
 }
 
 func (h *hound) tick(s *encounter, slot int) {

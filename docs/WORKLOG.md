@@ -334,3 +334,13 @@
 - 实测：Go 单元 `TestAutoFieldClearsWavesEliteAndLoot` 235 Tick 清完、HP 140、地火 4 次；`TestAutoToggleOffStopsAndRetryKeepsToggle` 关闭自动后 80 Tick 不移动/不击杀/不施法，重试保留开关。`make field-auto-check` 无头端到端第 233 Tick PASS（切换 Tick 1，地火 4 次）；Xvfb 960×540 Compatibility 低档窗口第 250 Tick PASS（切换 Tick 19）并保存 `auto-fire.png`（地火命中三只猎犬、-110、按钮显示“开启”）与 `auto-elite.png`。手工 `make field-check`（PASS field: 6 kills、swap 98/68/98）与 `make trial-check`（PASS trial hits [4,3]）均保持通过，`go test -race ./cmd/nightfall` 通过。
 - 边界：仅单人灰烬古道；双人/职业/行囊领主/存档模式按钮仍禁用，`duo.step` 不处理 `auto`；自动走位是开放场地直线靠近，无障碍寻路与危险闪避；关闭/断开客户端不后台托管；手动输入在自动开启期间被覆盖。手机触控、长时挂机收益曲线、是否接入正式系统与产品验收待评审。
 - 证据：新增 `docs/reports/PHASE_2_AUTO.md` 与 `docs/reports/phase-2/field/auto.png`；更新 `PHASE_2_FIELD.md`、`PROJECT_STATUS.md`、`README.md`、`WORKLOG.md`。
+
+## 2026-12-16 · 灰烬古道治疗药剂试验
+
+- HUD “治疗药剂”原为预览静态占位（`live` 时禁用并隐藏计数）。本轮在单人灰烬古道试炼接入 Go 权威治疗药剂，并与自动战斗联动：
+  - 服务端 `apps/server/cmd/nightfall/field.go`/`encounter.go`：`hunt` 新增 `Potions`/`PotionCD`（`json:",omitempty"`），每次试炼初始 3 瓶；`Action: "potion"` 由 `drinkPotion()` 校验存活、未清场、有药、冷却为 0 且未满血后回复 `min(50, MaxHP-HP)`、扣 1 瓶、置 20 Tick 冷却并设置 `Field.Healed`；饮用 Tick 跳过移动/战斗/怪物动作，`advance()` 递减冷却，满血/冷却/无药/倒地或已清场时拒绝且不扣药，`retryField()` 由 `newField()` 补满 3 瓶并清空冷却。`autoIntent()` 在 `2*HP<=MaxHP`、有药且冷却结束时优先返回 `potion`。
+  - 客户端 `hud.gd` 增加 `potion_available`、`potion_requested` 信号与 `set_potions()`；`live` 模式仅在 `potion_available` 时保留按钮和计数（其它试炼/预览维持占位或禁用）。`trial.gd` 仅在单人野外置 `potion_available=true`，把按钮点击转成一次性 `Action: "potion"`，用快照刷新计数、满血/冷却禁用和绿色 `+N` 飘字，并新增 `--potion-check` 观察器选择；无协议新消息类型。
+  - 新增 `field_potion_check.gd`：先摇杆进入猎犬群，生命降到 70 以下后触摸 HUD 药剂，断言回血、3→2 瓶、HUD 计数与冷却锁；随后撤回安全点并确认冷却结束后按钮重新解锁。Makefile 新增 `field-potion-check`。
+- 实测：`TestFieldPotionHealCooldownAndLimit` 覆盖 40→90、冷却拦截、90→120 封顶（+30）、满血/空瓶拒绝与再战补满；`TestAutoFieldUsesPotionAtLowLife` 覆盖 70 生命不喝、50 生命自动喝到 100、冷却中不重复及冷却后再喝。`make field-potion-check` 无头端到端第 119 Tick PASS（按下 98、回血 99，64→114，×3→×2）；Xvfb 960×540 Compatibility 低档窗口第 139 Tick PASS（按下 117、回血 119）并保存 `potion.png`（图中可见绿色 +50、HP 114/120、药剂计数 2、三只猎犬包围）。`field-check`、`field-auto-check`、`trial-check`、`duo-check`、`hud-check` 九组与 `go test -race ./...`、`go vet ./...` 通过。
+- 边界：仅单人灰烬古道；双人、职业、行囊/领主/存档模式仍禁用；药剂为每局 3 瓶固定 50 点、1 秒冷却，没有商店/金币购买、比例回血、药剂强化、共享冷却或自定义自动喝药阈值；未做饮药动作/音效；平衡数值、其他模式接入、真机与产品验收待评审。
+- 证据：新增 `docs/reports/PHASE_2_POTION.md` 与 `docs/reports/phase-2/field/potion.png`；更新 `PHASE_2_FIELD.md`、`PHASE_2_AUTO.md`、`PROJECT_STATUS.md`、`README.md`、`WORKLOG.md`。

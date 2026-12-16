@@ -201,6 +201,93 @@ func TestAutoToggleOffStopsAndRetryKeepsToggle(t *testing.T) {
 	}
 }
 
+func TestFieldPotionHealCooldownAndLimit(t *testing.T) {
+	s := newField()
+	f := s.Field
+	if f.Potions != potionCharges {
+		t.Fatal("initial potions", f.Potions)
+	}
+	f.Pack = nil
+	s.X, s.Z = -2.6, 1.85
+	s.HP = 40
+	s.input("potion")
+	if s.HP != 90 || f.Potions != potionCharges-1 || f.PotionCD != potionCooldown || f.Healed != potionHeal {
+		t.Fatalf("potion heal: hp=%d %+v", s.HP, f)
+	}
+	s.input("potion")
+	if s.HP != 90 || f.Potions != potionCharges-1 || f.Healed != 0 || f.PotionCD != potionCooldown-1 {
+		t.Fatalf("cooldown did not block: hp=%d %+v", s.HP, f)
+	}
+	for range potionCooldown {
+		s.input("")
+	}
+	if f.PotionCD != 0 {
+		t.Fatal("cooldown did not expire", f.PotionCD)
+	}
+	s.input("potion")
+	if s.HP != 120 || f.Potions != 1 || f.Healed != 30 {
+		t.Fatalf("potion cap: hp=%d %+v", s.HP, f)
+	}
+	for range potionCooldown {
+		s.input("")
+	}
+	s.input("potion")
+	if s.HP != 120 || f.Potions != 1 || f.Healed != 0 {
+		t.Fatalf("full life consumed potion: hp=%d %+v", s.HP, f)
+	}
+	s.HP = 30
+	f.Potions = 0
+	f.PotionCD = 0
+	s.input("potion")
+	if s.HP != 30 || f.Potions != 0 {
+		t.Fatalf("empty potion healed: hp=%d %+v", s.HP, f)
+	}
+	s.Cleared = true
+	s.input("retry")
+	if s.Field.Potions != potionCharges || s.Field.PotionCD != 0 || s.Field.Healed != 0 || s.HP != s.Field.MaxHP {
+		t.Fatalf("retry did not refill potions: hp=%d %+v", s.HP, s.Field)
+	}
+}
+
+func TestAutoFieldUsesPotionAtLowLife(t *testing.T) {
+	s := newField()
+	f := s.Field
+	f.Pack = nil
+	s.X, s.Z = -2.6, 1.85
+	s.HP = 70
+	s.input("auto")
+	if !f.Auto {
+		t.Fatal("auto toggle did not enable")
+	}
+	s.step(intent{})
+	if s.HP != 70 || f.Potions != potionCharges || f.PotionCD != 0 {
+		t.Fatalf("auto drank above half life: hp=%d %+v", s.HP, f)
+	}
+	s.X, s.Z = -2.6, 1.85
+	s.HP = 50
+	s.step(intent{})
+	if s.HP != 100 || f.Potions != potionCharges-1 || f.PotionCD != potionCooldown || f.Healed != potionHeal {
+		t.Fatalf("auto did not drink at low life: hp=%d %+v", s.HP, f)
+	}
+	s.X, s.Z = -2.6, 1.85
+	s.HP = 50
+	s.step(intent{})
+	if s.HP != 50 || f.Potions != potionCharges-1 || f.PotionCD != potionCooldown-1 {
+		t.Fatalf("auto drank during cooldown: hp=%d %+v", s.HP, f)
+	}
+	for f.PotionCD > 0 {
+		s.X, s.Z = -2.6, 1.85
+		s.step(intent{})
+	}
+	if f.PotionCD != 0 || s.HP != 50 || f.Potions != potionCharges-1 {
+		t.Fatalf("auto waited incorrectly: hp=%d %+v", s.HP, f)
+	}
+	s.step(intent{})
+	if s.HP != 100 || f.Potions != potionCharges-2 || f.Healed != potionHeal || !f.Auto {
+		t.Fatalf("auto did not drink after cooldown: hp=%d %+v", s.HP, f)
+	}
+}
+
 func TestPackConvergesOnSeparateSides(t *testing.T) {
 	s := newField()
 	s.X, s.Z = 1.65, -.2
