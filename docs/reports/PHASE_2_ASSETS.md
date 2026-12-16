@@ -1,8 +1,8 @@
 # Phase 2.2 · 候选资产清单与校验
 
-2026-12-16 · 落地 Phase 2.2 的首个可复现切片：把[样板来源记录](../../production/art/phase2_preview/SOURCES.md)中的程序化 GLB 资产、来源、权利与预算变成机器可校验的清单。当前资产仍为**候选/内部评审**状态；正式资产目录、HUD/字体/音频/VFX 源清单和产品/技术美术签收不在本轮范围。
+2026-12-16 · Phase 2.2 首个可复现切片：把[样板来源记录](../../production/art/phase2_preview/SOURCES.md)中的程序化 GLB 资产、HUD 技能插画、来源、权利与预算变成机器可校验的清单，并检查导出 GLB 的二进制几何结构。当前资产仍为**候选/内部评审**状态；正式资产目录、字体授权、着色器/VFX/音频源清单和产品/技术美术签收不在本轮范围。
 
-## 清单与模式
+## GLB 清单与模式
 
 [assets.json](../../production/art/phase2_preview/assets.json) 声明三个打包模式与稳定组件 ID：
 
@@ -16,13 +16,36 @@
 | `asset.nightfall.relic` | relic | `Relic` | 76 | 300 | 1 | 1 |
 | `asset.nightfall.ash_hound` | monster | `Hound` | 658 | 1,000 | 2 | 2 |
 
-| 模式 | 资产 ID | 生成参数 | 整包三角面 / 预算 | 网格 | 材质 | GLB 字节 / 预算 | GLB SHA-256 前缀 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `nightfall` | `preview.nightfall` | 无 | 68,898 / 75,000 | 25 / 40 | 20 / 24 | 3,781,232 / 4,194,304 | `6873e4314390` |
-| `trial` | `preview.trial` | `--trial` | 68,898 / 75,000 | 31 / 40 | 20 / 24 | 3,784,832 / 4,194,304 | `8b32aab8fb7f` |
-| `field` | `preview.field` | `--trial --field` | 69,556 / 75,000 | 35 / 40 | 20 / 24 | 3,830,948 / 4,194,304 | `5a6d7cabc6a6` |
+| 模式 | 资产 ID | 生成参数 | 三角面 / 预算 | 顶点 | 网格 | 材质 | GLB 字节 / 预算 | GLB SHA-256 前缀 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `nightfall` | `preview.nightfall` | 无 | 68,898 / 75,000 | 131,089 | 25 / 40 | 20 / 24 | 3,781,232 / 4,194,304 | `6873e4314390` |
+| `trial` | `preview.trial` | `--trial` | 68,898 / 75,000 | 131,089 | 31 / 40 | 20 / 24 | 3,784,832 / 4,194,304 | `8b32aab8fb7f` |
+| `field` | `preview.field` | `--trial --field` | 69,556 / 75,000 | 132,325 | 35 / 40 | 20 / 24 | 3,830,948 / 4,194,304 | `5a6d7cabc6a6` |
 
-来源文件固定为 `build_nightfall.py`、`scene_parts.py`、`hound.py`、`godot/nightfall.json`，清单记录生成器参数、landscape seed 241 与 ruins seed 713、工具版本（Blender 4.5.17 LTS）以及各来源文件 SHA-256。清单声明原创程序化资产、仅内部候选评审的权利边界。新增清单后三个模式的 GLB 与接入前已有构建逐字节一致。
+来源文件固定为 `build_nightfall.py`、`scene_parts.py`、`hound.py`、`godot/nightfall.json`，清单记录生成器参数、landscape seed 241 与 ruins seed 713、工具版本（Blender 4.5.17 LTS）以及各来源文件 SHA-256。清单声明原创程序化资产、仅内部候选评审的权利边界。新增清单及几何检查后，三个模式的 GLB 与接入前已有构建逐字节一致。
+
+### 几何完整性
+
+`parse_glb` 解码 GLB 的 JSON 与 BIN chunk（POSITION 浮点、索引、bufferView 偏移/步长），除网格/三角面/材质计数外还校验：
+
+- 每个 primitive 必有 `POSITION` 与 `NORMAL`；`paint` / `glow` 材质必须带 `COLOR_0`（与现有顶点色材质约定一致；当前各模式 `paint`/`glow` primitive 全部带色，`Set` 地面也带色）。
+- 所有顶点坐标有限；索引为 0/1/2/4 字节整数且不越界，索引数可被 3 整除；逐三角形叉积面积检查。
+- 实测三模式：顶点全部有限，退化三角面 0，包围盒 `min = (-19.6, -1.1243, -19.6)`、`max = (19.6, 7.107, 19.6)`（米）；几何摘要随 `artifact.gltf` 写入 `waygate.asset.json`，并在改磁盘文件复验时与 GLB 逐项比对。
+
+## HUD 技能插画清单
+
+[textures.json](../../production/art/phase2_preview/textures.json) 登记 `pack-skill-art.sh`（ImageMagick 6.9.10-23 Q16）从两张 1254×1254 源图切分/缩放出的五张 HUD 技能插画：
+
+| 输出 ID | 源 | 尺寸 | 字节 | 字节预算 | SHA-256 前缀 |
+| --- | --- | --- | --- | --- | --- |
+| `preview.hud.sword` | `grid` | 176×176 | 5,026 | 8,192 | `7f1a8431ba01` |
+| `preview.hud.slash` | `grid` | 128×128 | 5,164 | 8,192 | `403f30ab60a2` |
+| `preview.hud.vortex` | `grid` | 128×128 | 5,032 | 8,192 | `1c750c1db7db` |
+| `preview.hud.ice` | `grid` | 128×128 | 7,316 | 8,192 | `d581c813307e` |
+| `preview.hud.flare` | `flare` | 128×128 | 5,556 | 8,192 | `f5515eb0a3da` |
+
+- 源图 `source/skill-grid.webp`（343,858 B，SHA-256 `d0601e550ccb…`）与 `source/skill-flare.webp`（263,370 B，`bc834d2e07e4…`）为项目会话内 ImageGen 生成；清单保留“模型版本与种子未提供、仅内部候选评审”的权利说明。
+- `texture_manifest.py` 用纯标准库解析 WebP RIFF/VP8/VP8L/VP8X 头尺寸，校验源文件与产物的大小、尺寸、SHA-256、字节预算及相对路径；重新执行 `pack-skill-art.sh` 后五个产物哈希不变、工作区无差异。
 
 ## 校验规则
 
@@ -31,29 +54,32 @@
   - 严格读取 JSON，拒绝重复属性与非法/越界来源路径；校验 spec 组件 ID、组前缀、参数与预算字段。
   - 按组名前缀汇总组件（支持 `--trial` 拆分出的 `Waywatcher_ArmL`、`Barkkin_Head`、`Hound_A` 等子组），要求每个组件至少匹配一组、任何组只归属一个组件、不存在未声明组。
   - 检查组件的三角面/材质预算与整包的三角面/网格/材质/字节预算；预算不足时以组件/资产 ID 报错。
-  - 解析 GLB 头、JSON chunk、accessor 计数与材质名：所有 primitive 必须为三角形模式，导出的总三角面、网格数、材质数及材质名必须与 Blender 分组统计/清单一致，且每个网格恰有一个 primitive。
-  - 校验来源文件 SHA-256、产物字节数/SHA-256；独立 `check-assets.py` 可对磁盘上的 manifest 与 GLB 复验。
-- 负例覆盖：未知组、缺失组件组、组件预算、整包预算、GLB 三角面不匹配、损坏 GLB 头、篡改组件指标、篡改 glTF 摘要、篡改来源哈希、篡改产物字节、缺失来源、错误生成参数、重复 JSON 属性。
+  - 校验来源文件 SHA-256、产物字节数/SHA-256、GLB 结构与几何完整性；独立 `check-assets.py` 可对磁盘上的 manifest 与 GLB 复验。
+- 负例覆盖：未知组、缺失组件组、组件预算、整包预算、GLB 三角面不匹配、损坏 GLB 头、退化三角面、缺失 NORMAL、paint/glow 缺 COLOR_0、非有限坐标、篡改组件指标、篡改 glTF 摘要、篡改来源哈希、篡改产物字节、缺失来源、错误生成参数、重复 JSON 属性；以及 HUD 插画的尺寸/哈希/字节/预算不匹配、缺失文件、错误源引用、非法路径、坏 WebP 容器与截断 chunk。
+- 独立校验 CLI：`check-assets.py`（GLB manifest）与 `check-textures.py`（HUD 插画）。
 
 ## 复现与验证
 
 ```sh
 make nightfall-assets
-# 或单独验证已有产物
 .venv/bin/python production/art/phase2_preview/check-assets.py \
   production/art/phase2_preview/assets.json \
   build/assets/phase2/nightfall/waygate.asset.json \
   build/assets/phase2/trial/waygate.asset.json \
   build/assets/phase2/field/waygate.asset.json
+.venv/bin/python production/art/phase2_preview/check-textures.py \
+  production/art/phase2_preview/textures.json
+production/art/phase2_preview/pack-skill-art.sh && git status --short production/art/phase2_preview/godot
 ```
 
-- 2026-12-16 实测：`make nightfall-assets` 通过（9 个单元用例 + 三模式 Blender 重建 + CLI 校验）。
-- 输出：`PASS preview.nightfall mode=nightfall triangles=68898 meshes=25 materials=20 bytes=3781232 sha256=6873e4314390`；trial 为 `68898 / 31 / 20 / 3784832 / 8b32aab8fb7f`；field 为 `69556 / 35 / 20 / 3830948 / 5a6d7cabc6a6`。
+- 2026-12-16 实测：`make nightfall-assets` 通过（15 个单元用例 + 三模式 Blender 重建 + GLB/HUD 两个 CLI 校验）。
+- GLB 输出：`PASS preview.nightfall mode=nightfall triangles=68898 meshes=25 materials=20 bytes=3781232 sha256=6873e4314390`；trial 为 `68898 / 31 / 20 / 3784832 / 8b32aab8fb7f`；field 为 `69556 / 35 / 20 / 3830948 / 5a6d7cabc6a6`。
+- HUD 输出：五条 `PASS preview.hud.*`，尺寸与字节预算均通过；重打包后 `git status` 无改动。
 - 篡改 `preview.nightfall` 清单的 `metrics.triangles` 后，CLI 以 `Asset manifest failed: preview.nightfall: glTF geometry does not match group metrics` 退出 1。
 - 资产清单由 `build_nightfall.py` 在正常 `capture.sh` 构建中自动生成；`nightfall-assets` 使用独立输出目录 `build/assets/phase2/<mode>`，不覆盖现有截图工程。
 
 ## 边界与下一步
 
-- 仅覆盖 Blender 程序化 GLB 候选资产及其来源/预算/结构一致性；未覆盖 HUD 矢量绘制与字体授权、AI 技能插画来源链、着色器/VFX 与音频源清单。
-- 未做网格拓扑（闭合/流形/法线）、UV、骨架/权重/极端姿态、贴图压缩或实机渲染预算检查；现有截图与无头/窗口回归继续作为视觉证据。
-- 未实现正式资产目录的审批状态流转、并发 staging/回滚策略与单点改源到引擎复验的制作耗时统计；正式资产 ID 与授权文本需产品/技术美术按 2.2 验收。
+- 已覆盖 Blender 程序化 GLB 候选资产与 HUD 技能插画（源图→打包产物）；尚未覆盖 HUD 矢量绘制与字体授权、着色器/VFX 与音频源清单。
+- 几何校验覆盖坐标有限、索引合法、退化三角面、NORMAL 与顶点色属性及包围盒；尚未做完全流形/法线朝向、UV/接缝、骨架/权重/极端姿态、自交或实机渲染预算检查；现有截图与无头/窗口回归继续作为视觉证据。
+- 未实现正式资产目录的审批状态流转、并发 staging/回滚策略与单点改源到引擎复验的制作耗时统计；正式资产 ID、字体授权与授权文本需产品/技术美术按 2.2 验收。

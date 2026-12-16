@@ -37,7 +37,7 @@ asset:
 		production/art/fixtures/beacon.json "$(ASSET)" "$(ASSET_REPORT)"
 
 nightfall-assets:
-	"$(PYTHON_BIN)" -m unittest discover -s production/art/phase2_preview -p 'test_asset_manifest.py'
+	"$(PYTHON_BIN)" -m unittest discover -s production/art/phase2_preview -p 'test_*.py'
 	@set -e; for entry in "nightfall:" "trial:--trial" "field:--trial --field"; do \
 		mode="$${entry%%:*}"; \
 		flags="$${entry#*:}"; \
@@ -50,6 +50,7 @@ nightfall-assets:
 		"$(abspath $(OUT))/assets/phase2/nightfall/waygate.asset.json" \
 		"$(abspath $(OUT))/assets/phase2/trial/waygate.asset.json" \
 		"$(abspath $(OUT))/assets/phase2/field/waygate.asset.json"
+	"$(PYTHON_BIN)" production/art/phase2_preview/check-textures.py production/art/phase2_preview/textures.json
 
 content: asset
 	"$(PYTHON_BIN)" tools/content_pipeline/build_maps.py "$(MAP_SCHEMA)" content/maps "$(ASSET_REPORT)" "$(ASSET_DIR)" \

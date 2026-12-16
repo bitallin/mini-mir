@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import struct
 import tempfile
 from pathlib import Path, PurePosixPath
@@ -62,6 +63,56 @@ def _is_non_negative_int(value):
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
+_GLTF_COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+_GLTF_FORMATS = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
+
+
+def _read_accessor(document, binary, index, expected_type, allowed_components, context):
+    accessors = document.get("accessors", [])
+    views = document.get("bufferViews", [])
+    if not isinstance(index, int) or not 0 <= index < len(accessors):
+        raise AssetError(f"{context}: missing accessor")
+    accessor = accessors[index]
+    if not isinstance(accessor, dict) or accessor.get("type") != expected_type:
+        raise AssetError(f"{context}: accessor is not {expected_type}")
+    component = accessor.get("componentType")
+    if component not in allowed_components:
+        raise AssetError(f"{context}: unsupported componentType {component!r}")
+    count = accessor.get("count")
+    if not _is_positive_int(count):
+        raise AssetError(f"{context}: invalid accessor count")
+    view_index = accessor.get("bufferView")
+    if not isinstance(view_index, int) or not 0 <= view_index < len(views):
+        raise AssetError(f"{context}: invalid bufferView")
+    view = views[view_index]
+    if not isinstance(view, dict) or view.get("buffer", 0) != 0 or binary is None:
+        raise AssetError(f"{context}: missing binary buffer")
+    length = view.get("byteLength")
+    offset = view.get("byteOffset", 0)
+    if not _is_positive_int(length) or not _is_non_negative_int(offset):
+        raise AssetError(f"{context}: invalid bufferView bounds")
+    if offset + length > len(binary):
+        raise AssetError(f"{context}: bufferView exceeds binary chunk")
+    item_offset = accessor.get("byteOffset", 0)
+    if not _is_non_negative_int(item_offset):
+        raise AssetError(f"{context}: invalid accessor offset")
+    start = offset + item_offset
+    components = _GLTF_COMPONENTS[expected_type]
+    fmt = _GLTF_FORMATS[component]
+    element_size = struct.calcsize(fmt) * components
+    stride = view.get("byteStride", element_size)
+    if not _is_positive_int(stride) or stride < element_size:
+        raise AssetError(f"{context}: invalid byteStride")
+    if start < offset or start + stride * (count - 1) + element_size > offset + length:
+        raise AssetError(f"{context}: accessor exceeds bufferView")
+    unpack = struct.Struct("<" + fmt * components).unpack_from
+    values = []
+    for i in range(count):
+        item = unpack(binary, start + i * stride)
+        values.append(item[0] if components == 1 else item)
+    return values
+
+
 def parse_glb(path):
     path = Path(path)
     try:
@@ -77,6 +128,7 @@ def parse_glb(path):
         raise AssetError(f"{path}: GLB length mismatch")
 
     document = None
+    binary = None
     offset = 12
     while offset < len(data):
         if offset + 8 > len(data):
@@ -92,6 +144,8 @@ def parse_glb(path):
                 document = json.loads(chunk.decode("utf-8"))
             except (UnicodeDecodeError, ValueError) as exc:
                 raise AssetError(f"{path}: invalid JSON chunk: {exc}") from exc
+        elif chunk_type == 0x004E4942 and binary is None:
+            binary = chunk
     if not isinstance(document, dict):
         raise AssetError(f"{path}: missing JSON chunk")
     version_text = str(document.get("asset", {}).get("version", ""))
@@ -102,30 +156,6 @@ def parse_glb(path):
     meshes = document.get("meshes", [])
     if not isinstance(accessors, list) or not isinstance(meshes, list) or not meshes:
         raise AssetError(f"{path}: empty or invalid glTF meshes")
-    triangles = 0
-    primitives = 0
-    for mesh_index, mesh in enumerate(meshes):
-        mesh_primitives = mesh.get("primitives", []) if isinstance(mesh, dict) else []
-        if not isinstance(mesh_primitives, list) or not mesh_primitives:
-            raise AssetError(f"{path}: mesh {mesh_index} has no primitives")
-        for primitive_index, primitive in enumerate(mesh_primitives):
-            primitives += 1
-            if not isinstance(primitive, dict):
-                raise AssetError(f"{path}: invalid primitive {mesh_index}:{primitive_index}")
-            if primitive.get("mode", 4) != 4:
-                raise AssetError(f"{path}: primitive {mesh_index}:{primitive_index} is not triangles")
-            if "indices" in primitive:
-                index = primitive["indices"]
-            else:
-                index = primitive.get("attributes", {}).get("POSITION")
-            if not isinstance(index, int) or not 0 <= index < len(accessors):
-                raise AssetError(f"{path}: primitive {mesh_index}:{primitive_index} missing accessor")
-            accessor = accessors[index]
-            count = accessor.get("count") if isinstance(accessor, dict) else None
-            if not _is_positive_int(count) or count % 3:
-                raise AssetError(f"{path}: primitive {mesh_index}:{primitive_index} invalid vertex count")
-            triangles += count // 3
-
     materials = document.get("materials", [])
     if not isinstance(materials, list):
         raise AssetError(f"{path}: invalid glTF materials")
@@ -140,18 +170,85 @@ def parse_glb(path):
     nodes = document.get("nodes", [])
     if not isinstance(nodes, list):
         raise AssetError(f"{path}: invalid glTF nodes")
+
+    triangles = 0
+    primitives = 0
+    vertices = 0
+    degenerate = 0
+    minimum = [math.inf, math.inf, math.inf]
+    maximum = [-math.inf, -math.inf, -math.inf]
+    for mesh_index, mesh in enumerate(meshes):
+        mesh_primitives = mesh.get("primitives", []) if isinstance(mesh, dict) else []
+        if not isinstance(mesh_primitives, list) or not mesh_primitives:
+            raise AssetError(f"{path}: mesh {mesh_index} has no primitives")
+        for primitive_index, primitive in enumerate(mesh_primitives):
+            context = f"{path}: primitive {mesh_index}:{primitive_index}"
+            primitives += 1
+            if not isinstance(primitive, dict):
+                raise AssetError(f"{context}: invalid primitive")
+            if primitive.get("mode", 4) != 4:
+                raise AssetError(f"{context}: not triangles")
+            attributes = primitive.get("attributes", {})
+            if not isinstance(attributes, dict) or "POSITION" not in attributes:
+                raise AssetError(f"{context}: missing POSITION")
+            if "NORMAL" not in attributes:
+                raise AssetError(f"{context}: missing NORMAL")
+            material_index = primitive.get("material", 0)
+            if not isinstance(material_index, int) or not 0 <= material_index < len(material_names):
+                raise AssetError(f"{context}: invalid material index")
+            material_name = material_names[material_index]
+            if material_name in ("paint", "glow") and "COLOR_0" not in attributes:
+                raise AssetError(f"{context}: {material_name} material requires COLOR_0")
+            positions = _read_accessor(document, binary, attributes["POSITION"], "VEC3", {5126}, context)
+            for point in positions:
+                if not all(math.isfinite(value) for value in point):
+                    raise AssetError(f"{context}: non-finite vertex position")
+                for axis in range(3):
+                    if point[axis] < minimum[axis]:
+                        minimum[axis] = point[axis]
+                    if point[axis] > maximum[axis]:
+                        maximum[axis] = point[axis]
+            vertices += len(positions)
+            if "indices" in primitive:
+                indices = _read_accessor(document, binary, primitive["indices"], "SCALAR", {5121, 5123, 5125}, context)
+            else:
+                if len(positions) % 3:
+                    raise AssetError(f"{context}: non-triangle vertex count")
+                indices = list(range(len(positions)))
+            if not indices or len(indices) % 3:
+                raise AssetError(f"{context}: invalid index count")
+            for index in indices:
+                if not isinstance(index, int) or not 0 <= index < len(positions):
+                    raise AssetError(f"{context}: index out of range")
+            for start in range(0, len(indices), 3):
+                a = positions[indices[start]]
+                b = positions[indices[start + 1]]
+                c = positions[indices[start + 2]]
+                ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+                vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+                cx, cy, cz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+                if cx * cx + cy * cy + cz * cz <= 4e-24:
+                    degenerate += 1
+            triangles += len(indices) // 3
+    if vertices <= 0:
+        raise AssetError(f"{path}: no vertices")
     return {
         "version": version_text,
         "bytes": len(data),
         "sha256": hashlib.sha256(data).hexdigest(),
         "triangles": triangles,
+        "vertices": vertices,
+        "degenerate_triangles": degenerate,
         "meshes": len(meshes),
         "nodes": len(nodes),
         "materials": len(material_names),
         "material_names": sorted(material_names),
         "primitives": primitives,
+        "bounds_m": {
+            "min": [round(value, 4) for value in minimum],
+            "max": [round(value, 4) for value in maximum],
+        },
     }
-
 
 def _validate_spec(spec, label="asset spec"):
     if not isinstance(spec, dict):
@@ -309,11 +406,21 @@ def _validate_artifact(manifest, bundle, expected_materials, base_dir):
         raise AssetError(f"{bundle['id']}: missing glTF summary")
     if gltf.get("version") != "2.0":
         raise AssetError(f"{bundle['id']}: unsupported glTF version {gltf.get('version')!r}")
-    for key in ("triangles", "meshes", "materials", "primitives"):
+    for key in ("triangles", "meshes", "materials", "primitives", "vertices"):
         if not _is_positive_int(gltf.get(key)):
             raise AssetError(f"{bundle['id']}: invalid glTF {key}")
-    if not _is_non_negative_int(gltf.get("nodes")):
-        raise AssetError(f"{bundle['id']}: invalid glTF nodes")
+    if not _is_non_negative_int(gltf.get("nodes")) or not _is_non_negative_int(gltf.get("degenerate_triangles")):
+        raise AssetError(f"{bundle['id']}: invalid glTF counts")
+    if gltf["degenerate_triangles"] != 0:
+        raise AssetError(f"{bundle['id']}: {gltf['degenerate_triangles']} degenerate triangles")
+    bounds = gltf.get("bounds_m")
+    if not isinstance(bounds, dict) or set(bounds) != {"min", "max"} or any(
+            not isinstance(bounds[key], list) or len(bounds[key]) != 3 or
+            any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value)
+                for value in bounds[key]) for key in ("min", "max")):
+        raise AssetError(f"{bundle['id']}: invalid glTF bounds")
+    if any(bounds["min"][axis] > bounds["max"][axis] for axis in range(3)):
+        raise AssetError(f"{bundle['id']}: inverted glTF bounds")
     if gltf.get("material_names") != expected_materials:
         raise AssetError(f"{bundle['id']}: glTF materials do not match group materials")
     if gltf["triangles"] != manifest["metrics"]["triangles"] or gltf["meshes"] != manifest["metrics"]["meshes"]:
@@ -327,7 +434,8 @@ def _validate_artifact(manifest, bundle, expected_materials, base_dir):
         actual = parse_glb(path)
         if actual["bytes"] != artifact["bytes"] or actual["sha256"] != artifact["sha256"]:
             raise AssetError(f"{path}: artifact bytes or checksum do not match manifest")
-        for key in ("version", "triangles", "meshes", "nodes", "materials", "material_names", "primitives"):
+        for key in ("version", "triangles", "vertices", "degenerate_triangles", "meshes", "nodes",
+                    "materials", "material_names", "primitives", "bounds_m"):
             if actual[key] != gltf.get(key):
                 raise AssetError(f"{path}: glTF {key} does not match manifest")
     return artifact
@@ -425,11 +533,14 @@ def build_manifest(spec, bundle_key, args, tool, repo_root, groups, glb_path):
             "gltf": {
                 "version": glb["version"],
                 "triangles": glb["triangles"],
+                "vertices": glb["vertices"],
+                "degenerate_triangles": glb["degenerate_triangles"],
                 "meshes": glb["meshes"],
                 "nodes": glb["nodes"],
                 "materials": glb["materials"],
                 "material_names": glb["material_names"],
                 "primitives": glb["primitives"],
+                "bounds_m": glb["bounds_m"],
             },
         },
     }

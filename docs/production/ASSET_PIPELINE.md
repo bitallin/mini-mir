@@ -1,6 +1,6 @@
 # 美术资产生产与交付
 
-2026-12-16 · Phase 2.2 进行中：已落地[候选资产清单与校验](../reports/PHASE_2_ASSETS.md)首个切片（程序化 GLB 来源哈希、组件/整包预算、GLB 结构与清单校验）；正式资产目录、HUD/音频/VFX 源清单、失败重试与并发 staging、制作评审耗时仍待。美术指导确定样板，技术美术管理材质、骨架和导出，Godot 侧验收显示与反馈，Go 消费独立编译的逻辑数据。沿用 [工作区职责](../architecture/PROJECT_STRUCTURE.md) 和 [内容编译](CONTENT_PIPELINE.md)。
+2026-12-16 · Phase 2.2 进行中：已落地[候选资产清单与校验](../reports/PHASE_2_ASSETS.md)首个切片（程序化 GLB 来源哈希、组件/整包预算、GLB 结构与几何完整性、HUD 技能插画清单校验）；正式资产目录、字体/音频/VFX 源清单、失败重试与并发 staging、制作评审耗时仍待。美术指导确定样板，技术美术管理材质、骨架和导出，Godot 侧验收显示与反馈，Go 消费独立编译的逻辑数据。沿用 [工作区职责](../architecture/PROJECT_STRUCTURE.md) 和 [内容编译](CONTENT_PIPELINE.md)。
 
 | 类别 | 源和运行交付 | 关键检查 |
 | --- | --- | --- |
@@ -29,6 +29,6 @@
 
 ## 已落地的候选清单切片
 
-[assets.json](../../production/art/phase2_preview/assets.json) 为夜幕、试战、野外三个程序化 GLB 模式声明稳定组件 ID、来源文件、权利说明与组件/整包预算；`scene_parts.export` 在 Blender 导出后生成 `waygate.asset.json`，`asset_manifest.py` 校验来源 SHA-256、分组预算、GLB 结构与网格/三角面/材质一致性。`make nightfall-assets` 运行单元负例并重建校验三模式。详见[候选资产清单与校验](../reports/PHASE_2_ASSETS.md)。
+[assets.json](../../production/art/phase2_preview/assets.json) 为夜幕、试战、野外三个程序化 GLB 模式声明稳定组件 ID、来源文件、权利说明与组件/整包预算；`scene_parts.export` 在 Blender 导出后生成 `waygate.asset.json`，`asset_manifest.py` 校验来源 SHA-256、分组预算、GLB 结构、二进制几何（顶点有限/索引合法/退化三角面/NORMAL/顶点色/包围盒）与网格/三角面/材质一致性。[textures.json](../../production/art/phase2_preview/textures.json) 登记 HUD 技能插画的 ImageGen 源图、打包脚本、产物尺寸/哈希/字节预算，`texture_manifest.py` 解析 WebP 头并校验来源与产物。`make nightfall-assets` 运行 15 个单元负例、重建三模式并运行两个校验 CLI。详见[候选资产清单与校验](../reports/PHASE_2_ASSETS.md)。
 
-下一步：把同一清单方式扩展到 HUD 矢量/字体、技能插画、着色器/VFX 与音频来源；补齐网格拓扑/UV/骨架/权重检查；加入 staging、失败重试/回滚与单点改源到引擎复验的耗时记录，再进入正式资产目录验收。
+下一步：把同一清单方式扩展到 HUD 矢量/字体、着色器/VFX 与音频来源；补齐流形/法线朝向、UV/骨架/权重检查；加入 staging、失败重试/回滚与单点改源到引擎复验的耗时记录，再进入正式资产目录验收。

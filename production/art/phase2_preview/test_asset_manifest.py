@@ -14,26 +14,66 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 
 
-def glb_document(triangles=3, meshes=1, material_names=("paint",)):
+def glb_bytes(triangles=3, meshes=1, material_names=("paint",), *, degenerate=False,
+              with_normal=True, with_color=True, nonfinite=False):
     if triangles % meshes:
         raise ValueError("fixture triangles must split evenly across meshes")
     per_mesh = triangles // meshes
-    doc = {
+    binary = bytearray()
+    views = []
+    accessors = []
+
+    def add_accessor(payload, component_type, count, type_name):
+        while len(binary) % 4:
+            binary.append(0)
+        offset = len(binary)
+        binary.extend(payload)
+        views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(payload)})
+        accessors.append({"bufferView": len(views) - 1, "componentType": component_type,
+                          "count": count, "type": type_name})
+        return len(accessors) - 1
+
+    gltf_meshes = []
+    for mesh_index in range(meshes):
+        positions = []
+        for tri in range(per_mesh):
+            if degenerate and mesh_index == 0 and tri == 0:
+                positions.extend([(float(tri), 0.0, 0.0), (float(tri + 1), 0.0, 0.0), (float(tri + 1), 0.0, 0.0)])
+            else:
+                positions.extend([(float(tri), 0.0, 0.0), (float(tri + 1), 0.0, 0.0), (float(tri), 0.0, 1.0)])
+        if nonfinite and mesh_index == 0:
+            x, y, z = positions[0]
+            positions[0] = (x, float("nan"), z)
+        position_accessor = add_accessor(
+            b"".join(struct.pack("<3f", *point) for point in positions), 5126, len(positions), "VEC3")
+        attributes = {"POSITION": position_accessor}
+        if with_normal:
+            normal_payload = b"".join(struct.pack("<3f", 0.0, 0.0, 1.0) for _ in positions)
+            attributes["NORMAL"] = add_accessor(normal_payload, 5126, len(positions), "VEC3")
+        if with_color:
+            color_payload = b"".join(struct.pack("<4H", 65535, 65535, 65535, 65535) for _ in positions)
+            attributes["COLOR_0"] = add_accessor(color_payload, 5123, len(positions), "VEC4")
+        gltf_meshes.append({"primitives": [{
+            "attributes": attributes,
+            "material": mesh_index % len(material_names),
+        }]})
+    while len(binary) % 4:
+        binary.append(0)
+    document = {
         "asset": {"version": "2.0"},
-        "accessors": [{"count": per_mesh * 3} for _ in range(meshes)],
-        "meshes": [{"primitives": [{"attributes": {"POSITION": index}}]} for index in range(meshes)],
+        "buffers": [{"byteLength": len(binary)}],
+        "bufferViews": views,
+        "accessors": accessors,
+        "meshes": gltf_meshes,
         "materials": [{"name": name} for name in material_names],
         "nodes": [{"mesh": index} for index in range(meshes)],
     }
-    return json.dumps(doc, separators=(",", ":")).encode("utf-8")
-
-
-def glb_bytes(triangles=3, meshes=1, material_names=("paint",)):
-    doc = glb_document(triangles=triangles, meshes=meshes, material_names=material_names)
-    padded = doc + b" " * ((4 - len(doc) % 4) % 4)
-    size = 12 + 8 + len(padded)
-    return struct.pack("<4sII", b"glTF", 2, size) + struct.pack("<II", len(padded), 0x4E4F534A) + padded
-
+    json_chunk = json.dumps(document, separators=(",", ":")).encode("utf-8")
+    json_chunk += b" " * ((4 - len(json_chunk) % 4) % 4)
+    binary_chunk = bytes(binary)
+    size = 12 + 8 + len(json_chunk) + 8 + len(binary_chunk)
+    return (struct.pack("<4sII", b"glTF", 2, size) + struct.pack("<II", len(json_chunk), 0x4E4F534A)
+            + json_chunk + struct.pack("<II", len(binary_chunk), 0x004E4942) + binary_chunk)
 
 class AssetManifestTests(unittest.TestCase):
     def setUp(self):
@@ -91,6 +131,9 @@ class AssetManifestTests(unittest.TestCase):
                                                "bytes": len(self.glb.read_bytes())})
         self.assertEqual(manifest["components"][1]["groups"], ["Hero"])
         self.assertEqual(manifest["artifact"]["gltf"]["version"], "2.0")
+        self.assertEqual(manifest["artifact"]["gltf"]["vertices"], 36)
+        self.assertEqual(manifest["artifact"]["gltf"]["degenerate_triangles"], 0)
+        self.assertEqual(manifest["artifact"]["gltf"]["bounds_m"]["max"], [4.0, 0.0, 1.0])
         manifest_path = self.root / "scene.asset.json"
         write_manifest(manifest_path, manifest)
         self.assertEqual(json.loads(manifest_path.read_text(encoding="utf-8")), manifest)
@@ -157,6 +200,22 @@ class AssetManifestTests(unittest.TestCase):
         spec_path.write_text('{"schema_version": 1, "schema_version": 1}', encoding="utf-8")
         with self.assertRaisesRegex(AssetError, "duplicate JSON property"):
             load_spec(spec_path)
+
+    def test_glb_geometry_integrity_is_enforced(self):
+        self.glb.write_bytes(glb_bytes(triangles=12, meshes=3, material_names=("glow", "paint", "stone"),
+                                       degenerate=True))
+        with self.assertRaisesRegex(AssetError, "degenerate triangles"):
+            self.build()
+        path = self.root / "bad.glb"
+        path.write_bytes(glb_bytes(with_normal=False))
+        with self.assertRaisesRegex(AssetError, "missing NORMAL"):
+            parse_glb(path)
+        path.write_bytes(glb_bytes(material_names=("paint",), with_color=False))
+        with self.assertRaisesRegex(AssetError, "requires COLOR_0"):
+            parse_glb(path)
+        path.write_bytes(glb_bytes(nonfinite=True))
+        with self.assertRaisesRegex(AssetError, "non-finite vertex"):
+            parse_glb(path)
 
     def test_checked_in_spec_loads_with_expected_modes(self):
         spec = load_spec(HERE / "assets.json")

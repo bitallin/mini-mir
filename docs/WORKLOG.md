@@ -372,3 +372,13 @@
 - 实测：`make nightfall-assets` 通过；`preview.nightfall` 68,898 三角面 / 25 网格 / 20 材质 / 3,781,232 字节（SHA-256 `6873e4314390…`），`preview.trial` 68,898 / 31 / 20 / 3,784,832（`8b32aab8fb7f…`），`preview.field` 69,556 / 35 / 20 / 3,830,948（`5a6d7cabc6a6…`）；三模式 GLB 哈希与接入前已有构建逐字节一致。组件实测全部低于预算（环境 64,758≤70,000 面/18≤20 材质，守门人 2,602≤4,000/2，Barkkin 1,168≤2,000/2，灰烬猎犬 658≤1,000/2，武器 116/178≤300，圣物 76≤300，整包 68,898/69,556≤75,000、35≤40 网格、20≤24 材质、3.83 MiB≤4 MiB）。CLI 对篡改三角面的 manifest 以 `glTF geometry does not match group metrics` 退出 1。
 - 边界：仅覆盖 Blender 程序化 GLB 候选资产与清单/预算；未包含 HUD 矢量/字体授权、AI 技能插画、着色器/VFX、音频源清单，未做网格拓扑/UV/骨架/权重/贴图压缩检查、并发 staging/回滚策略与制作评审耗时；正式资产目录与产品/技术美术签收待后续。
 - 证据：新增 `docs/reports/PHASE_2_ASSETS.md`；更新 `docs/production/ASSET_PIPELINE.md`、`production/art/phase2_preview/SOURCES.md`、`PROJECT_STATUS.md`、`README.md`、`WORKLOG.md`。
+
+## 2026-12-16 · Phase 2.2 资产校验扩展：几何完整性与 HUD 技能插画
+
+- 继续扩展 Phase 2.2 候选资产校验，补上 GLB 二进制几何与 HUD 技能插画来源链：
+  - `asset_manifest.py` 升级 `parse_glb`：解析 JSON+BIN chunk、accessor/bufferView 偏移与步长，要求每个 primitive 有 POSITION/NORMAL，`paint`/`glow` 材质必须带 COLOR_0；逐顶点检查有限性、逐索引检查范围、逐三角形检查退化面积；输出顶点数、退化面数（要求 0）与包围盒 `bounds_m` 写入 `waygate.asset.json` 的 `artifact.gltf`，磁盘复验时逐项比对。`scene_parts.py` 导出调用与既有三模式 GLB 哈希保持不变。
+  - 新增 `textures.json`：登记两张 1254×1254 ImageGen 源图（`source/skill-grid.webp`、`skill-flare.webp`）与五张打包 HUD 技能插画（`sword` 176×176、`slash`/`vortex`/`ice`/`flare` 128×128）的尺寸、字节预算（8192/文件）、SHA-256、打包脚本 `pack-skill-art.sh` 与 ImageMagick 工具版本，保留模型版本/种子未提供及内部候选权利说明。新增 `texture_manifest.py`（纯标准库 WebP RIFF/VP8/VP8L/VP8X 尺寸解析与清单校验）和 `check-textures.py` CLI。
+  - 测试：`test_asset_manifest.py` 10 例（新增 GLB 几何完整性：退化三角面、缺 NORMAL、paint 缺 COLOR_0、非有限坐标；测试 GLB 改为带 BIN chunk/accessor 的真实结构）；新增 `test_texture_manifest.py` 5 例（有效清单、仓库清单、尺寸/哈希/字节/预算不匹配、缺失文件/错误引用/非法路径、坏 WebP/截断 chunk）。Makefile `nightfall-assets` 改为运行 `test_*.py` 并追加 `check-textures.py`。
+- 实测：`make nightfall-assets` 通过（15 个单测 OK + 三模式重建 + GLB/HUD CLI）；nightfall/trial 131,089 顶点、field 132,325 顶点，三模式退化三角面 0，包围盒 `(-19.6,-1.1243,-19.6)..(19.6,7.107,19.6)`，GLB 哈希仍为 `6873e4314390…` / `8b32aab8fb7f…` / `5a6d7cabc6a6…`。HUD 五条 PASS（`5026/5164/5032/7316/5556` B，176×176 与 128×128）；执行 `pack-skill-art.sh` 重打包后五个文件 SHA-256 未变且 `git status` 对产物无改动。
+- 边界：几何校验仍非完整拓扑/法线朝向/UV/骨架权重验证；HUD 只覆盖技能插画源图→打包产物，字体授权、HUD 矢量绘制、着色器/VFX 与音频清单仍待；未做并发 staging/回滚与制作耗时统计；正式资产目录与产品/技术美术签收待后续。
+- 证据：更新 `docs/reports/PHASE_2_ASSETS.md`、`docs/production/ASSET_PIPELINE.md`、`production/art/phase2_preview/SOURCES.md`、`PROJECT_STATUS.md`、`README.md`、`WORKLOG.md`；新增 `textures.json`、`texture_manifest.py`、`check-textures.py`、`test_texture_manifest.py`。
