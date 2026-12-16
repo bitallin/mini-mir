@@ -75,6 +75,8 @@ var _map_button: Button
 var _menu_button: Button
 var _aim: Button
 var _auto: Button
+var _auto_state: Label
+var _auto_server := false
 var _potion: Button
 var _potion_count: Label
 var _skill_state: Dictionary[String, Dictionary] = {}
@@ -271,10 +273,10 @@ func build_combat() -> void:
 		_potion.disabled = remaining == 0)
 	_auto = round_button(Vector2(225, 70), 39, "自动战斗", "auto")
 	_auto.toggle_mode = true
-	var auto_state := label(_auto, Rect2(1, 24, 37, 13), "自动", 9, PAPER, CENTER)
+	_auto_state = label(_auto, Rect2(1, 24, 37, 13), "自动", 9, PAPER, CENTER)
 	_auto.toggled.connect(func(active: bool) -> void:
-		auto_state.text = "开启" if active else "自动"
-		auto_state.modulate = GREEN if active else Color.WHITE
+		_auto_state.text = "开启" if active else "自动"
+		_auto_state.modulate = GREEN if active else Color.WHITE
 		auto_changed.emit(active))
 	var swap := round_button(Vector2(228, 174), 28, "切换目标", "cycle")
 	if live:
@@ -292,6 +294,15 @@ func set_potions(remaining: int, ready: bool) -> void:
 	_potion_count.text = str(remaining)
 	_potion.disabled = remaining <= 0 or not ready
 	_potion.modulate = Color("#968c83") if _potion.disabled else Color.WHITE
+
+
+func sync_auto(active: bool) -> void:
+	if active == _auto_server:
+		return
+	_auto_server = active
+	_auto.set_pressed_no_signal(active)
+	_auto_state.text = "开启" if active else "自动"
+	_auto_state.modulate = GREEN if active else Color.WHITE
 
 
 func round_button(center: Vector2, diameter: float, caption: String, glyph: String,

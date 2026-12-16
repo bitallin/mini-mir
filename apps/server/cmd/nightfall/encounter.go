@@ -44,6 +44,7 @@ func newEncounter() encounter {
 }
 
 func (s *encounter) step(in intent) {
+	fresh := in.Seq > s.lastSeq
 	action := s.readIntent(in)
 	if f := s.Field; f != nil {
 		f.Healed = 0
@@ -79,6 +80,10 @@ func (s *encounter) step(in intent) {
 			f.AutoWait = 0
 		}
 		return
+	}
+	if f := s.Field; f != nil && f.Auto && fresh && (math.Hypot(in.DX, in.DZ) > 0 ||
+		action == "attack" || action == "fire" || action == "pickup" || action == "swap") {
+		f.Auto, f.AutoWait = false, 0
 	}
 	if action != "potion" && s.Field != nil && s.Field.Auto {
 		action = s.autoIntent()

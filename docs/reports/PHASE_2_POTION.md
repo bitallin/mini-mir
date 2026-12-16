@@ -9,7 +9,7 @@
 - HUD 右下“治疗药剂”按钮在单人灰烬古道试炼中启用（其它试炼、预览和存档模式维持禁用或静态占位）；按钮上的计数来自服务端快照，不再使用预览占位数字。满血、倒地、已清场、冷却中或无剩余药瓶时按钮置灰；受伤且可饮用时恢复高亮。
 - 服务端在 `hunt` 中增加 `Potions` 与 `PotionCD`（均 `json:",omitempty"`），每次试炼（含再战）初始 3 瓶。收到 `potion` 动作时 `drinkPotion()` 校验玩家存活、未清场、有药、冷却为 0 且生命低于上限，然后回复 `min(50, MaxHP - HP)`、扣除 1 瓶、进入 20 Tick（1.0 秒）冷却，并把实际回复量写入 `Field.Healed` 供客户端显示绿色 `+N` 飘字。
 - 饮用动作占用该服务端 Tick：不移动、不普攻、不施放地火，也不推进怪物与精英动作。`advance()` 每 Tick 递减冷却；满血、冷却中、空瓶、倒地或已清场时的请求被拒绝且不扣药。`retryField()` 由 `newField()` 补满 3 瓶并清空冷却。
-- 自动战斗保持 `Auto` 开关规则，在 `autoIntent()` 最前检查 `2 * HP <= MaxHP` 且还有药、冷却结束，优先返回 `potion`；否则继续选最近目标、靠近、普攻或按冷却施放地火。手动点击“自动战斗”与药剂互不改变既有输入协议，仍只有 `Seq/DX/DZ/Action`。
+- 自动战斗保持 `Auto` 开关规则，在 `autoIntent()` 最前检查 `2 * HP <= MaxHP` 且还有药、冷却结束，优先返回 `potion`；否则继续选最近目标、靠近、普攻或按冷却施放地火。手动点击治疗药剂不会关闭自动（自动战斗下的手动移动/普攻/地火/拾取/换装接管见[自动战斗试验](PHASE_2_AUTO.md)）；输入协议仍只有 `Seq/DX/DZ/Action`。
 - 客户端无新增消息类型：`hud.gd` 增加 `potion_available`、`potion_requested` 与 `set_potions(remaining, ready)`；`trial.gd` 仅在单人野外置 `potion_available=true`，把按钮点击转成一次性 `Action: "potion"`，根据快照刷新计数、禁用状态和回血飘字，并新增 `--potion-check` 观察器选择。
 
 ## 验证

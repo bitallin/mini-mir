@@ -7,7 +7,7 @@
 ## 规则与交互
 
 - HUD 右下“自动战斗”按钮在单人灰烬古道试炼中启用（其它试炼和预览维持禁用/静态外观）；点击/触摸切换后按钮文字变为“开启”并显示绿色，客户端发一次 `Action: "auto"` 指令。
-- 服务端在 `intent` 之外不新增消息类型：收到 `auto` 就翻转本席 `Field.Auto`，在快照 `Field` 中带回（`omitempty`）。开启后每个服务端 Tick 覆盖移动、普攻和地火为自动决策；玩家手动摇杆/普攻输入暂不生效，再点一次“自动”关闭并立即清除移动与按键意图。
+- 服务端在 `intent` 之外不新增消息类型：收到 `auto` 就翻转本席 `Field.Auto`，在快照 `Field` 中带回（`omitempty`）。开启后每个服务端 Tick 自动决策移动、普攻和地火；再点一次“自动”关闭并立即清除移动与按键意图。自动开启期间收到新的手动移动、普攻、地火、拾取或切换装备输入时，服务端立即关闭自动并在同一 Tick 执行该手动输入（见“手动接管”）；点击治疗药剂不会关闭自动。
 - 自动策略（仅开放场地直线移动）：
   - 每个 Tick 先检查生命：`2 * HP <= MaxHP` 且还有治疗药剂、冷却结束时优先返回 `potion`，由同一步结算回血并跳过本 Tick 战斗；否则再按下列规则行动（详见[治疗药剂试验](PHASE_2_POTION.md)）。
   - 猎犬波次中选最近的存活猎犬。距目标大于 `reach - 0.15 m`（默认 1.65 m）时沿直线靠近；地火冷却结束且最近目标在 `FireRadius`（2.45 m）内时施放地火；进入 `reach` 后保持普攻。
@@ -49,8 +49,28 @@ xvfb-run -a build/field/nightfall --field "${GODOT_BIN:-godot}" \
   --trial-frames="$PWD/build/field/loop-frames"
 ```
 
+## 手动接管
+
+2026-12-16 补充：自动战斗期间玩家不再被锁定；摇杆/移动、普攻、地火、拾取或切换装备输入会立即接管。
+
+![手动移动接管自动战斗](phase-2/field/takeover.png)
+
+- 服务端：`encounter.step` 只对序号递增的新输入判定手动接管：`DX/DZ` 非零或 `Action` 为 `attack`、`fire`、`pickup`、`swap` 时，若本席 `Field.Auto` 开启则置为关闭并清空 `AutoWait`，同一 Tick 继续按手动输入移动、施放、拾取或换装；`potion` 与 `auto` 开关不触发接管。倒地/结算流程仍按既有规则处理手动 `retry`。
+- 客户端：`hud.gd` 新增 `set_auto()`/`sync_auto()`，`combat_bindings.display` 按服务端快照同步“自动战斗”按钮的按下状态、文字（`自动`/`开启`）和颜色；仅在服务端快照的 `Field.Auto` 发生切换时更新，避免本地点击后等待回包期间被旧快照闪回。`trial.gd` 新增 `--takeover-check` 观察器选择。
+- Go 用例：`TestAutoStopsOnManualInput` 验证手动移动取消自动并实际移动、之后不再自动移动或施法；手动普攻、地火、切换装备在取消自动的同一 Tick 生效；点击治疗药剂不关闭自动。
+- 端到端：`make field-takeover-check` 无头输出 `PASS auto takeover: manual stick canceled auto, HUD synced off and player stopped at tick 52 (auto tick 2, move 0.55 → 0.35)`；Xvfb 960 × 540 Compatibility 低档窗口输出 `PASS auto takeover: manual stick canceled auto, HUD synced off and player stopped at tick 78 (auto tick 25, move 0.51 → 0.11)`，并保存 `takeover.png`（手动左移后自动按钮文字为“自动”且未按下，停止摇杆后位置保持不变）。
+
+```sh
+make field-takeover-check
+mkdir -p build/field/takeover-frames
+xvfb-run -a build/field/nightfall --field "${GODOT_BIN:-godot}" \
+  --path "$PWD/build/field/project" --resolution 960x540 --rendering-method gl_compatibility \
+  --audio-driver Dummy -- nightfall --quality=low --check-trial --takeover-check \
+  --trial-frames="$PWD/build/field/takeover-frames"
+```
+
 ## 边界与下一步
 
 - 仅单人灰烬古道试炼；双人、职业、行囊/领主/存档模式仍禁用按钮且服务端不处理双人房间的 `auto`。没有离线挂机、后台运行、掉线后托管或跨会话恢复；自动再战只在客户端保持连接的试炼会话内循环，长期轮次收益曲线尚未调优。
-- 自动走位只有开放场地直线靠近，没有障碍寻路、走位闪避预警或目标切换策略；地火按冷却与最近目标距离施放，不做多目标密度判断。手动输入在自动开启期间被覆盖，未提供“手动立即接管”。
+- 自动走位只有开放场地直线靠近，没有障碍寻路、走位闪避预警或目标切换策略；地火按冷却与最近目标距离施放，不做多目标密度判断。手动移动、普攻、地火、拾取与切换装备会关闭自动并在同一 Tick 接管；点击治疗药剂与“自动”按钮不触发接管。
 - 现有 HUD 布局、截屏与数值未改；自动按钮在预览静态样式中仍为占位外观。手机触控体验、长时间挂机收益曲线、掉线/重连下的自动状态、是否进入正式联机与产品验收留待后续评审。

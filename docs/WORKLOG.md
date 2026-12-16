@@ -353,3 +353,12 @@
 - 验证：`TestAutoFieldRetriesClearedRound` 覆盖自动清场时 `AutoWait=60`、倒计时期间保持第一场、第 60 Tick 自动进入第二场并保持 Lv.2 / 50 XP / 攻击 98 / 生命 140 / 3 瓶药剂 / 自动开启；`TestAutoRetryCancelsAndIgnoresDeath` 覆盖关闭自动取消、重新开启重新计时、手动再战立即接管及倒地不重试。`make field-loop-check` 无头端到端第 293 Tick PASS（首场 233 Tick 清场、切换 Tick 1）；Xvfb 960×540 Compatibility 低档窗口第 310 Tick PASS（首场 250 Tick 清场、切换 Tick 19），保存 `loop.png`（清场结算画面显示 `自动再战 2.5 秒`、Lv.2、攻击 98、药剂 3、按钮“开启”）。`make hud-check` 九组、`field-check`、`field-auto-check`、`field-potion-check`、`trial-check`、`duo-check`、`go test -race -count=1 ./...`、`go vet ./...` 通过。
 - 边界：仅单人灰烬古道试炼；清场后自动再战 3 秒，倒地/关闭自动/手动再战即时接管，无离线托管、跨会话恢复或其他模式；长期轮次经验曲线与等级/攻击增长未调优，真机与产品验收待评审。
 - 证据：新增 `docs/reports/phase-2/field/loop.png`；更新 `PHASE_2_AUTO.md`（自动再战循环章节与边界）、`PHASE_2_FIELD.md`、`PHASE_2_POTION.md`、`PROJECT_STATUS.md`、`README.md`、`WORKLOG.md`。
+
+## 2026-12-16 · 灰烬古道自动战斗手动接管
+
+- 自动战斗原在开启期间覆盖玩家手动移动、普攻与地火；本轮加入手动立即接管：
+  - 服务端 `apps/server/cmd/nightfall/encounter.go`：`step` 在读取新序号输入后判断非零 `DX/DZ` 或 `Action` 为 `attack`/`fire`/`pickup`/`swap`；若 `Field.Auto` 开启则关闭并清空 `AutoWait`，同一 Tick 按手动输入结算；`potion` 与 `auto` 开关不触发接管。`TestAutoStopsOnManualInput` 覆盖手动移动（取消后不再自动移动/施法）、普攻、地火、换装（攻击 90）以及药剂保持自动。
+  - 客户端 `hud.gd` 增加 `_auto_state`/`_auto_server`/`sync_auto()`，`combat_bindings.gd` 在 `display` 中按快照同步自动按钮按下、文字与颜色；`trial.gd` 新增 `--takeover-check`，新增 `field_takeover_check.gd`：点击自动后等待自动接战，再按住摇杆左移，确认服务端取消自动、HUD 同步为“自动”、松手后位置稳定且无自动施法；Makefile 增加 `field-takeover-check`。
+- 验证：`make field-takeover-check` 无头第 52 Tick PASS（自动 Tick 2，位置 0.55 → 0.35）；Xvfb 960×540 Compatibility 低档窗口第 78 Tick PASS（自动 Tick 25，位置 0.51 → 0.11），保存 `takeover.png`（自动按钮未按下、文字“自动”、角色与猎犬近身、摇杆已回中）。`hud-check` 九组、`field-check`、`field-auto-check`、`field-potion-check`、`field-loop-check`、`trial-check`、`duo-check`、`go test -race -count=1 ./...`、`go vet ./...` 通过。
+- 边界：仅单人灰烬古道试炼；移动/普攻/地火/拾取/换装触发接管，药剂点击与自动开关不触发；倒地和结算流程保持既有手动再战规则；其他模式未接入。真机手感、产品验收待评审。
+- 证据：新增 `docs/reports/phase-2/field/takeover.png`；更新 `PHASE_2_AUTO.md`（手动接管章节与边界）、`PHASE_2_FIELD.md`、`PHASE_2_POTION.md`、`PROJECT_STATUS.md`、`README.md`、`WORKLOG.md`。

@@ -361,6 +361,61 @@ func TestAutoRetryCancelsAndIgnoresDeath(t *testing.T) {
 	}
 }
 
+func TestAutoStopsOnManualInput(t *testing.T) {
+	s := newField()
+	f := s.Field
+	s.input("auto")
+	startX := s.X
+	s.step(intent{Seq: s.Tick + 1, DX: 1})
+	if f.Auto || s.X <= startX {
+		t.Fatalf("manual movement did not cancel auto: x=%v %+v", s.X, f)
+	}
+	for range 8 {
+		s.step(intent{})
+	}
+	x, z, casts, kills := s.X, s.Z, f.Casts, f.Kills
+	for range 20 {
+		s.step(intent{})
+	}
+	if f.Auto || s.X != x || s.Z != z || f.Casts != casts || f.Kills != kills {
+		t.Fatalf("auto resumed after manual movement: x=%v z=%v %+v", s.X, s.Z, f)
+	}
+	a := newField()
+	a.input("auto")
+	a.X, a.Z = 0, 0
+	a.Field.Pack[0].X, a.Field.Pack[0].Z = 1, 0
+	a.step(intent{Seq: a.Tick + 1, Action: "attack"})
+	if a.Field.Auto || a.Field.Target != 0 || a.Swing == 0 {
+		t.Fatalf("manual attack did not cancel auto: %+v", a)
+	}
+	b := newField()
+	b.input("auto")
+	b.X, b.Z = 0, 0
+	for i, x := range []float64{1, b.Field.FireRadius, b.Field.FireRadius + .01} {
+		b.Field.Pack[i].X, b.Field.Pack[i].Z = x, 0
+	}
+	b.step(intent{Seq: b.Tick + 1, Action: "fire"})
+	if b.Field.Auto || b.Field.Casts != 1 || b.Field.Pack[0].HP != 40 || b.Field.Pack[1].HP != 40 || b.Field.Pack[2].HP != 150 {
+		t.Fatalf("manual fire did not cancel auto: %+v", b.Field)
+	}
+	c := newField()
+	c.input("auto")
+	c.Field.HasMoon = true
+	c.step(intent{Seq: c.Tick + 1, Action: "swap"})
+	if c.Field.Auto || !c.Upgraded || c.Field.Attack != 90 {
+		t.Fatalf("manual swap did not cancel auto: %+v", c)
+	}
+	p := newField()
+	p.input("auto")
+	p.Field.Pack = nil
+	p.X, p.Z = -2.6, 1.85
+	p.HP = 40
+	p.input("potion")
+	if !p.Field.Auto || p.HP != 90 || p.Field.Potions != potionCharges-1 {
+		t.Fatalf("potion canceled auto: hp=%d %+v", p.HP, p.Field)
+	}
+}
+
 func TestPackConvergesOnSeparateSides(t *testing.T) {
 	s := newField()
 	s.X, s.Z = 1.65, -.2
