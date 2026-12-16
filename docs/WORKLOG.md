@@ -314,3 +314,13 @@
 - 验证：`make content content-test` 通过（含正半径写入与 0 半径拒绝）；`go test -race ./...`、`go vet ./...` 通过；`make -j2 content-test server-check multiplayer-check multiplayer-touch-check persistence-check`（`POSTGRES_IMAGE=postgres:16`）`rc=0`（双客户端断线续接、触控入口、PostgreSQL SIGKILL/暂停/所有权退出全部 PASS）；`make world-load` 与 `make world-load-postgres` 均 `rc=0`（后者数据库核对 24 角色/432 检查点行）。
 - 证据：原广播记录保存为 `docs/reports/phase-1/world-load-24-broadcast.json` 与 `world-load-postgres-24-broadcast.json`，当前 AOI 记录为 `world-load-24.json` 与 `world-load-postgres-24.json`；更新 `PHASE_1_REVIEW.md`、`NETWORK_ARCHITECTURE.md`、`CONTENT_PIPELINE.md`、`PROJECT_STATUS.md`、`PERFORMANCE_BUDGET.md`。
 - 未完成/下一步：增量基线确认与进入/离开/区域事件订阅（当前靠完整可见子集）、多地图/64 会话调度与正式大图密度、数据库故障下持续负载与慢查询/pprof 对齐、真实 WSS/移动网络与设备；Phase 2 客户端渲染阶梯与 HUD/资产正式化仍按前记录待办。
+
+## 2026-12-16 · 2 vCPU 受限世界负载与 AOI 端到端回归
+
+- 按性能预算“服务端预算 2 vCPU / 2 GiB Linux 初始试验”，对上一轮 AOI 地图在 `taskset -c 0,1` + `GOMAXPROCS=2` 下重跑 24 会话 15 s（worldload 与 Go 服务共享两核，Go 报告 `cpus: 2`；PostgreSQL 16.16 容器运行在未限核 Docker 宿主）。无需服务端改动：
+  - 内存：Tick P50/P95/P99 0.013/0.922/1.248 ms（最大 1.535 ms，0/340 超 50 ms），快照字节 P50/P95 677/724 字节、下行 6.19/6.39 KiB/s，到达间隔 P50/P95 99.99/101.05 ms（最大 102.96 ms），可见玩家 6/10.50/20（最小/均值/最大），服务 CPU 0.45 s / 15 s（双核约 3.0%）、峰值 RSS 11,200 KiB，命令队列 0、干净停机。
+  - PostgreSQL 16.16：Tick 0.112/0.688/1.041 ms（最大 1.886 ms，0/340 超 50 ms），快照字节 1,016/1,067 字节、下行 9.36/9.72 KiB/s，到达间隔 99.99/101.10 ms（最大 102.51 ms）；408 检查点 0 失败/0 重试、待处理峰值 23，排队等待 P50/P95/P99/最大 15.00/38.39/84.59/90.54 ms，保存 1.055/1.971/9.216/16.112 ms，总耗时 16.11/40.68/85.63/91.68 ms；服务 CPU 0.76 s / 15 s（双核约 5.1%）、峰值 RSS 12,052 KiB；停机后核对 24 角色/432 检查点行/最大修订 18。受限下排队尾值高于未限核样本，但仍远低于每秒节奏与 2 s 超时；Tick 与下行均满足预算。
+- 新增 `TestInterestVisibilityOverWebSocket`（`apps/server/world_test.go`）：在 4 m 兴趣半径的回环世界用两个真实 WebSocket 客户端验证加入 baseline（先入 1 人、后入 2 人）、分别向两侧走出半径后各自快照只剩本人、回到半径内双方重新可见；覆盖 AOI 在协议层“出现即创建、缺席即移除”的端到端语义（`-race -run TestInterest` 通过，耗时约 2 s）。
+- 验证：`go test -race ./...`、`go vet ./...` 通过；受限运行由当前 `build/bin/worldload` 与 `mini-legend-server` 直接执行并写 JSON（`world-load-24-2vcpu.json`、`world-load-postgres-24-2vcpu.json`），PostgreSQL 脚本再次核对数据库行数 PASS。
+- 证据：新增 `docs/reports/phase-1/world-load-24-2vcpu.json` 与 `world-load-postgres-24-2vcpu.json`；更新 `PHASE_1_REVIEW.md`（2 vCPU 表、AOI 端到端回归说明、待解决项）、`PROJECT_STATUS.md`、`PERFORMANCE_BUDGET.md`。
+- 未完成/下一步：增量基线/事件订阅、多地图 64 会话与正式大图密度、数据库故障下持续负载与慢查询/pprof 对齐、真实 WSS/移动网络与设备；客户端渲染与资产/HUD 仍按前记录待办。

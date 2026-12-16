@@ -111,6 +111,121 @@ func TestInterestRadiusFiltersVisiblePlayers(t *testing.T) {
 	}
 }
 
+func TestInterestVisibilityOverWebSocket(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	version := strings.Repeat("a", 64)
+	world := newWorldEndpoint(ctx, worldConfig{version, mapLayout{
+		Bounds: [2]float64{12, 12}, InterestRadiusM: 4,
+	}}, nil)
+	server := httptest.NewServer(http.HandlerFunc(world.serve))
+	url := "ws" + strings.TrimPrefix(server.URL, "http")
+	dial := func() (*websocket.Conn, welcome) {
+		t.Helper()
+		client, _, err := websocket.Dial(ctx, url, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := writeMessage(ctx, client, hello{Type: "hello", Protocol: protocolVersion, ContentVersion: version}); err != nil {
+			t.Fatal(err)
+		}
+		var joined welcome
+		if err := readMessage(ctx, client, &joined); err != nil {
+			t.Fatal(err)
+		}
+		if joined.Type != "welcome" {
+			t.Fatalf("unexpected join reply: %+v", joined)
+		}
+		return client, joined
+	}
+	first, firstWelcome := dial()
+	second, secondWelcome := dial()
+	readers := make([]<-chan snapshot, 2)
+	for index, client := range []*websocket.Conn{first, second} {
+		updates := make(chan snapshot, 1)
+		readers[index] = updates
+		go func(conn *websocket.Conn, out chan snapshot) {
+			for {
+				var state snapshot
+				if err := readMessage(ctx, conn, &state); err != nil {
+					return
+				}
+				select {
+				case <-out:
+				default:
+				}
+				out <- state
+			}
+		}(client, updates)
+	}
+	t.Cleanup(func() {
+		first.CloseNow()
+		second.CloseNow()
+		server.Close()
+		cancel()
+		<-world.done
+		<-world.workerDone
+	})
+	if len(firstWelcome.Baseline.Players) != 1 || len(secondWelcome.Baseline.Players) != 2 {
+		t.Fatalf("unexpected join baselines: %d and %d", len(firstWelcome.Baseline.Players), len(secondWelcome.Baseline.Players))
+	}
+
+	waitVisible := func(updates <-chan snapshot, count int) snapshot {
+		t.Helper()
+		deadline := time.After(3 * time.Second)
+		for {
+			select {
+			case state := <-updates:
+				if len(state.Players) == count {
+					return state
+				}
+			case <-deadline:
+				t.Fatalf("expected %d visible players before timeout", count)
+			}
+		}
+	}
+	var firstSeq, secondSeq uint64
+	drive := func(firstDX, secondDX float64) {
+		t.Helper()
+		for range 10 {
+			firstSeq++
+			secondSeq++
+			zero := 0.0
+			if err := writeMessage(ctx, first, move{Type: "move", InputSeq: firstSeq, DX: &firstDX, DZ: &zero}); err != nil {
+				t.Fatal(err)
+			}
+			if err := writeMessage(ctx, second, move{Type: "move", InputSeq: secondSeq, DX: &secondDX, DZ: &zero}); err != nil {
+				t.Fatal(err)
+			}
+			time.Sleep(80 * time.Millisecond)
+		}
+	}
+	ids := func(state snapshot) map[string]bool {
+		found := make(map[string]bool, len(state.Players))
+		for _, point := range state.Players {
+			found[point.ID] = true
+		}
+		return found
+	}
+
+	drive(-1, 1)
+	firstApart := waitVisible(readers[0], 1)
+	secondApart := waitVisible(readers[1], 1)
+	if !ids(firstApart)[firstWelcome.SelfID] || !ids(secondApart)[secondWelcome.SelfID] {
+		t.Fatalf("far players were visible: %+v / %+v", firstApart.Players, secondApart.Players)
+	}
+	// A move last input remains active for inputLifetime; wait for the coast to end before returning.
+	time.Sleep(inputLifetime)
+	drive(1, -1)
+	firstBack := waitVisible(readers[0], 2)
+	secondBack := waitVisible(readers[1], 2)
+	for _, state := range []snapshot{firstBack, secondBack} {
+		found := ids(state)
+		if !found[firstWelcome.SelfID] || !found[secondWelcome.SelfID] {
+			t.Fatalf("reunited players were not both visible: %+v", state.Players)
+		}
+	}
+}
+
 func TestCheckpointCatchesUpAfterInFlightSave(t *testing.T) {
 	now := time.Now()
 	world := newInstance(mapLayout{Bounds: [2]float64{12, 12}})

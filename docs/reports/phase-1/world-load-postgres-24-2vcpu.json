@@ -1,0 +1,93 @@
+{
+  "cpus": 2,
+  "duration_s": 15,
+  "go_version": "go1.27.5",
+  "input_hz": 10,
+  "os": "linux/amd64",
+  "persistence": "postgres",
+  "rejected": {},
+  "requested": 24,
+  "server": {
+    "checkpoints": {
+      "completed": 408,
+      "failed": 0,
+      "pending": 0,
+      "pending_peak": 23,
+      "queue_length": 0,
+      "queue_wait_ms": {
+        "count": 408,
+        "max_ms": 90.539,
+        "p50_ms": 15.002,
+        "p95_ms": 38.388,
+        "p99_ms": 84.588,
+        "window": 408
+      },
+      "queued": 408,
+      "retries": 0,
+      "save_ms": {
+        "count": 408,
+        "max_ms": 16.112,
+        "p50_ms": 1.055,
+        "p95_ms": 1.971,
+        "p99_ms": 9.216,
+        "window": 408
+      },
+      "total_ms": {
+        "count": 408,
+        "max_ms": 91.684,
+        "p50_ms": 16.109,
+        "p95_ms": 40.68,
+        "p99_ms": 85.631,
+        "window": 408
+      }
+    },
+    "command_queue": 0,
+    "cpu_seconds_measure": 0.76,
+    "cpu_seconds_total": 0.9,
+    "log": [
+      "2026/12/16 11:00:26 PostgreSQL character persistence enabled",
+      "2026/12/16 11:00:26 listening on 127.0.0.1:46533",
+      "2026/12/16 11:00:43 world shutdown completed"
+    ],
+    "peak_rss_kib": 12052,
+    "rss_kib": 12052,
+    "sessions": 24,
+    "shutdown_clean": true,
+    "tick": {
+      "count": 340,
+      "max_ms": 1.886,
+      "overruns": 0,
+      "p50_ms": 0.112,
+      "p95_ms": 0.688,
+      "p99_ms": 1.041,
+      "window": 340
+    }
+  },
+  "sessions": 24,
+  "snapshots": {
+    "bytes": {
+      "p50": 1016,
+      "p95": 1067,
+      "max": 1689
+    },
+    "downstream_kib_s": {
+      "p50": 9.36,
+      "p95": 9.72,
+      "max": 9.8
+    },
+    "interval_ms": {
+      "p50": 99.99,
+      "p95": 101.1,
+      "p99": 101.53,
+      "max": 102.51
+    },
+    "players_per_sample": {
+      "max": 20,
+      "mean": 10.5,
+      "min": 6
+    },
+    "received": 3600,
+    "total_bytes": 3445632
+  },
+  "warmup_s": 2
+}
