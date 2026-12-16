@@ -218,3 +218,15 @@
 - 证据刷新：`docs/reports/phase-2/nightfall/render-samples.json` 与新增 `render-breakdown.json`；更新 `docs/reports/PHASE_2_NIGHTFALL.md`、`docs/PROJECT_STATUS.md`。基线在本轮重跑，与上一轮少量波动，表格以本轮样本为准。
 - 实测环境同前（AMD EPYC 7542 128 逻辑核无 cgroup 配额、Mesa 21.2.6 OpenGL llvmpipe、Vulkan llvmpipe LLVM 23.1.6、`LP_NUM_THREADS=5`、`VK_ICD_FILENAMES=/opt/mesa-gl/share/vulkan/icd.d/lvp_icd.x86_64.json`）。
 - 未完成：HUD 合批/图集重构本身、局部灯光预算定档、真机帧时与显存。
+
+## 2026-12-16 · HUD 绘制调用优化（环形着色器、图标与小地图烘焙）
+
+- 按拆分结果实施 HUD 优化，场景几何与美术内容不变（GLB 仍 `ff33172b…`、3,739,992 字节）：
+  - `hud_ring.gd` 改用 `hud_ring.gdshader` 单次 SDF 绘制（阴影、金边、9 段渐变与高光弧），每环 1 次绘制调用（10 环 312 → 10）。
+  - `glyph.gd` 首次布局后把自绘图标经 2× SubViewport 一次性烘焙为 `ImageTexture`，之后单次 `draw_texture_rect`；无头环境自动保留原矢量自绘回退（43 图标 329 → 43）。
+  - `hud_minimap.gd` 将静态底图与静态敌人/地标烘焙为纹理，仅动态目标/队友圆点逐帧重绘，同样保留无头回退（小地图 110 → 1，静态预览）。
+- 实测（同前 EPYC 7542/llvmpipe 环境，`render-baseline.py --repetitions 1 --breakdown`）：总绘制调用 Comp 标准 1032→335、低档 976→279，Mobile 标准 992→295、低档 976→279；HUD 自身约 930→234（-75%），图元标准档 245,638→199,460（进入 ≤200k 首轮阈值）、低档 147,384→101,206；低档 P50 118.4→72.7 ms，Mobile 标准 151.5→131.2 ms；首帧 2.5/2.1/2.7/3.7 s 与 RSS 无明显回退。
+- 视觉保真：默认 960 × 540 实拍与优化前归档图逐像素比较平均绝对差 0.67/255，>16 的像素 1.24%（多为抗锯齿边缘）；头像环、技能环、按钮、图标、小地图并排目视一致。GLB 未变。
+- 验证：`CHECK_HUD=1 capture.sh build/nightfall` 7 图与九组控件对照通过；`make -j2 field-check trial-check duo-check classes-check career-check`（`POSTGRES_IMAGE=postgres:16`）全过；带渲染窗口的 `build/field/nightfall --field ... --quality=low --check-trial` 通过（live 模式动态小地图与实时烘焙）。
+- 证据：刷新 `docs/reports/phase-2/nightfall/*.png`、`render-samples.json`、`render-breakdown.json`、`docs/reports/phase-2/unified/reference.png`、`PHASE_2_NIGHTFALL.md`、`PHASE_2_HUD.md`、`PROJECT_STATUS.md`。
+- 未完成/下一步：HUD 余下 234 次调用主要在 42 个 Panel（约 125 次）与 51 个 Label（约 102 次，含描边）；继续压缩需 Panel 底板合图/9 切片与文字描边合并；场景材质合批/2 材质目标、真机验证仍待。

@@ -1,10 +1,60 @@
 extends Control
 
+const BAKE_SCALE := 2
+
 var symbol: String
 var tint := Color("#f4ce83")
+var baking := false
+var _texture: Texture2D
+var _bake_job: SubViewport
+
+
+func _ready() -> void:
+	if baking:
+		return
+	resized.connect(_bake)
+	_bake()
+
+
+# Rasterise the procedural icon once through a SubViewport so instances draw a
+# single textured quad instead of dozens of primitive calls per frame.
+func _bake() -> void:
+	if baking or _texture != null or _bake_job != null:
+		return
+	if DisplayServer.get_name() == "headless" or size.x <= 0.0 or size.y <= 0.0:
+		return
+	var extent := Vector2i(maxi(1, ceili(size.x * BAKE_SCALE)), maxi(1, ceili(size.y * BAKE_SCALE)))
+	var job := SubViewport.new()
+	job.size = extent
+	job.transparent_bg = true
+	job.disable_3d = true
+	job.gui_disable_input = true
+	job.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var source = load("res://glyph.gd").new()
+	source.baking = true
+	source.symbol = symbol
+	source.tint = tint
+	source.size = Vector2(extent)
+	job.add_child(source)
+	add_child(job)
+	_bake_job = job
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(job):
+		_bake_job = null
+		return
+	var image: Image = job.get_texture().get_image()
+	if image != null and not image.is_empty():
+		_texture = ImageTexture.create_from_image(image)
+	_bake_job = null
+	job.queue_free()
+	queue_redraw()
 
 
 func _draw() -> void:
+	if _texture != null:
+		draw_texture_rect(_texture, Rect2(Vector2.ZERO, size), false)
+		return
 	draw_set_transform(size / 2, 0, Vector2.ONE * (minf(size.x, size.y) / 40))
 	var gold := tint
 	var light := tint.lightened(.48)

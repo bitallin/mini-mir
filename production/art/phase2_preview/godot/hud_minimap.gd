@@ -1,9 +1,55 @@
 extends Control
 
+const BAKE_SCALE := 2
+
 var live := false
 var targets: Array[Vector2] = []
 var ally := Vector2.ZERO
 var paired := false
+var baking := false
+var _base: Texture2D
+var _bake_job: SubViewport
+
+
+func _ready() -> void:
+	if baking:
+		return
+	resized.connect(_bake)
+	_bake()
+
+
+# The map base never changes. Rasterise it once and redraw the texture on top
+# of a handful of dynamic markers instead of repeating every vector call.
+func _bake() -> void:
+	if baking or _base != null or _bake_job != null:
+		return
+	if DisplayServer.get_name() == "headless" or size.x <= 0.0 or size.y <= 0.0:
+		return
+	var extent := Vector2i(maxi(1, ceili(size.x * BAKE_SCALE)), maxi(1, ceili(size.y * BAKE_SCALE)))
+	var job := SubViewport.new()
+	job.size = extent
+	job.transparent_bg = true
+	job.disable_3d = true
+	job.gui_disable_input = true
+	job.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var source = load("res://hud_minimap.gd").new()
+	source.baking = true
+	source.live = live
+	source.size = Vector2(extent)
+	job.add_child(source)
+	add_child(job)
+	_bake_job = job
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(job):
+		_bake_job = null
+		return
+	var image: Image = job.get_texture().get_image()
+	if image != null and not image.is_empty():
+		_base = ImageTexture.create_from_image(image)
+	_bake_job = null
+	job.queue_free()
+	queue_redraw()
 
 
 func marker_offset(entity: Dictionary, hero: Dictionary, yaw: float) -> Vector2:
@@ -32,6 +78,26 @@ const LANDMARKS := [Vector2(-38,-2), Vector2(-24,29), Vector2(29,-24)]
 
 
 func _draw() -> void:
+	if _base != null:
+		draw_texture_rect(_base, Rect2(Vector2.ZERO, size), false)
+		if paired or live:
+			draw_set_transform(size / 2, 0, Vector2.ONE * size.x / 94)
+			if paired:
+				draw_circle(ally,2.6,Color("#71f1ed"),true,-1,true)
+			if live:
+				for point in targets:
+					_draw_dot(point)
+		return
+	_draw_map()
+
+
+func _draw_dot(point: Vector2) -> void:
+	draw_circle(point,2.75,Color("#3a1a17"),true,-1,true)
+	draw_circle(point,2.05,Color("#e84d3c"),true,-1,true)
+	draw_circle(point+Vector2(-.5,-.6),.68,Color("#ffa188"),true,-1,true)
+
+
+func _draw_map() -> void:
 	draw_set_transform(size / 2, 0, Vector2.ONE * size.x / 94)
 	draw_circle(Vector2.ZERO, 47, Color("#131916"), true, -1, true)
 	draw_circle(Vector2.ZERO, 44.8, Color("#484049"), true, -1, true)
@@ -55,9 +121,7 @@ func _draw() -> void:
 	if paired:
 		draw_circle(ally,2.6,Color("#71f1ed"),true,-1,true)
 	for point in (targets if live else ENEMIES):
-		draw_circle(point,2.75,Color("#3a1a17"),true,-1,true)
-		draw_circle(point,2.05,Color("#e84d3c"),true,-1,true)
-		draw_circle(point+Vector2(-.5,-.6),.68,Color("#ffa188"),true,-1,true)
+		_draw_dot(point)
 	for point in ([] if live else LANDMARKS):
 		var gate := PackedVector2Array([point+Vector2(-4,4), point+Vector2(-4,-4),
 			point+Vector2.ZERO+Vector2(0,-7), point+Vector2(4,-4), point+Vector2(4,4)])
