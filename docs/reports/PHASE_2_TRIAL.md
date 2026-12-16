@@ -35,7 +35,7 @@ build/trial/nightfall godot --path build/trial/project -- nightfall --quality=lo
 - `make trial-check` 构建 Go 和模型并执行竞态测试、无头双指模拟。两次独立生成的 GLB 哈希均为 `626d7ccf7c0f6dac3a2ea38dbdd02048991b51098d20000d20508baf156017ab`。Godot 4.7.2、Blender 4.5.17 bpy、Go 1.27.5、Linux x86-64。
 - [规则测试](../../apps/server/cmd/nightfall/encounter_test.go)覆盖移动边界、旧输入、近战距离、攻击冷却、命中前移开、预警朝向、侧移躲避、同帧击杀取消预警、死亡再战、远距及重复拾取。无头与 Xvfb 中的[模拟双指](../../production/art/phase2_preview/godot/trial_check.gd)均完成两场，观察到 4 次与 3 次有效命中。躲避另由 Go 用例验证。
 - 使用 Xvfb、Compatibility 低档和 Mesa llvmpipe 复拍关键帧。
-- 限于单人、单个固定位置精英和一段矩形道路。没有完整地图碰撞、寻路、骨骼蒙皮、音效、多人归属、跨局背包和断线续接。连接丢失需要重启本地试战。此样板不构成 Phase 2.7 产品签收或 Phase 3、4 正式功能验收。
+- 限于单人、单个固定位置精英和一段矩形道路。没有完整地图碰撞、寻路、骨骼蒙皮、多人归属、跨局背包和断线续接；后续已接入[程序化音效](PHASE_2_SFX.md)反馈（无音乐、空间音频与各模式专属音源）。连接丢失需要重启本地试战。此样板不构成 Phase 2.7 产品签收或 Phase 3、4 正式功能验收。
 
 ```sh
 mkdir -p build/trial/frames

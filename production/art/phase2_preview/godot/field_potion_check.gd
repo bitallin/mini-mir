@@ -63,6 +63,10 @@ func drive(trial: Node) -> void:
 				push_error("Damaged player cannot drink potion: hp=%d" % hp)
 				get_tree().quit(1)
 				return
+			if not trial.sfx.history.has("hurt"):
+				push_error("Damage did not trigger hurt sound: %s" % str(trial.sfx.history))
+				get_tree().quit(1)
+				return
 			hurt_hp = hp
 			press_tick = int(state.Tick)
 			var point: Vector2 = ui._potion.get_global_rect().get_center()
@@ -86,6 +90,10 @@ func drive(trial: Node) -> void:
 				return
 			if ui._potion_count.text != "2":
 				push_error("HUD count did not follow snapshot: %s" % ui._potion_count.text)
+				get_tree().quit(1)
+				return
+			if not trial.sfx.history.has("heal"):
+				push_error("Potion did not trigger heal sound: %s" % str(trial.sfx.history))
 				get_tree().quit(1)
 				return
 			if not captured:
@@ -120,5 +128,5 @@ func drive(trial: Node) -> void:
 				push_error("Potion did not unlock after cooldown: %s" % state)
 				get_tree().quit(1)
 				return
-			print("PASS potion field: hp %d → %d, ×3 → ×%d, HUD count + 20-tick cooldown lock at tick %d (press tick %d, heal tick %d)" % [hurt_hp, healed_hp, pots, int(state.Tick), press_tick, heal_tick])
+			print("PASS potion field: hp %d → %d, ×3 → ×%d, HUD count + 20-tick cooldown lock at tick %d (press tick %d, heal tick %d, sfx %s)" % [hurt_hp, healed_hp, pots, int(state.Tick), press_tick, heal_tick, str(trial.sfx.history.slice(-3))])
 			get_tree().quit()

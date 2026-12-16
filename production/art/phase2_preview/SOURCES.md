@@ -39,4 +39,8 @@
 
 ## 候选资产清单与校验
 
-2026-12-16：程序化 GLB 资产已登记到 [assets.json](assets.json)，按 `preview.nightfall`、`preview.trial`、`preview.field` 三个模式声明组件 ID、来源、权利与预算。Blender 构建会在输出目录生成 `waygate.asset.json`，记录来源脚本/色板 SHA-256、分组统计、GLB 哈希、顶点/包围盒/退化三角面等几何摘要与校验结果。[textures.json](textures.json) 登记两张 ImageGen 技能源图与五张打包 HUD 插画的尺寸、字节预算、SHA-256 及打包脚本/工具。Nightfall 构建通过 `asset_staging.py` 在独立暂存目录生成 `.blend`/`.glb`/`meshes.json`/`waygate.asset.json`，以每目标锁串行化、失败回滚并在下次构建恢复遗留备份。运行 `make nightfall-assets` 可执行 23 个单元负例并重建/校验两类清单。详见[候选资产清单与校验](../../../docs/reports/PHASE_2_ASSETS.md)。HUD 字体授权、着色器/VFX/音频来源仍待纳入同一清单。
+2026-12-16：程序化 GLB 资产已登记到 [assets.json](assets.json)，按 `preview.nightfall`、`preview.trial`、`preview.field` 三个模式声明组件 ID、来源、权利与预算。Blender 构建会在输出目录生成 `waygate.asset.json`，记录来源脚本/色板 SHA-256、分组统计、GLB 哈希、顶点/包围盒/退化三角面等几何摘要与校验结果。[textures.json](textures.json) 登记两张 ImageGen 技能源图与五张打包 HUD 插画的尺寸、字节预算、SHA-256 及打包脚本/工具。Nightfall 构建通过 `asset_staging.py` 在独立暂存目录生成 `.blend`/`.glb`/`meshes.json`/`waygate.asset.json`，以每目标锁串行化、失败回滚并在下次构建恢复遗留备份。运行 `make nightfall-assets` 可执行 23 个单元负例并重建/校验两类清单。详见[候选资产清单与校验](../../../docs/reports/PHASE_2_ASSETS.md)。HUD 字体授权与着色器/VFX 来源仍待纳入同一清单；程序化音效已另行登记，见下节。
+
+## 原创程序化音效
+
+2026-12-16：为灰烬古道试炼加入 11 个原创程序化音效 `sfx.swing`、`sfx.hit`、`sfx.fire`、`sfx.warning`、`sfx.slam`、`sfx.hurt`、`sfx.heal`、`sfx.levelup`、`sfx.loot`、`sfx.pickup`、`sfx.clear`。由 [build_sound.py](build_sound.py) 使用 Python 标准库按固定参数与按名称固定的随机种子合成单声道 16-bit PCM WAV（22,050 Hz），未使用外部采样、第三方音频库或竞品声音；文件位于 [godot/sfx_*.wav](godot/)，登记在 [audio.json](audio.json)（时长、字节预算、SHA-256 与内部候选权利说明），由 [audio_manifest.py](audio_manifest.py)/[check-audio.py](check-audio.py) 校验。客户端 [sfx.gd](godot/sfx.gd) 按权威快照状态差分播放。详见[程序化音效报告](../../../docs/reports/PHASE_2_SFX.md)。

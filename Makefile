@@ -51,6 +51,7 @@ nightfall-assets:
 		"$(abspath $(OUT))/assets/phase2/trial/waygate.asset.json" \
 		"$(abspath $(OUT))/assets/phase2/field/waygate.asset.json"
 	"$(PYTHON_BIN)" production/art/phase2_preview/check-textures.py production/art/phase2_preview/textures.json
+	"$(PYTHON_BIN)" production/art/phase2_preview/check-audio.py production/art/phase2_preview/audio.json
 
 content: asset
 	"$(PYTHON_BIN)" tools/content_pipeline/build_maps.py "$(MAP_SCHEMA)" content/maps "$(ASSET_REPORT)" "$(ASSET_DIR)" \
@@ -153,7 +154,7 @@ trial-check: trial-build
 	tools/development/godot-check.sh "$(TRIAL_DIR)/nightfall" "$(GODOT_BIN)" --path "$(TRIAL_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial
 
 # Two hunting waves and an elite, using the same isolated trial service.
-.PHONY: field-build field-play field-check field-auto-check field-potion-check field-loop-check field-takeover-check
+.PHONY: field-build field-play field-check field-auto-check field-potion-check field-loop-check field-takeover-check sfx-check
 FIELD_DIR := $(abspath $(OUT)/field)
 field-build:
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(FIELD_DIR)/nightfall" ./cmd/nightfall
@@ -185,6 +186,10 @@ field-loop-check: field-build
 field-takeover-check: field-build
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
 	tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial --takeover-check
+
+# Sound feedback check: clips, SFX bus and snapshot event diff in the built project.
+sfx-check: field-build
+	tools/development/godot-check.sh "$(GODOT_BIN)" --headless --path "$(FIELD_DIR)/project" --script res://sfx_check.gd
 
 # Both clients use the same field asset. In practice mode seat two runs headless.
 .PHONY: duo-play duo-manual duo-check

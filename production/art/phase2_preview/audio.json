@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "status": "candidate",
+  "rights": "Mini Legend 项目原创程序化合成音效，由 build_sound.py 生成；未引入外部采样或第三方音频库，仅内部候选评审。",
+  "generator": "production/art/phase2_preview/build_sound.py",
+  "format": {
+    "sample_rate": 22050,
+    "channels": 1,
+    "sample_width": 2
+  },
+  "outputs": {
+    "sfx.clear": {
+      "clip": "clear",
+      "path": "production/art/phase2_preview/godot/sfx_clear.wav",
+      "kind": "sfx",
+      "duration_ms": 650,
+      "bytes": 28708,
+      "sha256": "23f6535ddeb1ef479e4512017fde4aa431fd0357d97c8c96c1e76fdd1c592c93",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.fire": {
+      "clip": "fire",
+      "path": "production/art/phase2_preview/godot/sfx_fire.wav",
+      "kind": "sfx",
+      "duration_ms": 420,
+      "bytes": 18566,
+      "sha256": "e9b09765c001ebb0d0ddb6b7efe68bc98d1433738bebc6af4857b0382ac527ae",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.heal": {
+      "clip": "heal",
+      "path": "production/art/phase2_preview/godot/sfx_heal.wav",
+      "kind": "sfx",
+      "duration_ms": 320,
+      "bytes": 14156,
+      "sha256": "e73056476b864adde432fa742b3234923f7f22930a93d50436be215f16a8a595",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.hit": {
+      "clip": "hit",
+      "path": "production/art/phase2_preview/godot/sfx_hit.wav",
+      "kind": "sfx",
+      "duration_ms": 140,
+      "bytes": 6218,
+      "sha256": "c2a8fc64c906176d34eb3fda25ae55cac6d2875a948d7a72851448bda69062b0",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.hurt": {
+      "clip": "hurt",
+      "path": "production/art/phase2_preview/godot/sfx_hurt.wav",
+      "kind": "sfx",
+      "duration_ms": 180,
+      "bytes": 7982,
+      "sha256": "c0ba80247883d10d41d30442a41b4d8349de6eddf8ed83cb09ff3dc9b58a1b40",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.levelup": {
+      "clip": "levelup",
+      "path": "production/art/phase2_preview/godot/sfx_levelup.wav",
+      "kind": "sfx",
+      "duration_ms": 550,
+      "bytes": 24298,
+      "sha256": "56520d82b165a2318c574b2117266ec72e30475e16850c3bbdaa68b2b2508c33",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.loot": {
+      "clip": "loot",
+      "path": "production/art/phase2_preview/godot/sfx_loot.wav",
+      "kind": "sfx",
+      "duration_ms": 620,
+      "bytes": 27386,
+      "sha256": "c386e7ce36d7373e29d13cf68f1776da46b6110ccfb5ad129b44cc490b54ccc5",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.pickup": {
+      "clip": "pickup",
+      "path": "production/art/phase2_preview/godot/sfx_pickup.wav",
+      "kind": "sfx",
+      "duration_ms": 220,
+      "bytes": 9746,
+      "sha256": "d11d86fb43cdaf7f0735c7d15a68676944104019206a20d7aca80a36434cb081",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.slam": {
+      "clip": "slam",
+      "path": "production/art/phase2_preview/godot/sfx_slam.wav",
+      "kind": "sfx",
+      "duration_ms": 480,
+      "bytes": 21212,
+      "sha256": "1c2304cfb30b4de73bc2213e58ef6265d130937bbebd05c49f3683eb7cb3c9c0",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.swing": {
+      "clip": "swing",
+      "path": "production/art/phase2_preview/godot/sfx_swing.wav",
+      "kind": "sfx",
+      "duration_ms": 160,
+      "bytes": 7100,
+      "sha256": "77d17ca951d61ca44b198daff45bcf41566ffe3cf094034d2cac6cf4aab642cb",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.warning": {
+      "clip": "warning",
+      "path": "production/art/phase2_preview/godot/sfx_warning.wav",
+      "kind": "sfx",
+      "duration_ms": 420,
+      "bytes": 18566,
+      "sha256": "6b7aec08dd3034d6c33a89b3057b8751db81785733ff80b07963ad8714d4efec",
+      "budget": {
+        "bytes": 32768
+      }
+    }
+  }
+}

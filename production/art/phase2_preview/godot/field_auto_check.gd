@@ -36,11 +36,17 @@ func drive(trial: Node) -> void:
 		record("auto-elite")
 	if not state.Cleared:
 		return
+	var recorded: Array = trial.sfx.history
+	var missing: Array[String] = []
+	for clip: String in ["swing", "hit", "fire", "hurt", "warning", "levelup", "loot", "pickup", "clear"]:
+		if not recorded.has(clip):
+			missing.append(clip)
 	if state.Upgraded and f.get("HasMoon", false) and not state.Loot and f.get("Auto", false) \
 			and f.get("Kills", 0) == 6 and f.get("Level", 0) == 2 and f.get("XP", 0) == 50 \
-			and f.get("Attack", 0) == 98 and saw_fire and saw_auto and state.Round == 1:
-		print("PASS auto field: auto toggle, two waves, fire, elite, loot, Lv.2 + 50 XP at tick %d (toggle tick %d, casts %d)" % [state.Tick, toggle_tick, f.get("Casts", 0)])
+			and f.get("Attack", 0) == 98 and saw_fire and saw_auto and state.Round == 1 \
+			and missing.is_empty():
+		print("PASS auto field: auto toggle, two waves, fire, elite, loot, Lv.2 + 50 XP at tick %d (toggle tick %d, casts %d, sfx %d)" % [state.Tick, toggle_tick, f.get("Casts", 0), recorded.size()])
 		get_tree().quit()
 	else:
-		push_error("Auto field incomplete: %s" % state)
+		push_error("Auto field incomplete (missing sfx %s): %s" % [str(missing), state])
 		get_tree().quit(1)

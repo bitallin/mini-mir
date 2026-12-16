@@ -67,6 +67,8 @@ func drive(trial: Node) -> void:
 			reasons.append("stale countdown")
 		if ui._potion_count.text != "3":
 			reasons.append("HUD potion count")
+		if not trial.sfx.history.has("clear"):
+			reasons.append("no clear sound")
 		if not reasons.is_empty():
 			push_error("Auto loop round 2 invalid %s: %s" % [str(reasons), state])
 			get_tree().quit(1)

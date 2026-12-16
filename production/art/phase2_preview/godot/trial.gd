@@ -3,6 +3,7 @@ extends Node
 const MOTION = preload("res://trial_motion.gd")
 const UI = preload("res://combat_bindings.gd")
 const NIGHT = preload("res://nightfall.gd")
+const SFX = preload("res://sfx.gd")
 var motion := MOTION.new()
 var ui: UI
 var field: Node3D
@@ -28,6 +29,7 @@ var marker: Label
 var beam: MeshInstance3D
 var testing := false
 var observer: Node
+var sfx: Node
 
 
 func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
@@ -115,6 +117,8 @@ func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
 			observer = preload("res://field_check.gd").new()
 		else:
 			observer = preload("res://trial_check.gd").new()
+	sfx = SFX.new()
+	add_child(sfx)
 	if observer:
 		add_child(observer)
 	deadline = Time.get_ticks_msec()+15000
@@ -197,6 +201,8 @@ func _process(dt: float) -> void:
 
 
 func receive(data: Dictionary) -> void:
+	if sfx and not state.is_empty():
+		sfx.on_snapshot(state, data)
 	if boss:
 		boss.locate(self,data)
 		if not state.is_empty() and data.Foe.Boss!=state.Foe.Boss:
