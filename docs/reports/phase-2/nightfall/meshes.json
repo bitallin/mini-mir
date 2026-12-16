@@ -4,23 +4,23 @@
     "triangles": 64758
   },
   "Waywatcher": {
-    "meshes": 9,
+    "meshes": 2,
     "triangles": 2602
   },
   "Common": {
-    "meshes": 3,
+    "meshes": 1,
     "triangles": 116
   },
   "Legendary": {
-    "meshes": 3,
+    "meshes": 1,
     "triangles": 178
   },
   "Barkkin": {
-    "meshes": 4,
+    "meshes": 2,
     "triangles": 1168
   },
   "Relic": {
-    "meshes": 2,
+    "meshes": 1,
     "triangles": 76
   }
 }

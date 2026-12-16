@@ -19,6 +19,11 @@ var age := 1.
 func bind(player: Node3D, ui: Control, shadow: MeshInstance3D) -> void:
 	var peer := Node3D.new()
 	add_child(peer)
+	var colors: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://nightfall.json"))
+	var dye_indigo := Color(colors["indigo"]).srgb_to_linear()
+	var dye_ivory := Color(colors["ivory"]).srgb_to_linear()
+	var teal_cloth := Color("#128789").srgb_to_linear()
+	var teal_light := Color("#b3ebec").srgb_to_linear()
 	for child in player.get_children():
 		if child == shadow or not child is MeshInstance3D:
 			continue
@@ -32,10 +37,16 @@ func bind(player: Node3D, ui: Control, shadow: MeshInstance3D) -> void:
 			gear.legendary.append(part)
 		for surface in part.mesh.get_surface_count():
 			var key := part.mesh.surface_get_material(surface).resource_name
-			if key == "indigo" or key == "ivory":
-				var dye := part.get_surface_override_material(surface).duplicate() as StandardMaterial3D
-				dye.albedo_color = Color("#128789") if key == "indigo" else Color("#b3ebec")
-				part.set_surface_override_material(surface,dye)
+			if key == "paint":
+				var source := part.get_surface_override_material(surface)
+				if source is ShaderMaterial:
+					var dye := (source as ShaderMaterial).duplicate() as ShaderMaterial
+					dye.set_shader_parameter("dye_enabled", true)
+					dye.set_shader_parameter("dye_from_a", dye_indigo)
+					dye.set_shader_parameter("dye_from_b", dye_ivory)
+					dye.set_shader_parameter("dye_to_a", teal_cloth)
+					dye.set_shader_parameter("dye_to_b", teal_light)
+					part.set_surface_override_material(surface,dye)
 	partner.bind_hero(peer)
 	var shade := shadow.duplicate() as MeshInstance3D
 	partner.hero.add_child(shade)

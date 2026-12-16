@@ -8,6 +8,7 @@ const RENDER_SAMPLE = preload("res://render_sample.gd")
 
 const NIGHT = preload("res://nightfall.gd")
 const NIGHT_GROUND = preload("res://night_ground.gdshader")
+const PAINT = preload("res://paint.gdshader")
 
 var wardrobe := NIGHT.new()
 var camera: Camera3D
@@ -229,6 +230,20 @@ func palette_material(imported: Material, colors: Dictionary) -> Material:
 		masonry.set_shader_parameter("stone_tint", Color(colors[key]))
 		materials[key] = masonry
 		return masonry
+	if key == "paint":
+		var brush := ShaderMaterial.new()
+		brush.shader = PAINT
+		materials[key] = brush
+		return brush
+	if key == "glow":
+		var ember := StandardMaterial3D.new()
+		ember.albedo_color = Color(colors["ember"])
+		ember.roughness = .28
+		ember.emission_enabled = true
+		ember.emission = ember.albedo_color
+		ember.emission_energy_multiplier = 1.5
+		materials[key] = ember
+		return ember
 	var painted := StandardMaterial3D.new()
 	painted.albedo_color = Color(colors.get(key, "ff00ff"))
 	painted.roughness = 0.76

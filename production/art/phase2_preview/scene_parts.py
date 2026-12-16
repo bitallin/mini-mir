@@ -2,12 +2,20 @@
 import json
 import math
 import random
+from pathlib import Path
 
 import bpy
 from mathutils import Vector
 
 RNG = random.Random(241)
 GROUPS = {}
+PALETTE = json.loads((Path(__file__).resolve().parent / "godot" / "nightfall.json").read_text())
+# Environment stays multi-material for its own shaders. Characters, equipment
+# and monsters share two painted materials: `paint` (vertex colour + metal in
+# alpha) and `glow` (emissive embers).
+PLAIN_GROUP = "Set"
+GLOW_SHADES = ("ember", "flame")
+METAL_SHADES = ("steel", "brass")
 
 
 def material(name):
@@ -20,9 +28,25 @@ def material(name):
     return bpy.data.materials[name]
 
 
+# Godot converts mesh vertex colours from sRGB to linear before shading, so
+# store the palette's sRGB values; the paint shader then outputs COLOR as ALBEDO.
+def palette_color(shade):
+    code = PALETTE[shade]
+    return tuple(int(code[i:i+2], 16) / 255.0 for i in (0, 2, 4))
+
+
 def keep(obj, name, group, shade):
     obj.name = name
-    obj.data.materials.append(material(shade))
+    if group == PLAIN_GROUP:
+        obj.data.materials.append(material(shade))
+    else:
+        coating = "glow" if shade in GLOW_SHADES else "paint"
+        layer = obj.data.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
+        red, green, blue = palette_color(shade)
+        metal = 1.0 if shade in METAL_SHADES else 0.0
+        for entry in layer.data:
+            entry.color = (red, green, blue, metal)
+        obj.data.materials.append(material(coating))
     GROUPS.setdefault(group, []).append(obj)
     return obj
 
@@ -340,11 +364,11 @@ def export(output):
     # Batch opaque meshes per material after saving the editable source.
     ground = bpy.data.objects["Hand-coloured ground"]
     for group, objects in GROUPS.items():
-        materials = {}
+        batches = {}
         for obj in objects:
             if obj != ground:
-                materials.setdefault(obj.data.materials[0].name, []).append(obj)
-        for shade, parts in materials.items():
+                batches.setdefault(obj.data.materials[0].name, []).append(obj)
+        for coating, parts in batches.items():
             bpy.ops.object.select_all(action="DESELECT")
             for obj in parts:
                 obj.select_set(True)
@@ -353,7 +377,7 @@ def export(output):
                     bpy.ops.object.modifier_apply(modifier=modifier.name)
             if len(parts) > 1:
                 bpy.ops.object.join()
-            bpy.context.object.name=f"{group}_{shade}"
+            bpy.context.object.name=f"{group}_{coating}"
 
     bpy.ops.export_scene.gltf(filepath=str(output/"waygate.glb"),export_format="GLB",
                              export_yup=True, export_vertex_color="ACTIVE",

@@ -230,3 +230,15 @@
 - 验证：`CHECK_HUD=1 capture.sh build/nightfall` 7 图与九组控件对照通过；`make -j2 field-check trial-check duo-check classes-check career-check`（`POSTGRES_IMAGE=postgres:16`）全过；带渲染窗口的 `build/field/nightfall --field ... --quality=low --check-trial` 通过（live 模式动态小地图与实时烘焙）。
 - 证据：刷新 `docs/reports/phase-2/nightfall/*.png`、`render-samples.json`、`render-breakdown.json`、`docs/reports/phase-2/unified/reference.png`、`PHASE_2_NIGHTFALL.md`、`PHASE_2_HUD.md`、`PROJECT_STATUS.md`。
 - 未完成/下一步：HUD 余下 234 次调用主要在 42 个 Panel（约 125 次）与 51 个 Label（约 102 次，含描边）；继续压缩需 Panel 底板合图/9 切片与文字描边合并；场景材质合批/2 材质目标、真机验证仍待。
+
+## 2026-12-16 · 夜幕角色/装备/怪物材质合并至 paint/glow 两材质
+
+- 按预算（主角 ≤2 材质、普通敌人 1 材质）把 `scene_parts.py` 导出的非环境组从按 shade 分材质（守门人 9 组、普通装备 3 组、高阶装备 3 组、蚀骨守林兽 4 组、Relic 1 组）合并为共享两材质：
+  - `scene_parts.py`：从 `godot/nightfall.json` 读调色板，`keep()` 对非 `Set` 组写顶点色 RGBA——RGB 为调色板原色、A 为金属标记（`steel`/`brass` 为 1，其余 0）；`ember`/`flame` 用 `glow` 材质，其余用 `paint`；导出时按“组 + 材质”合并网格，`Set` 环境 18 组材质保持不变。
+  - 新增 `godot/paint.gdshader`：`ALBEDO = COLOR.rgb`，按 alpha 混合 `METALLIC`（0.2）与 `ROUGHNESS`（0.76→0.42），并带两个可选染色槽（按颜色匹配替换）供队友配色；`review.gd` 把 `paint` 实例化为该着色器材质、`glow` 保持余烬自发光（能量 1.5）；`duo_view.gd` 对 `paint` 复制材质并用线性色设置 `indigo`/`ivory` → 青色两档的 `dye_*` 参数。
+  - 踩坑：Godot 导入网格时把顶点色按 sRGB→线性转换，首次按线性写顶点色导致整体偏暗（象牙 222→198）；改为写调色板原始 sRGB 分量后与旧 `StandardMaterial3D` 实拍一致。GLB 中顶点色为 VEC4 ushort normalized。
+- 结果：GLB 两次重建一致，3,781,232 字节，SHA-256 `6873e43143907d8cd62c3f78570f6ebe11c844437917a3973f04a3c6333279b0`；场景 68,898 面。[网格统计](reports/phase-2/nightfall/meshes.json)：`Set` 18 个网格/64,758 面，守门人 2/2,602，普通装备 1/116，高阶装备 1/178，蚀骨守林兽 2/1,168，Relic 1/76。默认 960 × 540 实拍与合并前归档图平均绝对差 0.035/255，>16 的像素 0.05%。
+- 渲染实测（同前 EPYC 7542/llvmpipe 环境，`render-baseline.py --repetitions 1 --breakdown`）：总绘制调用 Comp 标准 311、低档 267，Mobile 标准 283、低档 267；图元标准档 200,082、低档 101,240（合并网格使裁剪粒度略粗，标准档 +622）。隐藏 HUD 后场景绘制调用 77（标准）/33（低档），较合并前 101/45 减少；HUD 自身仍为 234。帧间隔 P50/P95：Comp 标准 227.7/281.2、低档 80.0/98.7，Mobile 标准 127.6/140.6、低档 93.6/107.4 ms；RSS 峰值 874–1096 MiB。帧时间受主机负载波动，以绘制调用/图元计数为准。
+- 验证：`CHECK_HUD=1 xvfb-run ... capture.sh build/nightfall` 7 图与九组控件对照通过；`occlusion-check.py` 两条路线 0/300 PASS（穿门 `off_screen` 13）；`make -j2 field-check trial-check duo-check classes-check career-check`（`POSTGRES_IMAGE=postgres:16`）`make rc=0`、37 个 PASS 无 FAIL；带渲染窗口的 `build/field/nightfall --field ...` 与 `--duo ...`（`--quality=low --check-trial`，Xvfb + `LP_NUM_THREADS=5`）均 rc=0，field 与 duo 两个席位 PASS，实时 `paint`/`glow` 与队友染色无脚本或着色器错误。
+- 证据刷新：`docs/reports/phase-2/nightfall/{hud,nightfall,common,low,right-safe,components,mobile-standard}.png`、`meshes.json`、`render-samples.json`、`render-breakdown.json`、`docs/reports/phase-2/unified/reference.png`；更新 `PHASE_2_NIGHTFALL.md`、`PROJECT_STATUS.md`。
+- 未完成/下一步：HUD 余下 234 次主要在 51 个 Label（约 102 次）与 42 个 Panel（约 42 次），继续压缩需文字描边合并与静态底板合图；正式贴图图集/ORM 烘焙、20/50/100 实体压力与真机验证仍待。
