@@ -199,3 +199,13 @@
 - 回归全部通过：`field-check`、`trial-check`、`duo-check`、`server-check`，以及 `POSTGRES_IMAGE=postgres:16 make -j2 -o field-build classes-check career-check`（含 `hud-check` 九组控件对照、七阶段职业回归与六次 PostgreSQL 重启）。2 核 `taskset -c 0,1` 下并行软件渲染录图与两个 960 × 540 渲染窗口野外校验均通过，其中一次窗口单帧积压 105 个快照（约 5.25 秒）后仍完成试炼；同条件旧二进制对照未赶上长卡顿，慢消费失败由确定性 Go 用例证明。
 - 环境：Linux x86-64、Blender 4.5.17 LTS、Godot 4.7.2、Go 1.27.5、Mesa 21.2.6 llvmpipe、`POSTGRES_IMAGE=postgres:16`。本机无独立 `ripgrep`，运行 `godot-check.sh` 时临时以 `grep -En` 兼容脚本替代（未入库）；`docker.m.daocloud.io` 拉取镜像超时后使用本机同名 `postgres:16` 镜像。
 - 未完成：真机显示、触控与帧率，高负载快照积压的量化阈值，写阻塞时的断线检测与公共世界接入仍待后续。
+
+## 2026-12-16 · 夜幕穿门遮挡修正
+
+- 处理 12-13/14 评审遗留遮挡：穿门路线头胸同时被挡 47/300 次（最长 0.70 秒，单射线命中 171–240 号采样），路肩 0/300。逐射线定位：玩家穿门后，43° 俯视正交视线斜穿门体右上侧拱券（i=2–6 角度带）与门拱外环，终点附近另被西侧大枯树高枝扫到头部（285–300 号，14 次 `Set_pine`、2 次 `Set_pine_tip`）。
+- 修改 `production/art/phase2_preview/scene_parts.py`：旧月门 `gate()` 由缺 i=7,8 两块拱券扩为缺 i=2–8，保留右侧起拱残桩（i=0,1）与左侧四块（i=9–12），延续断门造型；`landscape()` 将西侧大枯树 `(-9,2.8,1.4)` 外移至 `(-10.2,3.3,1.4)`，其余参数与随机序列不变。
+- 新增 `production/art/phase2_preview/occlusion-check.py`：无 `DISPLAY` 时自动经 Xvfb 运行 `--occlusion`/`--occlusion-verge` 两条 300 采样回放，要求 `both_hidden`、`longest_hidden_ms` 与 `blocker_hits` 全为零并写出 `occlusion.json`。旧版工程按其正常失败返回 1（`both_hidden` 47、最长 700 ms）；新工程返回 0（两路线 0/300，穿门末段固定视口 `off_screen` 13 不变、路肩 0）。
+- 验证：`CHECK_HUD=1 xvfb-run ... capture.sh build/nightfall` 通过（7 张实拍 + 3 尺寸 × 3 安全区 HUD 对照）；独立重建 GLB SHA-256 一致，3,739,992 字节（`ff33172b…`），场景 68,898 面（Set 65,298 → 64,758）；`render-baseline.py --repetitions 1` 通过并重拍 Mobile 标准档（Vulkan llvmpipe，`VK_ICD_FILENAMES=/opt/mesa-gl/share/vulkan/icd.d/lvp_icd.x86_64.json`）。旧工程 `occlusion-check.py` 负例返回 1。
+- 已刷新 `docs/reports/PHASE_2_NIGHTFALL.md`、`docs/PROJECT_STATUS.md`、`docs/reports/phase-2/nightfall/*` 静态实拍/网格统计/渲染样本与 `docs/reports/phase-2/unified/reference.png`；12-14 的实战流程截图（trial/field/duo/classes 等）未重拍。
+- 实测环境：Linux 3.10.0 x86-64、AMD EPYC 7542（128 逻辑核无 cgroup 配额）、Blender 4.5.17 LTS、Godot 4.7.2、Mesa 21.2.6 llvmpipe GL（LLVM 12.0.0）与 llvmpipe Vulkan（LLVM 23.1.6）、`LP_NUM_THREADS=5`。渲染基线：Compatibility 标准 P50/P95 236.8/282.1 ms（1032/245638）、低档 109.4/134.9 ms（976/147384）；Mobile 标准 155.8/183.3 ms（992/245638）、低档 90.0/95.3 ms（976/147384）；与 12-14 的 2 vCPU 环境不可直接比较。
+- 未完成：主角材质 9 组压缩至正式目标 2 组（合图/合批/烘焙策略待决）、跟随视野回程检查、正式资产与真机。

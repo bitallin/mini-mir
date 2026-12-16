@@ -13,22 +13,22 @@
 
 ## 实测与缺口
 
-Blender 4.5.17 LTS 的 bpy 环境两次导出相同 GLB，3,769,152 字节，SHA-256 为 `266d809500a81c8ddc82c382327d5a4e08ccaea9be28dd0362c8d81ee0219ad0`。日照版重建哈希与[旧记录](https://github.com/bitallin/mini-mir/blob/9c5d849114fd54158ffffaad1dd98474d877f4d2/docs/reports/PHASE_2_1_RENDER_REVIEW.md)相符。[网格统计](phase-2/nightfall/meshes.json)中守门人 2,602 面、9 个材质分组，装备另占 3 组。正式主角目标为 2 个材质，需合图、合批和复测。[源与使用记录](../../production/art/phase2_preview/SOURCES.md)
+Blender 4.5.17 LTS 的 bpy 环境两次导出相同 GLB，3,739,992 字节，SHA-256 为 `ff33172bf6a91df7ce6179eacfd0d3fccc3f88296d4dcc4f9329c691a20e682e`。12-16 修正穿门遮挡后重新导出，场景共 68,898 面，其中[网格统计](phase-2/nightfall/meshes.json)记载守门人 2,602 面、9 个材质分组，装备另占 3 组。正式主角目标为 2 个材质，需合图、合批和复测。[源与使用记录](../../production/art/phase2_preview/SOURCES.md)
 
 Godot 4.7.2 在 Xvfb 下通过 960 × 540、1170 × 540、1200 × 540 各三种安全区的标准档模拟触控检查，低档另测三组。覆盖换装往返、取消与恢复锁定、双指药剂和摇杆、触摸取消、弹窗焦点。错误场景名、非法画质参数均以 2 退出。真机手感、亮度和可达性待验。
 
-固定 16:9 视口，以 60 Hz 检测五秒路径，使用石材、岩石、树干和树枝的网格射线。穿门路线头胸同时被挡 47/300 次，最长 0.70 秒，头部出画 13 次。路肩路线遮挡与出画均为 0/300。正式出入口需调整门柱和高枝，并用跟随视野检查回程。此项只测几何和投影，不覆盖 HUD 遮挡或碰撞通行。
+固定 16:9 视口，以 60 Hz 检测五秒路径，使用石材、岩石、树干和树枝的网格射线。旧月门移除右上侧 5 块拱券并将西侧大枯树外移后，穿门与路肩路线的头胸同时被挡和单射线命中均为 0/300，最长遮挡 0 秒；穿门路线末段 13/300 帧头部位于固定 16:9 视口之外，路肩出画 0/300。`occlusion-check.py` 以两条路线的零遮挡、零单射线命中为回归门槛，旧版工程按预期返回 1。此项只测几何和投影，不覆盖 HUD 遮挡或碰撞通行；跟随视野下的回程检查仍待实机。
 
 ### 桌面软件渲染样本
 
-Linux x86-64、AMD EPYC 9V74、2 vCPU 配额、Mesa 25.0.7 llvmpipe、LLVM 19.1.7、960 × 540。每组合一个进程，首次绘制后预热 12 帧，再测 48 个间隔。P95 用最近秩法。采样期间有其他构建和验证进程，部分驱动不支持关闭 VSync。仅供定位开销，无法据此判断手机帧率或选定默认档。[逐帧样本](phase-2/nightfall/render-samples.json)
+Linux x86-64、AMD EPYC 7542（128 逻辑核，无 cgroup 配额）、Mesa 21.2.6 llvmpipe OpenGL（LLVM 12.0.0）、Mesa llvmpipe Vulkan（LLVM 23.1.6）、960 × 540，`LP_NUM_THREADS=5`。每组合一个进程，首次绘制后预热 12 帧，再测 48 个间隔。P95 用最近秩法。本轮主机与 12-14 的 2 vCPU 配额样本环境不同，数值只作当前环境定位开销参考，不能直接比较，也无法据此判断手机帧率或选定默认档。[逐帧样本](phase-2/nightfall/render-samples.json)
 
 | 渲染器与档位 | 首次绘制 ms | 帧间隔 P50 / P95 ms | 峰值 RSS MiB | 绘制调用 / 图元中位数 |
 | --- | ---: | ---: | ---: | ---: |
-| Compatibility 标准 | 2049 | 434.0 / 592.9 | 464 | 1034 / 259328 |
-| Compatibility 低档 | 954 | 104.2 / 150.7 | 428 | 976 / 147924 |
-| Mobile 标准 | 4798 | 303.8 / 378.2 | 855 | 992 / 259328 |
-| Mobile 低档 | 4338 | 249.6 / 332.4 | 918 | 976 / 147924 |
+| Compatibility 标准 | 2725 | 236.8 / 282.1 | 983 | 1032 / 245638 |
+| Compatibility 低档 | 2210 | 109.4 / 134.9 | 865 | 976 / 147384 |
+| Mobile 标准 | 2588 | 155.8 / 183.3 | 846 | 992 / 245638 |
+| Mobile 低档 | 3740 | 90.0 / 95.3 | 920 | 976 / 147384 |
 
 即使只有静态样板，包含 HUD 和阴影通道的绘制调用也高于[移动端初始预算](../standards/PERFORMANCE_BUDGET.md)。后续先分别测量隐藏 HUD 和关闭局部灯光的开销，再决定图标、材质合批与烘焙策略。20/50/100 实体、实机温升和正常联机验收仍待补齐。
 
@@ -42,14 +42,12 @@ CHECK_HUD=1 xvfb-run -a -s '-screen 0 1920x1080x24' \
   production/art/phase2_preview/capture.sh build/nightfall
 xvfb-run -a -s '-screen 0 1280x800x24' python3 production/art/phase2_preview/render-baseline.py \
   --godot "${GODOT_BIN:-godot}" --project build/nightfall/project --out build/nightfall/matrix --repetitions 1
-for route in --occlusion --occlusion-verge; do
-  xvfb-run -a "${GODOT_BIN:-godot}" --path build/nightfall/project --resolution 960x540 \
-    --audio-driver Dummy --fixed-fps 12 --disable-render-loop -- nightfall "$route"
-done
+python3 production/art/phase2_preview/occlusion-check.py --godot "${GODOT_BIN:-godot}" \
+  --project build/nightfall/project --out build/nightfall/occlusion
 ```
 
 ```sh
 godot --path build/nightfall/project
 ```
 
-追加 `-- nightfall --common` 从普通装备开始，追加 `-- nightfall --quality=low` 切换低档。省略模式时默认构建夜幕。历史候选只在原提交中保留。
+追加 `-- nightfall --common` 从普通装备开始，追加 `-- nightfall --quality=low` 切换低档。省略模式时默认构建夜幕。历史候选只在原提交中保留。`occlusion-check.py` 在无 `DISPLAY` 时自动经 Xvfb 运行，要求两条 300 采样路线零遮挡、零单射线命中并写出 `occlusion.json`。

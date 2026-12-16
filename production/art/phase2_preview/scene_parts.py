@@ -163,7 +163,7 @@ def landscape(tree_builder):
         stone(x,y,RNG.uniform(.075,.18),RNG.uniform(.08,.20),RNG.uniform(.017,.058),
               shade=RNG.choice(["paver","paver_dark"]),base=height(x,y)-.055)
 
-    for x,y,scale in [(-9,2.8,1.4),(-5.7,6.1,1),(-3.8,7.3,1.25),(-1,8,1.3),
+    for x,y,scale in [(-10.2,3.3,1.4),(-5.7,6.1,1),(-3.8,7.3,1.25),(-1,8,1.3),
                       (2.8,8,1.6),(5.8,6.9,1.2),(8.0,3.6,1),(8.8,-2,1.0),
                       (5.4,-5,.82),(-8,-3.5,.9),(-10,-1,.83),(-7,7,1.07),(10.8,6,1.3)]:
         for _ in range(4):
@@ -222,7 +222,7 @@ def gate():
 
     for i in range(13):
         start,end=(i*math.pi/13+.013,(i+1)*math.pi/13-.013)
-        if i in (7, 8):
+        if 2 <= i <= 8:
             continue
         section=[(x+radius*math.cos(a),1.95+radius*math.sin(a)*.85)
                  for a,radius in [(start,1.05),(start,1.83),(end,1.83),(end,1.05)]]
