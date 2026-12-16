@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -31,6 +32,36 @@ func TestTickStatsRingKeepsLatest(t *testing.T) {
 	summary := stats.summary()
 	if summary.Count != tickSampleLimit+10 || summary.Window != tickSampleLimit || summary.MaxMs != tickSampleLimit+10 {
 		t.Fatalf("ring did not keep the latest samples: %+v", summary)
+	}
+}
+
+func TestCheckpointMetrics(t *testing.T) {
+	metrics := newCheckpointMetrics()
+	start := time.Now().Add(-20 * time.Millisecond)
+	metrics.queuedAt("ok", start)
+	metrics.queuedAt("retry", start)
+	metrics.queuedAt("discarded", start)
+	metrics.discard("discarded")
+	span := metrics.begin("ok")
+	metrics.observeSave(3 * time.Millisecond)
+	metrics.finish(span, nil)
+	span = metrics.begin("retry")
+	metrics.observeSave(2 * time.Millisecond)
+	metrics.observeRetry()
+	metrics.observeSave(4 * time.Millisecond)
+	metrics.finish(span, errors.New("stale"))
+	summary := metrics.summary(2)
+	if summary.Queued != 2 || summary.Completed != 1 || summary.Failed != 1 || summary.Retries != 1 || summary.Pending != 0 || summary.PendingPeak != 2 || summary.QueueLength != 2 {
+		t.Fatalf("unexpected checkpoint counters: %+v", summary)
+	}
+	if summary.QueueWaitMs.Count != 2 || summary.SaveMs.Count != 3 || summary.TotalMs.Count != 2 || summary.SaveMs.P50Ms != 3 {
+		t.Fatalf("unexpected checkpoint latency summaries: %+v", summary)
+	}
+	untracked := metrics.begin("direct")
+	metrics.finish(untracked, nil)
+	metrics.discard("missing")
+	if summary := metrics.summary(0); summary.Completed != 1 || summary.Queued != 2 {
+		t.Fatalf("untracked checkpoint changed counters: %+v", summary)
 	}
 }
 

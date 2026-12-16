@@ -10,6 +10,8 @@ MULTIPLAYER_ARGS ?=
 PERSISTENCE_ARGS ?=
 WEAK_NETWORK_ARGS ?=
 WORLD_LOAD_ARGS ?=
+WORLD_LOAD_POSTGRES_ARGS ?=
+WORLDLOAD := $(abspath $(OUT)/bin/worldload)
 ANDROID_JAVA ?= $(JAVA_HOME)
 ANDROID_SDK ?= $(ANDROID_HOME)
 ANDROID_TEMPLATES ?= $(HOME)/.local/share/godot/export_templates/4.7.2.stable
@@ -24,7 +26,7 @@ MAP_SCHEMA := shared/schemas/map.schema.json
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load preview
+.PHONY: check doctor asset content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview
 check: doctor content-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -102,6 +104,13 @@ world-load: content server-build
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" run ./cmd/worldload \
 		-server "$(SERVER)" -content "$(SERVER_CONTENT)" \
 		-output "$(abspath $(OUT))/world-load/world-load.json" $(WORLD_LOAD_ARGS)
+
+world-load-postgres: content server-build
+	mkdir -p "$(abspath $(OUT))/bin"
+	cd apps/server && CGO_ENABLED=0 GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(WORLDLOAD)" ./cmd/worldload
+	"$(PYTHON_BIN)" tools/development/world-load-postgres.py --worldload "$(WORLDLOAD)" \
+		--server "$(SERVER)" --content "$(SERVER_CONTENT)" \
+		--output "$(abspath $(OUT))/world-load/world-load-postgres-24.json" $(WORLD_LOAD_POSTGRES_ARGS)
 
 preview: client-import
 	mkdir -p "$(PREVIEW_DIR)"

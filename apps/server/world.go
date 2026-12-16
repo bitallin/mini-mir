@@ -117,12 +117,13 @@ type player struct {
 }
 
 type instance struct {
-	id      string
-	layout  mapLayout
-	tick    uint64
-	nextID  uint64
-	players map[string]*player // keyed by opaque resume token
-	writes  chan checkpoint
+	id          string
+	layout      mapLayout
+	tick        uint64
+	nextID      uint64
+	players     map[string]*player // keyed by opaque resume token
+	writes      chan checkpoint
+	checkpoints *checkpointMetrics
 }
 
 func (w *instance) attachStored(p *peer, token string, record storedPlayer, now time.Time) (welcome, string) {
@@ -303,11 +304,17 @@ func (w *instance) scheduleCheckpoints(now time.Time) {
 		}
 		point := checkpoint{token: token, characterID: p.ID, operationID: rand.Text(),
 			expectedRevision: p.revision, position: p.position}
+		if w.checkpoints != nil {
+			w.checkpoints.queuedAt(point.operationID, time.Now())
+		}
 		select {
 		case w.writes <- point:
 			p.pendingSave = true
 			p.nextSaveTick = w.tick + 20
 		default:
+			if w.checkpoints != nil {
+				w.checkpoints.discard(point.operationID)
+			}
 		}
 	}
 }

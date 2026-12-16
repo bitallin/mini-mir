@@ -277,3 +277,17 @@
 - 验证：`make world-load` `rc=0`；`make server-check`（`go test -race ./...`、`go vet ./...`）通过；`make -j2 multiplayer-check persistence-check`（`POSTGRES_IMAGE=postgres:16`）通过（双客户端断线续接 PASS，PostgreSQL 下 SIGKILL 与暂停恢复、所有权丢失退出均 PASS）；26 会话拒绝路径与 5 条非法参数路径（sessions 0/65、input-hz 41、duration 0、缺参数）按预期处理。
 - 证据：新增 `docs/reports/phase-1/world-load-24.json`；更新 `PHASE_1_REVIEW.md`、`PROJECT_STATUS.md`、`PERFORMANCE_BUDGET.md`、`README.md`。
 - 未完成/下一步：PostgreSQL 模式负载与检查点队列、多实例/区服 64 会话、兴趣范围裁剪、真实网络/WSS 延迟尾部和真机；客户端渲染侧 20/50/100 阶梯已在上一条记录，两端配对观察仍待。
+
+## 2026-12-16 · 世界负载扩展 PostgreSQL 检查点测量
+
+- 在上一轮内存模式 24 会话负载基础上补齐“检查点耗时/写入队列”证据：
+  - `apps/server/world_metrics.go` 增加 `durationRing` 与 `checkpointMetrics`：按操作 ID 记录入队时间，统计排队/完成/失败/重试/待处理/积压峰值及 `queue_length` 瞬时采样，并输出排队等待、数据库 `save`、总耗时的 P50/P95/P99/最大值；`worldMetrics` 增加可选 `checkpoints` 字段（启用 PostgreSQL 存储时由 `metrics()` 输出）。
+  - `world.go`/`world_socket.go`：实例在调度检查点时登记入队（通道满被丢弃时撤销）；后台写入协程对每次 `store.save` 计时，记录重试次数，并把成功或拒绝结果计入完成/失败及总耗时。`world_metrics_test.go` 增加检查点计数与延迟单测。
+  - `cmd/worldload` 增加 `-database-url`：非空时以 `DATABASE_URL` 启动服务端并把指标写入输出（`persistence: "postgres"`、`server.checkpoints`）；内存模式输出省略该字段。新增 `tools/development/world-load-postgres.py` 与 `make world-load-postgres`：启动一次性 `postgres:16`（默认 `POSTGRES_IMAGE`）容器、校验版本 16、运行 worldload，停机后用 `psql` 核对角色与检查点行数。
+- 实测（临时 PostgreSQL 16.16、同机回环、Go 1.27.5、128 逻辑核空闲主机、24 会话 10 Hz 输入、2 s 预热 + 15 s）：
+  - Tick P50/P95/P99 = 0.043/0.315/0.443 ms（最大 1.79 ms，0/341 超 50 ms）；快照 2,002/2,084 字节（P50/P95，含 checkpoint 字段），到达间隔 100.03/102.29/103.16 ms（最大 104.75 ms），每客户端下行 19.11/19.13 KiB/s（P50/P95，预算 ≤ 20 KiB/s，余量约 0.9 KiB/s）；每快照 24 名玩家；15 s 共 3,600 条快照 / 7,043,506 字节。
+  - 检查点：入队 408、完成 408、失败 0、重试 0、采样待处理 0、积压峰值 23、采样队列 0；排队等待 P50/P95/P99/最大 19.17/38.08/54.40/59.81 ms，数据库保存 1.281/2.772/5.204/19.418 ms，总耗时 20.31/39.72/55.86/61.07 ms。每名活跃玩家约每秒调度一次检查点，24 席在同一 Tick 集中触发形成突发，单后台写入协程串行提交；保存最慢 19.4 ms，无一次接近 2 s 超时，总耗时 P95 39.7 ms 远低于每秒节奏。
+  - 进程 CPU 3.28 s / 15 s（约单核 21.9%，全程 3.88 s）、峰值 RSS 18,064 KiB（VmHWM）；命令队列采样 0；SIGTERM 日志含 `world shutdown completed`。停机后数据库核对：24 角色、432 个 `position_checkpoints` 行、最大修订 18（指标采样时完成 408，收尾再提交 24 行）。
+- 验证：`make world-load-postgres` `rc=0`（脚本核对 24 角色/432 检查点行/最大修订 18）；内存模式复测 `persistence: "memory"` 且无 `checkpoints` 字段；`make -j2 server-check multiplayer-check persistence-check`（`POSTGRES_IMAGE=postgres:16`）`rc=0`，`go test -race`/`go vet`、双客户端断线续接、PostgreSQL SIGKILL/暂停恢复与所有权丢失退出均 PASS。
+- 证据：新增 `docs/reports/phase-1/world-load-postgres-24.json`；更新 `PHASE_1_REVIEW.md`（含内存与 PostgreSQL 两表、边界说明）、`PROJECT_STATUS.md`、`PERFORMANCE_BUDGET.md`、`README.md`。
+- 边界/下一步：同机回环、单轮、内存模式与 PostgreSQL 16 本地容器；未测数据库故障下持续负载、慢查询日志/pprof 对齐、多地图 64 会话、兴趣裁剪（当前快照含全部玩家，24 席下行已近 20 KiB/s 预算）、真实 WSS/移动网络/设备。下一可行项为兴趣范围/快照裁剪或客户端/服务端两端配对观察。

@@ -27,8 +27,8 @@
 | Phase 2 装备成长试验 | [三职业行囊](reports/PHASE_2_FORGE.md)加入个人金币、三档强化和二次确认回收。实测强化到 +2、回收、重启及满包后再次拾取。首个正式切片的装备范围保持原状 |
 | Phase 2 多部位装备试验 | [头盔、护甲、项链和戒指](reports/PHASE_2_RELICS.md)由两名角色各自解锁。支持穿戴、卸下、一键穿戴、强化和重启恢复。防御参与受击结算，双方均可见新装备外观。每个新部位仅有一款绑定装备 |
 | Phase 2 词条与套装试验 | [武器词条与暮鸦契约](reports/PHASE_2_AFFIXES.md)已接入三职业试炼。精英和领主掉落按词条数分级，领主保底史诗。实测重启后领取同一实例，强化保留词条，卸下护甲撤销四件加成。概率、战力权重和套装数值待平衡 |
-| Phase 1 世界负载 | 新增只读 `GET /metrics` 与 `apps/server/cmd/worldload`（`make world-load`）：启动真实 Go 世界进程（内存模式），回环 WebSocket 建立 24 会话、每席 10 Hz 输入，2 s 预热后采 15 s。Tick P50/P95/P99 0.035/0.112/0.152 ms（最大 1.563 ms，0/340 超时），快照间隔 100.00/101.89/102.68 ms，负载 1,352/1,425 字节，下行 12.70 KiB/s/客户端，服务 CPU 2.76 s、峰值 RSS 14,344 KiB，命令队列 0、干净停机；26 会话请求拒绝 2 个 `world_full`。单实例上限 24 会话；未覆盖 PostgreSQL 检查点、多地图 64 会话、兴趣裁剪、真实 WSS/移动网络与设备。 [Phase 1 评审](reports/PHASE_1_REVIEW.md) |
-| 仍待验证 | 真实移动网络和端到端 WSS、长时延迟分布与真实设备多人容量（本地回环 24 会话世界负载已有首轮数据）、数据库故障告警与自动拉起、客户端账号身份、托管 CI 修复与重跑、Android 真机安装与性能、iOS 出包、真机性能和正式游戏体验 |
+| Phase 1 世界负载 | 新增只读 `GET /metrics`（Tick、会话、命令队列、PostgreSQL 检查点队列与延迟）及 `worldload`（`make world-load` 内存模式、`make world-load-postgres` 临时 PostgreSQL 16）。24 会话每席 10 Hz 输入、2 s 预热 + 15 s：内存模式 Tick P50/P95/P99 0.035/0.112/0.152 ms、下行 12.70 KiB/s/客户端、峰值 RSS 14,344 KiB；PostgreSQL 16.16 模式 Tick 0.043/0.315/0.443 ms、下行 19.13 KiB/s/客户端、408 检查点 0 重试/0 失败、保存 P95 2.77 ms、总耗时 P95 39.72 ms、峰值 RSS 18,064 KiB，停机后 24 角色/432 检查点行；两模式均干净停机，26 会话拒绝 2 个 `world_full`。单实例上限 24 会话；未覆盖数据库故障下负载、多地图 64 会话、兴趣裁剪、真实 WSS/移动网络与设备。 [Phase 1 评审](reports/PHASE_1_REVIEW.md) |
+| 仍待验证 | 真实移动网络和端到端 WSS、长时延迟分布与真实设备多人容量（本地回环 24 会话世界负载含内存与 PostgreSQL 16 检查点已有首轮数据）、数据库故障告警与自动拉起、客户端账号身份、托管 CI 修复与重跑、Android 真机安装与性能、iOS 出包、真机性能和正式游戏体验 |
 
 [Phase 1 阶段评审与证据](reports/PHASE_1_REVIEW.md) · [联网协议](architecture/NETWORK_ARCHITECTURE.md)
 

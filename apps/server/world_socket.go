@@ -36,6 +36,7 @@ type worldEndpoint struct {
 	spawnCounter   atomic.Uint64
 	sessions       atomic.Int32
 	stats          *tickStats
+	checkpoints    *checkpointMetrics
 	layout         mapLayout
 	shutdown       chan chan error
 	done           chan struct{}
@@ -52,7 +53,9 @@ func newWorldEndpoint(ctx context.Context, config worldConfig, store *postgresSt
 	if store != nil {
 		world.writes = make(chan checkpoint, 128)
 		world.results = make(chan checkpointResult, 128)
+		world.checkpoints = newCheckpointMetrics()
 		state.writes = world.writes
+		state.checkpoints = world.checkpoints
 		go func() { defer close(world.workerDone); world.saveCheckpoints(store.save) }()
 	} else {
 		close(world.workerDone)
@@ -87,10 +90,14 @@ func (h *worldEndpoint) run(state *instance) {
 }
 
 func (h *worldEndpoint) metrics(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(worldMetrics{
+	payload := worldMetrics{
 		Tick: h.stats.summary(), Sessions: h.sessions.Load(), CommandQueue: len(h.commands),
-	})
+	}
+	if h.checkpoints != nil {
+		payload.Checkpoints = h.checkpoints.summary(len(h.writes))
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(payload)
 }
 
 // flushCheckpoints freezes the world and catches up positions changed during an
@@ -148,10 +155,18 @@ func (h *worldEndpoint) saveCheckpoints(save func(context.Context, checkpoint) (
 		case <-h.ctx.Done():
 			return
 		case point := <-h.writes:
+			var span checkpointSpan
+			if h.checkpoints != nil {
+				span = h.checkpoints.begin(point.operationID)
+			}
 			for {
+				attempt := time.Now()
 				ctx, cancel := context.WithTimeout(h.ctx, 2*time.Second)
 				revision, err := save(ctx, point)
 				cancel()
+				if h.checkpoints != nil {
+					h.checkpoints.observeSave(time.Since(attempt))
+				}
 				if err == nil || errors.Is(err, errStaleRevision) || errors.Is(err, errOperationReuse) ||
 					errors.Is(err, errWorldFenced) || errors.Is(err, sql.ErrNoRows) {
 					if err != nil {
@@ -159,17 +174,33 @@ func (h *worldEndpoint) saveCheckpoints(save func(context.Context, checkpoint) (
 					}
 					select {
 					case h.results <- checkpointResult{point, revision, err}:
+						if h.checkpoints != nil {
+							h.checkpoints.finish(span, err)
+						}
 					case <-h.ctx.Done():
+						if h.checkpoints != nil {
+							h.checkpoints.finish(span, h.ctx.Err())
+						}
+						return
 					}
 					break
 				}
 				if h.ctx.Err() != nil {
+					if h.checkpoints != nil {
+						h.checkpoints.finish(span, h.ctx.Err())
+					}
 					return
+				}
+				if h.checkpoints != nil {
+					h.checkpoints.observeRetry()
 				}
 				log.Printf("checkpoint retry for character %s: %v", point.characterID, err)
 				select {
 				case <-time.After(250 * time.Millisecond):
 				case <-h.ctx.Done():
+					if h.checkpoints != nil {
+						h.checkpoints.finish(span, h.ctx.Err())
+					}
 					return
 				}
 			}

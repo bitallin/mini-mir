@@ -63,8 +63,9 @@ type metricsWire struct {
 		P99Ms    float64 `json:"p99_ms"`
 		MaxMs    float64 `json:"max_ms"`
 	} `json:"tick"`
-	Sessions     int `json:"sessions"`
-	CommandQueue int `json:"command_queue"`
+	Sessions     int             `json:"sessions"`
+	CommandQueue int             `json:"command_queue"`
+	Checkpoints  json.RawMessage `json:"checkpoints"`
 }
 
 type logSink struct {
@@ -329,6 +330,7 @@ func run(args []string) (map[string]any, error) {
 	duration := flags.Duration("duration", 15*time.Second, "measurement window")
 	inputHz := flags.Int("input-hz", 10, "move inputs per second per session")
 	output := flags.String("output", "", "JSON output path (stdout when empty)")
+	databaseURL := flags.String("database-url", "", "PostgreSQL URL; empty keeps the in-memory world")
 	if err := flags.Parse(args); err != nil {
 		return nil, err
 	}
@@ -357,6 +359,9 @@ func run(args []string) (map[string]any, error) {
 
 	sink := &logSink{addr: make(chan string, 1)}
 	cmd := exec.Command(*serverBin, "-addr", "127.0.0.1:0", "-content", *contentPath)
+	if *databaseURL != "" {
+		cmd.Env = append(os.Environ(), "DATABASE_URL="+*databaseURL)
+	}
 	cmd.Stdout = sink
 	cmd.Stderr = sink
 	if err := cmd.Start(); err != nil {
@@ -505,31 +510,46 @@ func run(args []string) (map[string]any, error) {
 	}
 	cpuStart := float64(procStart.CPUTick) / 100
 	cpuEnd := float64(procEnd.CPUTick) / 100
-	report := map[string]any{
-		"go_version": runtime.Version(),
-		"os":         runtime.GOOS + "/" + runtime.GOARCH,
-		"cpus":       runtime.NumCPU(),
-		"sessions":   len(clients),
-		"requested":  *sessions,
-		"rejected":   rejected,
-		"warmup_s":   warmup.Seconds(),
-		"duration_s": duration.Seconds(),
-		"input_hz":   *inputHz,
-		"server": map[string]any{
-			"peak_rss_kib":        procEnd.PeakKiB,
-			"rss_kib":             procEnd.RSSKiB,
-			"cpu_seconds_total":   round(cpuEnd, 3),
-			"cpu_seconds_measure": round(cpuEnd-cpuStart, 3),
-			"tick": map[string]any{
-				"count": metrics.Tick.Count, "window": metrics.Tick.Window, "overruns": metrics.Tick.Overruns,
-				"p50_ms": metrics.Tick.P50Ms, "p95_ms": metrics.Tick.P95Ms,
-				"p99_ms": metrics.Tick.P99Ms, "max_ms": metrics.Tick.MaxMs,
-			},
-			"sessions":       metrics.Sessions,
-			"command_queue":  metrics.CommandQueue,
-			"shutdown_clean": shutdownClean,
-			"log":            sink.tail(),
+	persistence := "memory"
+	if *databaseURL != "" {
+		persistence = "postgres"
+	}
+	var checkpoints any
+	if len(metrics.Checkpoints) > 0 {
+		if err := json.Unmarshal(metrics.Checkpoints, &checkpoints); err != nil {
+			return nil, err
+		}
+	}
+	serverReport := map[string]any{
+		"peak_rss_kib":        procEnd.PeakKiB,
+		"rss_kib":             procEnd.RSSKiB,
+		"cpu_seconds_total":   round(cpuEnd, 3),
+		"cpu_seconds_measure": round(cpuEnd-cpuStart, 3),
+		"tick": map[string]any{
+			"count": metrics.Tick.Count, "window": metrics.Tick.Window, "overruns": metrics.Tick.Overruns,
+			"p50_ms": metrics.Tick.P50Ms, "p95_ms": metrics.Tick.P95Ms,
+			"p99_ms": metrics.Tick.P99Ms, "max_ms": metrics.Tick.MaxMs,
 		},
+		"sessions":       metrics.Sessions,
+		"command_queue":  metrics.CommandQueue,
+		"shutdown_clean": shutdownClean,
+		"log":            sink.tail(),
+	}
+	if checkpoints != nil {
+		serverReport["checkpoints"] = checkpoints
+	}
+	report := map[string]any{
+		"go_version":  runtime.Version(),
+		"os":          runtime.GOOS + "/" + runtime.GOARCH,
+		"cpus":        runtime.NumCPU(),
+		"persistence": persistence,
+		"sessions":    len(clients),
+		"requested":   *sessions,
+		"rejected":    rejected,
+		"warmup_s":    warmup.Seconds(),
+		"duration_s":  duration.Seconds(),
+		"input_hz":    *inputHz,
+		"server":      serverReport,
 		"snapshots": map[string]any{
 			"received":           received,
 			"total_bytes":        totalBytes,
