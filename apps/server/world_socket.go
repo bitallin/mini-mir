@@ -34,6 +34,8 @@ type worldEndpoint struct {
 	writes         chan checkpoint
 	results        chan checkpointResult
 	spawnCounter   atomic.Uint64
+	sessions       atomic.Int32
+	stats          *tickStats
 	layout         mapLayout
 	shutdown       chan chan error
 	done           chan struct{}
@@ -42,7 +44,7 @@ type worldEndpoint struct {
 
 func newWorldEndpoint(ctx context.Context, config worldConfig, store *postgresStore) *worldEndpoint {
 	world := &worldEndpoint{
-		ctx: ctx, contentVersion: config.ContentVersion,
+		ctx: ctx, contentVersion: config.ContentVersion, stats: newTickStats(),
 		commands: make(chan func(*instance), 128), connections: make(chan struct{}, 64), store: store, layout: config.Layout,
 		shutdown: make(chan chan error), done: make(chan struct{}), workerDone: make(chan struct{}),
 	}
@@ -71,13 +73,24 @@ func (h *worldEndpoint) run(state *instance) {
 			reply <- h.flushCheckpoints(state)
 			return
 		case <-ticker.C:
-			state.step(time.Now())
+			now := time.Now()
+			state.step(now)
+			h.stats.observe(time.Since(now))
+			h.sessions.Store(int32(state.connected()))
 		case command := <-h.commands:
 			command(state)
+			h.sessions.Store(int32(state.connected()))
 		case result := <-h.results:
 			state.completeCheckpoint(result)
 		}
 	}
+}
+
+func (h *worldEndpoint) metrics(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(worldMetrics{
+		Tick: h.stats.summary(), Sessions: h.sessions.Load(), CommandQueue: len(h.commands),
+	})
 }
 
 // flushCheckpoints freezes the world and catches up positions changed during an

@@ -251,6 +251,16 @@ func (w *instance) step(now time.Time) {
 	}
 }
 
+func (w *instance) connected() int {
+	count := 0
+	for _, p := range w.players {
+		if p.connection != nil && p.connection.ctx.Err() == nil {
+			count++
+		}
+	}
+	return count
+}
+
 func (w *instance) positions() []position {
 	positions := make([]position, 0, len(w.players))
 	for _, p := range w.players {

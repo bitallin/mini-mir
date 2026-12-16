@@ -9,6 +9,7 @@ WORLD_URL ?= ws://127.0.0.1:8080/world
 MULTIPLAYER_ARGS ?=
 PERSISTENCE_ARGS ?=
 WEAK_NETWORK_ARGS ?=
+WORLD_LOAD_ARGS ?=
 ANDROID_JAVA ?= $(JAVA_HOME)
 ANDROID_SDK ?= $(ANDROID_HOME)
 ANDROID_TEMPLATES ?= $(HOME)/.local/share/godot/export_templates/4.7.2.stable
@@ -23,7 +24,7 @@ MAP_SCHEMA := shared/schemas/map.schema.json
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check preview
+.PHONY: check doctor asset content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load preview
 check: doctor content-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -96,6 +97,11 @@ persistence-check: client-import server-build
 weak-network-check: client-import server-build
 	"$(PYTHON_BIN)" tools/multiplayer/weak_network_check.py --godot "$(GODOT_BIN)" --project "$(CLIENT)" \
 		--server "$(SERVER)" --content "$(SERVER_CONTENT)" --output "$(OUT)/weak-network" $(WEAK_NETWORK_ARGS)
+
+world-load: content server-build
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" run ./cmd/worldload \
+		-server "$(SERVER)" -content "$(SERVER_CONTENT)" \
+		-output "$(abspath $(OUT))/world-load/world-load.json" $(WORLD_LOAD_ARGS)
 
 preview: client-import
 	mkdir -p "$(PREVIEW_DIR)"

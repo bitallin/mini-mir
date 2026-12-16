@@ -74,6 +74,7 @@ func run() error {
 		}
 		world = newWorldEndpoint(ctx, config, store)
 		mux.HandleFunc("GET /world", world.serve)
+		mux.HandleFunc("GET /metrics", world.metrics)
 	}
 	server := &http.Server{
 		Handler:           mux,

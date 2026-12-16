@@ -54,6 +54,7 @@ make check
 | `make persistence-check` | 自动创建临时 PostgreSQL，验证写入受阻和提交响应丢失后的重试、服务崩溃及数据库暂停后的双客户端恢复。日志与数据保存在 `build/persistence/` |
 | `make weak-network-check` | 在隔离的 Linux 容器中用 `tc netem` 注入 40/150/300 ms 往返延迟以及 150 ms 下 1%/5% 丢包，运行双 Godot 客户端断线与重连回归。结果保存在 `build/weak-network/`；`WEAK_NETWORK_ARGS="--samples 3"` 可重复采样 |
 | `make postgres-check` | 在临时数据库中复验幂等事务和逻辑备份恢复 |
+| `make world-load` | 启动内存模式 Go 世界进程，以 24 个回环 WebSocket 会话各 10 Hz 输入采 15 s 负载，输出 Tick、快照、下行与 RSS 到 `build/world-load/world-load.json`；`WORLD_LOAD_ARGS="-sessions 12 -duration 5s"` 可调参 |
 | `make check` | 运行内容、Godot、Go、双客户端、PostgreSQL 故障恢复和弱网回归 |
 | `tools/development/ci-check.sh` | 与 CI 相同的全量回归及 PostgreSQL 备份恢复检查，日志保存在 `build/ci/` |
 

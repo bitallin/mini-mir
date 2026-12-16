@@ -263,3 +263,17 @@
 - 验证：`CHECK_HUD=1 capture.sh build/nightfall` `rc=0`，GLB 重建 SHA-256 仍 `6873e431…`（3,781,232 字节），7 张归档实拍逐字节一致；`occlusion-check.py` 两路线 0/300 PASS；`stress-baseline.py` 12 轮全 PASS；5 条参数/回放失败路径均 `rc=2`；重建后复测 20 实体低档 `STRESS_SAMPLE` 通过。
 - 证据：新增 `docs/reports/phase-2/nightfall/render-stress.json` 与 `stress-50.png`；更新 `PHASE_2_NIGHTFALL.md`、`PROJECT_STATUS.md`、`PERFORMANCE_BUDGET.md`。
 - 未完成/下一步：真实联机中的 20/50/100 实体、服务端 Tick p95/p99 与队列/内存阶梯、实机 PSS/热衰减和默认档取舍；HUD 余 234 次需 UI 结构/底板方案评审；正式贴图图集/ORM 烘焙仍待。
+
+## 2026-12-16 · Phase 1 本地 24 会话世界负载首轮
+
+- 按 [Phase 1 评审](reports/PHASE_1_REVIEW.md) 待解决项“弱网与容量”和[性能预算](standards/PERFORMANCE_BUDGET.md)“世界运行时/服务端预算/网络与弱网”补齐首个真实 Go 世界进程的本地负载样本；此前只有两客户端回归，没有 24 活跃玩家/地图或 Tick/下行测量。
+- 服务端最小改动：
+  - 新增 `apps/server/world_metrics.go`：`tickStats` 以 4,096 槽环形保存世界 Tick 步进耗时，统计总次数、窗口、超过 50 ms 的超时次数与最近秩法 P50/P95/P99/最大值；`worldMetrics` 输出 JSON 结构。
+  - `world_socket.go`/`world.go`/`main.go`：`worldEndpoint` 增加 `stats` 与 `sessions atomic.Int32`；`run` 在 `state.step(now)` 前后计时并更新在线连接数，命令处理后也刷新会话计数；`instance.connected()` 统计有效连接；启用 `-content` 时在回环地址挂只读 `GET /metrics`（`tick`、`sessions`、`command_queue`）。
+  - 新增 `world_metrics_test.go`：覆盖百分位/超时计数、环形覆盖保留最新样本与 `/metrics` 响应；`go test -race ./...`、`go vet ./...` 通过。
+- 新增 `apps/server/cmd/worldload` 与 `make world-load`：工具用 `-addr 127.0.0.1:0 -content …` 启动编译后的真实 Go 进程（内存模式，不设 `DATABASE_URL`），从日志解析监听地址并检查 `/healthz`；按协议逐席 hello/join，随后每席以 10 Hz 发送移动输入（方向按序号旋转），读协程解码快照；2 s 预热后采 15 s，窗口结束读取 `/metrics` 与 `/proc/<pid>`（VmRSS/VmHWM 与 utime+stime，CLK_TCK=100），取消连接并发 SIGTERM 验证 5 s 内干净退出。非法会话数/输入频率/时长或缺少参数以 1 退出；超过 24 的请求记录 `world_full` 拒绝而不崩溃。
+- 实测（Linux x86-64、AMD EPYC 7542 128 逻辑核空闲主机、Go 1.27.5、两进程同机回环）：24 会话 15 s 窗口共 3,600 条快照 / 4,680,096 字节。服务端 Tick P50/P95/P99 = 0.035/0.112/0.152 ms（最大 1.563 ms，0/340 次超过 50 ms）；每快照 1,352/1,425/1,429 字节（P50/P95/最大），到达间隔 P50/P95/P99 = 100.00/101.89/102.68 ms（最大 104.56 ms），每客户端下行 12.70 KiB/s（预算 P95 ≤ 20 KiB/s）；每快照 24 名玩家（最小=最大，当前无兴趣裁剪）；服务进程窗口 CPU 2.76 s（约单核 18.4%，全程 3.23 s）、峰值 RSS 14,344 KiB；命令队列采样 0，日志含 `world shutdown completed`。另以 26 会话试跑：接受 24、2 个 `world_full` 拒绝（`maxWorldSessions` 为 24）。
+- 边界：Tick 计时仅覆盖世界协程 `state.step`（不含 JSON 编码/WebSocket 写出），快照间隔由客户端读入测得；未测 PostgreSQL 检查点/写入队列、多地图 64 会话调度、兴趣裁剪、真实 WSS/移动网络/长时抖动或设备；若按当前完整快照线性外推 64 人约 34 KiB/s/客户端，会超过 20 KiB/s 下行预算（估算，非实测）。
+- 验证：`make world-load` `rc=0`；`make server-check`（`go test -race ./...`、`go vet ./...`）通过；`make -j2 multiplayer-check persistence-check`（`POSTGRES_IMAGE=postgres:16`）通过（双客户端断线续接 PASS，PostgreSQL 下 SIGKILL 与暂停恢复、所有权丢失退出均 PASS）；26 会话拒绝路径与 5 条非法参数路径（sessions 0/65、input-hz 41、duration 0、缺参数）按预期处理。
+- 证据：新增 `docs/reports/phase-1/world-load-24.json`；更新 `PHASE_1_REVIEW.md`、`PROJECT_STATUS.md`、`PERFORMANCE_BUDGET.md`、`README.md`。
+- 未完成/下一步：PostgreSQL 模式负载与检查点队列、多实例/区服 64 会话、兴趣范围裁剪、真实网络/WSS 延迟尾部和真机；客户端渲染侧 20/50/100 阶梯已在上一条记录，两端配对观察仍待。
