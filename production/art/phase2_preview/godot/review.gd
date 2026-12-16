@@ -5,6 +5,8 @@ const STONE = preload("res://stone.gdshader")
 const WAYGATE = preload("res://waygate.glb")
 const OCCLUSION_REPLAY = preload("res://occlusion_replay.gd")
 const RENDER_SAMPLE = preload("res://render_sample.gd")
+const STRESS_SAMPLE = preload("res://stress_sample.gd")
+const STRESS_CROWD = preload("res://stress_crowd.gd")
 
 const NIGHT = preload("res://nightfall.gd")
 const NIGHT_GROUND = preload("res://night_ground.gdshader")
@@ -32,6 +34,19 @@ func _ready() -> void:
 		get_tree().quit(2)
 		return
 	var low := quality == "low"
+	var stress := 0
+	for option in options:
+		if option.begins_with("--stress="):
+			var raw := option.trim_prefix("--stress=")
+			if not raw.is_valid_int() or int(raw) < 1 or int(raw) > 200:
+				push_error("Expected --stress=N with N from 1 to 200")
+				get_tree().quit(2)
+				return
+			stress = int(raw)
+	if "--measure-stress" in options and stress == 0:
+		push_error("--measure-stress requires --stress=N")
+		get_tree().quit(2)
+		return
 	var occlusion_replay := "--occlusion" in options or "--occlusion-verge" in options
 	var hide_hud := "--hide-hud" in options
 	var no_lamps := "--no-lamps" in options
@@ -74,6 +89,15 @@ func _ready() -> void:
 	var contact := contact_material()
 	hero_shadow = add_contact_shadow(player, Vector3(-1.15, .025, .62), Vector2(.98, .81), contact)
 	beast_shadow = add_contact_shadow(stage, Vector3(2.14, .025, -1.22), Vector2(1.67, 1.43), contact)
+	if stress > 0:
+		var crowd := STRESS_CROWD.new()
+		add_child(crowd)
+		if not crowd.build(player, stage, stress):
+			push_error("Missing stress crowd sources in nightfall GLB")
+			get_tree().quit(2)
+			return
+		hero_shadow.visible = false
+		beast_shadow.visible = false
 
 	camera = Camera3D.new()
 	set_camera(camera, self, Vector3(9.8, 16.2, 14.0), Vector3(-.35, .05, .04), 14.0)
@@ -82,6 +106,10 @@ func _ready() -> void:
 	add_child(canvas)
 	var url := OS.get_environment("NIGHTFALL_TRIAL_URL")
 	if not url.is_empty():
+		if stress > 0:
+			push_error("--stress is not supported in trial replay")
+			get_tree().quit(2)
+			return
 		var trial := preload("res://trial.gd").new()
 		add_child(trial)
 		trial.start(camera, player, stage, canvas, wardrobe, portrait_world.get_texture(), url)
@@ -89,7 +117,7 @@ func _ready() -> void:
 		beast_shadow.reparent(trial.motion.beast)
 		return
 	var hud := HUD.new()
-	hud.hold_sample = occlusion_replay or "--measure-render" in options \
+	hud.hold_sample = occlusion_replay or "--measure-render" in options or stress > 0 \
 		or Array(options).any(func(option: String) -> bool: return option.begins_with("--snapshot="))
 	hud.camera = camera
 	hud.telegraph = NIGHT.make_telegraph(self)
@@ -121,6 +149,10 @@ func _ready() -> void:
 		var sample := RENDER_SAMPLE.new()
 		add_child(sample)
 		sample.collect.call_deferred(quality, "nightfall")
+	if "--measure-stress" in options:
+		var stress_sample := STRESS_SAMPLE.new()
+		add_child(stress_sample)
+		stress_sample.collect.call_deferred(quality, stress)
 	if occlusion_replay:
 		var route := OCCLUSION_REPLAY.new()
 		route.camera = camera

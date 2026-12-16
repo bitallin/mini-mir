@@ -242,3 +242,24 @@
 - 验证：`CHECK_HUD=1 xvfb-run ... capture.sh build/nightfall` 7 图与九组控件对照通过；`occlusion-check.py` 两条路线 0/300 PASS（穿门 `off_screen` 13）；`make -j2 field-check trial-check duo-check classes-check career-check`（`POSTGRES_IMAGE=postgres:16`）`make rc=0`、37 个 PASS 无 FAIL；带渲染窗口的 `build/field/nightfall --field ...` 与 `--duo ...`（`--quality=low --check-trial`，Xvfb + `LP_NUM_THREADS=5`）均 rc=0，field 与 duo 两个席位 PASS，实时 `paint`/`glow` 与队友染色无脚本或着色器错误。
 - 证据刷新：`docs/reports/phase-2/nightfall/{hud,nightfall,common,low,right-safe,components,mobile-standard}.png`、`meshes.json`、`render-samples.json`、`render-breakdown.json`、`docs/reports/phase-2/unified/reference.png`；更新 `PHASE_2_NIGHTFALL.md`、`PROJECT_STATUS.md`。
 - 未完成/下一步：HUD 余下 234 次主要在 51 个 Label（约 102 次）与 42 个 Panel（约 42 次），继续压缩需文字描边合并与静态底板合图；正式贴图图集/ORM 烘焙、20/50/100 实体压力与真机验证仍待。
+
+## 2026-12-16 · 夜幕 20/50/100 本地渲染压力阶梯
+
+- 按性能预算补齐客户端本地渲染压力首轮桌面样本。先用临时探针在 960 × 540 复核 HUD 归因：隐藏 HUD 降 234 次；51 个可见 Label 各 2 次（描边+填充，如“守门人”2 次）、42 个 Panel、28 个 Button 与 6 个 TextureRect 自身各 1 次（按钮内嵌子项另计）；继续压缩需合并文字描边或重做底板/按钮，属 UI/美术取舍，本轮不动默认 HUD。
+- 新增 `godot/stress_crowd.gd` 与 `godot/stress_sample.gd`，`review.gd` 支持 `--stress=N`（1–200）与 `--measure-stress`：
+  - 压力模式隐藏样板的原主角、守林兽与接触影，生成 N 个确定性实体：每 3 个中 1 个为带装备守门人（普通/高阶武器交替），其余 2/3 为蚀骨守林兽；以黄金角螺线铺在半径 7.2 m 圆盘，逐帧用相位正弦做位移、起伏与转向循环（全部 N 个实体参与更新）。实体共享 GLB 网格与共享 `paint`/`glow` 材质；保留 HUD 静态显示。
+  - 非法 `--stress` 值、缺 `--stress` 的 `--measure-stress`、试炼回放环境（`NIGHTFALL_TRIAL_URL`）下带 `--stress` 均以 2 退出。
+  - 新增 `stress-baseline.py`：对 20/50/100 × 两渲染器 × 标准/低档各跑一轮（12 帧预热 + 48 帧采样），记录 `STRESS_SAMPLE`、峰值 RSS，校验渲染器/画质/实体数/样本数，写出 `render-stress.json`；默认每轮超时 900 s。
+- 实测（同前 EPYC 7542 / Mesa 21.2.6 llvmpipe GL、Vulkan llvmpipe LLVM 23.1.6、`LP_NUM_THREADS=5`、960 × 540、单轮 48 帧，`--repetitions 1`）：
+
+| 渲染器与档位 | 20 实体调用/图元，P50 ms | 50 实体调用/图元，P50 ms | 100 实体调用/图元，P50 ms |
+| --- | ---: | ---: | ---: |
+| Compatibility 标准 | 402 / 247,100，252.8 | 560 / 325,515，362.5 | 818 / 453,200，567.1 |
+| Compatibility 低档 | 314 / 131,760，99.0 | 394 / 182,630，85.5 | 528 / 267,910，123.7 |
+| Mobile 标准 | 332 / 247,100，140.0 | 420 / 325,515，185.5 | 561 / 453,200，194.0 |
+| Mobile 低档 | 314 / 131,760，110.2 | 394 / 182,630，119.7 | 528 / 267,910，144.7 |
+
+  对应 P95/P99 与 RSS 见 [render-stress.json](reports/phase-2/nightfall/render-stress.json)；50 实体标准档画面见 [stress-50.png](reports/phase-2/nightfall/stress-50.png)。软件帧时间随主机波动（如低档 50 实体 P50 低于 20 实体），绘制调用/图元为精确计数。50 实体时标准档 420–560 调用 / 325,515 图元、低档 394 调用 / 182,630 图元，均高于 160/200k 与 100/120k 首轮阈值；20 实体标准档图元已 247,100。峰值 RSS 919–1,117 MiB（桌面 llvmpipe 进程含驱动，不可当设备内存）。
+- 验证：`CHECK_HUD=1 capture.sh build/nightfall` `rc=0`，GLB 重建 SHA-256 仍 `6873e431…`（3,781,232 字节），7 张归档实拍逐字节一致；`occlusion-check.py` 两路线 0/300 PASS；`stress-baseline.py` 12 轮全 PASS；5 条参数/回放失败路径均 `rc=2`；重建后复测 20 实体低档 `STRESS_SAMPLE` 通过。
+- 证据：新增 `docs/reports/phase-2/nightfall/render-stress.json` 与 `stress-50.png`；更新 `PHASE_2_NIGHTFALL.md`、`PROJECT_STATUS.md`、`PERFORMANCE_BUDGET.md`。
+- 未完成/下一步：真实联机中的 20/50/100 实体、服务端 Tick p95/p99 与队列/内存阶梯、实机 PSS/热衰减和默认档取舍；HUD 余 234 次需 UI 结构/底板方案评审；正式贴图图集/ORM 烘焙仍待。
