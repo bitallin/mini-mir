@@ -1,6 +1,6 @@
 # Phase 2.2 · 候选资产清单与校验
 
-2026-12-16 · Phase 2.2 首个可复现切片：把[样板来源记录](../../production/art/phase2_preview/SOURCES.md)中的程序化 GLB 资产、HUD 技能插画、来源、权利与预算变成机器可校验的清单，并检查导出 GLB 的二进制几何结构。当前资产仍为**候选/内部评审**状态；正式资产目录、字体授权、着色器/VFX/音频源清单和产品/技术美术签收不在本轮范围。
+2026-12-16 · Phase 2.2 首个可复现切片：把[样板来源记录](../../production/art/phase2_preview/SOURCES.md)中的程序化 GLB 资产、HUD 技能插画、来源、权利与预算变成机器可校验的清单，检查导出 GLB 的二进制几何结构，并为 Nightfall 构建提供暂存、并发锁与失败恢复。当前资产仍为**候选/内部评审**状态；正式资产目录、字体授权、着色器/VFX/音频源清单和产品/技术美术签收不在本轮范围。
 
 ## GLB 清单与模式
 
@@ -56,7 +56,16 @@
   - 检查组件的三角面/材质预算与整包的三角面/网格/材质/字节预算；预算不足时以组件/资产 ID 报错。
   - 校验来源文件 SHA-256、产物字节数/SHA-256、GLB 结构与几何完整性；独立 `check-assets.py` 可对磁盘上的 manifest 与 GLB 复验。
 - 负例覆盖：未知组、缺失组件组、组件预算、整包预算、GLB 三角面不匹配、损坏 GLB 头、退化三角面、缺失 NORMAL、paint/glow 缺 COLOR_0、非有限坐标、篡改组件指标、篡改 glTF 摘要、篡改来源哈希、篡改产物字节、缺失来源、错误生成参数、重复 JSON 属性；以及 HUD 插画的尺寸/哈希/字节/预算不匹配、缺失文件、错误源引用、非法路径、坏 WebP 容器与截断 chunk。
-- 独立校验 CLI：`check-assets.py`（GLB manifest）与 `check-textures.py`（HUD 插画）。
+- 独立校验 CLI：`check-assets.py`（GLB manifest）与 `check-textures.py`（HUD 插画）；`build_nightfall.py` 直接调用同一校验并在发布前完成。
+
+## 制品暂存、并发与恢复
+
+`asset_staging.py` 为 Nightfall 构建提供按目标隔离的完整制品发布策略；`build_nightfall.py` 把场景搭建、Blender 保存/GLB 导出与清单校验整体放进 `staged_artifacts(target, ("waygate.blend", "waygate.glb", "meshes.json", "waygate.asset.json"))` 上下文：
+
+- 目标父目录使用 `.<target>.lock` 上的 `flock` 互斥锁串行化并发构建；每次构建在目标同级的 `.<target>.staging-*` 临时目录中生成全部制品，只有四个文件齐备且清单/几何校验通过后才发布；目标目录中的其他无关文件保持不变。
+- 发布前把目标已有的同名文件移入暂存目录内的 `.backup-*`，再以 `os.replace` 逐个原子替换；发布中途抛出异常时删除已放入的新文件并恢复旧文件。新构建取得锁后会检查遗留暂存目录：发现未完成的 `.backup-*` 时按制品名单恢复上一套完整旧文件（仅移除已经放入目标的新文件；尚未触碰的旧文件保持不动），清理暂存后继续构建。
+- 构建体异常、清单/几何校验失败或产物缺失发生在发布前时，目标目录保持上一套产物不变；每次构建使用新的暂存目录，重试不会叠加半成品。锁文件与暂存目录只位于构建目录，不进入源码控制。
+- 单元用例（`test_asset_staging.py`，8 个）：完整集合替换且保留无关文件、主体异常不触碰旧目标、缺失制品拒绝整集发布、非法制品名、发布中途异常回滚、并发构建串行且不混合两套文件、崩溃遗留备份恢复、恢复时保留未触碰的旧文件。
 
 ## 复现与验证
 
@@ -72,7 +81,7 @@ make nightfall-assets
 production/art/phase2_preview/pack-skill-art.sh && git status --short production/art/phase2_preview/godot
 ```
 
-- 2026-12-16 实测：`make nightfall-assets` 通过（15 个单元用例 + 三模式 Blender 重建 + GLB/HUD 两个 CLI 校验）。
+- 2026-12-16 实测：`make nightfall-assets` 通过（23 个单元用例 + 三模式 Blender 暂存重建 + GLB/HUD 两个 CLI 校验）；构建输出目录不残留 `.staging-*`，仅保留隐藏锁文件。
 - GLB 输出：`PASS preview.nightfall mode=nightfall triangles=68898 meshes=25 materials=20 bytes=3781232 sha256=6873e4314390`；trial 为 `68898 / 31 / 20 / 3784832 / 8b32aab8fb7f`；field 为 `69556 / 35 / 20 / 3830948 / 5a6d7cabc6a6`。
 - HUD 输出：五条 `PASS preview.hud.*`，尺寸与字节预算均通过；重打包后 `git status` 无改动。
 - 篡改 `preview.nightfall` 清单的 `metrics.triangles` 后，CLI 以 `Asset manifest failed: preview.nightfall: glTF geometry does not match group metrics` 退出 1。
@@ -82,4 +91,4 @@ production/art/phase2_preview/pack-skill-art.sh && git status --short production
 
 - 已覆盖 Blender 程序化 GLB 候选资产与 HUD 技能插画（源图→打包产物）；尚未覆盖 HUD 矢量绘制与字体授权、着色器/VFX 与音频源清单。
 - 几何校验覆盖坐标有限、索引合法、退化三角面、NORMAL 与顶点色属性及包围盒；尚未做完全流形/法线朝向、UV/接缝、骨架/权重/极端姿态、自交或实机渲染预算检查；现有截图与无头/窗口回归继续作为视觉证据。
-- 未实现正式资产目录的审批状态流转、并发 staging/回滚策略与单点改源到引擎复验的制作耗时统计；正式资产 ID、字体授权与授权文本需产品/技术美术按 2.2 验收。
+- 暂存/锁/恢复当前只服务于同一主机同一目标目录的 Nightfall 构建，不等同于跨主机或文件系统级事务；其他资产类别尚未复用该暂存策略。正式资产目录审批状态流转、单点改源到引擎复验的制作耗时统计，以及正式资产 ID、字体授权与授权文本需产品/技术美术按 2.2 验收。

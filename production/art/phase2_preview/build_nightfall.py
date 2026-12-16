@@ -10,6 +10,7 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scene_parts import (block, crest, export, gate, landscape, loft, relic, stone,
                          surface, taper, waywatcher)
+from asset_staging import staged_artifacts
 
 rng = random.Random(713)
 
@@ -150,20 +151,20 @@ def hollow_stag(articulated):
 
 
 if __name__ == "__main__":
-    output = Path(sys.argv[sys.argv.index("--")+1]).resolve()
-    output.mkdir(parents=True, exist_ok=True)
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
-    landscape(dead_tree)
-    ruins()
+    target = Path(sys.argv[sys.argv.index("--")+1]).resolve()
     trial = "--trial" in sys.argv
     field = "--field" in sys.argv
     mode = "field" if field else ("trial" if trial else "nightfall")
     args = (["--trial"] if trial else []) + (["--field"] if field else [])
-    guardian(trial)
-    hollow_stag(trial)
-    relic()
-    if field:
-        from hound import ash_hound
-        ash_hound()
-    export(output, mode, args)
+    with staged_artifacts(target, ("waygate.blend", "waygate.glb", "meshes.json", "waygate.asset.json")) as output:
+        bpy.ops.object.select_all(action="SELECT")
+        bpy.ops.object.delete(use_global=False)
+        landscape(dead_tree)
+        ruins()
+        guardian(trial)
+        hollow_stag(trial)
+        relic()
+        if field:
+            from hound import ash_hound
+            ash_hound()
+        export(output, mode, args)

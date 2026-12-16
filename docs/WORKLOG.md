@@ -382,3 +382,13 @@
 - 实测：`make nightfall-assets` 通过（15 个单测 OK + 三模式重建 + GLB/HUD CLI）；nightfall/trial 131,089 顶点、field 132,325 顶点，三模式退化三角面 0，包围盒 `(-19.6,-1.1243,-19.6)..(19.6,7.107,19.6)`，GLB 哈希仍为 `6873e4314390…` / `8b32aab8fb7f…` / `5a6d7cabc6a6…`。HUD 五条 PASS（`5026/5164/5032/7316/5556` B，176×176 与 128×128）；执行 `pack-skill-art.sh` 重打包后五个文件 SHA-256 未变且 `git status` 对产物无改动。
 - 边界：几何校验仍非完整拓扑/法线朝向/UV/骨架权重验证；HUD 只覆盖技能插画源图→打包产物，字体授权、HUD 矢量绘制、着色器/VFX 与音频清单仍待；未做并发 staging/回滚与制作耗时统计；正式资产目录与产品/技术美术签收待后续。
 - 证据：更新 `docs/reports/PHASE_2_ASSETS.md`、`docs/production/ASSET_PIPELINE.md`、`production/art/phase2_preview/SOURCES.md`、`PROJECT_STATUS.md`、`README.md`、`WORKLOG.md`；新增 `textures.json`、`texture_manifest.py`、`check-textures.py`、`test_texture_manifest.py`。
+
+## 2026-12-16 · Phase 2.2 制品暂存、并发与遗留恢复
+
+- 补齐 Nightfall 构建的完整制品策略：
+  - 新增 `production/art/phase2_preview/asset_staging.py`：`staged_artifacts(target, names)` 以 `flock` 对每目标串行化构建，在目标同级隐藏暂存目录生成全部制品；主体成功后确认所有制品存在，把旧文件移入暂存备份再逐文件 `os.replace` 发布；发布异常回滚旧文件并清理；每次取得锁后检查遗留暂存备份，恢复上一套完整旧文件并清理，未进入发布的旧文件保持不动，目标中无关文件不受影响。清单/GLB/几何校验仍由 `scene_parts.export` 在暂存目录内完成后才允许发布。
+  - `build_nightfall.py` 将场景构建、保存 `.blend`、导出 GLB 与清单校验整体包入暂存上下文；三模式产物名称为 `waygate.blend`、`waygate.glb`、`meshes.json`、`waygate.asset.json`。
+  - 新增 `test_asset_staging.py` 8 例（完整替换保留无关文件、主体异常不触碰旧目标、缺失制品拒绝整集、非法名称、发布中途异常回滚、并发串行、崩溃遗留备份恢复、恢复保留未触碰旧文件）。Makefile `nightfall-assets` 的 `test_*.py` 自动纳入。
+- 实测：`make nightfall-assets` 通过 23 个单测（15 资产 + 8 暂存）与三模式暂存重建/CLI 校验；输出哈希仍为 `6873e4314390…` / `8b32aab8fb7f…` / `5a6d7cabc6a6…`，输出目录仅保留隐藏 `.lock` 文件、无 `.staging-*` 残留；直接 Blender 构建到含旧文件与 `keep.txt` 的目录后旧 GLB 被整套替换、`keep.txt` 保留、CLI 校验 PASS。暂存发布发生在同目录 `os.replace`，不覆盖无关文件。
+- 边界：锁/备份恢复限定同一主机同一目标目录；不保证跨主机或文件系统级事务；其他资产类别尚未复用该暂存策略；正式资产目录审批流转、单点改源到引擎复验耗时与产品/技术美术签收仍待。
+- 证据：新增 `asset_staging.py`、`test_asset_staging.py`；更新 `docs/reports/PHASE_2_ASSETS.md`、`docs/production/ASSET_PIPELINE.md`、`production/art/phase2_preview/SOURCES.md`、`PROJECT_STATUS.md`、`README.md`、`WORKLOG.md`。
