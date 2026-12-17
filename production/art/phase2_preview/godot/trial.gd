@@ -115,6 +115,8 @@ func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
 			observer = preload("res://field_takeover_check.gd").new()
 		elif field and "--danger-check" in OS.get_cmdline_user_args():
 			observer = preload("res://field_danger_check.gd").new()
+		elif field and "--settings-check" in OS.get_cmdline_user_args():
+			observer = preload("res://field_settings_check.gd").new()
 		elif field:
 			observer = preload("res://field_check.gd").new()
 		else:

@@ -58,8 +58,20 @@
 | 闪避成功 | `Result` 从非 `dodge` 变为 `dodge`（砸地同帧先播 `slam` 再播 `dodge`；`miss` 不额外播放） | `dodge` |
 
 - `trial.gd` 在正常、野外、双人、职业、存档等共享试炼入口统一创建 `sfx` 节点，因此既有模式也会获得通用反馈；本轮只在单人野外与基础试炼/双人回归中验证，没有为领主技能或职业专属动作设计独立音源。
+- 启动时 `sfx.gd._ready()` 在建立 `SFX` 总线后读取并应用持久化设置（默认 80% 音量、未静音）；设置面板修改会立即写入 `AudioServer` 的 `SFX` 总线并保存，见下节。
 - 节点退出场景树时先停止全部声部，等待 80 ms 让音频线程处理混音释放，再解除声部音源引用；避免无头/Dummy 音频驱动下退出时打印播放对象和资源残留错误。
 - 观察器加入音效断言：`field_auto_check` 要求自动清场过程中记录到 `swing/hit/fire/hurt/warning/slam/dodge/levelup/loot/pickup/clear` 十一类事件；`field_potion_check` 要求受伤时出现 `hurt`、饮药回血时出现 `heal`；`field_loop_check` 要求清场出现 `clear`；`field_danger_check` 要求危殆流程记录到 `hurt`、`low_life`、`death`。独立的 `sfx_check.gd` 验证 14 个导入音源的长度与 `AudioStreamWAV` 类型、`SFX` 总线、42 个声部的总线/音源绑定、轮换与历史上限，以及每个事件规则的正反例（首快照静默、回合切换静默、持续挥砍不重复、击杀打断预警不触发 `slam` 但触发 `hit`、波次重生不算受伤、低生命只在跨半血时触发、持续低血不重复、倒地用 `death` 替代 `hurt`、闪避叠加 `dodge` 而 `miss` 静默、无 `Field` 的基础精英快照同样工作）。
+
+## 音效设置与持久化
+
+2026-12-17 补充：单人试炼左侧“设置”入口启用，可调整 `SFX` 音量或静音，并保存到用户配置；不新增服务端消息，预览模式仍保留占位弹窗。
+
+![音效设置面板](phase-2/field/settings.png)
+
+- 新增 [godot/audio_settings.gd](../../production/art/phase2_preview/godot/audio_settings.gd)：用 `ConfigFile` 读写 `user://audio.cfg` 的 `[audio]` 段（`sfx_volume` 范围 0–1、按 0.05 对齐，`sfx_muted` 布尔；缺失、NaN、Inf 或类型不符时回退默认 0.8 / false）。`apply_to_bus(volume, muted)` 写入 `AudioServer` 的 `SFX` 总线：`set_bus_mute(index, muted or volume <= 0.001)`；`set_bus_volume_db(index, linear_to_db(max(volume, 0.001)))`。`sfx.gd._ready()` 在确保总线存在后应用已保存值；测试可用 `MINI_LEGEND_AUDIO_CONFIG` 环境变量指向独立配置文件（启动器的 `NIGHTFALL_*` 前缀变量会被过滤，因此使用非保留前缀）。
+- [godot/hud.gd](../../production/art/phase2_preview/godot/hud.gd) 在共享模态层内新增隐藏的音效面板：`−`、数值标签（`音效 80%` / `已静音`）、`+`、`静音`/`取消静音` 按钮与“音效音量 · 修改后立即保存”说明；所有控件位于 340×160 弹窗内，触摸路由在模态可见且面板展开时接受四个音频/关闭按钮。`close_modal()` 隐藏面板并恢复战斗操作；`_scrim`/`_modal` 使用 `z_index 20/21` 覆盖动态猎犬名牌等世界标签。数值按 5% 对齐、步进 10% 并限制在 0–100%，到边界时对应按钮禁用并变灰；静音状态下仍可调音量，但总线保持静音，取消静音后恢复当前数值。
+- [godot/combat_bindings.gd](../../production/art/phase2_preview/godot/combat_bindings.gd) 在 live 试炼启用左侧“设置”快捷入口（此前禁用），点击后 `open_modal("设置")` 刷新音频面板；其它试炼/职业/行囊面板共用同一模态层，未展开时行为不变。
+- 观察器 `field_settings_check.gd` 与 `trial.gd --settings-check`、Makefile `field-settings-check`：通过 `MINI_LEGEND_AUDIO_CONFIG` 使用一次性配置文件，从首快照开始验证初始总线为 0.8 且未静音；点“设置”后检查面板控件都在弹窗内；点 `−` 到 70% 并核对总线 dB 与文件值；点静音检查标签、静音总线与持久化；静音下点 `+` 到 80% 仍保持静音；取消静音恢复 80% 与总线 dB；点“返回世界”检查弹窗/面板隐藏、战斗按钮恢复；任何一步消息、总线或保存值不符即退出 1。
 
 ## 复现与验证
 
@@ -71,6 +83,7 @@ make nightfall-assets
 ```
 
 - 2026-12-17 复测：`make nightfall-assets` 通过 36 个单元用例（10 资产清单 + 8 暂存 + 5 HUD 插画 + 4 音频 + 9 着色器/VFX）、三模式 Blender 暂存重建与 GLB/HUD/音频/着色器四个 CLI；`check-audio.py` 输出 14 条 `PASS sfx.*`，最长最大为 `death` 680 ms / 30,032 B，其后 `clear` 650 ms / 28,708 B、`loot` 27,386 B。
+- `make field-settings-check` 无头 PASS：`PASS audio settings: gear modal, SFX 80% -> 70%, mute/adjust volume, persistence and close`；Xvfb 960×540 Compatibility 低档同检查 PASS 并保存 `settings.png`（弹窗内 70% 数值、`−`/`+`/`静音`/`返回世界` 清晰，世界标签不再覆盖弹窗），配置样本 `[audio]` 写出 `sfx_volume=0.8`、`sfx_muted=false`（每次运行前由目标清理临时文件）。
 - `make sfx-check` 无头通过：`PASS sfx: 14 clips on SFX bus, snapshot event diff and voice rotation`；`build_sound.py` 重生成不改变 14 个已跟踪 WAV。
 - 端到端回归（Go 1.27.5 `-race`、Godot 4.7.2 headless 60 帧上限）：`field-auto-check` 第 245 Tick PASS 并记录 33 条音效事件（含精英预警 `slam`/`dodge`）；`field-potion-check` 第 119 Tick PASS（64→114，历史含 `hurt`/`heal`）；`field-loop-check` 第 305 Tick PASS（清场音效已记录）；`field-takeover-check` 第 52 Tick PASS；`field-danger-check` 第 200 Tick 倒地 / 第 231 Tick 再战 PASS（19 条音效事件，含 `hurt`/`low_life`/`death`）；`trial-check`、`field-check`、`duo-check` 与 `hud-check` 九组全部 PASS，无 Godot 退出资源残留错误。
 
@@ -78,4 +91,4 @@ make nightfall-assets
 
 - 目前只有 14 个候选人声提示音，没有背景音乐、环境循环、UI 点击音、领主/职业技能专属音效或语音；低生命、倒地与闪避为单次提示（无循环心跳/呼吸），未做响度统一、混音母带、立体声/空间化、距离衰减或循环无缝处理。
 - 音源为 22,050 Hz 单声道 16-bit PCM WAV，未验证 Godot 导出压缩/移动端解码开销、实际扬声器/耳机听感、延迟与同屏并发上限；无头与自动观察器只验证资源导入、播放调用、事件路由与退出清理，不等同于人工听感评审或真机音频验证。
-- 没有音量/静音/声音设置界面或其他音频总线拆分，事件映射只覆盖当前快照可见状态；双人、职业、领主与存档模式沿用通用规则，尚未逐模式校准，也没有字幕/震动等无障碍反馈。音频清单未接入 `asset_staging.py` 与 `assets.json` 的暂存发布流程（WAV 直接随 `capture.sh` 复制并导入），正式资产目录、授权签收与产品验收仍待。
+- 音频设置仅覆盖 `SFX` 总线：10% 步进音量 0–100% 与静音，持久化到 `user://audio.cfg`（测试用独立配置路径）；尚无 Music/Ambience/UI 总线与分别音量、滑块/手柄键盘全流程、真机配置读写与多用户隔离验证；预览模式仍为占位弹窗。事件映射只覆盖当前快照可见状态；双人、职业、领主与存档模式沿用通用规则，尚未逐模式校准，也没有字幕/震动等无障碍反馈。音频清单未接入 `asset_staging.py` 与 `assets.json` 的暂存发布流程（WAV 直接随 `capture.sh` 复制并导入），正式资产目录、授权签收与产品验收仍待。

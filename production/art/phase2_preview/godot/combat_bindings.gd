@@ -44,7 +44,7 @@ func _ready() -> void:
 		slot.disabled = true
 		slot.modulate = Color("#817a80")
 		slot.pressed.connect(cast.bind(glyph))
-	for key in ["gift","badge","banner","shop","people","mail","gear","horn"]:
+	for key in ["gift","badge","banner","shop","people","mail","horn"]:
 		shortcuts[key].disabled = true
 		shortcuts[key].modulate = Color("#aea59e")
 	_chrome.hide()
@@ -85,6 +85,7 @@ func open_modal(section: String, source: Button) -> void:
 		"状态效果": _modal_body.text = "普攻间隔、护体时间、攻击距离、技能冷却、减伤比例\n"+resource_bar.caption.text
 		"组队": _modal_body.text = messages[0].text
 		"菜单": _modal_body.text = "灰烬古道    ·    本地试炼\n移动 WASD    普攻 空格    技能 Q    背包 B"
+		"设置": _refresh_audio()
 		_: _modal_body.text = "本地试炼暂未开放此功能"
 
 

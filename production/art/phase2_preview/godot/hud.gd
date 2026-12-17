@@ -9,6 +9,7 @@ const ROUND_BUTTON = preload("res://hud_round_button.gd")
 const MINIMAP = preload("res://hud_minimap.gd")
 const WORLD = preload("res://hud_world.gd")
 const VIGNETTE = preload("res://hud_vignette.gdshader")
+const AUDIO = preload("res://audio_settings.gd")
 const TOP := [
 	["gift", "活动"], ["badge", "赛季"], ["banner", "行会"], ["helm", "角色"],
 	["shop", "商城"], ["bag", "背包"], ["grid", "菜单"]
@@ -91,6 +92,13 @@ var _scrim: ColorRect
 var _modal: Panel
 var _modal_title: Label
 var _modal_body: Label
+var _audio_panel: Control
+var _audio_label: Label
+var _audio_minus: Button
+var _audio_plus: Button
+var _audio_mute: Button
+var _audio_volume := AUDIO.DEFAULT_VOLUME
+var _audio_muted := false
 var _close: Button
 var _previous_focus: Control
 var _hud_buttons: Array[Node]
@@ -103,6 +111,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	build_theme()
+	if live:
+		var settings: Dictionary = AUDIO.load_values()
+		_audio_volume = float(settings.get("volume", AUDIO.DEFAULT_VOLUME))
+		_audio_muted = bool(settings.get("muted", false))
 	var shade := ColorRect.new()
 	_vignette = ShaderMaterial.new()
 	_vignette.shader = VIGNETTE
@@ -474,15 +486,30 @@ func build_footer() -> void:
 func build_modal() -> void:
 	_scrim = ColorRect.new()
 	_scrim.color = Color("#0a0b08c5")
+	_scrim.z_index = 20
 	add_child(_scrim)
 	_scrim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_scrim.mouse_filter = MOUSE_FILTER_STOP
 	_scrim.hide()
 	_modal = plate(self, Rect2(0, 0, 340, 160), Color("#1d1b15"), GOLD, 12)
 	_modal.mouse_filter = MOUSE_FILTER_STOP
+	_modal.z_index = 21
 	_modal_title = label(_modal, Rect2(16, 12, 308, 31), "", 18, GOLD, CENTER, true)
 	_modal_body = label(_modal, Rect2(20, 45, 300, 57), "", 13, PAPER, CENTER)
 	_modal_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_audio_panel = group(_modal, Vector2(340, 160))
+	_audio_minus = button(_audio_panel, Rect2(20, 52, 42, 36), "减小音效")
+	_audio_minus.text = "−"
+	_audio_label = label(_audio_panel, Rect2(66, 52, 132, 36), "音效 80%", 13, PAPER, CENTER, true)
+	_audio_plus = button(_audio_panel, Rect2(202, 52, 42, 36), "增大音效")
+	_audio_plus.text = "+"
+	_audio_mute = button(_audio_panel, Rect2(250, 52, 70, 36), "静音")
+	_audio_mute.text = "静音"
+	label(_audio_panel, Rect2(20, 88, 300, 18), "音效音量 · 修改后立即保存", 9, PAPER, CENTER)
+	_audio_minus.pressed.connect(func() -> void: _change_audio(-AUDIO.STEP))
+	_audio_plus.pressed.connect(func() -> void: _change_audio(AUDIO.STEP))
+	_audio_mute.pressed.connect(_toggle_audio_mute)
+	_audio_panel.hide()
 	_close = button(_modal, Rect2(112, 111, 116, 36), "返回世界")
 	_close.text = "返回世界"
 	_close.pressed.connect(close_modal)
@@ -493,6 +520,35 @@ func build_modal() -> void:
 	_close.focus_next = NodePath(".")
 	_close.focus_previous = NodePath(".")
 	_modal.hide()
+	_refresh_audio()
+
+
+func _change_audio(delta: float) -> void:
+	_audio_volume = clampf(snappedf(_audio_volume + delta, 0.05), 0.0, 1.0)
+	_apply_audio()
+
+
+func _toggle_audio_mute() -> void:
+	_audio_muted = not _audio_muted
+	_apply_audio()
+
+
+func _apply_audio() -> void:
+	AUDIO.apply_to_bus(_audio_volume, _audio_muted)
+	AUDIO.save_values(_audio_volume, _audio_muted)
+	_refresh_audio()
+
+
+func _refresh_audio() -> void:
+	if _audio_label == null:
+		return
+	_audio_label.text = "已静音" if _audio_muted else "音效 %d%%" % roundi(_audio_volume * 100)
+	_audio_mute.text = "取消静音" if _audio_muted else "静音"
+	_audio_mute.accessibility_name = _audio_mute.text
+	_audio_minus.disabled = _audio_volume <= 0.001
+	_audio_plus.disabled = _audio_volume >= 0.999
+	_audio_minus.modulate = Color("#968c83") if _audio_minus.disabled else Color.WHITE
+	_audio_plus.modulate = Color("#968c83") if _audio_plus.disabled else Color.WHITE
 
 
 func open_modal(section: String, source: Button) -> void:
@@ -503,6 +559,10 @@ func show_modal(section: String, source: Button) -> void:
 	reset_touch_buttons()
 	_previous_focus = source
 	_modal_title.text = section
+	_audio_panel.visible = section == "设置" and live
+	_modal_body.visible = not _audio_panel.visible
+	if _audio_panel.visible:
+		_refresh_audio()
 	match section:
 		"角色": _modal_body.text = "守门人 · Lv. 28\n战力 12,840     生命 5,320 / 5,320"
 		"背包": _modal_body.text = "月脉晶 ×1" + "     治疗药剂 ×" + _potion_count.text
@@ -521,6 +581,7 @@ func show_modal(section: String, source: Button) -> void:
 
 func close_modal() -> void:
 	reset_touch_buttons()
+	_audio_panel.hide()
 	_modal.hide()
 	_scrim.hide()
 	_actions.show()
@@ -623,7 +684,11 @@ func route_pointer(id: int, point: Vector2, pressed: bool, canceled := false) ->
 		_move_finger = id
 		move_stick(point)
 	else:
-		var available := [_close] if _modal.visible else _hud_buttons
+		var available: Array = _hud_buttons
+		if _modal.visible:
+			available = [_close]
+			if _audio_panel.visible:
+				available = [_audio_minus, _audio_plus, _audio_mute, _close]
 		for node in available:
 			var candidate := node as Button
 			if touch_inside(candidate, point) and candidate not in _touch_buttons.values():

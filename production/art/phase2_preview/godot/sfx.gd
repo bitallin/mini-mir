@@ -1,5 +1,7 @@
 extends Node
 
+const AUDIO := preload("res://audio_settings.gd")
+
 # Client-side feedback for events the server authoritatively settles. All clips
 # are original procedural assets listed in production/art/phase2_preview/audio.json.
 const STREAMS := {
@@ -45,6 +47,8 @@ var _next: Dictionary = {}
 
 func _ready() -> void:
 	_ensure_bus()
+	var settings: Dictionary = AUDIO.load_values()
+	AUDIO.apply_to_bus(float(settings.get("volume", AUDIO.DEFAULT_VOLUME)), bool(settings.get("muted", false)))
 	for clip: String in STREAMS:
 		var stream := STREAMS[clip] as AudioStream
 		var pool: Array = []

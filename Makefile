@@ -155,7 +155,7 @@ trial-check: trial-build
 	tools/development/godot-check.sh "$(TRIAL_DIR)/nightfall" "$(GODOT_BIN)" --path "$(TRIAL_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial
 
 # Two hunting waves and an elite, using the same isolated trial service.
-.PHONY: field-build field-play field-check field-auto-check field-potion-check field-loop-check field-takeover-check field-danger-check sfx-check
+.PHONY: field-build field-play field-check field-auto-check field-potion-check field-loop-check field-takeover-check field-danger-check field-settings-check sfx-check
 FIELD_DIR := $(abspath $(OUT)/field)
 field-build:
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(FIELD_DIR)/nightfall" ./cmd/nightfall
@@ -192,6 +192,12 @@ field-takeover-check: field-build
 field-danger-check: field-build
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
 	tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial --danger-check
+
+# Audio settings modal check: gear access, volume steps, mute and persistence.
+field-settings-check: field-build
+	rm -f "$(abspath $(OUT))/field/settings-test.cfg"
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
+	MINI_LEGEND_AUDIO_CONFIG="$(abspath $(OUT))/field/settings-test.cfg" tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial --settings-check
 
 # Sound feedback check: clips, SFX bus and snapshot event diff in the built project.
 sfx-check: field-build
