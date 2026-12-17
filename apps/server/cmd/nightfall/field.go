@@ -14,6 +14,10 @@ const (
 	potionHeal     = 50
 	potionCooldown = 20 // 1.0 s at 20 Hz
 	autoRetryTicks = 60 // 3.0 s at 20 Hz
+
+	minFieldX, maxFieldX = -2.6, 4.4
+	minFieldZ, maxFieldZ = -2.8, 1.85
+	eliteSlamRadius      = 2.66
 )
 
 type hound struct {
@@ -187,6 +191,13 @@ func (s *encounter) autoIntent() string {
 		}
 		return "pickup"
 	}
+	if s.Warning > 0 {
+		// Sidestep the red sector and wait out the telegraph before attacking.
+		if s.slamRisk(s.X, s.Z) > 0 {
+			s.dodgeSlam()
+		}
+		return ""
+	}
 	if distance > 1.65 {
 		s.dx, s.dz = dx/distance, dz/distance
 		return ""
@@ -196,6 +207,41 @@ func (s *encounter) autoIntent() string {
 	}
 	s.held = true
 	return "attack"
+}
+
+// slamRisk measures how far a point is from leaving the elite slam sector and
+// outer radius (0 means safe). It mirrors resolveSlam and telegraph.gdshader.
+func (s *encounter) slamRisk(x, z float64) float64 {
+	dx, dz := x-eliteX, z-eliteZ
+	radial := eliteSlamRadius - math.Hypot(dx, dz)
+	if radial <= 0 {
+		return 0
+	}
+	along := dx*s.AimX + dz*s.AimZ
+	across := math.Abs(dx*s.AimZ - dz*s.AimX)
+	side := along*.47 - across*.883
+	if along <= 0 || side <= 0 {
+		return 0
+	}
+	return math.Min(radial, side)
+}
+
+// dodgeSlam walks one step toward the in-bounds neighboring point with the
+// lowest slam risk; ties keep the earlier candidate for deterministic runs.
+func (s *encounter) dodgeSlam() {
+	bestX, bestZ, best := s.X, s.Z, s.slamRisk(s.X, s.Z)
+	for i := range 16 {
+		angle := float64(i) * math.Pi / 8
+		nx := min(maxFieldX, max(minFieldX, s.X+math.Cos(angle)*moveStep))
+		nz := min(maxFieldZ, max(minFieldZ, s.Z+math.Sin(angle)*moveStep))
+		if risk := s.slamRisk(nx, nz); risk < best-1e-9 {
+			best = risk
+			bestX, bestZ = nx, nz
+		}
+	}
+	if dx, dz := bestX-s.X, bestZ-s.Z; math.Hypot(dx, dz) > 1e-9 {
+		s.dx, s.dz = dx/moveStep, dz/moveStep
+	}
 }
 
 // drinkPotion spends one charge for a flat heal. The tick that drinks skips

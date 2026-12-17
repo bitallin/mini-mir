@@ -35,7 +35,7 @@ make check
 | `make duo-check` | 启动两个无头客户端，模拟触控验证合击、专属拾取和再战 |
 | `make field-play` | 启动「灰烬古道」野外试炼。按 Q 施放地火，受伤后点「治疗药剂」，清完两波后挑战精英，拾取装备再战后按 B 切换。[地火群攻实拍](docs/reports/phase-2/field/fire.png) |
 | `make field-check` | 重建野外试炼，执行 Go 竞态测试与 Godot 模拟触控，核对击杀、经验、攻击力和换装 |
-| `make field-auto-check` | 在野外试炼中点击一次 HUD“自动战斗”，验证自动选敌、走位、普攻、地火、精英与拾取到 Lv.2 + 50 XP 的完整流程；[自动战斗试验](docs/reports/PHASE_2_AUTO.md) |
+| `make field-auto-check` | 在野外试炼中点击一次 HUD“自动战斗”，验证自动选敌、走位、闪避精英重击预警、普攻、地火、精英与拾取到 Lv.2 + 50 XP 的完整流程；[自动战斗试验](docs/reports/PHASE_2_AUTO.md) |
 | `make field-potion-check` | 在野外试炼中验证 Go 权威治疗药剂：受伤后触摸 HUD 药剂，核对回血、3→2 次数、HUD 计数、冷却锁与重新解锁；[治疗药剂试验](docs/reports/PHASE_2_POTION.md) |
 | `make field-loop-check` | 在野外试炼中点击“自动战斗”，核对清场后 3 秒倒计时自动进入第二场、保留等级/装备并补满药剂；[自动战斗试验](docs/reports/PHASE_2_AUTO.md) |
 | `make field-takeover-check` | 在自动战斗中拖动摇杆，验证服务端立即关闭自动、HUD 按钮同步为“自动”且松手后停止移动与施法；[自动战斗试验](docs/reports/PHASE_2_AUTO.md) |

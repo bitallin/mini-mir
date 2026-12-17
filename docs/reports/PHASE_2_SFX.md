@@ -59,7 +59,7 @@
 
 - `trial.gd` 在正常、野外、双人、职业、存档等共享试炼入口统一创建 `sfx` 节点，因此既有模式也会获得通用反馈；本轮只在单人野外与基础试炼/双人回归中验证，没有为领主技能或职业专属动作设计独立音源。
 - 节点退出场景树时先停止全部声部，等待 80 ms 让音频线程处理混音释放，再解除声部音源引用；避免无头/Dummy 音频驱动下退出时打印播放对象和资源残留错误。
-- 观察器加入音效断言：`field_auto_check` 要求自动清场过程中记录到 `swing/hit/fire/hurt/warning/levelup/loot/pickup/clear` 九类事件；`field_potion_check` 要求受伤时出现 `hurt`、饮药回血时出现 `heal`；`field_loop_check` 要求清场出现 `clear`；`field_danger_check` 要求危殆流程记录到 `hurt`、`low_life`、`death`。独立的 `sfx_check.gd` 验证 14 个导入音源的长度与 `AudioStreamWAV` 类型、`SFX` 总线、42 个声部的总线/音源绑定、轮换与历史上限，以及每个事件规则的正反例（首快照静默、回合切换静默、持续挥砍不重复、击杀打断预警不触发 `slam` 但触发 `hit`、波次重生不算受伤、低生命只在跨半血时触发、持续低血不重复、倒地用 `death` 替代 `hurt`、闪避叠加 `dodge` 而 `miss` 静默、无 `Field` 的基础精英快照同样工作）。
+- 观察器加入音效断言：`field_auto_check` 要求自动清场过程中记录到 `swing/hit/fire/hurt/warning/slam/dodge/levelup/loot/pickup/clear` 十一类事件；`field_potion_check` 要求受伤时出现 `hurt`、饮药回血时出现 `heal`；`field_loop_check` 要求清场出现 `clear`；`field_danger_check` 要求危殆流程记录到 `hurt`、`low_life`、`death`。独立的 `sfx_check.gd` 验证 14 个导入音源的长度与 `AudioStreamWAV` 类型、`SFX` 总线、42 个声部的总线/音源绑定、轮换与历史上限，以及每个事件规则的正反例（首快照静默、回合切换静默、持续挥砍不重复、击杀打断预警不触发 `slam` 但触发 `hit`、波次重生不算受伤、低生命只在跨半血时触发、持续低血不重复、倒地用 `death` 替代 `hurt`、闪避叠加 `dodge` 而 `miss` 静默、无 `Field` 的基础精英快照同样工作）。
 
 ## 复现与验证
 
@@ -72,7 +72,7 @@ make nightfall-assets
 
 - 2026-12-17 复测：`make nightfall-assets` 通过 36 个单元用例（10 资产清单 + 8 暂存 + 5 HUD 插画 + 4 音频 + 9 着色器/VFX）、三模式 Blender 暂存重建与 GLB/HUD/音频/着色器四个 CLI；`check-audio.py` 输出 14 条 `PASS sfx.*`，最长最大为 `death` 680 ms / 30,032 B，其后 `clear` 650 ms / 28,708 B、`loot` 27,386 B。
 - `make sfx-check` 无头通过：`PASS sfx: 14 clips on SFX bus, snapshot event diff and voice rotation`；`build_sound.py` 重生成不改变 14 个已跟踪 WAV。
-- 端到端回归（Go 1.27.5 `-race`、Godot 4.7.2 headless 60 帧上限）：`field-auto-check` 第 233 Tick PASS 并记录 30 条音效事件；`field-potion-check` 第 119 Tick PASS（64→114，历史含 `hurt`/`heal`）；`field-loop-check` 第 293 Tick PASS（清场音效已记录）；`field-takeover-check` 第 52 Tick PASS；`field-danger-check` 第 200 Tick 倒地 / 第 231 Tick 再战 PASS（19 条音效事件，含 `hurt`/`low_life`/`death`）；`trial-check`、`field-check`、`duo-check` 与 `hud-check` 九组全部 PASS，无 Godot 退出资源残留错误。
+- 端到端回归（Go 1.27.5 `-race`、Godot 4.7.2 headless 60 帧上限）：`field-auto-check` 第 245 Tick PASS 并记录 33 条音效事件（含精英预警 `slam`/`dodge`）；`field-potion-check` 第 119 Tick PASS（64→114，历史含 `hurt`/`heal`）；`field-loop-check` 第 305 Tick PASS（清场音效已记录）；`field-takeover-check` 第 52 Tick PASS；`field-danger-check` 第 200 Tick 倒地 / 第 231 Tick 再战 PASS（19 条音效事件，含 `hurt`/`low_life`/`death`）；`trial-check`、`field-check`、`duo-check` 与 `hud-check` 九组全部 PASS，无 Godot 退出资源残留错误。
 
 ## 边界与下一步
 

@@ -138,7 +138,7 @@ func (s *encounter) step(in intent) {
 		}
 	} else if s.rest > 0 {
 		s.rest--
-	} else if d <= 2.66 {
+	} else if d <= eliteSlamRadius {
 		s.Warning = windup
 		s.AimX, s.AimZ = x/d, z/d
 	}
@@ -196,8 +196,8 @@ func (s *encounter) advance(action string) {
 	}
 
 	// Bound the study to the open road. No claim of full map navigation.
-	s.X = min(4.4, max(-2.6, s.X+s.dx*moveStep))
-	s.Z = min(1.85, max(-2.8, s.Z+s.dz*moveStep))
+	s.X = min(maxFieldX, max(minFieldX, s.X+s.dx*moveStep))
+	s.Z = min(maxFieldZ, max(minFieldZ, s.Z+s.dz*moveStep))
 }
 
 func (s *encounter) separateElite(cx, cz float64) {
@@ -250,7 +250,7 @@ func (s *encounter) resolveSlam(cx, cz, aimX, aimZ float64) {
 	// The world-space sector matches telegraph.gdshader, including its fixed facing.
 	along := x*aimX + z*aimZ
 	across := math.Abs(x*aimZ - z*aimX)
-	if d <= 2.66 && along*.47 >= across*.883 {
+	if d <= eliteSlamRadius && along*.47 >= across*.883 {
 		s.hurt(40)
 	} else {
 		s.Result = "dodge"

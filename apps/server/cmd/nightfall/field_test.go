@@ -174,6 +174,42 @@ func TestAutoFieldClearsWavesEliteAndLoot(t *testing.T) {
 	}
 }
 
+func TestAutoFieldDodgesEliteSlam(t *testing.T) {
+	cases := []struct {
+		name string
+		x, z float64
+	}{
+		{"open", eliteX + 1.6, eliteZ},
+		{"wall", maxFieldX, eliteZ},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newField()
+			f := s.Field
+			f.Auto = true
+			f.Pack = nil
+			f.Wave = waveCount
+			f.HasMoon = true
+			s.Upgraded = true
+			s.setGear(true)
+			s.HP = f.MaxHP
+			s.X, s.Z = tc.x, tc.z
+			dx, dz := s.X-eliteX, s.Z-eliteZ
+			d := math.Hypot(dx, dz)
+			s.Warning = windup
+			s.AimX, s.AimZ = dx/d, dz/d
+			startHP, startEnemy := s.HP, s.EnemyHP
+			for range windup {
+				s.step(intent{})
+			}
+			if s.Result != "dodge" || s.HP != startHP || s.EnemyHP != startEnemy {
+				t.Fatalf("auto did not evade slam: hp=%d->%d enemy=%d->%d result=%q pos=(%.2f,%.2f)",
+					startHP, s.HP, startEnemy, s.EnemyHP, s.Result, s.X, s.Z)
+			}
+		})
+	}
+}
+
 func TestAutoToggleOffStopsAndRetryKeepsToggle(t *testing.T) {
 	s := newField()
 	s.input("auto")
