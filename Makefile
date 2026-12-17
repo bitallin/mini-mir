@@ -145,7 +145,7 @@ postgres-check:
 TRIAL_DIR := $(abspath $(OUT)/trial)
 trial-build:
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(TRIAL_DIR)/nightfall" ./cmd/nightfall
-	BLENDER_BIN="$(BLENDER_BIN)" GODOT_BIN="$(GODOT_BIN)" production/art/phase2_preview/capture.sh "$(TRIAL_DIR)" trial
+	BLENDER_BIN="$(BLENDER_BIN)" GODOT_BIN="$(GODOT_BIN)" PYTHON_BIN="$(PYTHON_BIN)" production/art/phase2_preview/capture.sh "$(TRIAL_DIR)" trial
 
 trial-play: trial-build
 	"$(TRIAL_DIR)/nightfall" "$(GODOT_BIN)" --path "$(TRIAL_DIR)/project" -- nightfall
@@ -159,7 +159,7 @@ trial-check: trial-build
 FIELD_DIR := $(abspath $(OUT)/field)
 field-build:
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(FIELD_DIR)/nightfall" ./cmd/nightfall
-	BLENDER_BIN="$(BLENDER_BIN)" GODOT_BIN="$(GODOT_BIN)" production/art/phase2_preview/capture.sh "$(FIELD_DIR)" field
+	BLENDER_BIN="$(BLENDER_BIN)" GODOT_BIN="$(GODOT_BIN)" PYTHON_BIN="$(PYTHON_BIN)" production/art/phase2_preview/capture.sh "$(FIELD_DIR)" field
 
 field-play: field-build
 	"$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" -- nightfall

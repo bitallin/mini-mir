@@ -66,6 +66,8 @@
 - 发布前把目标已有的同名文件移入暂存目录内的 `.backup-*`，再以 `os.replace` 逐个原子替换；发布中途抛出异常时删除已放入的新文件并恢复旧文件。新构建取得锁后会检查遗留暂存目录：发现未完成的 `.backup-*` 时按制品名单恢复上一套完整旧文件（仅移除已经放入目标的新文件；尚未触碰的旧文件保持不动），清理暂存后继续构建。
 - 构建体异常、清单/几何校验失败或产物缺失发生在发布前时，目标目录保持上一套产物不变；每次构建使用新的暂存目录，重试不会叠加半成品。锁文件与暂存目录只位于构建目录，不进入源码控制。
 - 单元用例（`test_asset_staging.py`，8 个）：完整集合替换且保留无关文件、主体异常不触碰旧目标、缺失制品拒绝整集发布、非法制品名、发布中途异常回滚、并发构建串行且不混合两套文件、崩溃遗留备份恢复、恢复时保留未触碰的旧文件。
+- 运行时 Godot 工程复用同一暂存策略：[stage_project.py](../../production/art/phase2_preview/stage_project.py) 由 `capture.sh` 调用，先通过 `validate_audio`/`validate_effects`/`validate_textures`/`validate_manifest` 校验 `audio.json`、`effects.json`、`textures.json` 与构建出的 `waygate.asset.json`（GLB 哈希/字节/组件预算），再核对所有清单声明的 WAV/着色器/WebP 与 GLB 均位于本次运行的源目录且 SHA-256/字节一致；随后把 `godot/` 下全部平面文件（脚本、着色器、WAV、WebP、JSON、`project.godot`、`review.tscn`）与 `waygate.glb` 作为同一集合经 `staged_artifacts(project, names)` 暂存、加锁并原子发布，Godot 生成的 `.uid`/`.import`/`.godot/` 等无关文件保持不变。发布完成后 `prune_stale` 扫描目标目录的直接普通文件，删除已不在本次发布集合中的运行时文件（`project.godot` 或 `.gd`/`.gdshader`/`.wav`/`.webp`/`.json`/`.tscn`/`.glb` 后缀）及其 `.uid`/`.import` 伴随文件，保留当前集合的伴随文件、`.godot/` 与任意无关文件；`capture.sh` 据此移除硬编码的退役脚本清理列表。清单校验、源 hash 不匹配、缺失清单产物、非文件源或复制失败都会在发布前中止，旧工程保持不变；`capture.sh` 把 `stage.log` 原样打印到 stderr 并以非零退出。
+- 运行时暂存单元用例（`test_project_staging.py`，4 个）：完整集合替换、清理过期运行时文件及对应 `.uid`/`.import`、保留当前 `.uid` 与 `.godot`/无关文件；清单校验异常或源 hash 篡改不触碰旧目标；缺失清单产物、非文件源目录与缺少 `project.godot` 被拒绝；复制中途失败不发布半成品、清理暂存目录且不改动旧目标（含过期文件）。
 
 ## 复现与验证
 
@@ -83,7 +85,7 @@ make nightfall-assets
 production/art/phase2_preview/pack-skill-art.sh && git status --short production/art/phase2_preview/godot
 ```
 
-- 2026-12-17 复测：`make nightfall-assets` 通过（着色器清单并入后 36 个单元用例 + 三模式 Blender 暂存重建 + GLB/HUD/音频/着色器四个 CLI 校验）；构建输出目录不残留 `.staging-*`，仅保留隐藏锁文件。
+- 2026-12-17 复测：`make nightfall-assets` 通过（40 个单元用例：10 资产 + 8 暂存 + 4 运行时暂存 + 5 HUD 插画 + 4 音频 + 9 着色器/VFX；三模式 Blender 暂存重建 + GLB/HUD/音频/着色器四个 CLI 校验）；`capture.sh` 的 `stage.log` 输出 `PASS project files=83 ... validated=33`；发布后清理复测在 `build/field/project` 与 `build/trial/project` 预置 `retired_hud.gd` + `.uid` 后运行 `make field-settings-check`、`make trial-check`，均退出 0 且 `stage.log` 为 `PASS project files=83 ... validated=33 pruned=2`，预置文件被移除，构建输出目录不残留 `.staging-*`，仅保留隐藏锁文件。
 - GLB 输出：`PASS preview.nightfall mode=nightfall triangles=68898 meshes=25 materials=20 bytes=3781232 sha256=6873e4314390`；trial 为 `68898 / 31 / 20 / 3784832 / 8b32aab8fb7f`；field 为 `69556 / 35 / 20 / 3830948 / 5a6d7cabc6a6`。
 - HUD 输出：五条 `PASS preview.hud.*`，尺寸与字节预算均通过；重打包后 `git status` 无改动。
 - 篡改 `preview.nightfall` 清单的 `metrics.triangles` 后，CLI 以 `Asset manifest failed: preview.nightfall: glTF geometry does not match group metrics` 退出 1。
@@ -93,4 +95,4 @@ production/art/phase2_preview/pack-skill-art.sh && git status --short production
 
 - 已覆盖 Blender 程序化 GLB 候选资产、HUD 技能插画（源图→打包产物）、[程序化音效](PHASE_2_SFX.md)（音源合成→WAV 校验→客户端事件播放）与[着色器/VFX 源清单](PHASE_2_EFFECTS.md)（10 个源文件及脚本绑定/参数校验）；尚未覆盖 HUD 矢量绘制与字体授权。
 - 几何校验覆盖坐标有限、索引合法、退化三角面、NORMAL 与顶点色属性及包围盒；尚未做完全流形/法线朝向、UV/接缝、骨架/权重/极端姿态、自交或实机渲染预算检查；现有截图与无头/窗口回归继续作为视觉证据。
-- 暂存/锁/恢复当前只服务于同一主机同一目标目录的 Nightfall 构建，不等同于跨主机或文件系统级事务；其他资产类别尚未复用该暂存策略。正式资产目录审批状态流转、单点改源到引擎复验的制作耗时统计，以及正式资产 ID、字体授权与授权文本需产品/技术美术按 2.2 验收。
+- 暂存/锁/恢复当前只服务于同一主机同一目标目录的 Nightfall 源构建与运行时工程发布，不等同于跨主机或文件系统级事务；工作区源目录仍要求无子目录与符号链接；发布后会清理目标目录直接普通文件中不在本次集合的运行时文件及 `.uid`/`.import` 伴随文件，保留当前集合伴随文件、`.godot/` 与无关文件，但不递归子目录、不处理符号链接，且清理发生在 `staged_artifacts` 锁外、发布之后（清理失败会以错误退出但不回滚已发布内容）。`assets.json` 仍只登记 GLB 组件与预算，音频/着色器/贴图由各自清单校验后并入同一运行时发布集合。正式资产目录审批状态流转、单点改源到引擎复验的制作耗时统计，以及正式资产 ID、字体授权与授权文本需产品/技术美术按 2.2 验收。

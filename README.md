@@ -47,7 +47,7 @@ make check
 | `godot --path build/nightfall/project` | 打开已生成的夜幕样板，在画面下方切换装备外观 |
 | `make asset` | 导出标尺 GLB 并生成预算和 SHA-256 清单 |
 | `make sfx-check` | 在构建工程中验证 14 个原创程序化音效已导入为 `AudioStreamWAV`、`SFX` 总线与声部轮换及权威快照到音效事件的映射；[程序化音效](docs/reports/PHASE_2_SFX.md) |
-| `make nightfall-assets` | 运行 36 个资产/音频/着色器清单与暂存单元负例，以暂存发布重建三模式候选 GLB 与 `waygate.asset.json`，校验来源哈希、预算、GLB 几何/结构、HUD 技能插画、原创音效与着色器/VFX 源清单；[资产清单与校验](docs/reports/PHASE_2_ASSETS.md) · [程序化音效](docs/reports/PHASE_2_SFX.md) · [着色器/VFX 清单](docs/reports/PHASE_2_EFFECTS.md) |
+| `make nightfall-assets` | 运行 40 个资产/音频/着色器与运行时工程暂存单元负例，以暂存发布重建三模式候选 GLB 与 `waygate.asset.json`，校验来源哈希、预算、GLB 几何/结构、HUD 技能插画、原创音效与着色器/VFX 源清单；[资产清单与校验](docs/reports/PHASE_2_ASSETS.md) · [程序化音效](docs/reports/PHASE_2_SFX.md) · [着色器/VFX 清单](docs/reports/PHASE_2_EFFECTS.md) |
 | `make content` | 校验地图并编译客户端及服务端视图 |
 | `make client-run` | 导入资源并打开桌面技术预览 |
 | `xvfb-run -a make preview` | 输出固定相机 PNG 到 `build/preview/gl_compatibility/` |

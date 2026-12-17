@@ -4,6 +4,14 @@ repo="$(cd "$(dirname "$0")/../../.." && pwd)"
 spec="$repo/production/art/phase2_preview"
 godot="${GODOT_BIN:-godot}"
 blender="${BLENDER_BIN:-blender}"
+python="${PYTHON_BIN:-}"
+if [[ -z "$python" ]]; then
+    if [[ -x "$repo/.venv/bin/python" ]]; then
+        python="$repo/.venv/bin/python"
+    else
+        python=python3
+    fi
+fi
 mode="${2:-nightfall}"
 extra=()
 case "$mode" in
@@ -17,15 +25,11 @@ renderer="${RENDERER:-gl_compatibility}"
 mkdir -p "$output/project" "$output/source" "$output/$renderer"
 
 "$blender" --background --factory-startup --python-exit-code 1 --python "$spec/build_nightfall.py" -- "$output/source" "${extra[@]}" >"$output/blender.log" 2>&1
-# A reused generated Godot project must not load retired HUD scripts.
-if [[ -f "$output/project/waygate.glb" && -f "$output/project/review.gd" ]]; then
-    rm -f -- "$output/project/ground.gdshader" "$output/project/ground.gdshader.uid" "$output/project/palettes.json"
-    for retired in trial field career forge relic class; do
-        old="$output/project/${retired}_hud.gd"
-        rm -f -- "$old" "$old.uid"
-    done
+if ! "$python" "$spec/stage_project.py" "$spec/godot" "$output/source/waygate.glb" "$output/project" \
+    --spec-dir "$spec" --repo-root "$repo" >"$output/stage.log" 2>&1; then
+    cat "$output/stage.log" >&2
+    exit 1
 fi
-cp "$spec"/godot/* "$output/source/waygate.glb" "$output/project/"
 "$repo/tools/development/godot-check.sh" "$godot" --headless --path "$output/project" --import >"$output/import.log" 2>&1
 
 if [ "$mode" = trial ] || [ "$mode" = field ]; then
