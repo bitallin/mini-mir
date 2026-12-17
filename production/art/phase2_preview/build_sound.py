@@ -176,6 +176,18 @@ def _ui_cancel(t, duration, rng):
     return _envelope(t, duration, 0.001, 0.014) * (bone * 0.8 + click)
 
 
+def _deny(t, duration, rng):
+    total = 0.0
+    for offset, level in ((0.0, 1.0), (0.075, 0.7)):
+        local = t - offset
+        if local >= 0:
+            envelope = _envelope(local, 0.09, 0.002, 0.06)
+            tone = math.sin(TAU * (196.0 - 40.0 * local) * local) * math.exp(-local / 0.035)
+            click = math.sin(TAU * 740.0 * local) * math.exp(-local / 0.006) * 0.25
+            total += envelope * (tone * 0.8 + click) * level
+    return total * 0.75
+
+
 def _ui_ready(t, duration, rng):
     envelope = _envelope(t, duration, 0.008, 0.10)
     first = math.sin(TAU * 783.99 * t) * math.exp(-t / 0.055)
@@ -190,6 +202,7 @@ CLIPS = {
     "sfx": {
         "swing": (0.16, _swing),
         "dodge": (0.22, _dodge),
+        "deny": (0.18, _deny),
         "hit": (0.14, _hit),
         "fire": (0.42, _fire),
         "warning": (0.42, _warning),

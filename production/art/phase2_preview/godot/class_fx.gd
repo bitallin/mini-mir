@@ -81,5 +81,3 @@ func update(trial: Node, data: Dictionary, prior: Dictionary) -> void:
 	var other := trial.ui.IDS.find(data.Mate.Field.Job.ID) as int
 	trial.duo.title.text = "%s  ·  Lv.%d    %d / %d" % [trial.ui.TITLES[other],data.Mate.Field.Level,data.Mate.HP,data.Mate.Field.MaxHP]
 	trial.duo.signpost.text = "◆ "+trial.ui.TITLES[other]
-	if data.Result=="far" or data.Result=="healthy":
-		trial.float_text(trial.motion.hero.position,"距离过远" if data.Result=="far" else "无需治疗",trial.ui.PAPER)

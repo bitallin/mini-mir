@@ -3,6 +3,7 @@ extends SceneTree
 const SFX := preload("res://sfx.gd")
 const UI_SFX := preload("res://ui_sfx.gd")
 const AUDIO := preload("res://audio_settings.gd")
+const TRIAL := preload("res://trial.gd")
 
 var failures: Array[String] = []
 var sfx: SFX
@@ -59,6 +60,7 @@ func _initialize() -> void:
 	_check_clips()
 	_check_ui_clips()
 	_check_events()
+	_check_result_hints()
 	_stop_voices()
 	for frame in 5:
 		await process_frame
@@ -78,7 +80,7 @@ func _initialize() -> void:
 
 func _check_clips() -> void:
 	check(AudioServer.get_bus_index("SFX") >= 0, "SFX bus was not created")
-	check(SFX.STREAMS.size() == 14, "expected 14 clips, got %d" % SFX.STREAMS.size())
+	check(SFX.STREAMS.size() == 15, "expected 15 clips, got %d" % SFX.STREAMS.size())
 	for clip: String in SFX.STREAMS:
 		var stream := SFX.STREAMS[clip] as AudioStream
 		check(stream is AudioStreamWAV, "%s is not an imported WAV stream" % clip)
@@ -109,6 +111,21 @@ func _check_clips() -> void:
 	for index in SFX.HISTORY_LIMIT + 12:
 		sfx.play("swing")
 	check(sfx.history.size() == SFX.HISTORY_LIMIT, "history was not bounded to %d" % SFX.HISTORY_LIMIT)
+
+
+func _check_result_hints() -> void:
+	var expected := {
+		"dodge": "闪避",
+		"miss": "未命中",
+		"denied": "无法执行",
+		"far": "距离过远",
+		"healthy": "无需治疗",
+		"": "",
+		"unknown": "",
+	}
+	for result: String in expected:
+		check(TRIAL.result_hint(result) == expected[result],
+			"result hint %s expected %s got %s" % [result, expected[result], TRIAL.result_hint(result)])
 
 
 func _check_ui_clips() -> void:

@@ -7,6 +7,7 @@ const AUDIO := preload("res://audio_settings.gd")
 const STREAMS := {
 	"swing": preload("res://sfx_swing.wav"),
 	"dodge": preload("res://sfx_dodge.wav"),
+	"deny": preload("res://sfx_deny.wav"),
 	"hit": preload("res://sfx_hit.wav"),
 	"fire": preload("res://sfx_fire.wav"),
 	"warning": preload("res://sfx_warning.wav"),
@@ -23,6 +24,7 @@ const STREAMS := {
 const VOLUME_DB := {
 	"swing": -8.0,
 	"dodge": -7.0,
+	"deny": -5.0,
 	"hit": -3.0,
 	"fire": -2.0,
 	"warning": -3.0,
@@ -154,8 +156,12 @@ func on_snapshot(prior: Dictionary, data: Dictionary) -> void:
 		play("clear")
 	if _enemy_hurt(prior, data):
 		play("hit")
-	if str(data.get("Result", "")) == "dodge" and str(prior.get("Result", "")) != "dodge":
+	var result := str(data.get("Result", ""))
+	var old_result := str(prior.get("Result", ""))
+	if result == "dodge" and old_result != "dodge":
 		play("dodge")
+	elif result in ["denied", "far"] and result != old_result:
+		play("deny")
 
 
 func _enemy_hurt(prior: Dictionary, data: Dictionary) -> bool:

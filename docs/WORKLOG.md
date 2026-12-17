@@ -560,6 +560,16 @@
 - 边界：只通过触摸事件验证单个音量按钮的按住连续步进；未覆盖实体手柄/键盘长按重复、双指同时按住两个按钮、自定义重复速度或长按触觉反馈；到边界时按钮禁用会停止重复，但释放事件仍由触摸路由发出并由抑制标志吞掉；预览模式共用同一逻辑但 `hud-check` 未执行长按。
 - 证据：更新 `production/art/phase2_preview/godot/hud.gd`、`production/art/phase2_preview/godot/field_settings_check.gd`、`docs/reports/PHASE_2_SFX.md`、`docs/PROJECT_STATUS.md`、`README.md`、`docs/WORKLOG.md`。
 
+## 2026-12-17 · Phase 2.6 权威拒绝提示音
+
+- 补齐服务端权威拒绝没有独立声音信号、容易与普通命中/闪避混淆的缺口：
+  - `build_sound.py` 新增原创程序化 `deny` 合成器（180 ms，两拍下行 196→156 Hz 低木石拒绝音 + 740 Hz 短脆响，固定种子与归一化）并写入 `godot/sfx_deny.wav`；`audio.json` 新增 `sfx.deny`（180 ms、7,982 B、预算 32,768 B、SHA-256 `3a81e109f254...`），现有 17 个 WAV 重生成字节不变。
+  - `sfx.gd` 新增 `deny` 预加载与 `-5.0 dB` 音量层；`on_snapshot` 在 `Result` 从其它值变为 `denied`（动作被拒绝）或 `far`（距离不足）时在 `SFX` 总线播放 `deny`，相同 `Result` 持续不重复；`miss` 保持静默、`dodge` 仍播 `dodge`。
+  - `sfx_check.gd` 更新为 15 个战斗音源/3 个界面音源，新增 `authoritative denial`（`denied`）、`persisted denial result does not repeat`、`out-of-range denial`（`far`）三个事件断言；同步更新 `PHASE_2_SFX.md`（清单表、总数、事件表、边界与验证）、`PROJECT_STATUS.md`、`ASSET_PIPELINE.md`、`README.md` 与 `SOURCES.md`。
+- 验证（Linux x86-64、Python 3 venv、Godot 4.7.2）：预览单元测试 40 例通过；`check-audio.py` 18 条 `PASS`（15 `sfx.*` + 3 `ui.*`）；`make sfx-check` 构建工程通过 `PASS sfx: 15 clips on SFX bus, 3 UI clips on UI bus, snapshot event diff and voice rotation`；`build/field/stage.log` 为 `PASS project files=84 bytes=4391241 validated=34 pruned=0`。未重跑其它战斗回归与 `make nightfall-assets`。
+- 边界：`deny` 只区分 `denied`/`far` 两类权威结果，不区分具体拒绝原因、来源方向或距离数值；仍为 `SFX` 总线候选音源，音量层 `-5.0 dB` 与两拍音色未经真机/听感评审；`miss` 不新增音效；未逐模式验证 `denied`/`far` 的实际触发（`sfx_check` 以权威快照差分覆盖）。
+- 证据：更新 `production/art/phase2_preview/build_sound.py`、`audio.json`、`godot/sfx_deny.wav`、`godot/sfx.gd`、`godot/sfx_check.gd`、`docs/reports/PHASE_2_SFX.md`、`docs/PROJECT_STATUS.md`、`docs/production/ASSET_PIPELINE.md`、`README.md`、`production/art/phase2_preview/SOURCES.md`、`docs/WORKLOG.md`。
+
 ## 2026-12-17 · Phase 2.6 设置弹窗恢复默认
 
 - 补齐设置面板缺少一键还原入口的问题：
@@ -569,3 +579,13 @@
 - 验证（Linux x86-64、Go 1.27.5、Godot 4.7.2）：`make field-settings-check` 无头退出 0，`PASS audio settings: gear modal, SFX/UI 80% -> 70%, reduced flash, persistence and close`；Xvfb 960×540 Compatibility 低档同检查 PASS 并刷新 `docs/reports/phase-2/field/settings.png`（底部并排“恢复默认”/“返回世界”，焦点在音效 `−`）。未重跑其它战斗回归与资产单元测试。
 - 边界：恢复默认立即生效且无二次确认或撤销（仅将候选设置还原为当前默认值，不删除配置文件）；未逐模式验证（共享设置面板代码）；键盘焦点路径覆盖到底部恢复默认/返回世界但未测试键盘激活恢复默认（仅触摸验证）；未验证长按音量时点击恢复默认的并发触摸场景。
 - 证据：更新 `production/art/phase2_preview/godot/hud.gd`、`production/art/phase2_preview/godot/field_settings_check.gd`、`docs/reports/PHASE_2_SFX.md`、`docs/reports/phase-2/field/settings.png`、`docs/PROJECT_STATUS.md`、`README.md`、`docs/WORKLOG.md`。
+
+## 2026-12-17 · Phase 2.6 权威结果统一浮字反馈
+
+- 补齐 `Result` 的可见反馈此前分散且不完整的问题：`miss`/`dodge` 只在 `trial.gd` 显示，`far`/`healthy` 只在 `class_fx.gd` 的职业技能更新中显示，`denied` 在多数入口没有即时浮字：
+  - `trial.gd` 新增静态 `RESULT_HINTS` 与 `result_hint(value)`，将 `dodge/miss/denied/far/healthy` 映射为 `闪避/未命中/无法执行/距离过远/无需治疗`；`receive` 仅在 `Result` 相对上一快照变化且映射非空时调用 `float_text`，`denied` 使用金色，其余为纸白色。
+  - `class_fx.gd` 删除重复的 `far`/`healthy` 浮字分支，避免同一事件出现两次文字；`sfx_check.gd` 新增 `_check_result_hints` 校验五类结果及空值/未知值映射，保持 15 个战斗音源与 3 个界面音源检查不变。
+  - 同步更新 `PHASE_2_SFX.md` 与 `PROJECT_STATUS.md`。
+- 验证（Linux x86-64、Go 1.27.5、Godot 4.7.2）：`make sfx-check` 退出 0，`PASS sfx: 15 clips on SFX bus, 3 UI clips on UI bus, snapshot event diff and voice rotation`（含 `result_hint` 映射与 `denied`/`far` 音效正反例）；`make field-check` 退出 0，`PASS field: chase, fire, 2 waves, 6 kills, Lv.2 + 50 XP, elite, pickup, rematch, swap 98/68/98`。未重跑 `duo-check`/`classes-check` 等模式回归。
+- 边界：浮字映射只覆盖当前服务端使用的五类 `Result`，未覆盖新的结果值会静默；同一结果持续不变时依赖 `Result` 复位，若服务端连续多帧保留同一结果不会重复浮字；`denied` 仍与职业/装备面板内部提示可能同时出现；未做窗口截图或逐模式视觉验收。
+- 证据：更新 `production/art/phase2_preview/godot/trial.gd`、`production/art/phase2_preview/godot/class_fx.gd`、`production/art/phase2_preview/godot/sfx_check.gd`、`docs/reports/PHASE_2_SFX.md`、`docs/PROJECT_STATUS.md`、`docs/WORKLOG.md`。

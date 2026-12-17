@@ -31,6 +31,17 @@
         "bytes": 32768
       }
     },
+    "sfx.deny": {
+      "clip": "deny",
+      "path": "production/art/phase2_preview/godot/sfx_deny.wav",
+      "kind": "sfx",
+      "duration_ms": 180,
+      "bytes": 7982,
+      "sha256": "3a81e109f254ffb0c49fc787343fbd9f198d0123485a0bddcb681172896366cf",
+      "budget": {
+        "bytes": 32768
+      }
+    },
     "sfx.dodge": {
       "clip": "dodge",
       "path": "production/art/phase2_preview/godot/sfx_dodge.wav",

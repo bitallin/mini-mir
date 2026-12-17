@@ -4,6 +4,13 @@ const MOTION = preload("res://trial_motion.gd")
 const UI = preload("res://combat_bindings.gd")
 const NIGHT = preload("res://nightfall.gd")
 const SFX = preload("res://sfx.gd")
+const RESULT_HINTS := {
+	"dodge": "闪避",
+	"miss": "未命中",
+	"denied": "无法执行",
+	"far": "距离过远",
+	"healthy": "无需治疗",
+}
 var motion := MOTION.new()
 var ui: UI
 var field: Node3D
@@ -245,8 +252,11 @@ func receive(data: Dictionary) -> void:
 		if state.Warning > 0 and data.Warning == 0 and data.EnemyHP > 0:
 			motion.slam = 1.
 			_shake_camera(0.24)
-		if data.Result in ["dodge","miss"]:
-			float_text(motion.hero.position, "闪避" if data.Result == "dodge" else "未命中", ui.PAPER)
+		var result := str(data.get("Result", ""))
+		if result != str(state.get("Result", "")):
+			var hint := result_hint(result)
+			if not hint.is_empty():
+				float_text(motion.hero.position, hint, ui.GOLD if result == "denied" else ui.PAPER)
 	elif not state.is_empty():
 		if is_instance_valid(enemy_damage):
 			enemy_damage.queue_free()
@@ -293,6 +303,10 @@ func _update_camera_shake(dt: float) -> void:
 		camera.position = _camera_base
 		return
 	camera.position = _camera_base + Vector3(sin(_shake_phase) * _shake, cos(_shake_phase * 1.7) * _shake * 0.7, 0.0)
+
+
+static func result_hint(value: String) -> String:
+	return str(RESULT_HINTS.get(value, ""))
 
 
 func float_text(base: Vector3, text: String, tint: Color) -> Label:
