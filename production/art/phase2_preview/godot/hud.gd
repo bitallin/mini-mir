@@ -86,6 +86,7 @@ var _chat_arrow: Control
 var _reward: Control
 var _network: Control
 var _world: Control
+var _vignette: ShaderMaterial
 var _scrim: ColorRect
 var _modal: Panel
 var _modal_title: Label
@@ -103,9 +104,9 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	build_theme()
 	var shade := ColorRect.new()
-	var vignette := ShaderMaterial.new()
-	vignette.shader = VIGNETTE
-	shade.material = vignette
+	_vignette = ShaderMaterial.new()
+	_vignette.shader = VIGNETTE
+	shade.material = _vignette
 	place(self, shade, Rect2(Vector2.ZERO, size))
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_world = WORLD.new()
@@ -288,6 +289,13 @@ func build_combat() -> void:
 			_potion.modulate = Color("#968c83")
 			_potion_count.get_parent().hide()
 	swap.pressed.connect(func() -> void: _aim.set_pressed(not _aim.button_pressed))
+
+
+func set_danger(low_life: float, hurt: float = 0.0) -> void:
+	if _vignette == null:
+		return
+	_vignette.set_shader_parameter("low_life", clampf(low_life, 0.0, 1.0))
+	_vignette.set_shader_parameter("hurt", clampf(hurt, 0.0, 1.0))
 
 
 func set_potions(remaining: int, ready: bool) -> void:

@@ -120,7 +120,7 @@ class EffectManifestTests(unittest.TestCase):
     def test_checked_in_ledger_matches_godot_sources(self):
         result = validate_effects(HERE / "effects.json", REPO)
         self.assertEqual(len(result["outputs"]), 10)
-        self.assertEqual(result["bundle"], {"shaders": 10, "uniforms": 19, "bytes": 8198})
+        self.assertEqual(result["bundle"], {"shaders": 10, "uniforms": 21, "bytes": 8843})
         for shader_id, info in result["outputs"].items():
             self.assertTrue(info["consumers"], shader_id)
             self.assertEqual(info["path"],

@@ -13,13 +13,13 @@
 | `fx.field_fire` | vfx | spatial / `blend_add,cull_disabled,depth_draw_never,unshaded` | `age: float` | 775 / 4,096 | `866e8d6b22c5` | `field_view.gd` |
 | `fx.hud_disc` | hud | canvas_item / — | — | 231 / 4,096 | `8d80af9e6ac8` | `hud_skin.gd` |
 | `fx.hud_ring` | hud | canvas_item / — | `rect_size: vec2`、`primary: float` | 2,081 / 4,096 | `20c2fa566937` | `hud_ring.gd` |
-| `fx.hud_vignette` | hud | canvas_item / — | — | 357 / 4,096 | `a97d52ab9fae` | `hud.gd` |
+| `fx.hud_vignette` | hud | canvas_item / — | `low_life`、`hurt`: float | 1,002 / 4,096 | `2cb3de773bdd` | `hud.gd` |
 | `fx.night_ground` | environment | spatial / — | `earth`、`verge`: vec4 | 940 / 4,096 | `55aa7b7e5b94` | `review.gd` |
 | `fx.paint` | material | spatial / — | `plain_roughness`、`metal_roughness`、`metal_amount`: float；`dye_enabled: bool`；`dye_from_a/b`、`dye_to_a/b`: vec4 | 817 / 4,096 | `0263e0de8fe1` | `review.gd` |
 | `fx.stone` | environment | spatial / — | `stone_tint: vec4` | 539 / 4,096 | `2f74a21ad317` | `review.gd` |
 | `fx.telegraph` | vfx | spatial / `blend_mix,cull_disabled,depth_draw_never,unshaded` | — | 809 / 4,096 | `cef694e5296d` | `nightfall.gd` |
 
-- 合计 10 个着色器（7 个 spatial、3 个 canvas_item）、19 个 uniform、8,198 字节，均低于单文件 4,096 B 与整包 12 / 32 / 16,384 预算。
+- 合计 10 个着色器（7 个 spatial、3 个 canvas_item）、21 个 uniform、8,843 字节，均低于单文件 4,096 B 与整包 12 / 32 / 16,384 预算。2026-12-17 为 `fx.hud_vignette` 增加 `low_life`/`hurt` 两个 uniform 后同步刷新清单、哈希与整包统计（见[危殆与受击反馈](PHASE_2_DANGER.md)）。
 - 渲染模式按源码声明收集后排序写入清单；无 `render_mode` 行的着色器（`fx.stone`、`fx.night_ground`、`fx.paint`、三个 HUD 着色器）记录为空列表，使用 Godot 默认值。
 - 除直接 `preload`/`load` 外，还有两处间接复用不在 `consumers` 字段内：`class_fx.gd` 在战士施放地火时把技能环材质切换到 `trial.field.FIRE`（`fx.field_fire`），道士时在 `fx.class_ring` 上设置 `healing`；`duo_view.gd` 克隆 `review.gd` 生成的 `paint` 材质并设置 `dye_*`。清单的直接引用字段保持可由源码机械发现，间接参数调用由下方参数校验覆盖。
 
@@ -43,7 +43,7 @@
 make nightfall-assets
 ```
 
-- 2026-12-17 实测：`check-effects.py` 输出 10 条 `PASS fx.*` 与 `PASS bundle shaders=10 uniforms=19 bytes=8198`；`make nightfall-assets` 通过 36 个单元用例（10 资产 + 8 暂存 + 5 HUD 插画 + 4 音频 + 9 着色器/VFX）+ 三模式 Blender 暂存重建 + GLB/HUD/音频/着色器四个 CLI 校验。
+- 2026-12-17 复测：`check-effects.py` 输出 10 条 `PASS fx.*` 与 `PASS bundle shaders=10 uniforms=21 bytes=8843`；`make nightfall-assets` 通过 36 个单元用例（10 资产 + 8 暂存 + 5 HUD 插画 + 4 音频 + 9 着色器/VFX）+ 三模式 Blender 暂存重建 + GLB/HUD/音频/着色器四个 CLI 校验。
 - 负例演示：把临时清单中 `fx.paint.uniforms.plain_roughness` 改为 `vec2` 后，`check-effects.py` 退出 1 并报告 `Effect manifest failed: fx.paint: uniforms do not match source`；未修改仓库清单。
 
 ## 边界与下一步

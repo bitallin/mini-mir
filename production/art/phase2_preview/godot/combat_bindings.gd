@@ -16,6 +16,11 @@ var gain: Label
 var fade: Tween
 var spell := ""
 var spell_name := ""
+var _danger := 0.0
+var _hurt := 0.0
+var _hurt_tween: Tween
+var _last_hp := -1
+var _last_round := -1
 
 
 func _init() -> void:
@@ -206,6 +211,7 @@ func display(state: Dictionary) -> void:
 	var f: Dictionary = state.get("Field",{})
 	var bag: Dictionary = f.get("Bag",{})
 	var hp_limit := int(f.get("MaxHP",120))
+	_update_danger(state, hp_limit)
 	var xp := int(f.get("XP",0))
 	var attack := int(f.get("Attack",90 if state.Upgraded else 60))
 	var defense := int(f.get("Defense",0))
@@ -281,6 +287,34 @@ func display(state: Dictionary) -> void:
 		instruction.text = "摇杆或 WASD 靠近精英   ·   普攻或空格攻击"
 	if not f.is_empty():
 		field_hint(state,f,hunting)
+
+
+func _update_danger(state: Dictionary, hp_limit: int) -> void:
+	var hp := int(state.HP)
+	var round_id := int(state.get("Round", 0))
+	var ratio := clampf(float(hp) / maxf(float(hp_limit), 1.0), 0.0, 1.0)
+	_danger = clampf((0.5 - ratio) / 0.5, 0.0, 1.0)
+	var dropped := _last_hp >= 0 and round_id == _last_round and hp < _last_hp
+	var reset := _last_hp < 0 or round_id != _last_round or hp > _last_hp
+	if dropped:
+		if _hurt_tween != null:
+			_hurt_tween.kill()
+		_hurt = 1.0
+		_hurt_tween = create_tween()
+		_hurt_tween.tween_method(_apply_hurt, 1.0, 0.0, 0.42)
+	elif reset:
+		if _hurt_tween != null:
+			_hurt_tween.kill()
+			_hurt_tween = null
+		_hurt = 0.0
+	set_danger(_danger, _hurt)
+	_last_hp = hp
+	_last_round = round_id
+
+
+func _apply_hurt(value: float) -> void:
+	_hurt = value
+	set_danger(_danger, _hurt)
 
 
 func field_hint(state: Dictionary,f: Dictionary,hunting: bool) -> void:

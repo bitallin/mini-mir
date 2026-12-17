@@ -39,6 +39,7 @@ make check
 | `make field-potion-check` | 在野外试炼中验证 Go 权威治疗药剂：受伤后触摸 HUD 药剂，核对回血、3→2 次数、HUD 计数、冷却锁与重新解锁；[治疗药剂试验](docs/reports/PHASE_2_POTION.md) |
 | `make field-loop-check` | 在野外试炼中点击“自动战斗”，核对清场后 3 秒倒计时自动进入第二场、保留等级/装备并补满药剂；[自动战斗试验](docs/reports/PHASE_2_AUTO.md) |
 | `make field-takeover-check` | 在自动战斗中拖动摇杆，验证服务端立即关闭自动、HUD 按钮同步为“自动”且松手后停止移动与施法；[自动战斗试验](docs/reports/PHASE_2_AUTO.md) |
+| `make field-danger-check` | 在野外试炼中站入猎犬群直至倒地，验证受伤闪红、半血以下低生命暗角、0 血“已倒下”提示与再战清除；[危殆与受击反馈](docs/reports/PHASE_2_DANGER.md) |
 | `make trial-play` | 构建并启动「灰烬古道」本地试战。摇杆或 WASD 走位，普攻键或空格攻击、拾取和再战。[近战命中实拍](docs/reports/phase-2/trial/strike.png) |
 | `make trial-check` | 生成试战工程，执行 Go 竞态与 Godot 模拟双指两场战斗验证 |
 | `production/art/phase2_preview/capture.sh build/nightfall` | 生成并实拍夜幕样板。无显示器时按[复现说明](docs/reports/PHASE_2_NIGHTFALL.md)使用 Xvfb |

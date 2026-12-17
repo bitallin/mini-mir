@@ -122,12 +122,15 @@
       "role": "HUD 全屏暗角与边缘遮罩",
       "shader_type": "canvas_item",
       "render_modes": [],
-      "uniforms": {},
+      "uniforms": {
+        "low_life": "float",
+        "hurt": "float"
+      },
       "consumers": [
         "hud.gd"
       ],
-      "bytes": 357,
-      "sha256": "a97d52ab9faea43a9dadd92e0bda6ba240af64455d25eafc3706ed610af594fe",
+      "bytes": 1002,
+      "sha256": "2cb3de773bdd1208c42219e7c2926e98c892a2f2d1f0fa9a5c134c87fee38f1f",
       "budget": {
         "bytes": 4096
       }
