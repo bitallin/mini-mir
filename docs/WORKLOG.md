@@ -456,6 +456,50 @@
 - 边界：设置只覆盖 `SFX` 总线（10% 步进、0–100%、静音、`user://audio.cfg` 持久化）；没有 Music/Ambience/UI 总线与分别音量、滑块/拖动手感、完整键盘焦点链与手柄流程、真机配置读写与多用户隔离验证；预览模式的“设置”仍为占位弹窗；音量/静音为本地客户端偏好，不影响 Go 权威战斗结算。`sfx_check.gd` 的无头检查使用默认环境配置，未单独验证静音下实际听感。
 - 证据：新增 `production/art/phase2_preview/godot/audio_settings.gd`、`godot/field_settings_check.gd`、`docs/reports/phase-2/field/settings.png`；更新 `godot/sfx.gd`、`godot/hud.gd`、`godot/combat_bindings.gd`、`godot/trial.gd`、`Makefile`、`docs/reports/PHASE_2_SFX.md`、`PROJECT_STATUS.md`、`README.md`、`WORKLOG.md`。
 
+## 2026-12-17 · Phase 2.6 界面音效与 UI 总线设置
+
+- 补齐反馈设计中的界面音效与分别音量：新增 `UI` 总线与两个原创界面提示音，并在设置面板中与 `SFX` 分行控制：
+  - `build_sound.py` 新增 `_ui_tap`（60 ms，520 Hz 木体、1,320 Hz 敲击与短噪声）与 `_ui_cancel`（40 ms，780→420 Hz 下行骨音与 1,650 Hz 脆响），`CLIPS` 改为按 `sfx`/`ui` 分类，WAV 命名 `<kind>_<clip>.wav`；`godot/ui_tap.wav` 2,690 B、`ui_cancel.wav` 1,808 B，16 条共 5,580 ms / 246,780 B。`audio.json` 刷新为 16 个输出（`kind: "ui"`、稳定 ID `ui.<clip>`）；`audio_manifest.py` 允许 `sfx`/`ui` 两类并校验 `kind`/ID/文件名的对应关系；`test_audio_manifest.py` 4 例覆盖按 `(kind, clip)` 重渲染逐字节一致及非法 `kind`/ID 拒绝。
+  - 新增 `godot/ui_sfx.gd`：确保 `UI` 总线送 `Master`，`ui_tap`/`ui_cancel` 各 3 声部（共 6 个播放器，−10/−12 dB），读取并应用 `ui_volume`/`ui_muted`；`play()` 轮换声部、历史上限 64，退出时停声、等 80 ms 并释放音源。`hud.gd` 仅在 live 模式创建 `ui_audio` 子节点，`hud_skin.gd` 的 `button()` 与 `round_button()` 按下后延迟播放 `tap`（等音量改动先生效），`close_modal()` 在弹窗可见时播放 `cancel` 并覆盖“返回世界”与 `ui_cancel` 路径；`_close` 不重复 `tap`，预览模式不创建节点。
+  - `audio_settings.gd` 扩展为 `sfx_volume`/`sfx_muted`/`ui_volume`/`ui_muted` 四项（默认均 80% 未静音，旧配置缺省补 UI 默认值），`apply_to_bus` 支持总线名；`sfx.gd` 与 `ui_sfx.gd` 启动时分别应用自己的通道。
+  - `hud.gd` 设置弹窗增至 340×206，增加“界面”行（`−`、`界面 80%`/`已静音`、`+`、`静音`/`取消静音`）；触摸路由接受六个音频按钮与“返回世界”；`_refresh_audio` 通过 `_refresh_channel` 同步两行标签、禁用态与无障碍名称。`field_settings_check.gd` 扩展为逐步核对两行 80%→70%、静音下调整、取消静音、`SFX`/`UI` 总线 dB 与四项配置文件、`tap`/`cancel` 历史及关闭恢复；`sfx_check.gd` 追加 UI 总线/音源/声部/历史与设置字段检查。同步更新 `PHASE_2_SFX.md`、`PROJECT_STATUS.md`、`README.md`、`ASSET_PIPELINE.md`、`Makefile` 注释与 `settings.png`。
+- 验证（Linux x86-64、Go 1.27.5、Godot 4.7.2，`GODOT_BIN=/root/.local/share/mini-legend-tools/Godot_v4.7.2-stable_linux.x86_64`、`BLENDER_BIN=/opt/blender/blender`、`GO_BIN=/root/.local/share/mini-legend-tools/go1.27.5/bin/go`）：`check-audio.py` 16 条 PASS（含 `ui.cancel` 40 ms/1,808 B、`ui.tap` 60 ms/2,690 B）；`test_audio_manifest.py` 4 例通过；`make sfx-check` 无头 `PASS sfx: 14 clips on SFX bus, 2 UI clips on UI bus, snapshot event diff and voice rotation`；`make field-settings-check` 无头 `PASS audio settings: gear modal, SFX/UI 80% -> 70%, mute/adjust, persistence and close`；Xvfb 960×540 Compatibility 低档同检查 PASS（配置写出 `[audio] sfx_volume=0.8 sfx_muted=false ui_volume=0.8 ui_muted=false`），保存 `docs/reports/phase-2/field/settings.png`（弹窗内音效 80% / 界面 70%、两行四个按钮与“返回世界”均可见）。`make nightfall-assets` 通过 36 个单元用例与四 CLI（`PASS bundle shaders=10 uniforms=21 bytes=8843`）。完整回归 `trial-check`、`field-check`、`duo-check`、`hud-check` 九组、`sfx-check`、`field-auto-check`（245 Tick/33 事件）、`field-potion-check`（119 Tick）、`field-loop-check`（305 Tick）、`field-takeover-check`（52 Tick）、`field-danger-check`（200/231 Tick/19 事件）、`field-settings-check` 全部 PASS。
+- 边界：界面音仅覆盖按钮按下的 `tap` 与关闭设置弹窗的 `cancel`，未接入不可用按钮、权威拒绝与其它取消路径的骨音；无背景音乐/环境循环/领主与职业专属音效/语音，未做混音母带、空间化、移动端解码与真机听感。设置仅含 `UI`/`SFX` 两条总线（各 10% 步进、静音、`user://audio.cfg` 持久化），无 Music/Ambience 总线、滑块/手柄完整流程、真机多用户隔离；预览“设置”仍为占位弹窗；小屏实际文字与触控手感待真机验证。音频清单仍未接入 `asset_staging.py`。
+- 证据：新增 `production/art/phase2_preview/godot/ui_sfx.gd`、`godot/ui_tap.wav`、`godot/ui_cancel.wav`；更新 `build_sound.py`、`audio.json`、`audio_manifest.py`、`test_audio_manifest.py`、`godot/audio_settings.gd`、`godot/sfx.gd`、`godot/sfx_check.gd`、`godot/hud.gd`、`godot/hud_skin.gd`、`godot/field_settings_check.gd`、`Makefile`、`docs/reports/PHASE_2_SFX.md`、`docs/reports/phase-2/field/settings.png`、`docs/PROJECT_STATUS.md`、`docs/production/ASSET_PIPELINE.md`、`README.md`、`docs/WORKLOG.md`。
+
+## 2026-12-17 · Phase 2.6 “降低闪光”无障碍设置
+
+- 补齐危殆反馈边界中的“降低闪光/关闭脉冲”开关，并纳入已启用的 HUD“设置”面板：
+  - 新增 `production/art/phase2_preview/godot/feedback_settings.gd`：以 `ConfigFile` 读写 `user://feedback.cfg` 的 `[feedback] reduce_flash`（布尔，缺失或类型不符回退默认 `false`）；`MINI_LEGEND_FEEDBACK_CONFIG` 环境变量可指向测试一次性文件。`hud.gd` 仅 live 模式读取，预览保持默认。
+  - `hud_vignette.gdshader` 新增第三个 float uniform `reduce_flash`：开启时 `wave` 固定为 1（去掉 `TIME` 脉动）并保留低生命静态红边，`flash` 乘 `(1 - reduce_flash)` 关闭 `hurt` 闪红；`hud.gd` 的 `_apply_reduce_flash()` 将其写入材质，不回改 `combat_bindings.gd` 的权威 HP 计算与闪烁衰减。`effects.json` 的 `fx.hud_vignette` 同步为 `low_life`/`hurt`/`reduce_flash` 3 uniform / 1,103 B、SHA-256 前缀 `14903a5ecb5e`，整包 10 shader / 22 uniform / 8,944 B；`test_effect_manifest.py` 预期同步。
+  - `hud.gd` 设置弹窗由 340×206 扩至 340×246：两行音量（y52 / y94）下新增 `降低闪光：关闭/开启` 全宽切换按钮（y136，高 34），说明改为“音量与无障碍选项 · 修改后立即保存”，“返回世界”移至 y200；`_toggle_reduce_flash()` 立即应用、保存并刷新标签与无障碍名称，触摸路由纳入该按钮。
+  - `field_settings_check.gd` 扩展为同时验证 `reduce_flash` 初始关闭、切到开启后标签/uniform/`feedback.cfg` 写入 `true`、再切回关闭写回 `false`、关闭弹窗后保持；`field_danger_check.gd` 每帧断言 `reduce_flash` uniform 与 `FEEDBACK.load_values()` 一致；Makefile `field-danger-check` 使用清理后的默认反馈配置，新增 `field-flash-check` 预置 `[feedback] reduce_flash=true` 后运行同一危殆流程，`field-settings-check` 同时清理并传入 audio/feedback 两个临时配置路径。同步更新 `PHASE_2_DANGER.md`、`PHASE_2_EFFECTS.md`、`PHASE_2_SFX.md`、`PROJECT_STATUS.md`、`README.md` 与 `settings.png`，新增 `danger-reduced.png`。
+- 验证（Linux x86-64、Go 1.27.5、Godot 4.7.2）：`field-settings-check` 无头 `PASS audio settings: gear modal, SFX/UI 80% -> 70%, reduced flash, persistence and close`；Xvfb 960×540 低档 PASS，保存 `docs/reports/phase-2/field/settings.png`（340×246 弹窗内音效 80% / 界面 70% / 降低闪光：关闭与返回世界均可见），临时配置写出 `[audio] sfx_volume=0.8 sfx_muted=false ui_volume=0.8 ui_muted=false` 与 `[feedback] reduce_flash=false`。`field-danger-check` 与 `field-flash-check` 无头均第 200 / 231 Tick PASS（19 条音效事件，断言含 `hurt`/`low_life`/`death`）；Xvfb 低档默认第 214 / 246 Tick PASS，降闪第 217 / 249 Tick PASS 并保存 `docs/reports/phase-2/field/danger-reduced.png`（57/120 血，无闪红与脉动、保留稳定边缘）。`make nightfall-assets` 通过 36 个单元用例与四 CLI（`PASS fx.hud_vignette ... uniforms=3 bytes=1103 sha256=14903a5ecb5e`、`PASS bundle shaders=10 uniforms=22 bytes=8944`）。完整回归 `trial-check`、`field-check`、`duo-check`、`hud-check` 九组、`sfx-check`、`field-auto-check`（245 Tick/33 事件）、`field-potion-check`（119 Tick）、`field-loop-check`（305 Tick）、`field-takeover-check`（52 Tick）、`field-danger-check`、`field-flash-check`、`field-settings-check` 全部 PASS。
+- 边界：降低闪光仅作用于 HUD 危殆暗角（去掉 `hurt` 闪红与 `TIME` 脉冲、保留低生命静态红边）；无色弱模式、屏幕震动、降低特效档、其它动画/闪光降闪规则或逐模式快捷键；偏好只存本地 `user://feedback.cfg`，真机显示/触控与人工声画评审仍待。设置面板仍只有 UI/SFX 音量与降低闪光，预览“设置”占位不变。
+- 证据：新增 `production/art/phase2_preview/godot/feedback_settings.gd`、`docs/reports/phase-2/field/danger-reduced.png`；更新 `godot/hud_vignette.gdshader`、`godot/hud.gd`、`godot/field_settings_check.gd`、`godot/field_danger_check.gd`、`effects.json`、`test_effect_manifest.py`、`Makefile`、`docs/reports/PHASE_2_DANGER.md`、`docs/reports/PHASE_2_EFFECTS.md`、`docs/reports/PHASE_2_SFX.md`、`docs/reports/phase-2/field/settings.png`、`docs/PROJECT_STATUS.md`、`README.md`、`docs/WORKLOG.md`。
+
+## 2026-12-17 · Phase 2.6 界面操作音补齐（不可用取消与冷却就绪）
+
+- 补齐反馈设计“操作”段的剩余提示音，并扩展界面音清单与端到端断言：
+  - `build_sound.py` 新增 `_ui_ready`（G5 783.99 Hz → D6 1174.66 Hz 两声轻鸣，140 ms），`ui.ready` 写入 `audio.json`（`ui.ready` 6,218 B、SHA-256 前缀 `f642ab844ba9`）；17 条共 5,720 ms、252,998 B（14 战斗 + 3 界面）。`ui.ready.wav` 保存为 `godot/ui_ready.wav`，`check-audio.py`/`test_audio_manifest.py` 更新为 17 条并通过 4 个单测。
+  - `ui_sfx.gd` 增加 `ui_ready.wav` 音源（−11.0 dB，每音效 3 声部共 9 个播放器，历史仍限 64 条）；`sfx_check.gd` 断言 3 个 UI 音源/声部绑定。
+  - `hud.gd` 拆分 `touch_geometry`/`touch_inside`：`route_pointer` 在触摸命中禁用按钮且未命中可用按钮（含模态内禁用按钮）时播放一次 `cancel`，不写入 `_touch_buttons`、不触发动作；`field_settings_check.gd` 首帧触摸实时试炼禁用的“商城”快捷入口，断言仅记录 `cancel`、不打开弹窗并清空历史。
+  - `combat_bindings.gd` 新增 `_update_ready_cue(state, f, cd)`：同一 `Round` 内 `Field.FireCD` 从大于 0 变为 0、`Field` 存在、`Respawn == 0`、生命 > 0、未清场且无待拾取掉落时播放 `ready`；首快照/回合切换重置跟踪，不重复播放。`field_auto_check.gd` 终局断言界面音历史含 `tap`（点击自动按钮）与 `ready`（多次地火冷却结束合并触发）。
+  - 同步更新 `PHASE_2_SFX.md`、`PHASE_2_AUTO.md`、`PROJECT_STATUS.md`、`ASSET_PIPELINE.md`、`README.md` 与 `settings.png`（弹窗布局未变）。
+- 验证（Linux x86-64、Go 1.27.5、Godot 4.7.2）：`check-audio.py` 17 条 PASS（含 `ui.ready` 140 ms / 6,218 B）；`test_audio_manifest.py` 4 例与 `test_effect_manifest.py` 9 例通过；`make sfx-check` 无头 `PASS sfx: 14 clips on SFX bus, 3 UI clips on UI bus, snapshot event diff and voice rotation`；`make field-settings-check` 无头与 Xvfb 960×540 Compatibility 低档 PASS（含禁用“商城”入口只触发 `cancel`，保存 `settings.png`）；`make field-auto-check` 第 245 Tick PASS（33 条战斗事件，断言界面 `tap`/`ready`）；`make nightfall-assets` 通过 36 个单元用例与四 CLI（`PASS bundle shaders=10 uniforms=22 bytes=8944`）。完整回归 `trial-check`、`field-check`、`duo-check`、`hud-check` 九组、`sfx-check`、`field-auto-check`（245 Tick/33 事件）、`field-potion-check`（119 Tick）、`field-loop-check`（305 Tick）、`field-takeover-check`（52 Tick）、`field-danger-check`/`field-flash-check`（200/231 Tick/19 事件）、`field-settings-check` 全部 PASS。
+- 边界：`ready` 仅跟踪当前 `Field.FireCD`（未逐职业技能分别冷却，未做多技能合并队列）；不可用提示只对本地禁用控件生效，服务端权威拒绝与冷却中按键仍无独立区分音；无取消/拒绝类其它路径音效；无背景音乐/环境循环/专属技能音/语音；未验证实际扬声器/耳机听感、移动端解码开销与真机触控；预览模式仍不创建 `ui_audio`。
+- 证据：新增 `production/art/phase2_preview/godot/ui_ready.wav`；更新 `build_sound.py`、`audio.json`、`godot/ui_sfx.gd`、`godot/sfx_check.gd`、`godot/hud.gd`、`godot/combat_bindings.gd`、`godot/field_auto_check.gd`、`godot/field_settings_check.gd`、`docs/reports/PHASE_2_SFX.md`、`docs/reports/PHASE_2_AUTO.md`、`docs/reports/phase-2/field/settings.png`、`docs/PROJECT_STATUS.md`、`docs/production/ASSET_PIPELINE.md`、`README.md`、`docs/WORKLOG.md`。
+
+## 2026-12-17 · Phase 2.6 设置弹窗键盘/手柄焦点链
+
+- 补齐设置面板此前只有 `_close` 可聚焦、其余控件无法用方向键/确认键或手柄操作的问题：
+  - `hud.gd` 的 `show_modal` 在设置面板展开时调用 `_configure_modal_focus(true)` 并把初始焦点交给 `_audio_minus`（此前一律 `_close`）；非设置弹窗仍只配置 `_close` 自环并把焦点交给 `_close`，不改变既有预览/弹窗行为。`_configure_modal_focus` 为 8 个焦点控件（音效/界面各 `−`/`+`/静音、`降低闪光`、`返回世界`）设置左右行内循环、上下列对齐（音效/界面两行 → 降低闪光 → 返回世界，降低闪光上返界面 `+`）、底行/顶行自身保持及 Tab `focus_next`/`focus_previous` 环；`_focus_side`/`_focus_path` 生成相对 NodePath。
+  - `field_settings_check.gd` 新增 `press_key`（`InputEventKey` 按下+抬起经 `ui.get_viewport().push_input`）与 `expect_focus`：打开设置后断言焦点 `_audio_minus`；触摸完成音效/界面/降闪流程后，以方向键验证 `右` 到音效 `+`、`下` 到界面 `+`、`下` 到 `降低闪光`，`空格` 开启并核对标签/uniform/`feedback.cfg`、再 `空格` 关闭，`上` 回界面 `+`、`左` 到界面 `−`、`左` 环绕到界面静音；`Esc`（`ui_cancel`）关闭后核对总线/降闪保持、`cancel` 音效历史与焦点回到“设置”入口，再触摸入口重开核对数值保留并触摸“返回世界”关闭；超时上限由 240 提至 360 Tick。
+  - 同步更新 `PHASE_2_SFX.md`（设置与边界）、`PROJECT_STATUS.md`（音效设置行）、`README.md`（`field-settings-check` 描述）与 `settings.png`（初始焦点框显示在音效 `−` 按钮）。
+- 验证（Linux x86-64、Go 1.27.5、Godot 4.7.2）：`make field-settings-check` 无头 `PASS audio settings: gear modal, SFX/UI 80% -> 70%, reduced flash, persistence and close`；Xvfb 960×540 Compatibility 低档同检查 PASS 并保存 `settings.png`（340×246 弹窗内音效 80% / 界面 70% / 降低闪光：关闭，音效 `−` 带焦点框）。`make nightfall-assets` 通过 36 个单元用例与四 CLI（`PASS bundle shaders=10 uniforms=22 bytes=8944`）。完整回归 `trial-check`、`field-check`、`duo-check`、`hud-check` 九组、`sfx-check`、`field-auto-check`（245 Tick/33 事件）、`field-potion-check`（119 Tick）、`field-loop-check`（305 Tick）、`field-takeover-check`（52 Tick）、`field-danger-check`/`field-flash-check`（200/231 Tick/19 事件）、`field-settings-check` 全部 PASS。
+- 边界：焦点链覆盖设置弹窗 8 个控件并通过 `InputEventKey` 模拟方向键/空格/Esc 验证；未验证实体手柄按键映射、Godot 默认 `ui_accept/ui_cancel` 之外的平台差异、长按连续调节与音量滑块、全 HUD/其它功能面板焦点链或真机触控手感；Tab 仅配置 `focus_next`/`focus_previous` 未单独模拟断言。
+- 证据：更新 `production/art/phase2_preview/godot/hud.gd`、`godot/field_settings_check.gd`、`docs/reports/PHASE_2_SFX.md`、`docs/reports/phase-2/field/settings.png`、`docs/PROJECT_STATUS.md`、`README.md`、`docs/WORKLOG.md`。
+
 ## 2026-12-17 · Phase 2.2 运行时 Godot 工程暂存发布
 
 - 把同一清单校验与暂存发布策略从 GLB 源构建扩展到运行时 Godot 工程，补齐此前“音频/着色器随 `capture.sh` 直接 cp、未接入暂存”的缺口：
@@ -466,6 +510,16 @@
 - 边界：`assets.json` 仍只登记 GLB 组件/预算，音频、着色器、贴图由各自清单校验后并入同一运行时发布集合，未合并到单一资产总表；暂存锁/恢复仍是单主机同一目标目录语义，不等同文件系统级事务；源 `godot/` 目录要求全为平面普通文件，已从源移除的旧脚本仍依赖 `capture.sh` 的定向清理而非清单自动裁剪；运行时暂存读取的是仓库源目录与当前构建 GLB，不是发布后重新从暂存副本验证；HUD 矢量/字体授权、着色器独立编译与移动 GPU、真机资源验证仍待。
 - 证据：新增 `production/art/phase2_preview/stage_project.py`、`production/art/phase2_preview/test_project_staging.py`；更新 `production/art/phase2_preview/capture.sh`、`Makefile`、`docs/reports/PHASE_2_ASSETS.md`、`docs/reports/PHASE_2_EFFECTS.md`、`docs/reports/PHASE_2_SFX.md`、`docs/reports/PHASE_2_DANGER.md`、`docs/production/ASSET_PIPELINE.md`、`docs/PROJECT_STATUS.md`、`README.md`、`docs/WORKLOG.md`。
 
+## 2026-12-17 · Phase 2.6 可关闭的受击屏幕震动
+
+- 补齐反馈设计“关震动”中的屏幕震动表现与持久化开关：
+  - `feedback_settings.gd` 增加 `screen_shake`（默认 `true`），`load_values` 返回 `{"reduce_flash", "screen_shake"}`，`save_values(reduce_flash, screen_shake)` 同时写入 `[feedback]`；`hud.gd` 读取为 `_screen_shake`，设置弹窗增至 340×288，在“降低闪光”下新增 `屏幕震动：开启/关闭` 按钮，焦点链扩为 9 个控件（加入 `_shake_toggle` 于 `降低闪光` 与 `返回世界` 之间，上下/首尾顺序与触摸路由同步更新）。
+  - `trial.gd` 记录 `_camera_base = camera.position`；`receive` 在权威 `HP` 下降时 `_shake_camera(0.12)`、在精英砸地（`Warning > 0 → 0` 且 `EnemyHP > 0`）时 `_shake_camera(0.24)`；关闭 `ui._screen_shake` 时跳过。`_update_camera_shake(dt)` 以 1.5/s 衰减、按 `_shake_phase` 生成 X/Y 相机偏移并在归零时恢复 `_camera_base`；`reduce_flash` 不改变震动开关。
+  - `field_danger_check.gd` 按 `FEEDBACK.load_values()` 的 `screen_shake` 期望值断言：默认开启时必须在受伤/砸地期间观察到相机偏移，关闭时每帧偏移必须为 0。Makefile 新增 `field-shake-check`（预置 `reduce_flash=false, screen_shake=false` 跑危殆流程）；`field-settings_check.gd` 扩展为核对初始 `屏幕震动：开启`、方向键到 `屏幕震动` 后空格关闭/开启、HUD 属性与 `feedback.cfg` 的 `screen_shake=false/true`、Esc 关闭与重开保持；超时提至 480 Tick。同步更新 `PHASE_2_DANGER.md`、`PHASE_2_SFX.md`、`PROJECT_STATUS.md`、`README.md` 与 `settings.png`。
+- 验证（Linux x86-64、Go 1.27.5、Godot 4.7.2）：`make field-danger-check`、`field-flash-check`、`field-shake-check` 无头均第 200 / 231 Tick PASS（19 条音效事件；默认与降闪配置断言观察到震动，关闭配置断言偏移恒为 0）；`make field-settings-check` 无头与 Xvfb 960×540 兼容低档 PASS 并保存 `settings.png`（340×288 弹窗内音效 80% / 界面 70% / 降低闪光：关闭 / 屏幕震动：开启，配置写出 `[feedback] reduce_flash=false screen_shake=true`）。预览资产单元测试 40 例通过。完整回归 `trial-check`、`field-check`、`duo-check`、`hud-check` 九组、`sfx-check`、`field-auto-check`（245 Tick/33 事件）、`field-potion-check`（119 Tick）、`field-loop-check`（305 Tick）、`field-takeover-check`（52 Tick）、`field-danger-check`/`field-flash-check`/`field-shake-check`、`field-settings-check` 全部 PASS。
+- 边界：屏幕震动仅覆盖受伤与砸地两种事件，0.12/0.24 幅度与 1.5/s 衰减为候选默认值；无设备触觉震动、强度调节、独立减震档或无障碍减弱设置；`reduce_flash` 与 `screen_shake` 相互独立；未逐模式断言震动表现，未做真机/人工声画验收。
+- 证据：更新 `production/art/phase2_preview/godot/feedback_settings.gd`、`godot/hud.gd`、`godot/trial.gd`、`godot/field_danger_check.gd`、`godot/field_settings_check.gd`、`Makefile`、`docs/reports/PHASE_2_DANGER.md`、`docs/reports/PHASE_2_SFX.md`、`docs/reports/phase-2/field/settings.png`、`docs/PROJECT_STATUS.md`、`README.md`、`docs/WORKLOG.md`。
+
 ## 2026-12-17 · Phase 2.2 运行时暂存过期文件自动清理
 
 - 补齐运行时暂存发布后遗留旧文件的问题：此前已从 `godot/` 移除的脚本要依赖 `capture.sh` 里手写的 `ground.gdshader`/`palettes.json`/`*_hud.gd` 退役清理列表，新退役文件容易漏清并在 Godot 导入时报错：
@@ -474,3 +528,44 @@
 - 验证（Linux x86-64、Python 3 venv、Godot 4.7.2）：预览单元测试 40 例通过（`test_project_staging.py` 4 例 OK）；`bash -n capture.sh` 通过。集成复测在 `build/field/project` 与 `build/trial/project` 预置 `retired_hud.gd` 及 `.uid`，运行 `make field-settings-check`（退出 0，`PASS audio settings: ...`）与 `make trial-check`（退出 0），两份 `stage.log` 分别为 `PASS project files=83 bytes=4377447 validated=33 pruned=2`（field）与 `PASS project files=83 bytes=4331331 validated=33 pruned=2`（trial），预置的 `retired_hud.gd`/`.uid` 均已删除。仅修改暂存/清理逻辑，未重新运行完整回归与 `make nightfall-assets`（上一轮 40 例及全量回归仍覆盖未改动的运行时内容）。
 - 边界：清理发生在 `staged_artifacts` 锁之外、发布完成之后；若删除失败会抛错使构建失败，但已发布的新文件不会被回滚。只处理目标目录的直接普通文件，不递归子目录、不处理符号链接，也不按 `.gitignore` 或所有权判断；任何带运行时后缀且不在当前集合中的无关文件都会被删除（需要保留的运行时后缀文件应显式加入发布集合）。`project.godot` 无后缀之外的特殊文件不在清理范围；`assets.json` 仍只登记 GLB 组件。
 - 证据：更新 `production/art/phase2_preview/stage_project.py`、`production/art/phase2_preview/capture.sh`、`production/art/phase2_preview/test_project_staging.py`、`docs/reports/PHASE_2_ASSETS.md`、`docs/production/ASSET_PIPELINE.md`、`docs/PROJECT_STATUS.md`、`docs/WORKLOG.md`。
+
+## 2026-12-17 · Phase 2.6 低生命中央文字提示
+
+- 补齐危殆反馈“只有边缘红色暗角、没有非颜色中央线索”的缺口：
+  - `hud.gd` 新增 `_danger_banner`（`_chrome` 下 132×26 暗红底牌 + 居中“生命垂危”，鼠标穿透、默认隐藏），在 `layout()` 中居中置于顶部目标面板下方并随安全区缩放；`set_danger(low_life, hurt := 0.0, dead := false)` 在 `low_life > 0.001` 且 `not dead` 时显示横幅，满血/半血以上、倒地及再战复位时隐藏。横幅静态不闪烁，不依赖着色器脉冲，因此“降低闪光”开启时仍保留。
+  - `combat_bindings.gd` 记录 `_dead = hp <= 0` 并随 `_update_danger`/`_apply_hurt` 传入 `set_danger`，不改服务端协议或生命计算。
+  - `field_danger_check.gd` 每帧断言横幅可见性与 `low_life > 0.001 且 HP > 0` 一致，要求低于半血且存活时实际观察到横幅、倒地与再战回满后隐藏；PASS 文案更新为 `hurt flash, low-life vignette and banner below half HP`。
+  - 同步更新 `PHASE_2_DANGER.md`（机制、验证与边界）与 `PROJECT_STATUS.md`（危殆反馈行）。
+- 验证（Linux x86-64、Go 1.27.5、Godot 4.7.2）：`make field-danger-check`、`make field-flash-check`、`make field-shake-check` 无头均第 200 / 231 Tick PASS（19 条音效事件，含横幅逐帧可见性与倒地为隐藏断言；降闪与关闭震动配置横幅仍显示）；`make field-settings-check` 无头 `PASS audio settings: gear modal, SFX/UI 80% -> 70%, reduced flash, persistence and close`；`make hud-check` 九组尺寸/安全区 PASS。Xvfb 960×540 Compatibility 低档窗口默认配置第 216 / 248 Tick PASS，降闪配置第 217 / 248 Tick PASS，刷新 `danger.png` 与 `danger-reduced.png`（57/120 血，顶部目标面板下方居中显示“生命垂危”横幅，降闪下横幅保持）。
+- 边界：横幅仅依据 HP 比例与 `dead` 布尔，不提供倒计时、方向或受击来源；位置固定在安全区顶部目标面板下方，未做窄屏/刘海专项实拍；文字仅中文“生命垂危”，未做本地化与动态缩放；仍非完整色弱模式（无调色板/图案/图标替代），真机与人工声画评审仍待。
+- 证据：更新 `production/art/phase2_preview/godot/hud.gd`、`production/art/phase2_preview/godot/combat_bindings.gd`、`production/art/phase2_preview/godot/field_danger_check.gd`、`docs/reports/PHASE_2_DANGER.md`、`docs/reports/phase-2/field/danger.png`、`docs/reports/phase-2/field/danger-reduced.png`、`docs/PROJECT_STATUS.md`、`docs/WORKLOG.md`。
+
+## 2026-12-17 · Phase 2.6 预览模式真实设置面板
+
+- 关闭“预览模式仍为占位弹窗”的缺口，让预览与所有 live 模式复用同一设置体验：
+  - `hud.gd` 把音频/反馈配置读取与 `ui_audio` 创建从 `if live:` 中移出，预览也加载 `user://audio.cfg` / `user://feedback.cfg` 并播放界面音；`show_modal` 中 `_audio_panel.visible` 改为仅判断 `section == "设置"`，预览点击左侧“设置”即显示 340×288 真实面板（音量/静音、降低闪光、屏幕震动、返回世界），不再显示“预览入口”占位文本。
+  - `hud.gd` 的 `check_preview` 增加预览设置断言：点击 `shortcuts.gear` 后 `_audio_panel.visible` 为真、`_modal_body.visible` 为假、标题为“设置”、弹窗位于安全区中心、焦点在 `_audio_minus`；`close_modal` 后焦点回到设置入口且面板隐藏；保留原有角色弹窗焦点断言。修复时同步改正断言中的 `safe_frame().get_center()` 写法。
+  - 同步更新 `PHASE_2_SFX.md`（补充说明、实现与边界）与 `PROJECT_STATUS.md`（音效设置行边界）。
+- 验证（Linux x86-64、Go 1.27.5、Godot 4.7.2）：`make hud-check` 在 960×540、1170×540、1200×540 各三种安全区的九组预览检查全部 `PASS Phase 2 HUD`（含新增预览设置面板打开、居中、焦点与关闭恢复断言）；`make field-settings-check` 无头 `PASS audio settings: gear modal, SFX/UI 80% -> 70%, reduced flash, persistence and close`（live 保存、总线与焦点链行为未回归）。仅修改 HUD 预览/初始化路径，未重跑完整回归与资产单元测试。
+- 边界：预览复用同一 HUD 设置面板与持久化代码，但 `hud-check` 只断言面板打开/居中/焦点/关闭，未在预览中模拟改音量、保存或重启读取；预览无战斗音效播放器，只有 `UI` 总线界面音；预览使用全局 `user://` 配置（或测试环境变量），不提供预览专用配置隔离或从菜单入口之外的快捷方式。
+- 证据：更新 `production/art/phase2_preview/godot/hud.gd`、`docs/reports/PHASE_2_SFX.md`、`docs/PROJECT_STATUS.md`、`docs/WORKLOG.md`。
+
+## 2026-12-17 · Phase 2.6 音量按钮长按连续调节
+
+- 补齐设置面板此前只能逐次点击 `−`/`+` 的移动端调节缺口：
+  - `hud.gd` 新增 `VOLUME_HOLD_DELAY = 0.45`、`VOLUME_REPEAT_INTERVAL = 0.12` 与单次 `Timer`：四个音量 `−`/`+` 按钮在 `button_down` 时记录控件并启动延时 Timer，超时后按原 `pressed` 语义步进一次，再改为每 0.12 s 重复；到达 0%/100% 使按钮禁用、关闭/重置弹窗或 `button_up` 时停止。`_on_volume_pressed` 在长按期间计数后抑制释放触发的额外 `pressed`，普通轻点仍只在释放时步进一次；`show_modal`/`close_modal` 调用 `_cancel_volume_hold` 清理状态与 Timer。
+  - `field_settings_check.gd` 新增阶段 107/108：在界面音量 80% 时用触摸按住 `_ui_minus` 0.9 s，断言步进到 20%–60% 区间、释放后不再额外跳格且标签一致、`UI` 总线与 `user://audio.cfg` 同步、Timer 停止且不再持有控件，随后用 `+` 轻点恢复到 80% 并核对音效通道仍为 80%，最后继续原有方向键/空格焦点链测试；超时上限仍为 480 Tick。
+  - 同步更新 `PHASE_2_SFX.md`、`PROJECT_STATUS.md`、`README.md`。
+- 验证（Linux x86-64、Go 1.27.5、Godot 4.7.2）：`make field-settings-check` 无头退出 0，`PASS audio settings: gear modal, SFX/UI 80% -> 70%, reduced flash, persistence and close`；`make hud-check` 九组 `PASS Phase 2 HUD`（预览打开/焦点/关闭无回归）。仅修改 HUD 设置交互与观察器，未重跑其余战斗回归。
+- 边界：只通过触摸事件验证单个音量按钮的按住连续步进；未覆盖实体手柄/键盘长按重复、双指同时按住两个按钮、自定义重复速度或长按触觉反馈；到边界时按钮禁用会停止重复，但释放事件仍由触摸路由发出并由抑制标志吞掉；预览模式共用同一逻辑但 `hud-check` 未执行长按。
+- 证据：更新 `production/art/phase2_preview/godot/hud.gd`、`production/art/phase2_preview/godot/field_settings_check.gd`、`docs/reports/PHASE_2_SFX.md`、`docs/PROJECT_STATUS.md`、`README.md`、`docs/WORKLOG.md`。
+
+## 2026-12-17 · Phase 2.6 设置弹窗恢复默认
+
+- 补齐设置面板缺少一键还原入口的问题：
+  - `hud.gd` 在 340×288 设置弹窗底部并排加入 `_defaults`（`恢复默认`，Rect2(20,240,142,36)）与 `_close`（`返回世界`，Rect2(178,240,142,36)），`_reset_defaults()` 取消音量长按计时，把音效/界面音量恢复为 80%、取消两条静音、`reduce_flash=false`、`screen_shake=true`，保存 `audio.cfg` 与 `feedback.cfg`，应用到 `SFX`/`UI` 总线与危殆暗角 uniform 并刷新标签；触摸路由与 `_configure_modal_focus` 扩为 10 个控件（`屏幕震动` 向下到 `恢复默认`，底行左右在恢复默认/返回世界间切换）。
+  - `field_settings_check.gd` 增加底部控件包含检查与 `ui_mute → 降低闪光 → 屏幕震动 → 恢复默认 → 返回世界` 方向键路径断言；重开设置后把音效改为 70% 且静音、界面改为 70%、降低闪光开启、屏幕震动关闭并核对总线与两份配置文件，再触摸 `恢复默认` 断言标签、两条总线、uniform 与 `audio.cfg`/`feedback.cfg` 全部恢复默认，最后关闭弹窗并恢复战斗操作。
+  - 同步刷新 `settings.png` 并更新 `PHASE_2_SFX.md`、`PROJECT_STATUS.md`、`README.md`。
+- 验证（Linux x86-64、Go 1.27.5、Godot 4.7.2）：`make field-settings-check` 无头退出 0，`PASS audio settings: gear modal, SFX/UI 80% -> 70%, reduced flash, persistence and close`；Xvfb 960×540 Compatibility 低档同检查 PASS 并刷新 `docs/reports/phase-2/field/settings.png`（底部并排“恢复默认”/“返回世界”，焦点在音效 `−`）。未重跑其它战斗回归与资产单元测试。
+- 边界：恢复默认立即生效且无二次确认或撤销（仅将候选设置还原为当前默认值，不删除配置文件）；未逐模式验证（共享设置面板代码）；键盘焦点路径覆盖到底部恢复默认/返回世界但未测试键盘激活恢复默认（仅触摸验证）；未验证长按音量时点击恢复默认的并发触摸场景。
+- 证据：更新 `production/art/phase2_preview/godot/hud.gd`、`production/art/phase2_preview/godot/field_settings_check.gd`、`docs/reports/PHASE_2_SFX.md`、`docs/reports/phase-2/field/settings.png`、`docs/PROJECT_STATUS.md`、`README.md`、`docs/WORKLOG.md`。

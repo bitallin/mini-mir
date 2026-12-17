@@ -48,7 +48,8 @@ var _next: Dictionary = {}
 func _ready() -> void:
 	_ensure_bus()
 	var settings: Dictionary = AUDIO.load_values()
-	AUDIO.apply_to_bus(float(settings.get("volume", AUDIO.DEFAULT_VOLUME)), bool(settings.get("muted", false)))
+	AUDIO.apply_to_bus(float(settings.get("sfx_volume", AUDIO.DEFAULT_VOLUME)),
+		bool(settings.get("sfx_muted", false)))
 	for clip: String in STREAMS:
 		var stream := STREAMS[clip] as AudioStream
 		var pool: Array = []

@@ -69,11 +69,15 @@ class AudioManifestTests(unittest.TestCase):
 
     def test_checked_in_ledger_and_generator_are_reproducible(self):
         results = validate_audio(HERE / "audio.json", REPO)
-        self.assertEqual(len(results["outputs"]), len(build_sound.CLIPS))
-        for clip in sorted(build_sound.CLIPS):
-            tracked = (HERE / "godot" / build_sound.filename(clip)).read_bytes()
-            self.assertEqual(build_sound.render(clip), tracked, clip)
-            self.assertEqual(results["outputs"]["sfx." + clip]["clip"], clip)
+        expected = {f"{kind}.{clip}" for kind, clips in build_sound.CLIPS.items() for clip in clips}
+        self.assertEqual(set(results["outputs"]), expected)
+        for kind, clips in build_sound.CLIPS.items():
+            for clip in sorted(clips):
+                output_id = f"{kind}.{clip}"
+                tracked = (HERE / "godot" / build_sound.filename(kind, clip)).read_bytes()
+                self.assertEqual(build_sound.render(kind, clip), tracked, output_id)
+                self.assertEqual(results["outputs"][output_id]["clip"], clip)
+                self.assertEqual(results["outputs"][output_id]["kind"], kind)
 
     def test_metadata_budget_and_format_mismatches_are_rejected(self):
         spec = copy.deepcopy(self.spec)
@@ -96,6 +100,10 @@ class AudioManifestTests(unittest.TestCase):
         spec["format"]["sample_rate"] = 44100
         with self.assertRaisesRegex(AudioError, "does not match ledger format"):
             self.validate(spec)
+        spec = copy.deepcopy(self.spec)
+        spec["outputs"]["sfx.tap"]["kind"] = "ui"
+        with self.assertRaisesRegex(AudioError, "invalid kind or id"):
+            self.validate(spec)
 
     def test_missing_files_references_and_bad_wav_are_rejected(self):
         spec = copy.deepcopy(self.spec)
@@ -105,6 +113,10 @@ class AudioManifestTests(unittest.TestCase):
         spec = copy.deepcopy(self.spec)
         spec["outputs"]["sfx.tap"]["path"] = "godot/other.wav"
         with self.assertRaisesRegex(AudioError, "invalid or duplicate path"):
+            self.validate(spec)
+        spec = copy.deepcopy(self.spec)
+        spec["outputs"]["sfx.tap"]["kind"] = "music"
+        with self.assertRaisesRegex(AudioError, "invalid kind or id"):
             self.validate(spec)
         self.output.write_bytes(b"not wav data" * 10)
         with self.assertRaisesRegex(AudioError, "not a RIFF/WAVE"):

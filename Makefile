@@ -155,7 +155,7 @@ trial-check: trial-build
 	tools/development/godot-check.sh "$(TRIAL_DIR)/nightfall" "$(GODOT_BIN)" --path "$(TRIAL_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial
 
 # Two hunting waves and an elite, using the same isolated trial service.
-.PHONY: field-build field-play field-check field-auto-check field-potion-check field-loop-check field-takeover-check field-danger-check field-settings-check sfx-check
+.PHONY: field-build field-play field-check field-auto-check field-potion-check field-loop-check field-takeover-check field-danger-check field-flash-check field-shake-check field-settings-check sfx-check
 FIELD_DIR := $(abspath $(OUT)/field)
 field-build:
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(FIELD_DIR)/nightfall" ./cmd/nightfall
@@ -190,16 +190,31 @@ field-takeover-check: field-build
 
 # Low-life and hurt/death vignette check on the single-seat field trial.
 field-danger-check: field-build
+	rm -f "$(abspath $(OUT))/field/feedback-default.cfg"
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
-	tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial --danger-check
+	MINI_LEGEND_FEEDBACK_CONFIG="$(abspath $(OUT))/field/feedback-default.cfg" tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial --danger-check
 
-# Audio settings modal check: gear access, volume steps, mute and persistence.
+# Same danger run with reduced-flash preference saved (hurt flash and pulse off).
+field-flash-check: field-build
+	printf '[feedback]\nreduce_flash=true\n' > "$(abspath $(OUT))/field/feedback-flash.cfg"
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
+	MINI_LEGEND_FEEDBACK_CONFIG="$(abspath $(OUT))/field/feedback-flash.cfg" tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial --danger-check
+
+# Same danger run with screen shake disabled (reduced motion preference).
+field-shake-check: field-build
+	printf '[feedback]\nreduce_flash=false\nscreen_shake=false\n' > "$(abspath $(OUT))/field/feedback-shake.cfg"
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
+	MINI_LEGEND_FEEDBACK_CONFIG="$(abspath $(OUT))/field/feedback-shake.cfg" tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial --danger-check
+
+# Audio/accessibility settings modal check: gear access, SFX/UI volume, reduced flash and persistence.
 field-settings-check: field-build
-	rm -f "$(abspath $(OUT))/field/settings-test.cfg"
+	rm -f "$(abspath $(OUT))/field/settings-test.cfg" "$(abspath $(OUT))/field/feedback-test.cfg"
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
-	MINI_LEGEND_AUDIO_CONFIG="$(abspath $(OUT))/field/settings-test.cfg" tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial --settings-check
+	MINI_LEGEND_AUDIO_CONFIG="$(abspath $(OUT))/field/settings-test.cfg" \
+	MINI_LEGEND_FEEDBACK_CONFIG="$(abspath $(OUT))/field/feedback-test.cfg" \
+	tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial --settings-check
 
-# Sound feedback check: clips, SFX bus and snapshot event diff in the built project.
+# Sound feedback check: SFX/UI clips and buses, snapshot event diff in the built project.
 sfx-check: field-build
 	tools/development/godot-check.sh "$(GODOT_BIN)" --headless --path "$(FIELD_DIR)/project" --script res://sfx_check.gd
 

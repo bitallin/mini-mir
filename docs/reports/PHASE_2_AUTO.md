@@ -17,7 +17,7 @@
 ## 验证
 
 - 自动低血喝药由 `TestAutoFieldUsesPotionAtLowLife` 覆盖（高于半血不喝、低于半血自动喝、冷却中不重复、冷却结束再喝）。Go 规则用例（[field_test.go](../../apps/server/cmd/nightfall/field_test.go)）：`TestAutoFieldClearsWavesEliteAndLoot` 确定性在 246 个模拟步内清完两波、闪避重击、击杀精英、拾取并达到 6 杀 / Lv.2 / 50 XP / 攻击 98，玩家 HP 140、地火 4 次；`TestAutoFieldDodgesEliteSlam` 覆盖开阔地与贴右墙两种情况（见下节）；`TestAutoToggleOffStopsAndRetryKeepsToggle` 验证关闭自动后 80 Tick 内不移动、不击杀、不施法，以及重试保留自动开启状态。
-- 无头端到端：`make field-auto-check` 在真实 Go 进程 + Godot 无头客户端上只点击一次 HUD“自动战斗”按钮，于第 245 Tick 输出 `PASS auto field: auto toggle, waves dodge and clear, fire, elite, loot, Lv.2 + 50 XP at tick 245 (toggle tick 1, casts 4, sfx 33)`。x86-64、Go 1.27.5、Godot 4.7.2、headless 60 帧上限。
+- 无头端到端：`make field-auto-check` 在真实 Go 进程 + Godot 无头客户端上只点击一次 HUD“自动战斗”按钮，于第 245 Tick 输出 `PASS auto field: auto toggle, waves dodge and clear, fire, elite, loot, Lv.2 + 50 XP at tick 245 (toggle tick 1, casts 4, sfx 33)`；同时断言界面音历史含点击按钮的 `tap` 与地火冷却结束的 `ready` 轻音。x86-64、Go 1.27.5、Godot 4.7.2、headless 60 帧上限。
 - 共享 HUD 回归：`make field-check` 的手动弹窗试炼仍为 `PASS field: chase, fire, 2 waves, 6 kills, Lv.2 + 50 XP, elite, pickup, rematch, swap 98/68/98`；`make trial-check` 仍为 `PASS trial: movement, windup, damage, pickup, rematch, hits [4, 3]`；`make field-auto-check` 的 `go test -race ./cmd/nightfall` 通过。
 - 渲染窗口验证：Xvfb、960 × 540、Compatibility 低档（Mesa llvmpipe）下同一 `--check-trial --auto-check` 运行于第 261 Tick 通过（切换 Tick 17，地火 4 次，33 条音效事件），并保存 `auto-fire.png`（上图为其中一帧：地火命中三只猎犬、-110 伤害、按钮显示“开启”）、`auto-elite.png` 与 `auto-dodge.png`（见下节）。
 
@@ -37,7 +37,7 @@ xvfb-run -a build/field/nightfall --field "${GODOT_BIN:-godot}" \
 
 - 服务端：`field.go` 提取场地边界与 `eliteSlamRadius = 2.66` 常量，`autoIntent` 在精英阶段且 `s.Warning > 0` 时不再开始普攻/地火或继续靠近，只做规避移动并等到预警归零后再进入正常进攻分支。`slamRisk(x, z)` 复用与 `resolveSlam` / `telegraph.gdshader` 相同的判定：在半径内且 `along*.47 - across*.883 > 0` 时返回距离开出扇形/半径的剩余安全距离（`min(2.66-d, side)`），否则为 0。`dodgeSlam()` 枚举 16 个方向、每步 `moveStep=0.2 m` 并钳制在场地 `x∈[-2.6,4.4]`、`z∈[-2.8,1.85]`，取风险最低的相邻点；风险相同保留较早候选保证确定性。贴墙时即使无法径向外移，也会沿墙侧移出扇形；预警结束后 `Result == "dodge"`，未避开则仍按原规则受到 40 点伤害。
 - Go 用例：`TestAutoFieldDodgesEliteSlam` 分别把自动角色放在开阔地 `(eliteX+1.6, eliteZ)` 与贴右墙 `(maxFieldX, eliteZ)`，设置 `Warning=16` 与指向玩家的 `AimX/AimZ`，逐 Tick 推进 16 次后断言 `Result == "dodge"`、玩家生命与精英生命均未变化；覆盖开阔地与场地边界两种路径。
-- 端到端：`field_auto_check.gd` 在 `Result == "dodge"` 时记录 `saw_dodge`，在预警剩余 ≤12 Tick 时捕获 `auto-dodge` 截图，并在清场音效断言中加入 `slam` 与 `dodge`（共 11 类事件）；无头 `make field-auto-check` 于第 245 Tick PASS（`sfx 33`），Xvfb 960 × 540 Compatibility 低档于第 261 Tick PASS（切换 Tick 17，`sfx 33`），`auto-dodge.png` 显示自动按钮“开启”、精英预警 0.6 秒与红色扇形、角色已移至扇形边缘外且未被击中。
+- 端到端：`field_auto_check.gd` 在 `Result == "dodge"` 时记录 `saw_dodge`，在预警剩余 ≤12 Tick 时捕获 `auto-dodge` 截图，并在清场音效断言中加入 `slam` 与 `dodge`（共 11 类事件），同时要求界面音历史含 `tap` 与冷却结束 `ready`；无头 `make field-auto-check` 于第 245 Tick PASS（`sfx 33`），Xvfb 960 × 540 Compatibility 低档于第 261 Tick PASS（切换 Tick 17，`sfx 33`），`auto-dodge.png` 显示自动按钮“开启”、精英预警 0.6 秒与红色扇形、角色已移至扇形边缘外且未被击中。
 - 影响：精英在预警中段被击杀的旧路径改为等待预警结束后击杀，首场清场由第 233 Tick 推后到第 245 Tick（无头）；后续自动再战倒计时与第二场就绪相应顺延（见上节 305 / 323 Tick）；无头与窗口回归均无新增伤害，仍为 Lv.2 / 50 XP / 攻击 98 / HP 140。
 
 ## 自动再战循环

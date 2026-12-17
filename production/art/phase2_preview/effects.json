@@ -124,13 +124,14 @@
       "render_modes": [],
       "uniforms": {
         "low_life": "float",
-        "hurt": "float"
+        "hurt": "float",
+        "reduce_flash": "float"
       },
       "consumers": [
         "hud.gd"
       ],
-      "bytes": 1002,
-      "sha256": "2cb3de773bdd1208c42219e7c2926e98c892a2f2d1f0fa9a5c134c87fee38f1f",
+      "bytes": 1103,
+      "sha256": "14903a5ecb5e63bfaf8722d0ce1b381d743168852baaad930f957af871054026",
       "budget": {
         "bytes": 4096
       }

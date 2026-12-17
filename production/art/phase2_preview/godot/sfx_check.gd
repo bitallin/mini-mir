@@ -1,9 +1,12 @@
 extends SceneTree
 
 const SFX := preload("res://sfx.gd")
+const UI_SFX := preload("res://ui_sfx.gd")
+const AUDIO := preload("res://audio_settings.gd")
 
 var failures: Array[String] = []
 var sfx: SFX
+var ui_sfx: UI_SFX
 
 
 func check(condition: bool, message: String) -> void:
@@ -49,8 +52,12 @@ func _initialize() -> void:
 	sfx = SFX.new()
 	sfx.name = "SfxCheck"
 	root.add_child(sfx)
+	ui_sfx = UI_SFX.new()
+	ui_sfx.name = "UiSfxCheck"
+	root.add_child(ui_sfx)
 	await process_frame
 	_check_clips()
+	_check_ui_clips()
 	_check_events()
 	_stop_voices()
 	for frame in 5:
@@ -61,7 +68,8 @@ func _initialize() -> void:
 		await process_frame
 	OS.delay_msec(100)
 	if failures.is_empty():
-		print("PASS sfx: %d clips on SFX bus, snapshot event diff and voice rotation" % SFX.STREAMS.size())
+		print("PASS sfx: %d clips on SFX bus, %d UI clips on UI bus, snapshot event diff and voice rotation" %
+			[SFX.STREAMS.size(), UI_SFX.STREAMS.size()])
 		quit(0)
 	else:
 		push_error("SFX check failed: " + str(failures))
@@ -103,11 +111,48 @@ func _check_clips() -> void:
 	check(sfx.history.size() == SFX.HISTORY_LIMIT, "history was not bounded to %d" % SFX.HISTORY_LIMIT)
 
 
+func _check_ui_clips() -> void:
+	check(AudioServer.get_bus_index("UI") >= 0, "UI bus was not created")
+	check(UI_SFX.STREAMS.size() == 3, "expected 3 UI clips, got %d" % UI_SFX.STREAMS.size())
+	var settings := AUDIO.load_values()
+	for key: String in ["sfx_volume", "sfx_muted", "ui_volume", "ui_muted"]:
+		check(settings.has(key), "audio settings missing %s" % key)
+	check(float(settings.get("ui_volume", -1.0)) >= 0.0 and float(settings.get("ui_volume", 2.0)) <= 1.0,
+		"UI volume out of range: %s" % str(settings.get("ui_volume")))
+	for clip: String in UI_SFX.STREAMS:
+		var stream := UI_SFX.STREAMS[clip] as AudioStream
+		check(stream is AudioStreamWAV, "ui %s is not an imported WAV stream" % clip)
+		if stream != null:
+			check(stream.get_length() > 0.02, "ui %s has implausible length %.3f" % [clip, stream.get_length()])
+		ui_sfx.clear_history()
+		check(ui_sfx.play(clip), "play_ui(%s) failed" % clip)
+		check(ui_sfx.history == [clip], "ui history after play(%s) is %s" % [clip, str(ui_sfx.history)])
+		var pool: Array = ui_sfx._voices.get(clip, [])
+		check(pool.size() == UI_SFX.VOICES, "ui %s pool size %d" % [clip, pool.size()])
+		for voice: Variant in pool:
+			var player := voice as AudioStreamPlayer
+			check(player != null and player.bus == "UI" and player.stream == stream,
+				"ui %s voice is not bound to the UI bus stream" % clip)
+		var first := pool[0] as AudioStreamPlayer
+		if first != null:
+			check(first.playing, "ui %s did not start playing" % clip)
+	ui_sfx.clear_history()
+	for index in UI_SFX.HISTORY_LIMIT + 4:
+		ui_sfx.play("tap")
+	check(ui_sfx.history.size() == UI_SFX.HISTORY_LIMIT,
+		"ui history was not bounded to %d" % UI_SFX.HISTORY_LIMIT)
+
+
 # AudioServer releases playback objects on mix frames, so stop first, give the
 # dummy driver frames to drain, then release the streams before freeing the node.
 func _stop_voices() -> void:
 	for clip: String in SFX.STREAMS:
 		for voice: Variant in sfx._voices.get(clip, []):
+			var player := voice as AudioStreamPlayer
+			if player != null:
+				player.stop()
+	for clip: String in UI_SFX.STREAMS:
+		for voice: Variant in ui_sfx._voices.get(clip, []):
 			var player := voice as AudioStreamPlayer
 			if player != null:
 				player.stop()
@@ -119,9 +164,17 @@ func _release_voices() -> void:
 			var player := voice as AudioStreamPlayer
 			if player != null:
 				player.stream = null
+	for clip: String in UI_SFX.STREAMS:
+		for voice: Variant in ui_sfx._voices.get(clip, []):
+			var player := voice as AudioStreamPlayer
+			if player != null:
+				player.stream = null
 	root.remove_child(sfx)
 	sfx.free()
 	sfx = null
+	root.remove_child(ui_sfx)
+	ui_sfx.free()
+	ui_sfx = null
 
 
 func _check_events() -> void:
@@ -175,6 +228,14 @@ func _check_events() -> void:
 	var missed := base.duplicate(true)
 	missed["Result"] = "miss"
 	expect_sounds("miss has no extra clip", base, missed, [])
+	var denied := base.duplicate(true)
+	denied["Result"] = "denied"
+	expect_sounds("authoritative denial", base, denied, ["deny"])
+	var denied_again := denied.duplicate(true)
+	expect_sounds("persisted denial result does not repeat", denied, denied_again, [])
+	var far := base.duplicate(true)
+	far["Result"] = "far"
+	expect_sounds("out-of-range denial", base, far, ["deny"])
 	var interrupted := warned.duplicate(true)
 	interrupted["Warning"] = 0
 	interrupted["EnemyHP"] = 0

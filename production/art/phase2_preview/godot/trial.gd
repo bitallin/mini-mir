@@ -30,6 +30,9 @@ var beam: MeshInstance3D
 var testing := false
 var observer: Node
 var sfx: Node
+var _camera_base := Vector3.ZERO
+var _shake := 0.0
+var _shake_phase := 0.0
 
 
 func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
@@ -37,6 +40,7 @@ func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
 	camera = view
 	camera.size = 9.6
 	camera.position += Vector3(.85,0,-.34)
+	_camera_base = camera.position
 	wardrobe = gear
 	wardrobe.equip(false)
 	if stage.find_child("Hound_*",true,false):
@@ -144,6 +148,7 @@ func disconnected() -> void:
 func _process(dt: float) -> void:
 	if failed:
 		return
+	_update_camera_shake(dt)
 	socket.poll()
 	var now := Time.get_ticks_msec()
 	if socket.get_ready_state()==WebSocketPeer.STATE_CLOSED:
@@ -230,6 +235,7 @@ func receive(data: Dictionary) -> void:
 			enemy_damage = float_text(damage_at,"-%d" % amount,ui.GOLD)
 		if data.HP < state.HP:
 			motion.hero_recoil = 1.
+			_shake_camera(0.12)
 			if field and data.Field.Pack != null:
 				field.incoming(self,state.HP-data.HP)
 			else:
@@ -238,6 +244,7 @@ func receive(data: Dictionary) -> void:
 			float_text(motion.hero.position,"+%d" % int(data.Field.Healed),ui.GREEN)
 		if state.Warning > 0 and data.Warning == 0 and data.EnemyHP > 0:
 			motion.slam = 1.
+			_shake_camera(0.24)
 		if data.Result in ["dodge","miss"]:
 			float_text(motion.hero.position, "闪避" if data.Result == "dodge" else "未命中", ui.PAPER)
 	elif not state.is_empty():
@@ -268,6 +275,24 @@ func receive(data: Dictionary) -> void:
 	marker.visible = data.Loot
 	var height := 3.35 if duo else 2.1
 	marker.position = camera.unproject_position(motion.enemy_at+Vector3.UP*height)-marker.size/2
+
+
+func _shake_camera(amount: float) -> void:
+	if not ui._screen_shake:
+		return
+	_shake = minf(0.35, maxf(_shake, amount))
+	_shake_phase = 0.0
+
+
+func _update_camera_shake(dt: float) -> void:
+	if _shake <= 0.0:
+		return
+	_shake = maxf(0.0, _shake - dt * 1.5)
+	_shake_phase += dt * 55.0
+	if _shake <= 0.0:
+		camera.position = _camera_base
+		return
+	camera.position = _camera_base + Vector3(sin(_shake_phase) * _shake, cos(_shake_phase * 1.7) * _shake * 0.7, 0.0)
 
 
 func float_text(base: Vector3, text: String, tint: Color) -> Label:

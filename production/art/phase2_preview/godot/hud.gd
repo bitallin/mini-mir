@@ -10,6 +10,8 @@ const MINIMAP = preload("res://hud_minimap.gd")
 const WORLD = preload("res://hud_world.gd")
 const VIGNETTE = preload("res://hud_vignette.gdshader")
 const AUDIO = preload("res://audio_settings.gd")
+const FEEDBACK = preload("res://feedback_settings.gd")
+const UI_SFX = preload("res://ui_sfx.gd")
 const TOP := [
 	["gift", "活动"], ["badge", "赛季"], ["banner", "行会"], ["helm", "角色"],
 	["shop", "商城"], ["bag", "背包"], ["grid", "菜单"]
@@ -17,6 +19,8 @@ const TOP := [
 const SIDE := [
 	["flag", "任务"], ["horn", "组队"], ["people", "社交"], ["mail", "邮件"], ["gear", "设置"]
 ]
+const VOLUME_HOLD_DELAY := 0.45
+const VOLUME_REPEAT_INTERVAL := 0.12
 const SKILL_ART := "res://skill_%s.webp"
 const CENTER := HORIZONTAL_ALIGNMENT_CENTER
 const SIDE_NOTCH := 44.0
@@ -88,6 +92,7 @@ var _reward: Control
 var _network: Control
 var _world: Control
 var _vignette: ShaderMaterial
+var _danger_banner: Panel
 var _scrim: ColorRect
 var _modal: Panel
 var _modal_title: Label
@@ -97,8 +102,23 @@ var _audio_label: Label
 var _audio_minus: Button
 var _audio_plus: Button
 var _audio_mute: Button
+var _ui_label: Label
+var _ui_minus: Button
+var _ui_plus: Button
+var _ui_mute: Button
+var _flash_toggle: Button
+var _shake_toggle: Button
+var _repeat_timer: Timer
+var _repeat_control: Button
+var _repeat_count := 0
+var _suppress_volume_press := false
 var _audio_volume := AUDIO.DEFAULT_VOLUME
 var _audio_muted := false
+var _ui_volume := AUDIO.DEFAULT_UI_VOLUME
+var _ui_muted := false
+var _reduce_flash := FEEDBACK.DEFAULT_REDUCE_FLASH
+var _screen_shake := FEEDBACK.DEFAULT_SCREEN_SHAKE
+var _defaults: Button
 var _close: Button
 var _previous_focus: Control
 var _hud_buttons: Array[Node]
@@ -111,13 +131,21 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	build_theme()
-	if live:
-		var settings: Dictionary = AUDIO.load_values()
-		_audio_volume = float(settings.get("volume", AUDIO.DEFAULT_VOLUME))
-		_audio_muted = bool(settings.get("muted", false))
+	var settings: Dictionary = AUDIO.load_values()
+	_audio_volume = float(settings.get("sfx_volume", AUDIO.DEFAULT_VOLUME))
+	_audio_muted = bool(settings.get("sfx_muted", false))
+	_ui_volume = float(settings.get("ui_volume", AUDIO.DEFAULT_UI_VOLUME))
+	_ui_muted = bool(settings.get("ui_muted", false))
+	var feedback: Dictionary = FEEDBACK.load_values()
+	_reduce_flash = bool(feedback.get("reduce_flash", FEEDBACK.DEFAULT_REDUCE_FLASH))
+	_screen_shake = bool(feedback.get("screen_shake", FEEDBACK.DEFAULT_SCREEN_SHAKE))
+	ui_audio = UI_SFX.new()
+	ui_audio.name = "UiSfx"
+	add_child(ui_audio)
 	var shade := ColorRect.new()
 	_vignette = ShaderMaterial.new()
 	_vignette.shader = VIGNETTE
+	_apply_reduce_flash()
 	shade.material = _vignette
 	place(self, shade, Rect2(Vector2.ZERO, size))
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -133,6 +161,7 @@ func _ready() -> void:
 	build_left()
 	build_combat()
 	build_footer()
+	build_danger_banner()
 	_hud_buttons = _chrome.find_children("*", "Button", true, false)
 	build_modal()
 	reset_stick()
@@ -303,11 +332,14 @@ func build_combat() -> void:
 	swap.pressed.connect(func() -> void: _aim.set_pressed(not _aim.button_pressed))
 
 
-func set_danger(low_life: float, hurt: float = 0.0) -> void:
+func set_danger(low_life: float, hurt: float = 0.0, dead := false) -> void:
 	if _vignette == null:
 		return
-	_vignette.set_shader_parameter("low_life", clampf(low_life, 0.0, 1.0))
+	var danger := clampf(low_life, 0.0, 1.0)
+	_vignette.set_shader_parameter("low_life", danger)
 	_vignette.set_shader_parameter("hurt", clampf(hurt, 0.0, 1.0))
+	if _danger_banner != null:
+		_danger_banner.visible = danger > 0.001 and not dead
 
 
 func set_potions(remaining: int, ready: bool) -> void:
@@ -363,6 +395,7 @@ func round_button(center: Vector2, diameter: float, caption: String, glyph: Stri
 	control.focus_entered.connect(rest)
 	control.focus_exited.connect(rest)
 	control.toggled.connect(func(_active: bool) -> void: rest.call())
+	control.pressed.connect(handle_ui_press.bind(control))
 	return control
 
 
@@ -483,6 +516,14 @@ func build_footer() -> void:
 	link_text = label(_network, Rect2(123, -1, 30, 18), "58ms", 10, GREEN)
 
 
+func build_danger_banner() -> void:
+	_danger_banner = plate(_chrome, Rect2(0, 0, 132, 26), Color("#2a1114e6"), Color("#e0604c"), 6)
+	_danger_banner.mouse_filter = MOUSE_FILTER_IGNORE
+	_danger_banner.visible = false
+	var caption := label(_danger_banner, Rect2(0, 0, 132, 26), "生命垂危", 13, PAPER, CENTER, true)
+	caption.mouse_filter = MOUSE_FILTER_IGNORE
+
+
 func build_modal() -> void:
 	_scrim = ColorRect.new()
 	_scrim.color = Color("#0a0b08c5")
@@ -491,13 +532,13 @@ func build_modal() -> void:
 	_scrim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_scrim.mouse_filter = MOUSE_FILTER_STOP
 	_scrim.hide()
-	_modal = plate(self, Rect2(0, 0, 340, 160), Color("#1d1b15"), GOLD, 12)
+	_modal = plate(self, Rect2(0, 0, 340, 288), Color("#1d1b15"), GOLD, 12)
 	_modal.mouse_filter = MOUSE_FILTER_STOP
 	_modal.z_index = 21
 	_modal_title = label(_modal, Rect2(16, 12, 308, 31), "", 18, GOLD, CENTER, true)
 	_modal_body = label(_modal, Rect2(20, 45, 300, 57), "", 13, PAPER, CENTER)
 	_modal_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_audio_panel = group(_modal, Vector2(340, 160))
+	_audio_panel = group(_modal, Vector2(340, 288))
 	_audio_minus = button(_audio_panel, Rect2(20, 52, 42, 36), "减小音效")
 	_audio_minus.text = "−"
 	_audio_label = label(_audio_panel, Rect2(66, 52, 132, 36), "音效 80%", 13, PAPER, CENTER, true)
@@ -505,12 +546,38 @@ func build_modal() -> void:
 	_audio_plus.text = "+"
 	_audio_mute = button(_audio_panel, Rect2(250, 52, 70, 36), "静音")
 	_audio_mute.text = "静音"
-	label(_audio_panel, Rect2(20, 88, 300, 18), "音效音量 · 修改后立即保存", 9, PAPER, CENTER)
-	_audio_minus.pressed.connect(func() -> void: _change_audio(-AUDIO.STEP))
-	_audio_plus.pressed.connect(func() -> void: _change_audio(AUDIO.STEP))
+	_ui_minus = button(_audio_panel, Rect2(20, 94, 42, 36), "减小界面音量")
+	_ui_minus.text = "−"
+	_ui_label = label(_audio_panel, Rect2(66, 94, 132, 36), "界面 80%", 13, PAPER, CENTER, true)
+	_ui_plus = button(_audio_panel, Rect2(202, 94, 42, 36), "增大界面音量")
+	_ui_plus.text = "+"
+	_ui_mute = button(_audio_panel, Rect2(250, 94, 70, 36), "界面静音")
+	_ui_mute.text = "静音"
+	_flash_toggle = button(_audio_panel, Rect2(20, 136, 300, 34), "降低闪光")
+	_flash_toggle.text = "降低闪光：关闭"
+	_shake_toggle = button(_audio_panel, Rect2(20, 176, 300, 34), "屏幕震动")
+	_shake_toggle.text = "屏幕震动：开启"
+	label(_audio_panel, Rect2(20, 216, 300, 18), "音量与无障碍选项 · 修改后立即保存", 9, PAPER, CENTER)
+	_repeat_timer = Timer.new()
+	_repeat_timer.one_shot = true
+	add_child(_repeat_timer)
+	_repeat_timer.timeout.connect(_repeat_volume_step)
+	_audio_minus.pressed.connect(_on_volume_pressed.bind(_audio_minus))
+	_audio_plus.pressed.connect(_on_volume_pressed.bind(_audio_plus))
 	_audio_mute.pressed.connect(_toggle_audio_mute)
+	_ui_minus.pressed.connect(_on_volume_pressed.bind(_ui_minus))
+	_ui_plus.pressed.connect(_on_volume_pressed.bind(_ui_plus))
+	_ui_mute.pressed.connect(_toggle_ui_mute)
+	for control: Button in [_audio_minus, _audio_plus, _ui_minus, _ui_plus]:
+		control.button_down.connect(_begin_volume_hold.bind(control))
+		control.button_up.connect(_end_volume_hold.bind(control))
+	_flash_toggle.pressed.connect(_toggle_reduce_flash)
+	_shake_toggle.pressed.connect(_toggle_screen_shake)
 	_audio_panel.hide()
-	_close = button(_modal, Rect2(112, 111, 116, 36), "返回世界")
+	_defaults = button(_modal, Rect2(20, 240, 142, 36), "恢复默认")
+	_defaults.text = "恢复默认"
+	_defaults.pressed.connect(_reset_defaults)
+	_close = button(_modal, Rect2(178, 240, 142, 36), "返回世界")
 	_close.text = "返回世界"
 	_close.pressed.connect(close_modal)
 	_close.focus_neighbor_top = NodePath(".")
@@ -523,6 +590,12 @@ func build_modal() -> void:
 	_refresh_audio()
 
 
+func handle_ui_press(control: Button) -> void:
+	if control == _close:
+		return
+	super.handle_ui_press(control)
+
+
 func _change_audio(delta: float) -> void:
 	_audio_volume = clampf(snappedf(_audio_volume + delta, 0.05), 0.0, 1.0)
 	_apply_audio()
@@ -533,22 +606,129 @@ func _toggle_audio_mute() -> void:
 	_apply_audio()
 
 
+func _change_ui_audio(delta: float) -> void:
+	_ui_volume = clampf(snappedf(_ui_volume + delta, 0.05), 0.0, 1.0)
+	_apply_audio()
+
+
+func _toggle_ui_mute() -> void:
+	_ui_muted = not _ui_muted
+	_apply_audio()
+
+
+func _toggle_reduce_flash() -> void:
+	_reduce_flash = not _reduce_flash
+	FEEDBACK.save_values(_reduce_flash, _screen_shake)
+	_apply_reduce_flash()
+	_refresh_audio()
+
+
+func _toggle_screen_shake() -> void:
+	_screen_shake = not _screen_shake
+	FEEDBACK.save_values(_reduce_flash, _screen_shake)
+	_refresh_audio()
+
+
+func _reset_defaults() -> void:
+	_cancel_volume_hold()
+	_audio_volume = AUDIO.DEFAULT_VOLUME
+	_audio_muted = false
+	_ui_volume = AUDIO.DEFAULT_UI_VOLUME
+	_ui_muted = false
+	_reduce_flash = FEEDBACK.DEFAULT_REDUCE_FLASH
+	_screen_shake = FEEDBACK.DEFAULT_SCREEN_SHAKE
+	FEEDBACK.save_values(_reduce_flash, _screen_shake)
+	_apply_reduce_flash()
+	_apply_audio()
+
+
+func _apply_reduce_flash() -> void:
+	if _vignette != null:
+		_vignette.set_shader_parameter("reduce_flash", 1.0 if _reduce_flash else 0.0)
+
+
+func _step_volume(control: Button) -> void:
+	match control:
+		_audio_minus: _change_audio(-AUDIO.STEP)
+		_audio_plus: _change_audio(AUDIO.STEP)
+		_ui_minus: _change_ui_audio(-AUDIO.STEP)
+		_ui_plus: _change_ui_audio(AUDIO.STEP)
+
+
+func _on_volume_pressed(control: Button) -> void:
+	if _suppress_volume_press:
+		_suppress_volume_press = false
+		return
+	_step_volume(control)
+
+
+func _begin_volume_hold(control: Button) -> void:
+	_suppress_volume_press = false
+	_repeat_count = 0
+	_repeat_control = control
+	_repeat_timer.wait_time = VOLUME_HOLD_DELAY
+	_repeat_timer.start()
+
+
+func _end_volume_hold(control: Button) -> void:
+	if _repeat_control == control:
+		_repeat_control = null
+		_repeat_timer.stop()
+	if _repeat_count > 0:
+		_suppress_volume_press = true
+		_repeat_count = 0
+
+
+func _repeat_volume_step() -> void:
+	if _repeat_control == null or not _audio_panel.visible or _repeat_control.disabled:
+		_repeat_timer.stop()
+		return
+	_repeat_count += 1
+	_step_volume(_repeat_control)
+	if _repeat_control == null or _repeat_control.disabled or not _audio_panel.visible:
+		_repeat_timer.stop()
+		return
+	_repeat_timer.wait_time = VOLUME_REPEAT_INTERVAL
+	_repeat_timer.start()
+
+
+func _cancel_volume_hold() -> void:
+	if _repeat_timer != null:
+		_repeat_timer.stop()
+	_repeat_control = null
+	_repeat_count = 0
+	_suppress_volume_press = false
+
+
 func _apply_audio() -> void:
 	AUDIO.apply_to_bus(_audio_volume, _audio_muted)
-	AUDIO.save_values(_audio_volume, _audio_muted)
+	AUDIO.apply_to_bus(_ui_volume, _ui_muted, "UI")
+	AUDIO.save_values(_audio_volume, _audio_muted, _ui_volume, _ui_muted)
 	_refresh_audio()
 
 
 func _refresh_audio() -> void:
 	if _audio_label == null:
 		return
-	_audio_label.text = "已静音" if _audio_muted else "音效 %d%%" % roundi(_audio_volume * 100)
-	_audio_mute.text = "取消静音" if _audio_muted else "静音"
-	_audio_mute.accessibility_name = _audio_mute.text
-	_audio_minus.disabled = _audio_volume <= 0.001
-	_audio_plus.disabled = _audio_volume >= 0.999
-	_audio_minus.modulate = Color("#968c83") if _audio_minus.disabled else Color.WHITE
-	_audio_plus.modulate = Color("#968c83") if _audio_plus.disabled else Color.WHITE
+	_refresh_channel(_audio_label, _audio_mute, _audio_minus, _audio_plus, _audio_volume, _audio_muted, "音效")
+	_refresh_channel(_ui_label, _ui_mute, _ui_minus, _ui_plus, _ui_volume, _ui_muted, "界面")
+	if _flash_toggle != null:
+		_flash_toggle.text = "降低闪光：%s" % ("开启" if _reduce_flash else "关闭")
+		_flash_toggle.accessibility_name = "降低闪光" + ("，已开启" if _reduce_flash else "，已关闭")
+	if _shake_toggle != null:
+		_shake_toggle.text = "屏幕震动：%s" % ("开启" if _screen_shake else "关闭")
+		_shake_toggle.accessibility_name = "屏幕震动" + ("，已开启" if _screen_shake else "，已关闭")
+
+
+func _refresh_channel(caption: Label, mute: Button, minus: Button, plus: Button,
+		volume: float, muted: bool, prefix: String) -> void:
+	caption.text = "已静音" if muted else "%s %d%%" % [prefix, roundi(volume * 100)]
+	mute.text = "取消静音" if muted else "静音"
+	mute.accessibility_name = mute.text
+	minus.disabled = volume <= 0.001
+	plus.disabled = volume >= 0.999
+	minus.modulate = Color("#968c83") if minus.disabled else Color.WHITE
+	plus.modulate = Color("#968c83") if plus.disabled else Color.WHITE
 
 
 func open_modal(section: String, source: Button) -> void:
@@ -556,10 +736,11 @@ func open_modal(section: String, source: Button) -> void:
 
 
 func show_modal(section: String, source: Button) -> void:
+	_cancel_volume_hold()
 	reset_touch_buttons()
 	_previous_focus = source
 	_modal_title.text = section
-	_audio_panel.visible = section == "设置" and live
+	_audio_panel.visible = section == "设置"
 	_modal_body.visible = not _audio_panel.visible
 	if _audio_panel.visible:
 		_refresh_audio()
@@ -576,11 +757,62 @@ func show_modal(section: String, source: Button) -> void:
 	_actions.hide()
 	_scrim.show()
 	_modal.show()
-	_close.grab_focus()
+	_configure_modal_focus(_audio_panel.visible)
+	if _audio_panel.visible:
+		_audio_minus.grab_focus()
+	else:
+		_close.grab_focus()
+
+
+func _configure_modal_focus(settings: bool) -> void:
+	var order: Array[Button] = [_close]
+	if settings:
+		order = [_audio_minus, _audio_plus, _audio_mute, _ui_minus, _ui_plus, _ui_mute, _flash_toggle, _shake_toggle, _defaults, _close]
+	for index in order.size():
+		var control := order[index]
+		control.focus_next = _focus_path(control, order[(index + 1) % order.size()])
+		control.focus_previous = _focus_path(control, order[(index - 1 + order.size()) % order.size()])
+		_focus_side(control, "left", control)
+		_focus_side(control, "right", control)
+		_focus_side(control, "top", control)
+		_focus_side(control, "bottom", control)
+	if not settings:
+		return
+	var tops: Array[Button] = [_audio_minus, _audio_plus, _audio_mute]
+	var middles: Array[Button] = [_ui_minus, _ui_plus, _ui_mute]
+	for row: Array[Button] in [tops, middles]:
+		for index in row.size():
+			var control: Button = row[index]
+			_focus_side(control, "left", row[(index - 1 + row.size()) % row.size()])
+			_focus_side(control, "right", row[(index + 1) % row.size()])
+	for column in 3:
+		_focus_side(tops[column], "top", tops[column])
+		_focus_side(tops[column], "bottom", middles[column])
+		_focus_side(middles[column], "top", tops[column])
+		_focus_side(middles[column], "bottom", _flash_toggle)
+	_focus_side(_flash_toggle, "top", _ui_plus)
+	_focus_side(_flash_toggle, "bottom", _shake_toggle)
+	_focus_side(_shake_toggle, "top", _flash_toggle)
+	_focus_side(_shake_toggle, "bottom", _defaults)
+	_focus_side(_defaults, "top", _shake_toggle)
+	_focus_side(_defaults, "right", _close)
+	_focus_side(_close, "top", _shake_toggle)
+	_focus_side(_close, "left", _defaults)
+
+
+func _focus_side(control: Button, side: String, target: Control) -> void:
+	control.set("focus_neighbor_" + side, _focus_path(control, target))
+
+
+func _focus_path(control: Control, target: Control) -> NodePath:
+	return NodePath(".") if target == control else control.get_path_to(target)
 
 
 func close_modal() -> void:
+	_cancel_volume_hold()
 	reset_touch_buttons()
+	if _modal.visible and ui_audio != null:
+		ui_audio.play("cancel")
 	_audio_panel.hide()
 	_modal.hide()
 	_scrim.hide()
@@ -621,6 +853,7 @@ func layout() -> void:
 	_map.position = Vector2(_top.size.x - _map.size.x, 0)
 	_nav.position = Vector2(_map.position.x - _nav.size.x - 1, 0)
 	_target.position = Vector2((_top.size.x-_target.size.x)/2,2)
+	_danger_banner.position = Vector2(safe.get_center().x - _danger_banner.size.x/2, safe.position.y + 52 * scale_top)
 	_journal.position = safe.position + Vector2(0, 104)
 	_rail.position = safe.position + Vector2(0, 215)
 	_stick.position = Vector2(safe.position.x + 50, safe.end.y - 162)
@@ -688,17 +921,33 @@ func route_pointer(id: int, point: Vector2, pressed: bool, canceled := false) ->
 		if _modal.visible:
 			available = [_close]
 			if _audio_panel.visible:
-				available = [_audio_minus, _audio_plus, _audio_mute, _close]
+				available = [_audio_minus, _audio_plus, _audio_mute,
+					_ui_minus, _ui_plus, _ui_mute, _flash_toggle, _shake_toggle, _defaults, _close]
+		var unavailable := false
+		var claimed := false
 		for node in available:
 			var candidate := node as Button
-			if touch_inside(candidate, point) and candidate not in _touch_buttons.values():
+			if candidate == null or candidate in _touch_buttons.values():
+				continue
+			if candidate.disabled:
+				unavailable = unavailable or touch_geometry(candidate, point)
+			elif touch_inside(candidate, point):
 				_touch_buttons[id] = candidate
 				candidate.button_down.emit()
+				claimed = true
 				break
+		if not claimed and unavailable and ui_audio != null:
+			ui_audio.play("cancel")
 
 
 func touch_inside(control: Button, position_on_screen: Vector2) -> bool:
-	if control.disabled or not control.is_visible_in_tree():
+	if control == null or control.disabled:
+		return false
+	return touch_geometry(control, position_on_screen)
+
+
+func touch_geometry(control: Button, position_on_screen: Vector2) -> bool:
+	if control == null or not control.is_visible_in_tree():
 		return false
 	var point := control.get_global_transform().affine_inverse() * position_on_screen
 	if control.get_script() == ROUND_BUTTON:
@@ -849,6 +1098,16 @@ func check_preview() -> void:
 	_aim.set_pressed(true)
 	if not telegraph.visible:
 		failures.append("Reselecting the elite did not restore its warning")
+	open_modal("设置", shortcuts.gear)
+	await get_tree().process_frame
+	if not _audio_panel.visible or _modal_body.visible or _modal_title.text != "设置" or _modal.position != safe_frame().get_center() - _modal.size / 2:
+		failures.append("Preview settings entry did not open the settings panel")
+	if get_viewport().gui_get_focus_owner() != _audio_minus:
+		failures.append("Preview settings panel did not focus the SFX minus button")
+	close_modal()
+	await get_tree().process_frame
+	if get_viewport().gui_get_focus_owner() != shortcuts.gear or _audio_panel.visible:
+		failures.append("Closing preview settings did not restore the gear entry")
 	open_modal("角色", _menu_button)
 	await get_tree().process_frame
 	if get_viewport().gui_get_focus_owner() != _close or _actions.visible:

@@ -162,26 +162,57 @@ def _death(t, duration, rng):
     return envelope * (fall * 0.8 + sub + thud)
 
 
+def _ui_tap(t, duration, rng):
+    body = math.sin(TAU * 520.0 * t) * math.exp(-t / 0.012)
+    knock = math.sin(TAU * 1320.0 * t) * math.exp(-t / 0.006) * 0.5
+    grain = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.003) * 0.35
+    return _envelope(t, duration, 0.001, 0.025) * (body * 0.8 + knock + grain)
+
+
+def _ui_cancel(t, duration, rng):
+    phase = t / duration
+    bone = math.sin(TAU * (780.0 - 360.0 * phase) * t) * math.exp(-t / 0.008)
+    click = math.sin(TAU * 1650.0 * t) * math.exp(-t / 0.004) * 0.45
+    return _envelope(t, duration, 0.001, 0.014) * (bone * 0.8 + click)
+
+
+def _ui_ready(t, duration, rng):
+    envelope = _envelope(t, duration, 0.008, 0.10)
+    first = math.sin(TAU * 783.99 * t) * math.exp(-t / 0.055)
+    second = 0.0
+    if t >= 0.045:
+        local = t - 0.045
+        second = math.sin(TAU * 1174.66 * local) * math.exp(-local / 0.055) * 0.75
+    return envelope * (first * 0.7 + second)
+
+
 CLIPS = {
-    "swing": (0.16, _swing),
-    "dodge": (0.22, _dodge),
-    "hit": (0.14, _hit),
-    "fire": (0.42, _fire),
-    "warning": (0.42, _warning),
-    "slam": (0.48, _slam),
-    "hurt": (0.18, _hurt),
-    "low_life": (0.42, _low_life),
-    "death": (0.68, _death),
-    "heal": (0.32, _heal),
-    "levelup": (0.55, _levelup),
-    "loot": (0.62, _loot),
-    "pickup": (0.22, _pickup),
-    "clear": (0.65, _clear),
+    "sfx": {
+        "swing": (0.16, _swing),
+        "dodge": (0.22, _dodge),
+        "hit": (0.14, _hit),
+        "fire": (0.42, _fire),
+        "warning": (0.42, _warning),
+        "slam": (0.48, _slam),
+        "hurt": (0.18, _hurt),
+        "low_life": (0.42, _low_life),
+        "death": (0.68, _death),
+        "heal": (0.32, _heal),
+        "levelup": (0.55, _levelup),
+        "loot": (0.62, _loot),
+        "pickup": (0.22, _pickup),
+        "clear": (0.65, _clear),
+    },
+    "ui": {
+        "tap": (0.06, _ui_tap),
+        "cancel": (0.04, _ui_cancel),
+        "ready": (0.14, _ui_ready),
+    },
 }
 
 
-def render(clip):
-    duration, synth = CLIPS[clip]
+def render(kind, clip):
+    duration, synth = CLIPS[kind][clip]
     samples = _render(clip, duration, synth)
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as stream:
@@ -192,18 +223,19 @@ def render(clip):
     return buffer.getvalue()
 
 
-def filename(clip):
-    return f"sfx_{clip}.wav"
+def filename(kind, clip):
+    return f"{kind}_{clip}.wav"
 
 
 def build(output):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     paths = []
-    for clip in sorted(CLIPS):
-        path = output / filename(clip)
-        path.write_bytes(render(clip))
-        paths.append(path)
+    for kind in sorted(CLIPS):
+        for clip in sorted(CLIPS[kind]):
+            path = output / filename(kind, clip)
+            path.write_bytes(render(kind, clip))
+            paths.append(path)
     return paths
 
 

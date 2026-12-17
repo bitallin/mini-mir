@@ -14,6 +14,7 @@ const JADE := Color("#20bba7")
 const GREEN := Color("#bff48c")
 
 var _fonts: Dictionary[int, SystemFont] = {}
+var ui_audio: Node
 
 
 func build_theme() -> void:
@@ -118,7 +119,15 @@ func button(parent: Control, bounds: Rect2, caption: String, transparent := fals
 		control.add_theme_stylebox_override("pressed", box(Color("#e9b45444"), GOLD, 5))
 	place(parent, control, bounds)
 	control.mouse_filter = MOUSE_FILTER_STOP
+	control.pressed.connect(handle_ui_press.bind(control))
 	return control
+
+
+# HUD subclasses own the optional UI sound node; defer so volume controls are
+# heard at their new level once every pressed handler has run.
+func handle_ui_press(_control: Button) -> void:
+	if ui_audio != null:
+		ui_audio.call_deferred("play", "tap")
 
 
 func gauge(parent: Control, bounds: Rect2, ratio: float, tint: Color, value := "",

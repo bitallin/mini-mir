@@ -162,6 +162,39 @@
       "budget": {
         "bytes": 32768
       }
+    },
+    "ui.cancel": {
+      "clip": "cancel",
+      "path": "production/art/phase2_preview/godot/ui_cancel.wav",
+      "kind": "ui",
+      "duration_ms": 40,
+      "bytes": 1808,
+      "sha256": "17ef0051128367a0dfa134d5ab388a922cb611daa0699c6cc8cefd8787b18875",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "ui.ready": {
+      "clip": "ready",
+      "path": "production/art/phase2_preview/godot/ui_ready.wav",
+      "kind": "ui",
+      "duration_ms": 140,
+      "bytes": 6218,
+      "sha256": "f642ab844ba94da636350c944f37037431c3dafd8338beedfe4ad6b729f8e7e7",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "ui.tap": {
+      "clip": "tap",
+      "path": "production/art/phase2_preview/godot/ui_tap.wav",
+      "kind": "ui",
+      "duration_ms": 60,
+      "bytes": 2690,
+      "sha256": "6ca588965e0fedd7cf313f07560f967836801c61d5fcee708f8d0d7f4e0cf3be",
+      "budget": {
+        "bytes": 32768
+      }
     }
   }
 }

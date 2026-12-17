@@ -21,6 +21,9 @@ var _hurt := 0.0
 var _hurt_tween: Tween
 var _last_hp := -1
 var _last_round := -1
+var _cooldown_round := -1
+var _previous_cd := 0
+var _dead := false
 
 
 func _init() -> void:
@@ -218,6 +221,7 @@ func display(state: Dictionary) -> void:
 	var defense := int(f.get("Defense",0))
 	var ward := int(f.get("Ward",0))
 	var cd := int(f.get("FireCD",0))
+	_update_ready_cue(state, f, cd)
 	var job: Dictionary = f.get("Job",{})
 	var reach := float(job.get("Reach",1.8))
 	var boss: bool = state.get("Foe",{}).get("Boss",false)
@@ -295,6 +299,7 @@ func _update_danger(state: Dictionary, hp_limit: int) -> void:
 	var round_id := int(state.get("Round", 0))
 	var ratio := clampf(float(hp) / maxf(float(hp_limit), 1.0), 0.0, 1.0)
 	_danger = clampf((0.5 - ratio) / 0.5, 0.0, 1.0)
+	_dead = hp <= 0
 	var dropped := _last_hp >= 0 and round_id == _last_round and hp < _last_hp
 	var reset := _last_hp < 0 or round_id != _last_round or hp > _last_hp
 	if dropped:
@@ -308,14 +313,27 @@ func _update_danger(state: Dictionary, hp_limit: int) -> void:
 			_hurt_tween.kill()
 			_hurt_tween = null
 		_hurt = 0.0
-	set_danger(_danger, _hurt)
+	set_danger(_danger, _hurt, _dead)
 	_last_hp = hp
 	_last_round = round_id
 
 
 func _apply_hurt(value: float) -> void:
 	_hurt = value
-	set_danger(_danger, _hurt)
+	set_danger(_danger, _hurt, _dead)
+
+
+func _update_ready_cue(state: Dictionary, f: Dictionary, cd: int) -> void:
+	var round_id := int(state.get("Round", 0))
+	if round_id != _cooldown_round:
+		_cooldown_round = round_id
+		_previous_cd = cd
+		return
+	var ready := _previous_cd > 0 and cd == 0 and not f.is_empty()
+	if ready and int(f.get("Respawn", 0)) == 0 and state.HP > 0 and not state.Cleared and not state.Loot:
+		if ui_audio != null:
+			ui_audio.play("ready")
+	_previous_cd = cd
 
 
 func field_hint(state: Dictionary,f: Dictionary,hunting: bool) -> void:

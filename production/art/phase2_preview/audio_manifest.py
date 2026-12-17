@@ -7,6 +7,7 @@ import wave
 from pathlib import Path, PurePosixPath
 
 SCHEMA_VERSION = 1
+KINDS = {"sfx", "ui"}
 HEX_DIGITS = set("0123456789abcdef")
 
 
@@ -99,11 +100,14 @@ def _validate_spec(spec, context="audio spec"):
         if not _identifier(clip) or clip in clips:
             raise AudioError(f"{context}: invalid or duplicate clip for {output_id}")
         clips.add(clip)
+        kind = output.get("kind")
+        if kind not in KINDS or output_id != f"{kind}.{clip}":
+            raise AudioError(f"{context}: invalid kind or id for {output_id}")
         path = output.get("path")
-        if not _safe_relative(path) or path in paths or Path(path).name != f"sfx_{clip}.wav":
+        if not _safe_relative(path) or path in paths or Path(path).name != f"{kind}_{clip}.wav":
             raise AudioError(f"{context}: invalid or duplicate path for {output_id}")
         paths.add(path)
-        if output.get("kind") != "sfx" or not _positive_int(output.get("duration_ms")) or \
+        if not _positive_int(output.get("duration_ms")) or \
                 not _positive_int(output.get("bytes")) or not _is_sha256(output.get("sha256")):
             raise AudioError(f"{context}: invalid metadata for {output_id}")
         budget = output.get("budget")
