@@ -1,6 +1,6 @@
 # Phase 2.2 · 候选资产清单与校验
 
-2026-12-16 · Phase 2.2 首个可复现切片：把[样板来源记录](../../production/art/phase2_preview/SOURCES.md)中的程序化 GLB 资产、HUD 技能插画、来源、权利与预算变成机器可校验的清单，检查导出 GLB 的二进制几何结构，并为 Nightfall 构建提供暂存、并发锁与失败恢复。当前资产仍为**候选/内部评审**状态；正式资产目录、字体授权、着色器/VFX 源清单和产品/技术美术签收不在本轮范围；原创程序化音效及其清单另见[程序化音效报告](PHASE_2_SFX.md)。
+2026-12-16 · Phase 2.2 首个可复现切片：把[样板来源记录](../../production/art/phase2_preview/SOURCES.md)中的程序化 GLB 资产、HUD 技能插画、来源、权利与预算变成机器可校验的清单，检查导出 GLB 的二进制几何结构，并为 Nightfall 构建提供暂存、并发锁与失败恢复。当前资产仍为**候选/内部评审**状态；正式资产目录、字体授权和产品/技术美术签收不在本轮范围；原创程序化音效与着色器/VFX 源清单分别见[程序化音效报告](PHASE_2_SFX.md)与[着色器/VFX 源清单](PHASE_2_EFFECTS.md)。
 
 ## GLB 清单与模式
 
@@ -83,7 +83,7 @@ make nightfall-assets
 production/art/phase2_preview/pack-skill-art.sh && git status --short production/art/phase2_preview/godot
 ```
 
-- 2026-12-16 实测：`make nightfall-assets` 通过（音频清单并入后 27 个单元用例 + 三模式 Blender 暂存重建 + GLB/HUD/音频三个 CLI 校验）；构建输出目录不残留 `.staging-*`，仅保留隐藏锁文件。
+- 2026-12-17 复测：`make nightfall-assets` 通过（着色器清单并入后 36 个单元用例 + 三模式 Blender 暂存重建 + GLB/HUD/音频/着色器四个 CLI 校验）；构建输出目录不残留 `.staging-*`，仅保留隐藏锁文件。
 - GLB 输出：`PASS preview.nightfall mode=nightfall triangles=68898 meshes=25 materials=20 bytes=3781232 sha256=6873e4314390`；trial 为 `68898 / 31 / 20 / 3784832 / 8b32aab8fb7f`；field 为 `69556 / 35 / 20 / 3830948 / 5a6d7cabc6a6`。
 - HUD 输出：五条 `PASS preview.hud.*`，尺寸与字节预算均通过；重打包后 `git status` 无改动。
 - 篡改 `preview.nightfall` 清单的 `metrics.triangles` 后，CLI 以 `Asset manifest failed: preview.nightfall: glTF geometry does not match group metrics` 退出 1。
@@ -91,6 +91,6 @@ production/art/phase2_preview/pack-skill-art.sh && git status --short production
 
 ## 边界与下一步
 
-- 已覆盖 Blender 程序化 GLB 候选资产、HUD 技能插画（源图→打包产物）与[程序化音效](PHASE_2_SFX.md)（音源合成→WAV 校验→客户端事件播放）；尚未覆盖 HUD 矢量绘制与字体授权、着色器/VFX 源清单。
+- 已覆盖 Blender 程序化 GLB 候选资产、HUD 技能插画（源图→打包产物）、[程序化音效](PHASE_2_SFX.md)（音源合成→WAV 校验→客户端事件播放）与[着色器/VFX 源清单](PHASE_2_EFFECTS.md)（10 个源文件及脚本绑定/参数校验）；尚未覆盖 HUD 矢量绘制与字体授权。
 - 几何校验覆盖坐标有限、索引合法、退化三角面、NORMAL 与顶点色属性及包围盒；尚未做完全流形/法线朝向、UV/接缝、骨架/权重/极端姿态、自交或实机渲染预算检查；现有截图与无头/窗口回归继续作为视觉证据。
 - 暂存/锁/恢复当前只服务于同一主机同一目标目录的 Nightfall 构建，不等同于跨主机或文件系统级事务；其他资产类别尚未复用该暂存策略。正式资产目录审批状态流转、单点改源到引擎复验的制作耗时统计，以及正式资产 ID、字体授权与授权文本需产品/技术美术按 2.2 验收。

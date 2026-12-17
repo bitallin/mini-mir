@@ -52,6 +52,7 @@ nightfall-assets:
 		"$(abspath $(OUT))/assets/phase2/field/waygate.asset.json"
 	"$(PYTHON_BIN)" production/art/phase2_preview/check-textures.py production/art/phase2_preview/textures.json
 	"$(PYTHON_BIN)" production/art/phase2_preview/check-audio.py production/art/phase2_preview/audio.json
+	"$(PYTHON_BIN)" production/art/phase2_preview/check-effects.py production/art/phase2_preview/effects.json
 
 content: asset
 	"$(PYTHON_BIN)" tools/content_pipeline/build_maps.py "$(MAP_SCHEMA)" content/maps "$(ASSET_REPORT)" "$(ASSET_DIR)" \

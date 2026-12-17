@@ -39,8 +39,12 @@
 
 ## 候选资产清单与校验
 
-2026-12-16：程序化 GLB 资产已登记到 [assets.json](assets.json)，按 `preview.nightfall`、`preview.trial`、`preview.field` 三个模式声明组件 ID、来源、权利与预算。Blender 构建会在输出目录生成 `waygate.asset.json`，记录来源脚本/色板 SHA-256、分组统计、GLB 哈希、顶点/包围盒/退化三角面等几何摘要与校验结果。[textures.json](textures.json) 登记两张 ImageGen 技能源图与五张打包 HUD 插画的尺寸、字节预算、SHA-256 及打包脚本/工具。Nightfall 构建通过 `asset_staging.py` 在独立暂存目录生成 `.blend`/`.glb`/`meshes.json`/`waygate.asset.json`，以每目标锁串行化、失败回滚并在下次构建恢复遗留备份。运行 `make nightfall-assets` 可执行 23 个单元负例并重建/校验两类清单。详见[候选资产清单与校验](../../../docs/reports/PHASE_2_ASSETS.md)。HUD 字体授权与着色器/VFX 来源仍待纳入同一清单；程序化音效已另行登记，见下节。
+2026-12-16：程序化 GLB 资产已登记到 [assets.json](assets.json)，按 `preview.nightfall`、`preview.trial`、`preview.field` 三个模式声明组件 ID、来源、权利与预算。Blender 构建会在输出目录生成 `waygate.asset.json`，记录来源脚本/色板 SHA-256、分组统计、GLB 哈希、顶点/包围盒/退化三角面等几何摘要与校验结果。[textures.json](textures.json) 登记两张 ImageGen 技能源图与五张打包 HUD 插画的尺寸、字节预算、SHA-256 及打包脚本/工具。Nightfall 构建通过 `asset_staging.py` 在独立暂存目录生成 `.blend`/`.glb`/`meshes.json`/`waygate.asset.json`，以每目标锁串行化、失败回滚并在下次构建恢复遗留备份。运行 `make nightfall-assets` 可执行 36 个单元负例并重建/校验各清单。详见[候选资产清单与校验](../../../docs/reports/PHASE_2_ASSETS.md)。HUD 矢量/字体授权仍待纳入同一清单；程序化音效与着色器/VFX 源已另行登记，见下节。
 
 ## 原创程序化音效
 
 2026-12-16：为灰烬古道试炼加入 11 个原创程序化音效 `sfx.swing`、`sfx.hit`、`sfx.fire`、`sfx.warning`、`sfx.slam`、`sfx.hurt`、`sfx.heal`、`sfx.levelup`、`sfx.loot`、`sfx.pickup`、`sfx.clear`。由 [build_sound.py](build_sound.py) 使用 Python 标准库按固定参数与按名称固定的随机种子合成单声道 16-bit PCM WAV（22,050 Hz），未使用外部采样、第三方音频库或竞品声音；文件位于 [godot/sfx_*.wav](godot/)，登记在 [audio.json](audio.json)（时长、字节预算、SHA-256 与内部候选权利说明），由 [audio_manifest.py](audio_manifest.py)/[check-audio.py](check-audio.py) 校验。客户端 [sfx.gd](godot/sfx.gd) 按权威快照状态差分播放。详见[程序化音效报告](../../../docs/reports/PHASE_2_SFX.md)。
+
+## 原创着色器与程序化 VFX 源
+
+2026-12-17：`production/art/phase2_preview/godot/` 下的 10 个原创 `.gdshader` 源登记在 [effects.json](effects.json)，含 `fx.paint`（共享顶点色材质与幻化解色）、`fx.stone` / `fx.night_ground`（环境石料与地表）、`fx.hud_disc` / `fx.hud_ring` / `fx.hud_vignette`（HUD 遮罩与环形控件）以及 `fx.class_ring` / `fx.field_fire` / `fx.danger` / `fx.telegraph`（职业技能、地火、领主危险区与精英预警）。全部为项目内手写 Godot 着色器源码，由 `class_fx.gd`、`boss_view.gd`、`field_view.gd`、`hud_skin.gd`、`hud_ring.gd`、`hud.gd`、`review.gd`、`nightfall.gd` 直接引用（`class_fx.gd` 与 `duo_view.gd` 另通过材质切换/克隆间接复用），未引入外部着色器包、贴图或第三方着色器库。清单记录类型、渲染模式、uniform、字节预算与 SHA-256，由 [effect_manifest.py](effect_manifest.py)/[check-effects.py](check-effects.py) 校验。详见[着色器/VFX 源清单](../../../docs/reports/PHASE_2_EFFECTS.md)。
