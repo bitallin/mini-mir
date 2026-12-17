@@ -589,3 +589,10 @@
 - 验证（Linux x86-64、Go 1.27.5、Godot 4.7.2）：`make sfx-check` 退出 0，`PASS sfx: 15 clips on SFX bus, 3 UI clips on UI bus, snapshot event diff and voice rotation`（含 `result_hint` 映射与 `denied`/`far` 音效正反例）；`make field-check` 退出 0，`PASS field: chase, fire, 2 waves, 6 kills, Lv.2 + 50 XP, elite, pickup, rematch, swap 98/68/98`。未重跑 `duo-check`/`classes-check` 等模式回归。
 - 边界：浮字映射只覆盖当前服务端使用的五类 `Result`，未覆盖新的结果值会静默；同一结果持续不变时依赖 `Result` 复位，若服务端连续多帧保留同一结果不会重复浮字；`denied` 仍与职业/装备面板内部提示可能同时出现；未做窗口截图或逐模式视觉验收。
 - 证据：更新 `production/art/phase2_preview/godot/trial.gd`、`production/art/phase2_preview/godot/class_fx.gd`、`production/art/phase2_preview/godot/sfx_check.gd`、`docs/reports/PHASE_2_SFX.md`、`docs/PROJECT_STATUS.md`、`docs/WORKLOG.md`。
+
+## 2026-12-17 · Phase 2.2 音效来源台账清理
+
+- 修正 `SOURCES.md` 原创程序化音效段的重复与缺漏：删除 `sfx.deny` 追加句造成的整段重复（deny 描述与 15 个战斗音清单各出现两次），改为单一时间线与单一清单；补登记 `ui.tap`/`ui.cancel`/`ui.ready` 三个界面操作音（此前仅在 `audio.json` 有条目、权利段缺失），共 18 个（15 战斗 + 3 界面），并补充 `ui_*.wav` 命名与 `ui_sfx.gd` 在 `UI` 总线播放的说明；“候选资产清单与校验”段的 `make nightfall-assets` 用例数由过时的 36 更新为 40（含运行时工程暂存用例）。
+- 验证（Linux x86-64、Python 3 venv）：脚本核对新段落的 18 个输出 ID 与 `audio.json` 完全一致（唯一重复仅为时间线句中的 `sfx.deny`，无重复句子）；`check-audio.py` 18 条 PASS、预览单元测试 40 例 OK。仅文档改动，无运行时/资产字节变化。
+- 边界：仅清理文字与计数，未改动 `audio.json`、WAV 或校验逻辑；`SOURCES.md` 其余分段为带日期的历史记录，保持原样。
+- 证据：更新 `production/art/phase2_preview/SOURCES.md`、`docs/WORKLOG.md`。
