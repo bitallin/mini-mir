@@ -1,6 +1,6 @@
 # Phase 2.6 · 危殆与受击反馈
 
-2026-12-17 · 在既有 HUD 全屏暗角上加入由权威生命值驱动的**受伤闪红**与**低生命脉冲暗角**，补齐[程序化音效](PHASE_2_SFX.md)之外的关键生存反馈。客户端只消费 Go 快照中的 `HP` / `Field.MaxHP` / `Round`，不新增协议字段或服务端规则；表现仍为候选/内部评审，真机听感与产品声画评审待后续。
+2026-12-17 · 在既有 HUD 全屏暗角上加入由权威生命值驱动的**受伤闪红**与**低生命脉冲暗角**，与[程序化音效](PHASE_2_SFX.md)（含后续新增的 `low_life`、`death`、`dodge` 提示）共同覆盖关键生存反馈。客户端只消费 Go 快照中的 `HP` / `Field.MaxHP` / `Round`，不新增协议字段或服务端规则；表现仍为候选/内部评审，真机听感与产品声画评审待后续。
 
 ![受击闪红与低生命暗角](phase-2/field/danger.png)
 
@@ -22,9 +22,9 @@
   1. 满血断言 `low_life = 0`、`hurt = 0`；走到猎犬群中央 `(1.0, 0, -0.8)` 后松手原地不攻击；
   2. 每帧断言 `low_life` 与生命比例公式误差 ≤ 0.03；每次观察到的掉血帧断言 `hurt > 0.5`；首次低于半血时记录 `danger` 截图；
   3. 0 血时断言提示包含“已倒下”并记录 `down` 截图；等待 30 Tick 后断言 `low_life ≥ 0.97` 且 `hurt ≤ 0.05`（闪烁已衰减）；
-  4. 点击“再战”，断言进入第 2 场、回满生命且两个 uniform 归零；要求受伤闪烁、低生命与倒地均被观察到且只倒地一次，否则退出 1。
-- 无头（60 帧上限）：`make field-danger-check` 第 200 Tick 倒地、第 231 Tick 再战进入第 2 场 PASS（初始 120 血，音效事件 18 条）。
-- 窗口（Xvfb 960×540、Compatibility 低档、Dummy 音频）：同检查第 218 Tick 倒地、第 250 Tick 再战 PASS；保存 `danger.png`（57/120 血，受击闪红与低生命暗角同时可见，中央战场与 HUD 保持清晰）与 `down.png`（0/120 血，红边保持、“已倒下 · 点击再战，回到古道入口”、按钮切为“再战”）。
+  4. 点击“再战”，断言进入第 2 场、回满生命且两个 uniform 归零；要求受伤闪烁、低生命与倒地均被观察到且只倒地一次，并在音效历史中检查 `hurt`/`low_life`/`death`，否则退出 1。
+- 无头（60 帧上限）：`make field-danger-check` 第 200 Tick 倒地、第 231 Tick 再战进入第 2 场 PASS（初始 120 血，19 条音效事件，断言含 `hurt`/`low_life`/`death`）。
+- 窗口（Xvfb 960×540、Compatibility 低档、Dummy 音频）：同检查第 218 / 250 Tick 与扩音效后第 217 / 249 Tick 均 PASS；保存 `danger.png`（57/120 血，受击闪红与低生命暗角同时可见，中央战场与 HUD 保持清晰）与 `down.png`（0/120 血，红边保持、“已倒下 · 点击再战，回到古道入口”、按钮切为“再战”）。
 - 回归：`make nightfall-assets`（36 个单元用例 + 三模式暂存重建 + GLB/HUD/音频/着色器四个 CLI）、`field-auto-check`、`field-potion-check`、`field-loop-check`、`field-takeover-check`、`field-check`、`trial-check`、`duo-check`、`sfx-check`、`hud-check` 九组全部 PASS。
 
 ## 复现

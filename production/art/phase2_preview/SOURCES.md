@@ -43,7 +43,7 @@
 
 ## 原创程序化音效
 
-2026-12-16：为灰烬古道试炼加入 11 个原创程序化音效 `sfx.swing`、`sfx.hit`、`sfx.fire`、`sfx.warning`、`sfx.slam`、`sfx.hurt`、`sfx.heal`、`sfx.levelup`、`sfx.loot`、`sfx.pickup`、`sfx.clear`。由 [build_sound.py](build_sound.py) 使用 Python 标准库按固定参数与按名称固定的随机种子合成单声道 16-bit PCM WAV（22,050 Hz），未使用外部采样、第三方音频库或竞品声音；文件位于 [godot/sfx_*.wav](godot/)，登记在 [audio.json](audio.json)（时长、字节预算、SHA-256 与内部候选权利说明），由 [audio_manifest.py](audio_manifest.py)/[check-audio.py](check-audio.py) 校验。客户端 [sfx.gd](godot/sfx.gd) 按权威快照状态差分播放。详见[程序化音效报告](../../../docs/reports/PHASE_2_SFX.md)。
+2026-12-16 首批 11 个原创程序化音效为灰烬古道试炼加入；2026-12-17 补充低生命、倒地与闪避提示，共 14 个：`sfx.swing`、`sfx.dodge`、`sfx.hit`、`sfx.fire`、`sfx.warning`、`sfx.slam`、`sfx.hurt`、`sfx.low_life`、`sfx.death`、`sfx.heal`、`sfx.levelup`、`sfx.loot`、`sfx.pickup`、`sfx.clear`。由 [build_sound.py](build_sound.py) 使用 Python 标准库按固定参数与按名称固定的随机种子合成单声道 16-bit PCM WAV（22,050 Hz），未使用外部采样、第三方音频库或竞品声音；文件位于 [godot/sfx_*.wav](godot/)，登记在 [audio.json](audio.json)（时长、字节预算、SHA-256 与内部候选权利说明），由 [audio_manifest.py](audio_manifest.py)/[check-audio.py](check-audio.py) 校验。客户端 [sfx.gd](godot/sfx.gd) 按权威快照状态差分播放。详见[程序化音效报告](../../../docs/reports/PHASE_2_SFX.md)。
 
 ## 原创着色器与程序化 VFX 源
 

@@ -4,11 +4,14 @@ extends Node
 # are original procedural assets listed in production/art/phase2_preview/audio.json.
 const STREAMS := {
 	"swing": preload("res://sfx_swing.wav"),
+	"dodge": preload("res://sfx_dodge.wav"),
 	"hit": preload("res://sfx_hit.wav"),
 	"fire": preload("res://sfx_fire.wav"),
 	"warning": preload("res://sfx_warning.wav"),
 	"slam": preload("res://sfx_slam.wav"),
 	"hurt": preload("res://sfx_hurt.wav"),
+	"low_life": preload("res://sfx_low_life.wav"),
+	"death": preload("res://sfx_death.wav"),
 	"heal": preload("res://sfx_heal.wav"),
 	"levelup": preload("res://sfx_levelup.wav"),
 	"loot": preload("res://sfx_loot.wav"),
@@ -17,11 +20,14 @@ const STREAMS := {
 }
 const VOLUME_DB := {
 	"swing": -8.0,
+	"dodge": -7.0,
 	"hit": -3.0,
 	"fire": -2.0,
 	"warning": -3.0,
 	"slam": -1.0,
 	"hurt": -2.0,
+	"low_life": -4.0,
+	"death": -1.0,
 	"heal": -2.0,
 	"levelup": -1.0,
 	"loot": -2.0,
@@ -108,10 +114,18 @@ func play(clip: String) -> bool:
 func on_snapshot(prior: Dictionary, data: Dictionary) -> void:
 	if prior.is_empty() or int(data.get("Round", 0)) != int(prior.get("Round", 0)):
 		return
-	if int(data.get("HP", 0)) < int(prior.get("HP", 0)):
-		play("hurt")
+	var hp := int(data.get("HP", 0))
+	var old_hp := int(prior.get("HP", 0))
+	if hp < old_hp:
+		if hp == 0:
+			play("death")
+		else:
+			play("hurt")
 	var field: Dictionary = data.get("Field", {})
 	var old_field: Dictionary = prior.get("Field", {})
+	var max_hp := int(field.get("MaxHP", 120))
+	if hp > 0 and old_hp * 2 > max_hp and hp * 2 <= max_hp:
+		play("low_life")
 	if int(field.get("Healed", 0)) > 0:
 		play("heal")
 	if int(field.get("Casts", 0)) > int(old_field.get("Casts", 0)):
@@ -135,6 +149,8 @@ func on_snapshot(prior: Dictionary, data: Dictionary) -> void:
 		play("clear")
 	if _enemy_hurt(prior, data):
 		play("hit")
+	if str(data.get("Result", "")) == "dodge" and str(prior.get("Result", "")) != "dodge":
+		play("dodge")
 
 
 func _enemy_hurt(prior: Dictionary, data: Dictionary) -> bool:

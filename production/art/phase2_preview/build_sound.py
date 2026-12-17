@@ -136,13 +136,42 @@ def _clear(t, duration, rng):
     return _envelope(t, duration, 0.02, 0.28) * (total * 0.42 + bass)
 
 
+def _dodge(t, duration, rng):
+    air = rng.uniform(-1.0, 1.0)
+    envelope = math.sin(math.pi * min(1.0, t / duration)) ** 1.5
+    sweep = math.sin(TAU * (380.0 * t - 720.0 * t * t / duration))
+    return envelope * (air * 0.72 + sweep * 0.24)
+
+
+def _low_life(t, duration, rng):
+    total = 0.0
+    for offset, level in ((0.0, 1.0), (0.16, 0.72)):
+        local = t - offset
+        if local >= 0:
+            envelope = _envelope(local, 0.17, 0.008, 0.10)
+            thump = math.sin(TAU * (72.0 - 30.0 * local) * local) * math.exp(-local / 0.055)
+            total += envelope * thump * level
+    return total * 0.9
+
+
+def _death(t, duration, rng):
+    envelope = _envelope(t, duration, 0.01, 0.42)
+    fall = math.sin(TAU * (110.0 - 56.0 * (t / duration)) * t) * math.exp(-t / 0.30)
+    sub = math.sin(TAU * 55.0 * t) * math.exp(-t / 0.36) * 0.65
+    thud = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.05) * 0.35
+    return envelope * (fall * 0.8 + sub + thud)
+
+
 CLIPS = {
     "swing": (0.16, _swing),
+    "dodge": (0.22, _dodge),
     "hit": (0.14, _hit),
     "fire": (0.42, _fire),
     "warning": (0.42, _warning),
     "slam": (0.48, _slam),
     "hurt": (0.18, _hurt),
+    "low_life": (0.42, _low_life),
+    "death": (0.68, _death),
     "heal": (0.32, _heal),
     "levelup": (0.55, _levelup),
     "loot": (0.62, _loot),

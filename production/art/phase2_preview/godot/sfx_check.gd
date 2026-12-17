@@ -70,7 +70,7 @@ func _initialize() -> void:
 
 func _check_clips() -> void:
 	check(AudioServer.get_bus_index("SFX") >= 0, "SFX bus was not created")
-	check(SFX.STREAMS.size() == 11, "expected 11 clips, got %d" % SFX.STREAMS.size())
+	check(SFX.STREAMS.size() == 14, "expected 14 clips, got %d" % SFX.STREAMS.size())
 	for clip: String in SFX.STREAMS:
 		var stream := SFX.STREAMS[clip] as AudioStream
 		check(stream is AudioStreamWAV, "%s is not an imported WAV stream" % clip)
@@ -133,6 +133,18 @@ func _check_events() -> void:
 	hurt["HP"] = 113
 	expect_sounds("hurt", base, hurt, ["hurt"])
 
+	var dying := base.duplicate(true)
+	dying["HP"] = 70
+	var low := dying.duplicate(true)
+	low["HP"] = 57
+	expect_sounds("low-life crossing", dying, low, ["hurt", "low_life"])
+	var staying_low := low.duplicate(true)
+	staying_low["HP"] = 50
+	expect_sounds("staying low does not repeat warning", low, staying_low, ["hurt"])
+	var dead := low.duplicate(true)
+	dead["HP"] = 0
+	expect_sounds("death replaces hurt", low, dead, ["death"])
+
 	var heal := hurt.duplicate(true)
 	heal["Field"]["Healed"] = 50
 	heal["HP"] = 120
@@ -156,6 +168,13 @@ func _check_events() -> void:
 	var slammed := warned.duplicate(true)
 	slammed["Warning"] = 0
 	expect_sounds("telegraph slam", warned, slammed, ["slam"])
+	var dodged := warned.duplicate(true)
+	dodged["Warning"] = 0
+	dodged["Result"] = "dodge"
+	expect_sounds("telegraph dodge", warned, dodged, ["slam", "dodge"])
+	var missed := base.duplicate(true)
+	missed["Result"] = "miss"
+	expect_sounds("miss has no extra clip", base, missed, [])
 	var interrupted := warned.duplicate(true)
 	interrupted["Warning"] = 0
 	interrupted["EnemyHP"] = 0

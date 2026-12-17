@@ -99,5 +99,13 @@ func drive(trial: Node) -> void:
 		if not saw_hurt or not saw_low or deaths != 1:
 			failure("Missing feedback evidence hurt=%s low=%s deaths=%d" % [str(saw_hurt), str(saw_low), deaths], state)
 			return
-		print("PASS danger field: hurt flash, low-life vignette below half HP, death at tick %d and retry round 2 at tick %d (start hp %d, sfx %d)" % [down_tick, tick, initial_hp, trial.sfx.history.size()])
+		var recorded: Array = trial.sfx.history
+		var missing: Array[String] = []
+		for clip: String in ["hurt", "low_life", "death"]:
+			if not recorded.has(clip):
+				missing.append(clip)
+		if not missing.is_empty():
+			failure("Missing danger sound %s" % str(missing), state)
+			return
+		print("PASS danger field: hurt flash, low-life vignette below half HP, death at tick %d and retry round 2 at tick %d (start hp %d, sfx %d)" % [down_tick, tick, initial_hp, recorded.size()])
 		get_tree().quit()
