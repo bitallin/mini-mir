@@ -78,6 +78,52 @@ class AudioManifestTests(unittest.TestCase):
                 self.assertEqual(build_sound.render(kind, clip), tracked, output_id)
                 self.assertEqual(results["outputs"][output_id]["clip"], clip)
                 self.assertEqual(results["outputs"][output_id]["kind"], kind)
+                self.assertEqual(results["outputs"][output_id]["loop"], kind in {"ambience", "music"})
+
+    def test_loop_flag_is_validated(self):
+        data = wav_bytes(samples=4410)
+        self.output = self.root / "godot/ambience_gate.wav"
+        self.output.write_bytes(data)
+        base = {
+            "duration_ms": round(4410 * 1000 / 22050),
+            "bytes": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "budget": {"bytes": 16384},
+            "loop": True,
+        }
+        spec = copy.deepcopy(self.spec)
+        spec["outputs"] = {
+            "ambience.gate": {"clip": "gate", "path": "godot/ambience_gate.wav", "kind": "ambience", **base},
+            "music.theme": {"clip": "theme", "path": "godot/music_theme.wav", "kind": "music", **base},
+        }
+        self.output = self.root / "godot/music_theme.wav"
+        self.output.write_bytes(data)
+        results = self.validate(spec)["outputs"]
+        self.assertTrue(results["ambience.gate"]["loop"])
+        self.assertTrue(results["music.theme"]["loop"])
+        for output_id in ("ambience.gate", "music.theme"):
+            missing = copy.deepcopy(spec)
+            del missing["outputs"][output_id]["loop"]
+            with self.assertRaisesRegex(AudioError, "must declare loop"):
+                self.validate(missing)
+            invalid = copy.deepcopy(spec)
+            invalid["outputs"][output_id]["loop"] = "yes"
+            with self.assertRaisesRegex(AudioError, "invalid loop flag"):
+                self.validate(invalid)
+        nonloop = copy.deepcopy(self.spec)
+        nonloop["outputs"]["sfx.tap"]["loop"] = True
+        with self.assertRaisesRegex(AudioError, "cannot loop"):
+            self.validate(nonloop)
+
+    def test_loops_are_seamless(self):
+        for kind, clip, frames in (("ambience", "gate", 88200), ("music", "nightfall", 176400)):
+            data = build_sound.render(kind, clip)
+            with wave.open(io.BytesIO(data), "rb") as stream:
+                self.assertEqual(stream.getnframes(), frames)
+                samples = struct.unpack(f"<{frames}h", stream.readframes(frames))
+            interior = max(abs(b - a) for a, b in zip(samples, samples[1:]))
+            self.assertLessEqual(abs(samples[0] - samples[-1]), interior, kind)
+            self.assertLess(max(abs(value) for value in samples), 32767, kind)
 
     def test_metadata_budget_and_format_mismatches_are_rejected(self):
         spec = copy.deepcopy(self.spec)
@@ -115,7 +161,7 @@ class AudioManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(AudioError, "invalid or duplicate path"):
             self.validate(spec)
         spec = copy.deepcopy(self.spec)
-        spec["outputs"]["sfx.tap"]["kind"] = "music"
+        spec["outputs"]["sfx.tap"]["kind"] = "voice"
         with self.assertRaisesRegex(AudioError, "invalid kind or id"):
             self.validate(spec)
         self.output.write_bytes(b"not wav data" * 10)

@@ -4,6 +4,8 @@ const MOTION = preload("res://trial_motion.gd")
 const UI = preload("res://combat_bindings.gd")
 const NIGHT = preload("res://nightfall.gd")
 const SFX = preload("res://sfx.gd")
+const AMBIENCE = preload("res://ambience.gd")
+const MUSIC = preload("res://music.gd")
 const RESULT_HINTS := {
 	"dodge": "闪避",
 	"miss": "未命中",
@@ -37,6 +39,8 @@ var beam: MeshInstance3D
 var testing := false
 var observer: Node
 var sfx: Node
+var ambience: Node
+var music: Node
 var _camera_base := Vector3.ZERO
 var _shake := 0.0
 var _shake_phase := 0.0
@@ -134,6 +138,11 @@ func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
 			observer = preload("res://trial_check.gd").new()
 	sfx = SFX.new()
 	add_child(sfx)
+	ambience = AMBIENCE.new()
+	add_child(ambience)
+	music = MUSIC.new()
+	add_child(music)
+	sfx.key_cue.connect(music.on_cue)
 	if observer:
 		add_child(observer)
 	deadline = Time.get_ticks_msec()+15000
@@ -219,6 +228,8 @@ func _process(dt: float) -> void:
 func receive(data: Dictionary) -> void:
 	if sfx and not state.is_empty():
 		sfx.on_snapshot(state, data)
+	if ambience:
+		ambience.on_snapshot(data)
 	if boss:
 		boss.locate(self,data)
 		if not state.is_empty() and data.Foe.Boss!=state.Foe.Boss:

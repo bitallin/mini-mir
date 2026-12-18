@@ -9,6 +9,30 @@
     "sample_width": 2
   },
   "outputs": {
+    "ambience.gate": {
+      "clip": "gate",
+      "path": "production/art/phase2_preview/godot/ambience_gate.wav",
+      "kind": "ambience",
+      "duration_ms": 4000,
+      "bytes": 176444,
+      "sha256": "6055f1095214c194cd841bc6067c41ed9bc7230b5bcb9389a9723779b5757ad1",
+      "budget": {
+        "bytes": 196608
+      },
+      "loop": true
+    },
+    "music.nightfall": {
+      "clip": "nightfall",
+      "path": "production/art/phase2_preview/godot/music_nightfall.wav",
+      "kind": "music",
+      "duration_ms": 8000,
+      "bytes": 352844,
+      "sha256": "1d4c13134746640c13d256c936ea1ae76dbd9627bb72ea5e0041f47357637ebf",
+      "budget": {
+        "bytes": 393216
+      },
+      "loop": true
+    },
     "sfx.clear": {
       "clip": "clear",
       "path": "production/art/phase2_preview/godot/sfx_clear.wav",

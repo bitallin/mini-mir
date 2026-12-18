@@ -106,6 +106,14 @@ var _ui_label: Label
 var _ui_minus: Button
 var _ui_plus: Button
 var _ui_mute: Button
+var _ambience_label: Label
+var _ambience_minus: Button
+var _ambience_plus: Button
+var _ambience_mute: Button
+var _music_label: Label
+var _music_minus: Button
+var _music_plus: Button
+var _music_mute: Button
 var _flash_toggle: Button
 var _shake_toggle: Button
 var _repeat_timer: Timer
@@ -116,6 +124,10 @@ var _audio_volume := AUDIO.DEFAULT_VOLUME
 var _audio_muted := false
 var _ui_volume := AUDIO.DEFAULT_UI_VOLUME
 var _ui_muted := false
+var _ambience_volume := AUDIO.DEFAULT_AMBIENCE_VOLUME
+var _ambience_muted := false
+var _music_volume := AUDIO.DEFAULT_MUSIC_VOLUME
+var _music_muted := false
 var _reduce_flash := FEEDBACK.DEFAULT_REDUCE_FLASH
 var _screen_shake := FEEDBACK.DEFAULT_SCREEN_SHAKE
 var _defaults: Button
@@ -136,6 +148,10 @@ func _ready() -> void:
 	_audio_muted = bool(settings.get("sfx_muted", false))
 	_ui_volume = float(settings.get("ui_volume", AUDIO.DEFAULT_UI_VOLUME))
 	_ui_muted = bool(settings.get("ui_muted", false))
+	_ambience_volume = float(settings.get("ambience_volume", AUDIO.DEFAULT_AMBIENCE_VOLUME))
+	_ambience_muted = bool(settings.get("ambience_muted", false))
+	_music_volume = float(settings.get("music_volume", AUDIO.DEFAULT_MUSIC_VOLUME))
+	_music_muted = bool(settings.get("music_muted", false))
 	var feedback: Dictionary = FEEDBACK.load_values()
 	_reduce_flash = bool(feedback.get("reduce_flash", FEEDBACK.DEFAULT_REDUCE_FLASH))
 	_screen_shake = bool(feedback.get("screen_shake", FEEDBACK.DEFAULT_SCREEN_SHAKE))
@@ -532,32 +548,46 @@ func build_modal() -> void:
 	_scrim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_scrim.mouse_filter = MOUSE_FILTER_STOP
 	_scrim.hide()
-	_modal = plate(self, Rect2(0, 0, 340, 288), Color("#1d1b15"), GOLD, 12)
+	_modal = plate(self, Rect2(0, 0, 340, 374), Color("#1d1b15"), GOLD, 12)
 	_modal.mouse_filter = MOUSE_FILTER_STOP
 	_modal.z_index = 21
 	_modal_title = label(_modal, Rect2(16, 12, 308, 31), "", 18, GOLD, CENTER, true)
 	_modal_body = label(_modal, Rect2(20, 45, 300, 57), "", 13, PAPER, CENTER)
 	_modal_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_audio_panel = group(_modal, Vector2(340, 288))
-	_audio_minus = button(_audio_panel, Rect2(20, 52, 42, 36), "减小音效")
+	_audio_panel = group(_modal, Vector2(340, 374))
+	_audio_minus = button(_audio_panel, Rect2(20, 48, 42, 36), "减小音效")
 	_audio_minus.text = "−"
-	_audio_label = label(_audio_panel, Rect2(66, 52, 132, 36), "音效 80%", 13, PAPER, CENTER, true)
-	_audio_plus = button(_audio_panel, Rect2(202, 52, 42, 36), "增大音效")
+	_audio_label = label(_audio_panel, Rect2(66, 48, 132, 36), "音效 80%", 13, PAPER, CENTER, true)
+	_audio_plus = button(_audio_panel, Rect2(202, 48, 42, 36), "增大音效")
 	_audio_plus.text = "+"
-	_audio_mute = button(_audio_panel, Rect2(250, 52, 70, 36), "静音")
+	_audio_mute = button(_audio_panel, Rect2(250, 48, 70, 36), "静音")
 	_audio_mute.text = "静音"
-	_ui_minus = button(_audio_panel, Rect2(20, 94, 42, 36), "减小界面音量")
+	_ui_minus = button(_audio_panel, Rect2(20, 92, 42, 36), "减小界面音量")
 	_ui_minus.text = "−"
-	_ui_label = label(_audio_panel, Rect2(66, 94, 132, 36), "界面 80%", 13, PAPER, CENTER, true)
-	_ui_plus = button(_audio_panel, Rect2(202, 94, 42, 36), "增大界面音量")
+	_ui_label = label(_audio_panel, Rect2(66, 92, 132, 36), "界面 80%", 13, PAPER, CENTER, true)
+	_ui_plus = button(_audio_panel, Rect2(202, 92, 42, 36), "增大界面音量")
 	_ui_plus.text = "+"
-	_ui_mute = button(_audio_panel, Rect2(250, 94, 70, 36), "界面静音")
+	_ui_mute = button(_audio_panel, Rect2(250, 92, 70, 36), "界面静音")
 	_ui_mute.text = "静音"
-	_flash_toggle = button(_audio_panel, Rect2(20, 136, 300, 34), "降低闪光")
+	_ambience_minus = button(_audio_panel, Rect2(20, 136, 42, 36), "减小环境音量")
+	_ambience_minus.text = "−"
+	_ambience_label = label(_audio_panel, Rect2(66, 136, 132, 36), "环境 80%", 13, PAPER, CENTER, true)
+	_ambience_plus = button(_audio_panel, Rect2(202, 136, 42, 36), "增大环境音量")
+	_ambience_plus.text = "+"
+	_ambience_mute = button(_audio_panel, Rect2(250, 136, 70, 36), "环境静音")
+	_ambience_mute.text = "静音"
+	_music_minus = button(_audio_panel, Rect2(20, 180, 42, 36), "减小音乐音量")
+	_music_minus.text = "−"
+	_music_label = label(_audio_panel, Rect2(66, 180, 132, 36), "音乐 80%", 13, PAPER, CENTER, true)
+	_music_plus = button(_audio_panel, Rect2(202, 180, 42, 36), "增大音乐音量")
+	_music_plus.text = "+"
+	_music_mute = button(_audio_panel, Rect2(250, 180, 70, 36), "音乐静音")
+	_music_mute.text = "静音"
+	_flash_toggle = button(_audio_panel, Rect2(20, 224, 300, 34), "降低闪光")
 	_flash_toggle.text = "降低闪光：关闭"
-	_shake_toggle = button(_audio_panel, Rect2(20, 176, 300, 34), "屏幕震动")
+	_shake_toggle = button(_audio_panel, Rect2(20, 262, 300, 34), "屏幕震动")
 	_shake_toggle.text = "屏幕震动：开启"
-	label(_audio_panel, Rect2(20, 216, 300, 18), "音量与无障碍选项 · 修改后立即保存", 9, PAPER, CENTER)
+	label(_audio_panel, Rect2(20, 298, 300, 18), "音量与无障碍选项 · 修改后立即保存", 9, PAPER, CENTER)
 	_repeat_timer = Timer.new()
 	_repeat_timer.one_shot = true
 	add_child(_repeat_timer)
@@ -568,16 +598,23 @@ func build_modal() -> void:
 	_ui_minus.pressed.connect(_on_volume_pressed.bind(_ui_minus))
 	_ui_plus.pressed.connect(_on_volume_pressed.bind(_ui_plus))
 	_ui_mute.pressed.connect(_toggle_ui_mute)
-	for control: Button in [_audio_minus, _audio_plus, _ui_minus, _ui_plus]:
+	_ambience_minus.pressed.connect(_on_volume_pressed.bind(_ambience_minus))
+	_ambience_plus.pressed.connect(_on_volume_pressed.bind(_ambience_plus))
+	_ambience_mute.pressed.connect(_toggle_ambience_mute)
+	_music_minus.pressed.connect(_on_volume_pressed.bind(_music_minus))
+	_music_plus.pressed.connect(_on_volume_pressed.bind(_music_plus))
+	_music_mute.pressed.connect(_toggle_music_mute)
+	for control: Button in [_audio_minus, _audio_plus, _ui_minus, _ui_plus,
+			_ambience_minus, _ambience_plus, _music_minus, _music_plus]:
 		control.button_down.connect(_begin_volume_hold.bind(control))
 		control.button_up.connect(_end_volume_hold.bind(control))
 	_flash_toggle.pressed.connect(_toggle_reduce_flash)
 	_shake_toggle.pressed.connect(_toggle_screen_shake)
 	_audio_panel.hide()
-	_defaults = button(_modal, Rect2(20, 240, 142, 36), "恢复默认")
+	_defaults = button(_modal, Rect2(20, 326, 142, 36), "恢复默认")
 	_defaults.text = "恢复默认"
 	_defaults.pressed.connect(_reset_defaults)
-	_close = button(_modal, Rect2(178, 240, 142, 36), "返回世界")
+	_close = button(_modal, Rect2(178, 326, 142, 36), "返回世界")
 	_close.text = "返回世界"
 	_close.pressed.connect(close_modal)
 	_close.focus_neighbor_top = NodePath(".")
@@ -616,6 +653,26 @@ func _toggle_ui_mute() -> void:
 	_apply_audio()
 
 
+func _change_ambience(delta: float) -> void:
+	_ambience_volume = clampf(snappedf(_ambience_volume + delta, 0.05), 0.0, 1.0)
+	_apply_audio()
+
+
+func _toggle_ambience_mute() -> void:
+	_ambience_muted = not _ambience_muted
+	_apply_audio()
+
+
+func _change_music(delta: float) -> void:
+	_music_volume = clampf(snappedf(_music_volume + delta, 0.05), 0.0, 1.0)
+	_apply_audio()
+
+
+func _toggle_music_mute() -> void:
+	_music_muted = not _music_muted
+	_apply_audio()
+
+
 func _toggle_reduce_flash() -> void:
 	_reduce_flash = not _reduce_flash
 	FEEDBACK.save_values(_reduce_flash, _screen_shake)
@@ -635,6 +692,10 @@ func _reset_defaults() -> void:
 	_audio_muted = false
 	_ui_volume = AUDIO.DEFAULT_UI_VOLUME
 	_ui_muted = false
+	_ambience_volume = AUDIO.DEFAULT_AMBIENCE_VOLUME
+	_ambience_muted = false
+	_music_volume = AUDIO.DEFAULT_MUSIC_VOLUME
+	_music_muted = false
 	_reduce_flash = FEEDBACK.DEFAULT_REDUCE_FLASH
 	_screen_shake = FEEDBACK.DEFAULT_SCREEN_SHAKE
 	FEEDBACK.save_values(_reduce_flash, _screen_shake)
@@ -653,6 +714,10 @@ func _step_volume(control: Button) -> void:
 		_audio_plus: _change_audio(AUDIO.STEP)
 		_ui_minus: _change_ui_audio(-AUDIO.STEP)
 		_ui_plus: _change_ui_audio(AUDIO.STEP)
+		_ambience_minus: _change_ambience(-AUDIO.STEP)
+		_ambience_plus: _change_ambience(AUDIO.STEP)
+		_music_minus: _change_music(-AUDIO.STEP)
+		_music_plus: _change_music(AUDIO.STEP)
 
 
 func _on_volume_pressed(control: Button) -> void:
@@ -703,7 +768,10 @@ func _cancel_volume_hold() -> void:
 func _apply_audio() -> void:
 	AUDIO.apply_to_bus(_audio_volume, _audio_muted)
 	AUDIO.apply_to_bus(_ui_volume, _ui_muted, "UI")
-	AUDIO.save_values(_audio_volume, _audio_muted, _ui_volume, _ui_muted)
+	AUDIO.apply_to_bus(_ambience_volume, _ambience_muted, "Ambience")
+	AUDIO.apply_to_bus(_music_volume, _music_muted, "Music")
+	AUDIO.save_values(_audio_volume, _audio_muted, _ui_volume, _ui_muted,
+		_ambience_volume, _ambience_muted, _music_volume, _music_muted)
 	_refresh_audio()
 
 
@@ -712,6 +780,10 @@ func _refresh_audio() -> void:
 		return
 	_refresh_channel(_audio_label, _audio_mute, _audio_minus, _audio_plus, _audio_volume, _audio_muted, "音效")
 	_refresh_channel(_ui_label, _ui_mute, _ui_minus, _ui_plus, _ui_volume, _ui_muted, "界面")
+	_refresh_channel(_ambience_label, _ambience_mute, _ambience_minus, _ambience_plus,
+		_ambience_volume, _ambience_muted, "环境")
+	_refresh_channel(_music_label, _music_mute, _music_minus, _music_plus,
+		_music_volume, _music_muted, "音乐")
 	if _flash_toggle != null:
 		_flash_toggle.text = "降低闪光：%s" % ("开启" if _reduce_flash else "关闭")
 		_flash_toggle.accessibility_name = "降低闪光" + ("，已开启" if _reduce_flash else "，已关闭")
@@ -767,7 +839,9 @@ func show_modal(section: String, source: Button) -> void:
 func _configure_modal_focus(settings: bool) -> void:
 	var order: Array[Button] = [_close]
 	if settings:
-		order = [_audio_minus, _audio_plus, _audio_mute, _ui_minus, _ui_plus, _ui_mute, _flash_toggle, _shake_toggle, _defaults, _close]
+		order = [_audio_minus, _audio_plus, _audio_mute, _ui_minus, _ui_plus, _ui_mute,
+			_ambience_minus, _ambience_plus, _ambience_mute, _music_minus, _music_plus, _music_mute,
+			_flash_toggle, _shake_toggle, _defaults, _close]
 	for index in order.size():
 		var control := order[index]
 		control.focus_next = _focus_path(control, order[(index + 1) % order.size()])
@@ -778,19 +852,27 @@ func _configure_modal_focus(settings: bool) -> void:
 		_focus_side(control, "bottom", control)
 	if not settings:
 		return
-	var tops: Array[Button] = [_audio_minus, _audio_plus, _audio_mute]
-	var middles: Array[Button] = [_ui_minus, _ui_plus, _ui_mute]
-	for row: Array[Button] in [tops, middles]:
+	var rows: Array = [
+		[_audio_minus, _audio_plus, _audio_mute],
+		[_ui_minus, _ui_plus, _ui_mute],
+		[_ambience_minus, _ambience_plus, _ambience_mute],
+		[_music_minus, _music_plus, _music_mute],
+	]
+	for row_variant: Variant in rows:
+		var row: Array = row_variant
 		for index in row.size():
-			var control: Button = row[index]
-			_focus_side(control, "left", row[(index - 1 + row.size()) % row.size()])
-			_focus_side(control, "right", row[(index + 1) % row.size()])
-	for column in 3:
-		_focus_side(tops[column], "top", tops[column])
-		_focus_side(tops[column], "bottom", middles[column])
-		_focus_side(middles[column], "top", tops[column])
-		_focus_side(middles[column], "bottom", _flash_toggle)
-	_focus_side(_flash_toggle, "top", _ui_plus)
+			var control: Button = row[index] as Button
+			_focus_side(control, "left", row[(index - 1 + row.size()) % row.size()] as Button)
+			_focus_side(control, "right", row[(index + 1) % row.size()] as Button)
+	for row_index in rows.size():
+		var row: Array = rows[row_index]
+		for column in 3:
+			var control: Button = row[column] as Button
+			var above: Button = control if row_index == 0 else rows[row_index - 1][column] as Button
+			var below: Button = _flash_toggle if row_index + 1 >= rows.size() else rows[row_index + 1][column] as Button
+			_focus_side(control, "top", above)
+			_focus_side(control, "bottom", below)
+	_focus_side(_flash_toggle, "top", _music_plus)
 	_focus_side(_flash_toggle, "bottom", _shake_toggle)
 	_focus_side(_shake_toggle, "top", _flash_toggle)
 	_focus_side(_shake_toggle, "bottom", _defaults)
@@ -922,7 +1004,10 @@ func route_pointer(id: int, point: Vector2, pressed: bool, canceled := false) ->
 			available = [_close]
 			if _audio_panel.visible:
 				available = [_audio_minus, _audio_plus, _audio_mute,
-					_ui_minus, _ui_plus, _ui_mute, _flash_toggle, _shake_toggle, _defaults, _close]
+					_ui_minus, _ui_plus, _ui_mute,
+					_ambience_minus, _ambience_plus, _ambience_mute,
+					_music_minus, _music_plus, _music_mute,
+					_flash_toggle, _shake_toggle, _defaults, _close]
 		var unavailable := false
 		var claimed := false
 		for node in available:

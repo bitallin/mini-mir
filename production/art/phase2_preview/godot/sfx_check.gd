@@ -2,12 +2,16 @@ extends SceneTree
 
 const SFX := preload("res://sfx.gd")
 const UI_SFX := preload("res://ui_sfx.gd")
+const AMBIENCE := preload("res://ambience.gd")
+const MUSIC := preload("res://music.gd")
 const AUDIO := preload("res://audio_settings.gd")
 const TRIAL := preload("res://trial.gd")
 
 var failures: Array[String] = []
 var sfx: SFX
 var ui_sfx: UI_SFX
+var ambience: AMBIENCE
+var music: MUSIC
 
 
 func check(condition: bool, message: String) -> void:
@@ -56,9 +60,17 @@ func _initialize() -> void:
 	ui_sfx = UI_SFX.new()
 	ui_sfx.name = "UiSfxCheck"
 	root.add_child(ui_sfx)
+	ambience = AMBIENCE.new()
+	ambience.name = "AmbienceCheck"
+	root.add_child(ambience)
+	music = MUSIC.new()
+	music.name = "MusicCheck"
+	root.add_child(music)
 	await process_frame
 	_check_clips()
 	_check_ui_clips()
+	_check_ambience()
+	_check_music()
 	_check_events()
 	_check_result_hints()
 	_stop_voices()
@@ -70,7 +82,7 @@ func _initialize() -> void:
 		await process_frame
 	OS.delay_msec(100)
 	if failures.is_empty():
-		print("PASS sfx: %d clips on SFX bus, %d UI clips on UI bus, snapshot event diff and voice rotation" %
+		print("PASS sfx: %d clips on SFX bus, %d UI clips on UI bus, 1 ambience loop on Ambience bus, 1 music loop on Music bus, snapshot event diff and voice rotation" %
 			[SFX.STREAMS.size(), UI_SFX.STREAMS.size()])
 		quit(0)
 	else:
@@ -128,6 +140,99 @@ func _check_result_hints() -> void:
 			"result hint %s expected %s got %s" % [result, expected[result], TRIAL.result_hint(result)])
 
 
+func _check_ambience() -> void:
+	check(AudioServer.get_bus_index("Ambience") >= 0, "Ambience bus was not created")
+	check(ambience.player != null, "ambience player was not created")
+	if ambience.player == null:
+		return
+	var stream := ambience.STREAM as AudioStream
+	check(stream is AudioStreamWAV, "ambience clip is not an imported WAV stream")
+	if stream is AudioStreamWAV:
+		var wav := stream as AudioStreamWAV
+		check(wav.loop_mode == AudioStreamWAV.LOOP_FORWARD, "ambience loop mode is not forward")
+		check(wav.loop_begin == 0, "ambience loop begins at %d" % wav.loop_begin)
+		check(wav.loop_end == 88200, "ambience loop end is %d, expected 88200" % wav.loop_end)
+		check(absf(wav.get_length() - 4.0) < 0.01, "ambience length %.3f" % wav.get_length())
+	check(ambience.player.bus == "Ambience", "ambience player bus is %s" % ambience.player.bus)
+	check(ambience.player.stream == stream, "ambience stream is not bound to the player")
+	check(ambience.player.playing, "ambience loop is not playing")
+	check(absf(ambience.player.volume_db - AMBIENCE.BASE_DB) < 0.01,
+		"ambience base volume %.2f" % ambience.player.volume_db)
+	var settings := AUDIO.load_values()
+	for key: String in ["ambience_volume", "ambience_muted"]:
+		check(settings.has(key), "audio settings missing %s" % key)
+	check(float(settings.get("ambience_volume", -1.0)) >= 0.0 and float(settings.get("ambience_volume", 2.0)) <= 1.0,
+		"ambience volume out of range: %s" % str(settings.get("ambience_volume")))
+	var active := base_field()
+	check(AMBIENCE.combat_active(active), "active field should duck ambience")
+	var cleared := active.duplicate(true)
+	cleared["Cleared"] = true
+	check(not AMBIENCE.combat_active(cleared), "cleared field should not duck ambience")
+	var dead := active.duplicate(true)
+	dead["HP"] = 0
+	check(not AMBIENCE.combat_active(dead), "dead player should not duck ambience")
+	var pack_only := active.duplicate(true)
+	pack_only["EnemyHP"] = 0
+	pack_only["Field"]["Pack"] = [{"HP": 0}, {"HP": 150}, {"HP": 0}]
+	check(AMBIENCE.combat_active(pack_only), "living hound should duck ambience")
+	pack_only["Field"]["Pack"] = [{"HP": 0}, {"HP": 0}, {"HP": 0}]
+	check(not AMBIENCE.combat_active(pack_only), "idle field should not duck ambience")
+	check(not AMBIENCE.combat_active({}), "empty snapshot should not duck ambience")
+	ambience.on_snapshot(active)
+	ambience._advance(1.0)
+	check(absf(ambience.player.volume_db - (AMBIENCE.BASE_DB + AMBIENCE.COMBAT_DB)) < 0.05,
+		"combat duck volume %.2f" % ambience.player.volume_db)
+	ambience.on_snapshot(cleared)
+	ambience._advance(1.0)
+	check(absf(ambience.player.volume_db - AMBIENCE.BASE_DB) < 0.05,
+		"ambience did not recover after clear: %.2f" % ambience.player.volume_db)
+
+
+func _check_music() -> void:
+	check(AudioServer.get_bus_index("Music") >= 0, "Music bus was not created")
+	check(music.player != null, "music player was not created")
+	if music.player == null:
+		return
+	var stream := music.STREAM as AudioStream
+	check(stream is AudioStreamWAV, "music clip is not an imported WAV stream")
+	if stream is AudioStreamWAV:
+		var wav := stream as AudioStreamWAV
+		check(wav.loop_mode == AudioStreamWAV.LOOP_FORWARD, "music loop mode is not forward")
+		check(wav.loop_begin == 0, "music loop begins at %d" % wav.loop_begin)
+		check(wav.loop_end == 176400, "music loop end is %d, expected 176400" % wav.loop_end)
+		check(absf(wav.get_length() - 8.0) < 0.01, "music length %.3f" % wav.get_length())
+	check(music.player.bus == "Music", "music player bus is %s" % music.player.bus)
+	check(music.player.stream == stream, "music stream is not bound to the player")
+	check(music.player.playing, "music loop is not playing")
+	check(absf(music.player.volume_db - MUSIC.BASE_DB) < 0.01,
+		"music base volume %.2f" % music.player.volume_db)
+	var settings := AUDIO.load_values()
+	for key: String in ["music_volume", "music_muted"]:
+		check(settings.has(key), "audio settings missing %s" % key)
+	check(float(settings.get("music_volume", -1.0)) >= 0.0 and float(settings.get("music_volume", 2.0)) <= 1.0,
+		"music volume out of range: %s" % str(settings.get("music_volume")))
+	var expected_cues := ["warning", "slam", "death", "loot", "clear", "levelup", "pickup"]
+	check(SFX.KEY_CUES.size() == expected_cues.size(), "unexpected key cue count %d" % SFX.KEY_CUES.size())
+	for clip: String in expected_cues:
+		check(SFX.KEY_CUES.has(clip), "missing music duck cue %s" % clip)
+	sfx.key_cue.connect(music.on_cue)
+	music._duck_hold = 0.0
+	music._offset_db = 0.0
+	music.player.volume_db = MUSIC.BASE_DB
+	sfx.play("swing")
+	check(absf(music._duck_hold) < 0.001, "non-key clip ducked the music")
+	sfx.play("warning")
+	check(absf(music._duck_hold - MUSIC.DUCK_HOLD) < 0.001,
+		"key cue did not request a music duck: %.2f" % music._duck_hold)
+	music._advance(0.3)
+	check(absf(music.player.volume_db - (MUSIC.BASE_DB + MUSIC.DUCK_DB)) < 0.05,
+		"music duck volume %.2f" % music.player.volume_db)
+	music._advance(0.2)
+	music._advance(0.1)
+	check(absf(music.player.volume_db - MUSIC.BASE_DB) < 0.05,
+		"music did not recover after duck: %.2f" % music.player.volume_db)
+
+
 func _check_ui_clips() -> void:
 	check(AudioServer.get_bus_index("UI") >= 0, "UI bus was not created")
 	check(UI_SFX.STREAMS.size() == 3, "expected 3 UI clips, got %d" % UI_SFX.STREAMS.size())
@@ -173,6 +278,10 @@ func _stop_voices() -> void:
 			var player := voice as AudioStreamPlayer
 			if player != null:
 				player.stop()
+	if ambience != null and ambience.player != null:
+		ambience.player.stop()
+	if music != null and music.player != null:
+		music.player.stop()
 
 
 func _release_voices() -> void:
@@ -186,12 +295,24 @@ func _release_voices() -> void:
 			var player := voice as AudioStreamPlayer
 			if player != null:
 				player.stream = null
+	if ambience != null and ambience.player != null:
+		ambience.player.stream = null
+	if music != null and music.player != null:
+		music.player.stream = null
 	root.remove_child(sfx)
 	sfx.free()
 	sfx = null
 	root.remove_child(ui_sfx)
 	ui_sfx.free()
 	ui_sfx = null
+	if ambience != null:
+		root.remove_child(ambience)
+		ambience.free()
+		ambience = null
+	if music != null:
+		root.remove_child(music)
+		music.free()
+		music = null
 
 
 func _check_events() -> void:

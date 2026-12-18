@@ -42,6 +42,12 @@ def _render(name, duration, synth):
     return _normalize(samples)
 
 
+def _render_loop(name, duration, synth):
+    rng = random.Random(name)
+    samples = synth(int(RATE * duration), rng)
+    return _normalize(samples, peak=0.6)
+
+
 def _swing(t, duration, rng):
     air = rng.uniform(-1.0, 1.0)
     envelope = math.sin(math.pi * min(1.0, t / duration)) ** 1.4
@@ -198,7 +204,133 @@ def _ui_ready(t, duration, rng):
     return envelope * (first * 0.7 + second)
 
 
+def _circular_average(values, window, passes):
+    # Circular moving averages keep every sample connected across the loop seam.
+    count = len(values)
+    smoothed = list(values)
+    for _ in range(passes):
+        total = sum(smoothed[i % count] for i in range(window))
+        current = [0.0] * count
+        for i in range(count):
+            current[i] = total / window
+            total += smoothed[(i + window) % count] - smoothed[i]
+        smoothed = current
+    return smoothed
+
+
+def _scale_rms(values, target):
+    rms = math.sqrt(sum(value * value for value in values) / max(len(values), 1))
+    if rms <= 1e-9:
+        return [0.0] * len(values)
+    scale = target / rms
+    return [value * scale for value in values]
+
+
+def _gate_loop(count, rng):
+    # Wind through the old moon gate with sparse ember crackle. Noise beds are
+    # smoothed circularly and gusts use whole cycles over the loop duration, so
+    # the last sample flows into the first without a seam.
+    low = _circular_average([rng.uniform(-1.0, 1.0) for _ in range(count)], 181, 3)
+    air = _circular_average([rng.uniform(-1.0, 1.0) for _ in range(count)], 9, 2)
+    low = _scale_rms(low, 0.72)
+    air = _scale_rms(air, 0.22)
+    duration = count / RATE
+    samples = [0.0] * count
+    for i in range(count):
+        t = i / RATE
+        gust = (0.62 + 0.24 * math.sin(TAU * 3.0 * t / duration + 0.7)
+                + 0.12 * math.sin(TAU * 5.0 * t / duration + 2.1))
+        drift = (0.55 + 0.28 * math.sin(TAU * 4.0 * t / duration + 1.3)
+                 + 0.17 * math.sin(TAU * 7.0 * t / duration + 0.2))
+        samples[i] = low[i] * gust + air[i] * drift
+    for _ in range(9):
+        start = rng.randrange(count)
+        length = int(RATE * rng.uniform(0.015, 0.04))
+        tau = rng.uniform(0.003, 0.009)
+        amplitude = rng.uniform(0.18, 0.42) * rng.choice((-1.0, 1.0))
+        for step in range(length):
+            samples[(start + step) % count] += (
+                amplitude * rng.uniform(-1.0, 1.0) * math.exp(-step / (tau * RATE)))
+    return [math.tanh(value * 1.1) for value in samples]
+
+
+def _add_ring(samples, start, frequency, amplitude, decay, seconds, partials):
+    count = len(samples)
+    steps = min(count, int(RATE * seconds))
+    decay_step = math.exp(-1.0 / (decay * RATE))
+    attack = max(1, int(RATE * 0.004))
+    for ratio, weight in partials:
+        phase_step = TAU * frequency * ratio / RATE
+        gain = amplitude * weight
+        for step in range(steps):
+            if gain < 1e-4:
+                break
+            envelope = gain * min(1.0, step / attack)
+            samples[(start + step) % count] += math.sin(phase_step * step) * envelope
+            gain *= decay_step
+
+
+def _add_drum(samples, start, amplitude, rng):
+    count = len(samples)
+    steps = int(RATE * 0.32)
+    attack = max(1, int(RATE * 0.002))
+    snap_steps = int(RATE * 0.02)
+    phase = 0.0
+    for step in range(steps):
+        t = step / RATE
+        phase += TAU * (48.0 + 30.0 * math.exp(-t / 0.04)) / RATE
+        tone = math.sin(phase) * math.exp(-t / 0.11)
+        snap = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.006) * 0.25 if step < snap_steps else 0.0
+        samples[(start + step) % count] += amplitude * min(1.0, step / attack) * (tone + snap)
+
+
+def _nightfall_music(count, rng):
+    # Dark D-minor drone with a repeating low bell and frame-drum motif. Every
+    # partial uses a whole number of cycles over the loop and decaying tails
+    # wrap modulo the loop length, keeping the seam continuous.
+    duration = count / RATE
+    unit = 1.0 / duration
+
+    def snap(frequency):
+        return round(frequency * duration) * unit
+
+    base = snap(73.416)
+    voices = [
+        (base, 0.32, 1, 0.3, 0.32),
+        (base + unit, 0.18, 2, 1.4, 0.40),
+        (snap(110.0), 0.22, 1, 2.2, 0.30),
+        (snap(146.83), 0.15, 3, 0.5, 0.42),
+        (snap(174.61), 0.09, 2, 2.9, 0.50),
+        (snap(220.0), 0.06, 4, 1.1, 0.55),
+    ]
+    samples = [0.0] * count
+    for i in range(count):
+        t = i / RATE
+        value = 0.0
+        for frequency, amplitude, cycles, phase, depth in voices:
+            swell = 1.0 - depth * (0.5 + 0.5 * math.sin(TAU * cycles * t / duration + phase))
+            value += amplitude * swell * math.sin(TAU * frequency * t + phase)
+        samples[i] = value
+    bell = ((1.0, 1.0), (2.0, 0.32), (2.76, 0.15), (4.07, 0.06))
+    for offset in (0.55, 4.55):
+        _add_ring(samples, int(RATE * offset), 293.66, 0.13, 0.60, 2.4, bell)
+    for offset in (2.55, 6.55):
+        _add_ring(samples, int(RATE * offset), 220.0, 0.10, 0.72, 2.6,
+                  ((1.0, 1.0), (2.0, 0.28), (3.0, 0.12)))
+    for index, offset in enumerate((0.0, 2.0, 4.0, 6.0)):
+        _add_drum(samples, int(RATE * offset), 0.14 if index % 2 == 0 else 0.10, rng)
+    return [math.tanh(value * 1.12) for value in samples]
+
+
+LOOP_KINDS = {"ambience", "music"}
+
 CLIPS = {
+    "ambience": {
+        "gate": (4.0, _gate_loop),
+    },
+    "music": {
+        "nightfall": (8.0, _nightfall_music),
+    },
     "sfx": {
         "swing": (0.16, _swing),
         "dodge": (0.22, _dodge),
@@ -226,7 +358,10 @@ CLIPS = {
 
 def render(kind, clip):
     duration, synth = CLIPS[kind][clip]
-    samples = _render(clip, duration, synth)
+    if kind in LOOP_KINDS:
+        samples = _render_loop(clip, duration, synth)
+    else:
+        samples = _render(clip, duration, synth)
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as stream:
         stream.setnchannels(1)

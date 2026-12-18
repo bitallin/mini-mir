@@ -1,5 +1,7 @@
 extends Node
 
+signal key_cue(clip: String)
+
 const AUDIO := preload("res://audio_settings.gd")
 
 # Client-side feedback for events the server authoritatively settles. All clips
@@ -38,6 +40,8 @@ const VOLUME_DB := {
 	"pickup": -4.0,
 	"clear": -1.0,
 }
+# Cues that make the music dip briefly so warnings and rewards stay readable.
+const KEY_CUES := ["warning", "slam", "death", "loot", "clear", "levelup", "pickup"]
 const VOICES := 3
 const HISTORY_LIMIT := 128
 const BUS_NAME := "SFX"
@@ -48,7 +52,7 @@ var _next: Dictionary = {}
 
 
 func _ready() -> void:
-	_ensure_bus()
+	AUDIO.ensure_bus(BUS_NAME)
 	var settings: Dictionary = AUDIO.load_values()
 	AUDIO.apply_to_bus(float(settings.get("sfx_volume", AUDIO.DEFAULT_VOLUME)),
 		bool(settings.get("sfx_muted", false)))
@@ -65,15 +69,6 @@ func _ready() -> void:
 			pool.append(player)
 		_voices[clip] = pool
 		_next[clip] = 0
-
-
-func _ensure_bus() -> void:
-	if AudioServer.get_bus_index(BUS_NAME) >= 0:
-		return
-	var index := AudioServer.bus_count
-	AudioServer.add_bus(index)
-	AudioServer.set_bus_name(index, BUS_NAME)
-	AudioServer.set_bus_send(index, "Master")
 
 
 # Give the audio thread a mix window to release stopped playbacks before the
@@ -100,6 +95,8 @@ func play(clip: String) -> bool:
 	if not STREAMS.has(clip):
 		push_error("Unknown SFX clip: " + clip)
 		return false
+	if clip in KEY_CUES:
+		key_cue.emit(clip)
 	history.append(clip)
 	while history.size() > HISTORY_LIMIT:
 		history.pop_front()

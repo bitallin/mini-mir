@@ -7,7 +7,8 @@ import wave
 from pathlib import Path, PurePosixPath
 
 SCHEMA_VERSION = 1
-KINDS = {"sfx", "ui"}
+KINDS = {"sfx", "ui", "ambience", "music"}
+LOOP_KINDS = {"ambience", "music"}
 HEX_DIGITS = set("0123456789abcdef")
 
 
@@ -110,6 +111,13 @@ def _validate_spec(spec, context="audio spec"):
         if not _positive_int(output.get("duration_ms")) or \
                 not _positive_int(output.get("bytes")) or not _is_sha256(output.get("sha256")):
             raise AudioError(f"{context}: invalid metadata for {output_id}")
+        loop = output.get("loop", False)
+        if not isinstance(loop, bool):
+            raise AudioError(f"{context}: output {output_id} has invalid loop flag")
+        if loop and kind not in LOOP_KINDS:
+            raise AudioError(f"{context}: output {output_id} cannot loop")
+        if kind in LOOP_KINDS and not loop:
+            raise AudioError(f"{context}: output {output_id} must declare loop")
         budget = output.get("budget")
         if not isinstance(budget, dict) or set(budget) != {"bytes"} or not _positive_int(budget["bytes"]):
             raise AudioError(f"{context}: output {output_id} has invalid budget")
@@ -145,5 +153,6 @@ def validate_audio(spec_path, repo_root):
         if digest != output["sha256"]:
             raise AudioError(f"{output_id}: output sha256 mismatch")
         results[output_id] = {"path": output["path"], "clip": output["clip"], "kind": output["kind"],
-                              "duration_ms": info["duration_ms"], "bytes": len(data), "sha256": digest}
+                              "duration_ms": info["duration_ms"], "bytes": len(data), "sha256": digest,
+                              "loop": bool(output.get("loop", False))}
     return {"outputs": results}

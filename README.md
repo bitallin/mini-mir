@@ -42,14 +42,14 @@ make check
 | `make field-danger-check` | 在野外试炼中站入猎犬群直至倒地，验证受伤闪红、半血以下低生命暗角、0 血“已倒下”提示与再战清除；[危殆与受击反馈](docs/reports/PHASE_2_DANGER.md) |
 | `make field-flash-check` | 以已保存的 `reduce_flash=true` 偏好运行危殆流程，验证关闭受伤闪红与低生命脉冲、保留稳定边缘且 `reduce_flash` uniform 与配置一致；[危殆与受击反馈](docs/reports/PHASE_2_DANGER.md) |
 | `make field-shake-check` | 以已保存的 `screen_shake=false` 偏好运行危殆流程，验证受伤与砸地不产生相机偏移；[危殆与受击反馈](docs/reports/PHASE_2_DANGER.md) |
-| `make field-settings-check` | 在野外试炼中打开左侧“设置”，验证界面与音效两行音量 `−`/`+` 步进及按住连续步进、静音切换、`UI`/`SFX` 总线与 `user://audio.cfg`、降低闪光开关与 `user://feedback.cfg` 持久化、不可用控件取消音、按钮点击音、屏幕震动开关、恢复默认、方向键/空格焦点链及返回战斗；[程序化音效](docs/reports/PHASE_2_SFX.md#音效设置与持久化) |
+| `make field-settings-check` | 在野外试炼中打开左侧“设置”，验证音效/界面/环境/音乐四行音量 `−`/`+` 步进及按住连续步进、静音切换、`SFX`/`UI`/`Ambience`/`Music` 总线与 `user://audio.cfg`、环境与音乐循环播放及环境战斗避让、降低闪光开关与 `user://feedback.cfg` 持久化、不可用控件取消音、按钮点击音、屏幕震动开关、恢复默认、方向键/空格焦点链及返回战斗；[程序化音效](docs/reports/PHASE_2_SFX.md#音效设置与持久化) |
 | `make trial-play` | 构建并启动「灰烬古道」本地试战。摇杆或 WASD 走位，普攻键或空格攻击、拾取和再战。[近战命中实拍](docs/reports/phase-2/trial/strike.png) |
 | `make trial-check` | 生成试战工程，执行 Go 竞态与 Godot 模拟双指两场战斗验证 |
 | `production/art/phase2_preview/capture.sh build/nightfall` | 生成并实拍夜幕样板。无显示器时按[复现说明](docs/reports/PHASE_2_NIGHTFALL.md)使用 Xvfb |
 | `godot --path build/nightfall/project` | 打开已生成的夜幕样板，在画面下方切换装备外观 |
 | `make asset` | 导出标尺 GLB 并生成预算和 SHA-256 清单 |
-| `make sfx-check` | 在构建工程中验证 18 个原创程序化音效（15 战斗 + 3 界面）已导入为 `AudioStreamWAV`、`SFX`/`UI` 总线与声部轮换及权威快照到音效事件的映射；[程序化音效](docs/reports/PHASE_2_SFX.md) |
-| `make nightfall-assets` | 运行 40 个资产/音频/着色器与运行时工程暂存单元负例，以暂存发布重建三模式候选 GLB 与 `waygate.asset.json`，校验来源哈希、预算、GLB 几何/结构、HUD 技能插画、原创音效与着色器/VFX 源清单；[资产清单与校验](docs/reports/PHASE_2_ASSETS.md) · [程序化音效](docs/reports/PHASE_2_SFX.md) · [着色器/VFX 清单](docs/reports/PHASE_2_EFFECTS.md) |
+| `make sfx-check` | 在构建工程中验证 20 条原创程序化音频（15 战斗 + 3 界面 + 1 环境循环 + 1 音乐循环）已导入为 `AudioStreamWAV`、`SFX`/`UI`/`Ambience`/`Music` 总线与声部轮换、环境循环/战斗避让、音乐循环/关键提示避让及权威快照到音效事件的映射；[程序化音效](docs/reports/PHASE_2_SFX.md) |
+| `make nightfall-assets` | 运行 42 个资产/音频/着色器与运行时工程暂存单元负例，以暂存发布重建三模式候选 GLB 与 `waygate.asset.json`，校验来源哈希、预算、GLB 几何/结构、HUD 技能插画、原创音频与着色器/VFX 源清单；[资产清单与校验](docs/reports/PHASE_2_ASSETS.md) · [程序化音效](docs/reports/PHASE_2_SFX.md) · [着色器/VFX 清单](docs/reports/PHASE_2_EFFECTS.md) |
 | `make content` | 校验地图并编译客户端及服务端视图 |
 | `make client-run` | 导入资源并打开桌面技术预览 |
 | `xvfb-run -a make preview` | 输出固定相机 PNG 到 `build/preview/gl_compatibility/` |

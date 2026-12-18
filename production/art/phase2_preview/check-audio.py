@@ -18,8 +18,9 @@ def main():
     except (AudioError, OSError) as exc:
         parser.exit(1, f"Audio manifest failed: {exc}\n")
     for output_id, info in results["outputs"].items():
+        loop = "  loop=true" if info.get("loop") else ""
         print(f"PASS {output_id}  clip={info['clip']}  {info['duration_ms']}ms  "
-              f"bytes={info['bytes']}  sha256={info['sha256'][:12]}")
+              f"bytes={info['bytes']}{loop}  sha256={info['sha256'][:12]}")
 
 
 if __name__ == "__main__":
