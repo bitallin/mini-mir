@@ -1,0 +1,1351 @@
+{
+  "assets": {
+    "asset.ash_hound": {
+      "bounds_m": {
+        "max": [
+          0.4266,
+          1.5087,
+          1.0637
+        ],
+        "min": [
+          -0.4266,
+          -0.0,
+          -1.4202
+        ]
+      },
+      "budget": {
+        "bones": 28,
+        "bytes": 589824,
+        "lod1_max_ratio": 0.7,
+        "materials": 1,
+        "texture_max_px": 256,
+        "triangles": 1800
+      },
+      "bytes": 474180,
+      "category": "monster",
+      "generator": "production/generators/monster.py",
+      "lods": [
+        {
+          "bounds_m": {
+            "max": [
+              0.4266,
+              1.5087,
+              1.0637
+            ],
+            "min": [
+              -0.4266,
+              -0.0,
+              -1.4202
+            ]
+          },
+          "level": 0,
+          "materials": 1,
+          "node": "SM_AshHound",
+          "ratio": 1.0,
+          "triangles": 868,
+          "vertices": 478
+        },
+        {
+          "bounds_m": {
+            "max": [
+              0.4248,
+              1.5056,
+              1.0643
+            ],
+            "min": [
+              -0.4276,
+              -0.0025,
+              -1.4202
+            ]
+          },
+          "level": 1,
+          "materials": 1,
+          "node": "SM_AshHound_LOD1",
+          "ratio": 0.6475,
+          "triangles": 562,
+          "vertices": 326
+        }
+      ],
+      "metrics": {
+        "action_lengths_s": {
+          "attack": 0.8,
+          "death": 1.0,
+          "hit": 0.4,
+          "idle": 1.0,
+          "move": 1.0
+        },
+        "animations": [
+          "attack",
+          "death",
+          "hit",
+          "idle",
+          "move"
+        ],
+        "bone_names": [
+          "chest",
+          "crest",
+          "fore_lower.l",
+          "fore_lower.r",
+          "fore_paw.l",
+          "fore_paw.r",
+          "fore_upper.l",
+          "fore_upper.r",
+          "head",
+          "hind_foot.l",
+          "hind_foot.r",
+          "hind_lower.l",
+          "hind_lower.r",
+          "hind_upper.l",
+          "hind_upper.r",
+          "hips",
+          "horn.l",
+          "horn.r",
+          "jaw",
+          "neck",
+          "root",
+          "spine",
+          "tail_1",
+          "tail_2"
+        ],
+        "bones": 24,
+        "bytes": 474180,
+        "materials": 1,
+        "sockets": [],
+        "triangles": 868,
+        "uv_layers": 1,
+        "vertices": 478
+      },
+      "model": "ash_hound.glb",
+      "origin": "feet_between",
+      "sha256": "f58cbf931eb8e5a8da63b9120cd0c97b3bf0b1cef7dbe5d5cfce7c960496c2cb",
+      "source": "production/art/assets/ash_hound.json",
+      "textures": [
+        {
+          "bytes": 57053,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "AshHide",
+          "name": "ash_hound_ashhide_albedo.png",
+          "sha256": "96649a35212417735053e348bf2ef457e927ecb6cad49b2220d9a0f681775371",
+          "width": 256
+        },
+        {
+          "bytes": 77377,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "AshHide",
+          "name": "ash_hound_ashhide_orm.png",
+          "sha256": "74432b6d8fb4e52bcb369122f4a19c39a6cc52c89dd9fa89add156040538a226",
+          "width": 256
+        }
+      ],
+      "version": 1
+    },
+    "asset.barkkin": {
+      "bounds_m": {
+        "max": [
+          0.625,
+          1.9479,
+          1.2108
+        ],
+        "min": [
+          -0.6248,
+          -0.0,
+          -1.6548
+        ]
+      },
+      "budget": {
+        "bones": 28,
+        "bytes": 786432,
+        "lod1_max_ratio": 0.7,
+        "materials": 2,
+        "texture_max_px": 256,
+        "triangles": 2800
+      },
+      "bytes": 652416,
+      "category": "monster",
+      "generator": "production/generators/monster.py",
+      "lods": [
+        {
+          "bounds_m": {
+            "max": [
+              0.625,
+              1.9479,
+              1.2108
+            ],
+            "min": [
+              -0.6248,
+              -0.0,
+              -1.6548
+            ]
+          },
+          "level": 0,
+          "materials": 2,
+          "node": "SM_Barkkin",
+          "ratio": 1.0,
+          "triangles": 1072,
+          "vertices": 596
+        },
+        {
+          "bounds_m": {
+            "max": [
+              0.6214,
+              1.9445,
+              1.2109
+            ],
+            "min": [
+              -0.6242,
+              -0.0001,
+              -1.6548
+            ]
+          },
+          "level": 1,
+          "materials": 2,
+          "node": "SM_Barkkin_LOD1",
+          "ratio": 0.6493,
+          "triangles": 696,
+          "vertices": 408
+        }
+      ],
+      "metrics": {
+        "action_lengths_s": {
+          "attack": 0.8,
+          "death": 1.0,
+          "hit": 0.4,
+          "idle": 1.0,
+          "move": 1.0
+        },
+        "animations": [
+          "attack",
+          "death",
+          "hit",
+          "idle",
+          "move"
+        ],
+        "bone_names": [
+          "chest",
+          "crest",
+          "fore_lower.l",
+          "fore_lower.r",
+          "fore_paw.l",
+          "fore_paw.r",
+          "fore_upper.l",
+          "fore_upper.r",
+          "head",
+          "hind_foot.l",
+          "hind_foot.r",
+          "hind_lower.l",
+          "hind_lower.r",
+          "hind_upper.l",
+          "hind_upper.r",
+          "hips",
+          "horn.l",
+          "horn.r",
+          "jaw",
+          "neck",
+          "root",
+          "spine",
+          "tail_1",
+          "tail_2"
+        ],
+        "bones": 24,
+        "bytes": 652416,
+        "materials": 2,
+        "sockets": [],
+        "triangles": 1072,
+        "uv_layers": 1,
+        "vertices": 596
+      },
+      "model": "barkkin.glb",
+      "origin": "feet_between",
+      "sha256": "b3a22f596e7b066360cff05fda53860fe748e229940e36a27dbfbcae41e34f6f",
+      "source": "production/art/assets/barkkin.json",
+      "textures": [
+        {
+          "bytes": 55732,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "BarkkinBone",
+          "name": "barkkin_barkkinbone_albedo.png",
+          "sha256": "10c6420a8908692a24d37e3c96c03e006f12957672b487b187b00ea2d1bff8b9",
+          "width": 256
+        },
+        {
+          "bytes": 85296,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "BarkkinBone",
+          "name": "barkkin_barkkinbone_orm.png",
+          "sha256": "d57b9b0a814887a733c75423f74d253fa30b32a762c391a2474d535aaf879e75",
+          "width": 256
+        },
+        {
+          "bytes": 57775,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "BarkkinHide",
+          "name": "barkkin_barkkinhide_albedo.png",
+          "sha256": "bbcf82c29c9563e8962cf89ea1aaf245e4572cadceb1eb1b3d1d7a4a583fdbc1",
+          "width": 256
+        },
+        {
+          "bytes": 75856,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "BarkkinHide",
+          "name": "barkkin_barkkinhide_orm.png",
+          "sha256": "d1fa75677ae89f1f2cf88fe9cbb8d8c935be6fe4d970b7f80d94434e180c5b68",
+          "width": 256
+        }
+      ],
+      "version": 1
+    },
+    "asset.crown_lord": {
+      "bounds_m": {
+        "max": [
+          1.0494,
+          3.0785,
+          1.2535
+        ],
+        "min": [
+          -1.0494,
+          -0.0,
+          -2.7488
+        ]
+      },
+      "budget": {
+        "bones": 28,
+        "bytes": 655360,
+        "lod1_max_ratio": 0.7,
+        "materials": 2,
+        "texture_max_px": 256,
+        "triangles": 5000
+      },
+      "bytes": 619036,
+      "category": "monster",
+      "generator": "production/generators/monster.py",
+      "lods": [
+        {
+          "bounds_m": {
+            "max": [
+              1.0494,
+              3.0785,
+              1.2535
+            ],
+            "min": [
+              -1.0494,
+              -0.0,
+              -2.7488
+            ]
+          },
+          "level": 0,
+          "materials": 2,
+          "node": "SM_CrownLord",
+          "ratio": 1.0,
+          "triangles": 976,
+          "vertices": 542
+        },
+        {
+          "bounds_m": {
+            "max": [
+              1.0494,
+              3.0744,
+              1.2535
+            ],
+            "min": [
+              -1.0587,
+              -0.0011,
+              -2.7353
+            ]
+          },
+          "level": 1,
+          "materials": 2,
+          "node": "SM_CrownLord_LOD1",
+          "ratio": 0.6434,
+          "triangles": 628,
+          "vertices": 371
+        }
+      ],
+      "metrics": {
+        "action_lengths_s": {
+          "attack": 0.8,
+          "death": 1.0,
+          "hit": 0.4,
+          "idle": 1.0,
+          "move": 1.0
+        },
+        "animations": [
+          "attack",
+          "death",
+          "hit",
+          "idle",
+          "move"
+        ],
+        "bone_names": [
+          "chest",
+          "crest",
+          "fore_lower.l",
+          "fore_lower.r",
+          "fore_paw.l",
+          "fore_paw.r",
+          "fore_upper.l",
+          "fore_upper.r",
+          "head",
+          "hind_foot.l",
+          "hind_foot.r",
+          "hind_lower.l",
+          "hind_lower.r",
+          "hind_upper.l",
+          "hind_upper.r",
+          "hips",
+          "horn.l",
+          "horn.r",
+          "jaw",
+          "neck",
+          "root",
+          "spine",
+          "tail_1",
+          "tail_2"
+        ],
+        "bones": 24,
+        "bytes": 619036,
+        "materials": 2,
+        "sockets": [],
+        "triangles": 976,
+        "uv_layers": 1,
+        "vertices": 542
+      },
+      "model": "crown_lord.glb",
+      "origin": "feet_between",
+      "sha256": "9710b87863bbfe65b4edd85ef33dfc25a4fb67a71d0adc81891414958a87d715",
+      "source": "production/art/assets/crown_lord.json",
+      "textures": [
+        {
+          "bytes": 52608,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "CrownLordBone",
+          "name": "crown_lord_crownlordbone_albedo.png",
+          "sha256": "88210109b431550c0642e9b441d279114736907a1e768e47e4180d8283e85b33",
+          "width": 256
+        },
+        {
+          "bytes": 85122,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "CrownLordBone",
+          "name": "crown_lord_crownlordbone_orm.png",
+          "sha256": "198fe87335df04d7398ab35f913ddde3de03747ba6bcfcff30925e29c4cf612b",
+          "width": 256
+        },
+        {
+          "bytes": 52354,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "CrownLordHide",
+          "name": "crown_lord_crownlordhide_albedo.png",
+          "sha256": "e29cb6b0dce8c2dfb4b70df77fb102e73e2e82033a086901cc2545cbd9555b9b",
+          "width": 256
+        },
+        {
+          "bytes": 70948,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "CrownLordHide",
+          "name": "crown_lord_crownlordhide_orm.png",
+          "sha256": "6b7ca607693dd2c6f4293c5db13b518b3ff85fdf03c29fe9ab6d7be42053f34f",
+          "width": 256
+        }
+      ],
+      "version": 1
+    },
+    "asset.crown_moonspine": {
+      "bounds_m": {
+        "max": [
+          0.3346,
+          1.4997,
+          0.081
+        ],
+        "min": [
+          -0.3385,
+          -0.932,
+          -0.081
+        ]
+      },
+      "budget": {
+        "bytes": 458752,
+        "lod1_max_ratio": 0.7,
+        "materials": 2,
+        "texture_max_px": 256,
+        "triangles": 1150
+      },
+      "bytes": 400288,
+      "category": "equipment",
+      "generator": "production/generators/equipment.py",
+      "lods": [
+        {
+          "bounds_m": {
+            "max": [
+              0.3346,
+              1.4997,
+              0.081
+            ],
+            "min": [
+              -0.3385,
+              -0.932,
+              -0.081
+            ]
+          },
+          "level": 0,
+          "materials": 2,
+          "node": "SM_CrownMoonspine",
+          "ratio": 1.0,
+          "triangles": 832,
+          "vertices": 498
+        },
+        {
+          "bounds_m": {
+            "max": [
+              0.3346,
+              1.4997,
+              0.081
+            ],
+            "min": [
+              -0.3385,
+              -0.9319,
+              -0.081
+            ]
+          },
+          "level": 1,
+          "materials": 2,
+          "node": "SM_CrownMoonspine_LOD1",
+          "ratio": 0.6478,
+          "triangles": 539,
+          "vertices": 352
+        }
+      ],
+      "metrics": {
+        "bytes": 400288,
+        "grip_at_origin": true,
+        "materials": 2,
+        "triangles": 832,
+        "uv_layers": 1,
+        "vertices": 498
+      },
+      "model": "crown_moonspine.glb",
+      "origin": "grip",
+      "sha256": "4009b8c213fb5f0344ff157ab3d0730e2b202ec5597267133602f57cf91fb5cd",
+      "source": "production/art/assets/crown_moonspine.json",
+      "textures": [
+        {
+          "bytes": 57483,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "CrownBone",
+          "name": "crown_moonspine_crownbone_albedo.png",
+          "sha256": "502be37bfe1e6420d7002d864aab02c39b1756066c6b6ddeea6f6249bcd1e507",
+          "width": 256
+        },
+        {
+          "bytes": 81863,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "CrownBone",
+          "name": "crown_moonspine_crownbone_orm.png",
+          "sha256": "30df40bfc691cfb70f6dc2e318819bfe7d273eddf2976f438d57f7cd6d1381ea",
+          "width": 256
+        },
+        {
+          "bytes": 42907,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "CrownMetal",
+          "name": "crown_moonspine_crownmetal_albedo.png",
+          "sha256": "eafbaf1803c9d1e006f3aaf573a4f5fca85bcf369de0a90325f42610e98874f1",
+          "width": 256
+        },
+        {
+          "bytes": 98741,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "CrownMetal",
+          "name": "crown_moonspine_crownmetal_orm.png",
+          "sha256": "e8c86fc028c4c91683e6efbddf4be8cdd63c42c73208545548269e15b0ec7d98",
+          "width": 256
+        }
+      ],
+      "version": 1
+    },
+    "asset.feedback_pickup": {
+      "bounds_m": {
+        "max": [
+          0.36,
+          1.35,
+          0.36
+        ],
+        "min": [
+          -0.36,
+          0.0,
+          -0.3648
+        ]
+      },
+      "budget": {
+        "bytes": 327680,
+        "lod1_max_ratio": 0.7,
+        "materials": 2,
+        "texture_max_px": 256,
+        "triangles": 400
+      },
+      "bytes": 310020,
+      "category": "feedback",
+      "generator": "production/generators/feedback.py",
+      "lods": [
+        {
+          "bounds_m": {
+            "max": [
+              0.36,
+              1.35,
+              0.36
+            ],
+            "min": [
+              -0.36,
+              0.0,
+              -0.3648
+            ]
+          },
+          "level": 0,
+          "materials": 2,
+          "node": "SM_FeedbackPickup",
+          "ratio": 1.0,
+          "triangles": 384,
+          "vertices": 208
+        },
+        {
+          "bounds_m": {
+            "max": [
+              0.36,
+              1.3501,
+              0.36
+            ],
+            "min": [
+              -0.36,
+              0.0,
+              -0.3648
+            ]
+          },
+          "level": 1,
+          "materials": 2,
+          "node": "SM_FeedbackPickup_LOD1",
+          "ratio": 0.6458,
+          "triangles": 248,
+          "vertices": 140
+        }
+      ],
+      "metrics": {
+        "bytes": 310020,
+        "materials": 2,
+        "triangles": 384,
+        "uv_layers": 1,
+        "vertices": 208
+      },
+      "model": "feedback_pickup.glb",
+      "origin": "base_center",
+      "sha256": "13c75347ea23c19cb9022e6800956572191ae6372a4e346216ef45ab17bf5b75",
+      "source": "production/art/assets/feedback_pickup.json",
+      "textures": [
+        {
+          "bytes": 56633,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "PickupGlow",
+          "name": "feedback_pickup_glow_albedo.png",
+          "sha256": "77490226ad2355890ae2c000e117a7813dad040cf32f9ff2ee7b7c53e5504036",
+          "width": 256
+        },
+        {
+          "bytes": 55151,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "PickupGlow",
+          "name": "feedback_pickup_glow_orm.png",
+          "sha256": "801920dba92d7180574c061c0516e5b8359581e5ca5b9b574a20ddb94fb4cac0",
+          "width": 256
+        },
+        {
+          "bytes": 51575,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "PickupMetal",
+          "name": "feedback_pickup_metal_albedo.png",
+          "sha256": "d79125d4790e1e56d10bb7f51084d24a73d97792b345b7ddac9ca724db2fb142",
+          "width": 256
+        },
+        {
+          "bytes": 92102,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "PickupMetal",
+          "name": "feedback_pickup_metal_orm.png",
+          "sha256": "4f48b837aa7747c6a118040ea0aac40213a434468be31a7d0c22c18fe4d793d4",
+          "width": 256
+        }
+      ],
+      "version": 1
+    },
+    "asset.lost_moonspine": {
+      "bounds_m": {
+        "max": [
+          0.2992,
+          1.3752,
+          0.076
+        ],
+        "min": [
+          -0.2996,
+          -0.872,
+          -0.076
+        ]
+      },
+      "budget": {
+        "bytes": 393216,
+        "lod1_max_ratio": 0.7,
+        "materials": 2,
+        "texture_max_px": 256,
+        "triangles": 900
+      },
+      "bytes": 371676,
+      "category": "equipment",
+      "generator": "production/generators/equipment.py",
+      "lods": [
+        {
+          "bounds_m": {
+            "max": [
+              0.2992,
+              1.3752,
+              0.076
+            ],
+            "min": [
+              -0.2996,
+              -0.872,
+              -0.076
+            ]
+          },
+          "level": 0,
+          "materials": 2,
+          "node": "SM_LostMoonspine",
+          "ratio": 1.0,
+          "triangles": 700,
+          "vertices": 416
+        },
+        {
+          "bounds_m": {
+            "max": [
+              0.2992,
+              1.3752,
+              0.076
+            ],
+            "min": [
+              -0.2996,
+              -0.8719,
+              -0.076
+            ]
+          },
+          "level": 1,
+          "materials": 2,
+          "node": "SM_LostMoonspine_LOD1",
+          "ratio": 0.6486,
+          "triangles": 454,
+          "vertices": 293
+        }
+      ],
+      "metrics": {
+        "bytes": 371676,
+        "grip_at_origin": true,
+        "materials": 2,
+        "triangles": 700,
+        "uv_layers": 1,
+        "vertices": 416
+      },
+      "model": "lost_moonspine.glb",
+      "origin": "grip",
+      "sha256": "9fa592e3e4d23e4b17e2a4aed7238a158a4512cc16c93d4c1a36f9cbfa2e5362",
+      "source": "production/art/assets/lost_moonspine.json",
+      "textures": [
+        {
+          "bytes": 49366,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "MoonspineMetal",
+          "name": "lost_moonspine_moonspinemetal_albedo.png",
+          "sha256": "56601ceec017f5ee3c333c8cee2e1b43b022242baf2fe7992fb307a6d88b33f9",
+          "width": 256
+        },
+        {
+          "bytes": 97461,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "MoonspineMetal",
+          "name": "lost_moonspine_moonspinemetal_orm.png",
+          "sha256": "094693aab5c484ffe867f93fd488b93b327a7a88ede10c50a47a1300f15355fd",
+          "width": 256
+        },
+        {
+          "bytes": 57453,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "MoonspineWrap",
+          "name": "lost_moonspine_moonspinewrap_albedo.png",
+          "sha256": "ac6f44d9bbf9a1a5787d423d41350b7666dd2595fec245470a909cad4daa7150",
+          "width": 256
+        },
+        {
+          "bytes": 67309,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "MoonspineWrap",
+          "name": "lost_moonspine_moonspinewrap_orm.png",
+          "sha256": "e120a28ced8754ace620cf51e7db579c3b6db8c8ffd3928320551998d79f9081",
+          "width": 256
+        }
+      ],
+      "version": 1
+    },
+    "asset.moss_iron_spear": {
+      "bounds_m": {
+        "max": [
+          0.085,
+          1.35,
+          0.0437
+        ],
+        "min": [
+          -0.085,
+          -0.932,
+          -0.0437
+        ]
+      },
+      "budget": {
+        "bytes": 393216,
+        "lod1_max_ratio": 0.7,
+        "materials": 2,
+        "texture_max_px": 256,
+        "triangles": 600
+      },
+      "bytes": 323280,
+      "category": "equipment",
+      "generator": "production/generators/equipment.py",
+      "lods": [
+        {
+          "bounds_m": {
+            "max": [
+              0.085,
+              1.35,
+              0.0437
+            ],
+            "min": [
+              -0.085,
+              -0.932,
+              -0.0437
+            ]
+          },
+          "level": 0,
+          "materials": 2,
+          "node": "SM_MossIronSpear",
+          "ratio": 1.0,
+          "triangles": 488,
+          "vertices": 266
+        },
+        {
+          "bounds_m": {
+            "max": [
+              0.085,
+              1.35,
+              0.0437
+            ],
+            "min": [
+              -0.085,
+              -0.9319,
+              -0.0437
+            ]
+          },
+          "level": 1,
+          "materials": 2,
+          "node": "SM_MossIronSpear_LOD1",
+          "ratio": 0.6475,
+          "triangles": 316,
+          "vertices": 180
+        }
+      ],
+      "metrics": {
+        "bytes": 323280,
+        "grip_at_origin": true,
+        "materials": 2,
+        "triangles": 488,
+        "uv_layers": 1,
+        "vertices": 266
+      },
+      "model": "moss_iron_spear.glb",
+      "origin": "grip",
+      "sha256": "142e8bcf327df3432c7737ecbe4eea561b3fab13642251714cc3e9b92266779e",
+      "source": "production/art/assets/moss_iron_spear.json",
+      "textures": [
+        {
+          "bytes": 45863,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "SpearMetal",
+          "name": "moss_iron_spear_metal_albedo.png",
+          "sha256": "3cae4222040aa0f9f2e362be31848c029ed6d5b9b5cacdc7c387c22705589f97",
+          "width": 256
+        },
+        {
+          "bytes": 93089,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "SpearMetal",
+          "name": "moss_iron_spear_metal_orm.png",
+          "sha256": "1e863b2c50bd33875b80b7f446e0113ccef35914ec4521bb3ced063576b137be",
+          "width": 256
+        },
+        {
+          "bytes": 53022,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "SpearWood",
+          "name": "moss_iron_spear_wood_albedo.png",
+          "sha256": "c06be19a626d411bf163f3319c97b98359b18f7ca614478b1dc30cc83a851c0c",
+          "width": 256
+        },
+        {
+          "bytes": 62879,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "SpearWood",
+          "name": "moss_iron_spear_wood_orm.png",
+          "sha256": "c3a480a2a094410cdcc1bfb321dfc1a738810054af22fabb0c511130aba27629",
+          "width": 256
+        }
+      ],
+      "version": 1
+    },
+    "asset.waygate_arch": {
+      "bounds_m": {
+        "max": [
+          1.675,
+          3.64,
+          0.55
+        ],
+        "min": [
+          -1.675,
+          0.0,
+          -0.577
+        ]
+      },
+      "budget": {
+        "bytes": 524288,
+        "lod1_max_ratio": 0.75,
+        "materials": 3,
+        "texture_max_px": 256,
+        "triangles": 6000
+      },
+      "bytes": 476044,
+      "category": "environment",
+      "generator": "production/generators/environment.py",
+      "lods": [
+        {
+          "bounds_m": {
+            "max": [
+              1.675,
+              3.64,
+              0.55
+            ],
+            "min": [
+              -1.675,
+              0.0,
+              -0.577
+            ]
+          },
+          "level": 0,
+          "materials": 3,
+          "node": "SM_WaygateArch",
+          "ratio": 1.0,
+          "triangles": 464,
+          "vertices": 310
+        },
+        {
+          "bounds_m": {
+            "max": [
+              1.675,
+              3.64,
+              0.55
+            ],
+            "min": [
+              -1.675,
+              0.0,
+              -0.566
+            ]
+          },
+          "level": 1,
+          "materials": 3,
+          "node": "SM_WaygateArch_LOD1",
+          "ratio": 0.7004,
+          "triangles": 325,
+          "vertices": 245
+        }
+      ],
+      "metrics": {
+        "bytes": 476044,
+        "collision": [
+          {
+            "center_m": [
+              -1.22,
+              0.97,
+              0.0
+            ],
+            "name": "post_l",
+            "purpose": "blocking",
+            "size_m": [
+              0.72,
+              1.94,
+              0.92
+            ],
+            "type": "box"
+          },
+          {
+            "center_m": [
+              1.22,
+              0.97,
+              0.0
+            ],
+            "name": "post_r",
+            "purpose": "blocking",
+            "size_m": [
+              0.72,
+              1.94,
+              0.92
+            ],
+            "type": "box"
+          },
+          {
+            "center_m": [
+              0.0,
+              2.6,
+              0.0
+            ],
+            "name": "arch_overhead",
+            "purpose": "overhead",
+            "size_m": [
+              2.0,
+              1.2,
+              0.78
+            ],
+            "type": "box"
+          }
+        ],
+        "materials": 3,
+        "passage_clearance_m": 1.72,
+        "triangles": 464,
+        "uv_layers": 1,
+        "vertices": 310
+      },
+      "model": "waygate_arch.glb",
+      "origin": "base_center",
+      "sha256": "bffcaa25cc9c7aeccbd4108cc1d73755b28a3886fcbbd599fc69c4c6a328012c",
+      "source": "production/art/assets/waygate_arch.json",
+      "textures": [
+        {
+          "bytes": 81746,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "GateCloth",
+          "name": "waygate_arch_cloth_albedo.png",
+          "sha256": "6c27f28a472d5369ac8fd88f86c3f731512d4dd247aac251c4b78c08bd2039f5",
+          "width": 256
+        },
+        {
+          "bytes": 57159,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "GateCloth",
+          "name": "waygate_arch_cloth_orm.png",
+          "sha256": "5d3c48c70211440a3f5aaf31a043a5fcf6ef1447c7919a063a010a52b2ba1c3a",
+          "width": 256
+        },
+        {
+          "bytes": 44694,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "GateMetal",
+          "name": "waygate_arch_metal_albedo.png",
+          "sha256": "272ecc19c7fe23fa0a422560a8613f0bcae66092a3c7fda3115a076cfb0fae90",
+          "width": 256
+        },
+        {
+          "bytes": 90549,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "GateMetal",
+          "name": "waygate_arch_metal_orm.png",
+          "sha256": "8c1b38cbf66d6236cd891112e48cb2e5a964acb06bce837be74c2cc8822f7edd",
+          "width": 256
+        },
+        {
+          "bytes": 55934,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "GateStone",
+          "name": "waygate_arch_stone_albedo.png",
+          "sha256": "2c8a797310ec4edf77dacfdcd598cfa0f73e7e3007fd796af3cfdba9bdf792ff",
+          "width": 256
+        },
+        {
+          "bytes": 67153,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "GateStone",
+          "name": "waygate_arch_stone_orm.png",
+          "sha256": "2099b95d8e0665eecabea463626a8b459fb864c878ef986eee21005f6a050f94",
+          "width": 256
+        }
+      ],
+      "version": 1
+    },
+    "asset.waywatcher": {
+      "bounds_m": {
+        "max": [
+          0.4125,
+          1.66,
+          0.3633
+        ],
+        "min": [
+          -0.4125,
+          0.0,
+          -0.2608
+        ]
+      },
+      "budget": {
+        "bones": 40,
+        "bytes": 1048576,
+        "lod1_max_ratio": 0.7,
+        "materials": 2,
+        "texture_max_px": 256,
+        "triangles": 4000
+      },
+      "bytes": 825528,
+      "category": "character",
+      "generator": "production/generators/character.py",
+      "lods": [
+        {
+          "bounds_m": {
+            "max": [
+              0.4125,
+              1.66,
+              0.3633
+            ],
+            "min": [
+              -0.4125,
+              0.0,
+              -0.2608
+            ]
+          },
+          "level": 0,
+          "materials": 2,
+          "node": "SM_Waywatcher",
+          "ratio": 1.0,
+          "triangles": 2214,
+          "vertices": 1179
+        },
+        {
+          "bounds_m": {
+            "max": [
+              0.4126,
+              1.6613,
+              0.3632
+            ],
+            "min": [
+              -0.4126,
+              0.0,
+              -0.2617
+            ]
+          },
+          "level": 1,
+          "materials": 2,
+          "node": "SM_Waywatcher_LOD1",
+          "ratio": 0.6495,
+          "triangles": 1438,
+          "vertices": 791
+        }
+      ],
+      "metrics": {
+        "action_lengths_s": {
+          "attack": 0.8,
+          "death": 1.0,
+          "hit": 0.4,
+          "idle": 1.0,
+          "interact": 0.8,
+          "move": 0.8
+        },
+        "animations": [
+          "attack",
+          "death",
+          "hit",
+          "idle",
+          "interact",
+          "move"
+        ],
+        "bone_names": [
+          "back",
+          "cape_c",
+          "cape_l",
+          "cape_r",
+          "chest",
+          "foot.l",
+          "foot.r",
+          "forearm.l",
+          "forearm.r",
+          "hand.l",
+          "hand.r",
+          "head",
+          "hips",
+          "neck",
+          "root",
+          "shin.l",
+          "shin.r",
+          "spine",
+          "thigh.l",
+          "thigh.r",
+          "upper_arm.l",
+          "upper_arm.r",
+          "weapon_l",
+          "weapon_r"
+        ],
+        "bones": 24,
+        "bytes": 825528,
+        "materials": 2,
+        "sockets": [
+          "weapon_r",
+          "weapon_l",
+          "back"
+        ],
+        "triangles": 2214,
+        "uv_layers": 1,
+        "vertices": 1179
+      },
+      "model": "waywatcher.glb",
+      "origin": "feet_between",
+      "sha256": "38aa11e82c00114b7a477675c7d77a7a87cdd58641999153eb99aef5fed0c7e6",
+      "source": "production/art/assets/waywatcher.json",
+      "textures": [
+        {
+          "bytes": 81932,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "WaywatcherCloth",
+          "name": "waywatcher_cloth_albedo.png",
+          "sha256": "65f02ca1246fd5be5fb5630accafaaae7394b8d329952934820e058ee22ed672",
+          "width": 256
+        },
+        {
+          "bytes": 61620,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "WaywatcherCloth",
+          "name": "waywatcher_cloth_orm.png",
+          "sha256": "f8206aad93f91349fdefc13f87b8c3a7eef89b79e35cfc60d7ff98db9c9e950d",
+          "width": 256
+        },
+        {
+          "bytes": 44281,
+          "channels": "RGB",
+          "color_space": "srgb",
+          "height": 256,
+          "map": "albedo",
+          "material": "WaywatcherMetal",
+          "name": "waywatcher_metal_albedo.png",
+          "sha256": "7288179aa912ae36bae95d0bbccc9f49f46935624b8db91fa3c2fd9850d0ea96",
+          "width": 256
+        },
+        {
+          "bytes": 90733,
+          "channels": "RGB",
+          "color_space": "linear",
+          "height": 256,
+          "map": "orm",
+          "material": "WaywatcherMetal",
+          "name": "waywatcher_metal_orm.png",
+          "sha256": "02dac6308867f8128b4801a290f492affdb9944516e4ac27e95672f3ae7fa055",
+          "width": 256
+        }
+      ],
+      "version": 1
+    }
+  },
+  "content_version": "c7a70e5885b6eda6ff3d9c198afe4f2a15d97bcfbf6fc801d9f74ab25bf97c23",
+  "schema_version": 1
+}

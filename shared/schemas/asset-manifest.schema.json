@@ -1,0 +1,402 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Generated asset manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "display_name",
+    "category",
+    "version",
+    "source",
+    "generator",
+    "tool",
+    "seed",
+    "file",
+    "sha256",
+    "bytes",
+    "units",
+    "origin",
+    "bounds_m",
+    "budget",
+    "metrics",
+    "textures",
+    "lods"
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "vec3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    },
+    "box": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type",
+        "purpose",
+        "center_m",
+        "size_m"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "type": {
+          "const": "box"
+        },
+        "purpose": {
+          "enum": [
+            "blocking",
+            "overhead"
+          ]
+        },
+        "center_m": {
+          "$ref": "#/$defs/vec3"
+        },
+        "size_m": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^asset\\.[a-z][a-z0-9_]{0,63}(?![\\s\\S])"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "category": {
+      "enum": [
+        "character",
+        "monster",
+        "equipment",
+        "environment",
+        "feedback"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^production/art/assets/[a-z][a-z0-9_]*\\.json$"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "generator": {
+      "type": "string",
+      "pattern": "^production/generators/[a-z][a-z0-9_]*\\.py$"
+    },
+    "tool": {
+      "type": "string",
+      "pattern": "^Blender 4\\.5\\.17 LTS$"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "file": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.glb$"
+    },
+    "sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "units": {
+      "const": "m"
+    },
+    "origin": {
+      "enum": [
+        "feet_between",
+        "grip",
+        "base_center"
+      ]
+    },
+    "bounds_m": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "max"
+      ],
+      "properties": {
+        "min": {
+          "$ref": "#/$defs/vec3"
+        },
+        "max": {
+          "$ref": "#/$defs/vec3"
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "triangles": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "materials": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bones": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "texture_max_px": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 1024
+        },
+        "lod1_max_ratio": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1.0
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "triangles",
+        "materials",
+        "bytes"
+      ],
+      "properties": {
+        "triangles": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "materials": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "vertices": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "uv_layers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bones": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bone_names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sockets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "animations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "grip_at_origin": {
+          "type": "boolean"
+        },
+        "passage_clearance_m": {
+          "type": "number"
+        },
+        "collision": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/box"
+          }
+        },
+        "action_lengths_s": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 10.0
+          }
+        }
+      }
+    },
+    "textures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "material",
+          "map",
+          "width",
+          "height",
+          "color_space",
+          "channels",
+          "sha256",
+          "bytes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*\\.png$"
+          },
+          "material": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Za-z0-9]*$"
+          },
+          "map": {
+            "enum": [
+              "albedo",
+              "orm"
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 1024
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 1024
+          },
+          "color_space": {
+            "enum": [
+              "srgb",
+              "linear"
+            ]
+          },
+          "channels": {
+            "const": "RGB"
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "lods": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "level",
+          "node",
+          "triangles",
+          "vertices",
+          "materials",
+          "ratio",
+          "bounds_m"
+        ],
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "node": {
+            "type": "string",
+            "pattern": "^SM_[A-Za-z0-9_]+$"
+          },
+          "triangles": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "vertices": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "materials": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "ratio": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 1.0
+          },
+          "bounds_m": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "min",
+              "max"
+            ],
+            "properties": {
+              "min": {
+                "$ref": "#/$defs/vec3"
+              },
+              "max": {
+                "$ref": "#/$defs/vec3"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

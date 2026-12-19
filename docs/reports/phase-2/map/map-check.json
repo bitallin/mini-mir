@@ -1,0 +1,48 @@
+{
+  "anchors": 9,
+  "blockers": 11,
+  "boss_arena_m": [
+    24.0,
+    24.0
+  ],
+  "bounds_m": [
+    96.0,
+    72.0
+  ],
+  "content_version": "e413dafcfb6244007ffbb91fc1ffe738439a90f511c88cb68095ff40fe0cbeac",
+  "encounter_groups": 4,
+  "first_encounter_distance_m": 18.53,
+  "landmarks": 8,
+  "map_id": "map.nightfall_ashroad",
+  "minimap_anchors_checked": 4,
+  "minimap_px": [
+    768,
+    576
+  ],
+  "occluders": 20,
+  "route_samples_checked": 745,
+  "routes": 6,
+  "scene_bounds_max": [
+    48.0,
+    6.55,
+    36.46
+  ],
+  "scene_bounds_min": [
+    -48.0,
+    -0.04,
+    -36.0
+  ],
+  "scene_meshes": 18,
+  "scene_sha256": "675906af78a196f62795f4894ca9c8b0d1661717bd726a8651715bb462cbd484",
+  "scene_triangles": 35620,
+  "server_view_keys": [
+    "bounds_m",
+    "interest_radius_m",
+    "spawn_xz_m"
+  ],
+  "spawn_xz_m": [
+    -31.5,
+    19.5
+  ],
+  "walkable_areas": 5
+}

@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "id": "asset.waywatcher",
+  "display_name": "守门人",
+  "category": "character",
+  "version": 1,
+  "generator": "production/generators/character.py",
+  "source": "production/art/assets/waywatcher.json",
+  "model": "waywatcher.glb",
+  "manifest": "waywatcher.json",
+  "origin": "feet_between",
+  "units": "m",
+  "provenance": {
+    "author": "Mini Legend",
+    "license": "internal-original",
+    "usage": "Mini Legend runtime, previews and production review",
+    "restrictions": "Generated from the checked-in specification; no external art, textures or third-party models",
+    "external_sources": []
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null,
+    "notes": "Phase 2.3 守门人样板：24 骨骼、六动作、三档武器挂点与 256² 贴图/LOD 链；美术评审待签收"
+  },
+  "preview": "docs/reports/phase-2/assets/weapon-tiers.png",
+  "import": {
+    "format": "glb",
+    "y_up": true,
+    "fps": 30,
+    "generate_lods": true
+  },
+  "attachments": [
+    {
+      "socket": "weapon_r",
+      "asset": "asset.moss_iron_spear",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": true
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.lost_moonspine",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.crown_moonspine",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    }
+  ],
+  "texture_spec": "production/art/textures/waywatcher.json"
+}

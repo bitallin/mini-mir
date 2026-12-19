@@ -204,6 +204,100 @@ def _ui_ready(t, duration, rng):
     return envelope * (first * 0.7 + second)
 
 
+def _skill_warrior(t, duration, rng):
+    # Flame wheel: sweeping air, brass ring and sparse ember crackle.
+    sweep = math.sin(TAU * (320.0 * t + 140.0 * t * t / duration)) * math.exp(-t / 0.18)
+    ring = (math.sin(TAU * 174.0 * t) + 0.55 * math.sin(TAU * 261.0 * t)
+            + 0.3 * math.sin(TAU * 523.0 * t)) * math.exp(-t / 0.22)
+    whoosh = rng.uniform(-1.0, 1.0) * math.sin(math.pi * min(1.0, t / 0.24)) * 0.6
+    crackle = (1.0 if rng.random() < 0.04 else 0.0) * rng.uniform(-1.0, 1.0) * 0.32
+    return _envelope(t, duration, 0.015, 0.30) * (ring * 0.48 + sweep * 0.34 + whoosh + crackle)
+
+
+def _skill_mage(t, duration, rng):
+    # Frost star: brittle crystal cluster with a short freeze snap.
+    total = 0.0
+    for offset, frequency, level in ((0.0, 987.77, 1.0), (0.045, 1318.51, 0.8),
+                                     (0.09, 1567.98, 0.65), (0.14, 1975.53, 0.5)):
+        local = t - offset
+        if local >= 0:
+            total += math.sin(TAU * frequency * local) * math.exp(-local / 0.16) * level
+    snap = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.012) * 0.55
+    shard = (1.0 if rng.random() < 0.045 else 0.0) * rng.uniform(-1.0, 1.0) * 0.25
+    return _envelope(t, duration, 0.012, 0.26) * (total * 0.42 + snap + shard * math.exp(-t / 0.14))
+
+
+def _skill_taoist(t, duration, rng):
+    # Rejuvenation circle: warm rising third/fifth bells over a low drone.
+    total = 0.0
+    for offset, frequency, level in ((0.0, 392.0, 0.8), (0.07, 587.33, 0.85),
+                                     (0.14, 783.99, 0.75), (0.21, 987.77, 0.5)):
+        local = t - offset
+        if local >= 0:
+            total += math.sin(TAU * frequency * local) * math.exp(-local / 0.26) * level
+    warm = math.sin(TAU * 196.0 * t) * math.exp(-t / 0.30) * 0.35
+    breath = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.04) * 0.12
+    return _envelope(t, duration, 0.03, 0.28) * (total * 0.44 + warm + breath)
+
+
+def _boss_meteor(t, duration, rng):
+    # Falling star warning: descending whistle over a low pulse bed.
+    phase = 880.0 * t - 520.0 * t * t / (2.0 * duration)
+    whistle = math.sin(TAU * phase) * 0.42
+    rumble = math.sin(TAU * 54.0 * t) * math.exp(-t / 0.20)
+    air = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.12) * 0.3
+    pulse = 0.55 + 0.45 * math.sin(TAU * 7.0 * t)
+    return _envelope(t, duration, 0.015, 0.16) * pulse * (whistle + rumble * 0.75 + air)
+
+
+def _boss_ring(t, duration, rng):
+    # Fire ring warning: two low expanding beats with a rising inner-ring tone.
+    total = 0.0
+    for offset, level in ((0.0, 1.0), (0.16, 0.72)):
+        local = t - offset
+        if local >= 0:
+            total += math.sin(TAU * (64.0 - 14.0 * local) * local) * math.exp(-local / 0.08) * level
+    rise = math.sin(TAU * (220.0 * t + 360.0 * t * t / duration)) * math.exp(-t / 0.26) * 0.3
+    air = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.09) * 0.22
+    return _envelope(t, duration, 0.008, 0.22) * (total * 0.7 + rise + air)
+
+
+def _step_stone(pitch):
+    # Hard-soled heel on flagstones: low body, bright grit tick and a short scuff.
+    def synth(t, duration, rng):
+        heel = math.sin(TAU * pitch * t) * math.exp(-t / 0.022)
+        tick = math.sin(TAU * pitch * 9.4 * t) * math.exp(-t / 0.007) * 0.42
+        grit = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.018) * 0.5
+        scuff = ((rng.uniform(-1.0, 1.0) + rng.uniform(-1.0, 1.0)) * 0.5
+                 * math.exp(-t / 0.04) * 0.25)
+        return _envelope(t, duration, 0.002, 0.045) * (heel * 0.6 + tick + grit + scuff)
+    return synth
+
+
+def _step_wood(pitch):
+    # Hollow plank knock with a wood-grain transient.
+    def synth(t, duration, rng):
+        hollow = math.sin(TAU * pitch * t) * math.exp(-t / 0.03)
+        knock = math.sin(TAU * pitch * 2.62 * t) * math.exp(-t / 0.016) * 0.45
+        grain = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.009) * 0.4
+        return _envelope(t, duration, 0.002, 0.055) * (hollow * 0.75 + knock + grain)
+    return synth
+
+
+def _step_grass(softness):
+    # Soft brush of averaged noise over soil with a muted low body and tiny twig tick.
+    def synth(t, duration, rng):
+        rustle = sum(rng.uniform(-1.0, 1.0) for _ in range(3)) / 3.0
+        rustle *= math.exp(-t / 0.035) * 0.9
+        root = math.sin(TAU * 74.0 * softness * t) * math.exp(-t / 0.03) * 0.45
+        twig = 0.0
+        if t > 0.018:
+            local = t - 0.018
+            twig = math.sin(TAU * 620.0 * local) * math.exp(-local / 0.006) * 0.12
+        return _envelope(t, duration, 0.012, 0.065) * (rustle + root + twig)
+    return synth
+
+
 def _circular_average(values, window, passes):
     # Circular moving averages keep every sample connected across the loop seam.
     count = len(values)
@@ -347,6 +441,17 @@ CLIPS = {
         "loot": (0.62, _loot),
         "pickup": (0.22, _pickup),
         "clear": (0.65, _clear),
+        "skill_warrior": (0.58, _skill_warrior),
+        "skill_mage": (0.55, _skill_mage),
+        "skill_taoist": (0.62, _skill_taoist),
+        "boss_meteor": (0.50, _boss_meteor),
+        "boss_ring": (0.52, _boss_ring),
+        "step_grass_1": (0.13, _step_grass(1.0)),
+        "step_grass_2": (0.13, _step_grass(0.86)),
+        "step_stone_1": (0.11, _step_stone(96.0)),
+        "step_stone_2": (0.11, _step_stone(112.0)),
+        "step_wood_1": (0.14, _step_wood(184.0)),
+        "step_wood_2": (0.14, _step_wood(208.0)),
     },
     "ui": {
         "tap": (0.06, _ui_tap),

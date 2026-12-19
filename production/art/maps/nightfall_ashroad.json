@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "id": "scene.nightfall_ashroad",
+  "display_name": "夜幕 · 灰烬古道营地到野外场景",
+  "map_source": "content/maps/nightfall_ashroad.json",
+  "generator": "production/generators/map_scene.py",
+  "seed": 2041,
+  "origin": "map_center_xz",
+  "units": "m",
+  "palette": {
+    "earth": "4a4d58",
+    "verge": "2f3640",
+    "road": "77727a",
+    "paving": "6a666e",
+    "stone": "6c6a70",
+    "stone_light": "8b8580",
+    "rock": "33343f",
+    "rock_light": "53535e",
+    "wood": "392f36",
+    "root": "34202c",
+    "pine": "40333b",
+    "pine_tip": "54424a",
+    "orchard_leaf": "5a4d54",
+    "moss": "585055",
+    "cloth": "922638",
+    "brass": "c89653",
+    "flame": "ffbd50",
+    "ember": "ff3719",
+    "warn_ground": "b46c45",
+    "soil": "33343f"
+  },
+  "ground": {
+    "grid_m": 1.0,
+    "road_falloff_m": 1.1,
+    "paving_tile_m": 1.5
+  },
+  "trees": {
+    "trunk_radius_m": 0.18,
+    "base_height_m": 3.6,
+    "sides": 9
+  },
+  "rocks": {
+    "sides": 8
+  }
+}

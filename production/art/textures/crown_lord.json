@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.crown_lord",
+  "textures": [
+    {
+      "name": "crown_lord_crownlordhide_albedo.png",
+      "material": "CrownLordHide",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "stone",
+        "seed": 79,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "crown_lord_crownlordhide_orm.png",
+      "material": "CrownLordHide",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 83,
+        "roughness": [
+          0.74,
+          0.92
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "crown_lord_crownlordbone_albedo.png",
+      "material": "CrownLordBone",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "stone",
+        "seed": 83,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "crown_lord_crownlordbone_orm.png",
+      "material": "CrownLordBone",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 87,
+        "roughness": [
+          0.55,
+          0.78
+        ],
+        "metallic": [
+          0.0,
+          0.05
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    }
+  ]
+}

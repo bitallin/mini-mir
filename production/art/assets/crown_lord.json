@@ -1,0 +1,82 @@
+{
+  "id": "asset.crown_lord",
+  "display_name": "烬冠领主",
+  "category": "monster",
+  "version": 1,
+  "seed": 79,
+  "purpose": "phase2_3_boss_monster",
+  "generator": "monster",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "feet_between",
+  "tier": "boss",
+  "style": "crown_lord",
+  "sockets": [],
+  "materials": [
+    "CrownLordHide",
+    "CrownLordBone"
+  ],
+  "palette": {
+    "hide": "40333b",
+    "moss": "b64332",
+    "bone": "eadaba",
+    "eye": "ff3719",
+    "deep": "171b26",
+    "stone": "53535e"
+  },
+  "geometry": {
+    "height_m": 3.1,
+    "body_length_m": 2.65,
+    "body_radius_m": 0.66,
+    "body_center_z_m": 1.86,
+    "leg_spread_m": 0.62,
+    "front_leg_y_m": 0.74,
+    "hind_leg_y_m": -0.58,
+    "leg_radius_m": 0.21,
+    "neck_length_m": 0.72,
+    "head_radius_m": 0.4,
+    "horn_length_m": 0.82,
+    "tail_length_m": 0.55
+  },
+  "features": {
+    "side_antler_branches": 0,
+    "back_plates": 4,
+    "raised_foreclaw": false,
+    "hulking": true,
+    "forelimb_scale": 1.55,
+    "shoulder_hump": 0.46
+  },
+  "animations": {
+    "idle": {
+      "frames": 30,
+      "loop": true
+    },
+    "move": {
+      "frames": 30,
+      "loop": true
+    },
+    "attack": {
+      "frames": 24,
+      "loop": false
+    },
+    "hit": {
+      "frames": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 30,
+      "loop": false
+    }
+  },
+  "budget": {
+    "triangles": 5000,
+    "materials": 2,
+    "bones": 28,
+    "bytes": 655360,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.7
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

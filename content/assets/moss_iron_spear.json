@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "asset.moss_iron_spear",
+  "display_name": "苔铁叶矛",
+  "category": "equipment",
+  "version": 1,
+  "generator": "production/generators/equipment.py",
+  "source": "production/art/assets/moss_iron_spear.json",
+  "model": "moss_iron_spear.glb",
+  "manifest": "moss_iron_spear.json",
+  "origin": "grip",
+  "units": "m",
+  "provenance": {
+    "author": "Mini Legend",
+    "license": "internal-original",
+    "usage": "Mini Legend runtime, previews and production review",
+    "restrictions": "Generated from the checked-in specification; no external art, textures or third-party models",
+    "external_sources": []
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null,
+    "notes": "Phase 2.2/2.3 普通武器样板；装备美术评审待签收"
+  },
+  "preview": "docs/reports/phase-2/assets/panel.png",
+  "import": {
+    "format": "glb",
+    "y_up": true,
+    "fps": 30,
+    "generate_lods": true
+  },
+  "texture_spec": "production/art/textures/moss_iron_spear.json"
+}

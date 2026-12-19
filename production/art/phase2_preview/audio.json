@@ -33,6 +33,28 @@
       },
       "loop": true
     },
+    "sfx.boss_meteor": {
+      "clip": "boss_meteor",
+      "path": "production/art/phase2_preview/godot/sfx_boss_meteor.wav",
+      "kind": "sfx",
+      "duration_ms": 500,
+      "bytes": 22094,
+      "sha256": "b1438de81759db0acd3a333446ae9e2c8d68b337bb246af3a6012d5d35dd587b",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.boss_ring": {
+      "clip": "boss_ring",
+      "path": "production/art/phase2_preview/godot/sfx_boss_ring.wav",
+      "kind": "sfx",
+      "duration_ms": 520,
+      "bytes": 22976,
+      "sha256": "121df27053cdd170b493eb3d0d8ff69bf8ea5672b63a6fd764807a1cdf3d1701",
+      "budget": {
+        "bytes": 32768
+      }
+    },
     "sfx.clear": {
       "clip": "clear",
       "path": "production/art/phase2_preview/godot/sfx_clear.wav",
@@ -165,6 +187,39 @@
         "bytes": 32768
       }
     },
+    "sfx.skill_mage": {
+      "clip": "skill_mage",
+      "path": "production/art/phase2_preview/godot/sfx_skill_mage.wav",
+      "kind": "sfx",
+      "duration_ms": 550,
+      "bytes": 24298,
+      "sha256": "1137753b1762831c9cd8a8f6c3f85dbde62a93e43d4ca90e53275e56f4f1a7aa",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.skill_taoist": {
+      "clip": "skill_taoist",
+      "path": "production/art/phase2_preview/godot/sfx_skill_taoist.wav",
+      "kind": "sfx",
+      "duration_ms": 620,
+      "bytes": 27386,
+      "sha256": "a9c48f3b799f1d5a21a57ab18d515d1973df32de230d65ea142a0a03c7829995",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "sfx.skill_warrior": {
+      "clip": "skill_warrior",
+      "path": "production/art/phase2_preview/godot/sfx_skill_warrior.wav",
+      "kind": "sfx",
+      "duration_ms": 580,
+      "bytes": 25622,
+      "sha256": "b2f8ccdc5b5778e879c7367647ef46ba0320e65e5fd93bb4a2de73fbdea8a043",
+      "budget": {
+        "bytes": 32768
+      }
+    },
     "sfx.slam": {
       "clip": "slam",
       "path": "production/art/phase2_preview/godot/sfx_slam.wav",
@@ -174,6 +229,72 @@
       "sha256": "1c2304cfb30b4de73bc2213e58ef6265d130937bbebd05c49f3683eb7cb3c9c0",
       "budget": {
         "bytes": 32768
+      }
+    },
+    "sfx.step_grass_1": {
+      "clip": "step_grass_1",
+      "path": "production/art/phase2_preview/godot/sfx_step_grass_1.wav",
+      "kind": "sfx",
+      "duration_ms": 130,
+      "bytes": 5776,
+      "sha256": "cac8767cf9cee9261b98ebade0d8ca1b97881c5e98815794772b8d966ec88fe9",
+      "budget": {
+        "bytes": 16384
+      }
+    },
+    "sfx.step_grass_2": {
+      "clip": "step_grass_2",
+      "path": "production/art/phase2_preview/godot/sfx_step_grass_2.wav",
+      "kind": "sfx",
+      "duration_ms": 130,
+      "bytes": 5776,
+      "sha256": "5712412821cfb25085f60b6ee8e5f63ae36ade1e876cda5b969a9074678cf652",
+      "budget": {
+        "bytes": 16384
+      }
+    },
+    "sfx.step_stone_1": {
+      "clip": "step_stone_1",
+      "path": "production/art/phase2_preview/godot/sfx_step_stone_1.wav",
+      "kind": "sfx",
+      "duration_ms": 110,
+      "bytes": 4894,
+      "sha256": "8721b0b8b4c1760415dd9d451e03b835a21dcbd73a42f38cd9520f3af7ca5f09",
+      "budget": {
+        "bytes": 16384
+      }
+    },
+    "sfx.step_stone_2": {
+      "clip": "step_stone_2",
+      "path": "production/art/phase2_preview/godot/sfx_step_stone_2.wav",
+      "kind": "sfx",
+      "duration_ms": 110,
+      "bytes": 4894,
+      "sha256": "cfaea4fa43033d6a25b39cf3ddaa6dbb52f6734001d4fefa9f289f635bced255",
+      "budget": {
+        "bytes": 16384
+      }
+    },
+    "sfx.step_wood_1": {
+      "clip": "step_wood_1",
+      "path": "production/art/phase2_preview/godot/sfx_step_wood_1.wav",
+      "kind": "sfx",
+      "duration_ms": 140,
+      "bytes": 6218,
+      "sha256": "f62d75cc1a30b9f4a623001433e1736ab197ffb2e9a3e7facc32034f3db5e1b2",
+      "budget": {
+        "bytes": 16384
+      }
+    },
+    "sfx.step_wood_2": {
+      "clip": "step_wood_2",
+      "path": "production/art/phase2_preview/godot/sfx_step_wood_2.wav",
+      "kind": "sfx",
+      "duration_ms": 140,
+      "bytes": 6218,
+      "sha256": "8b79a02d6c30874d3c737a844cad7a536eb94b2c91f5a8413fbc53f950ada0df",
+      "budget": {
+        "bytes": 16384
       }
     },
     "sfx.swing": {

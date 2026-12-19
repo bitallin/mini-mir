@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "asset": "asset.waygate_arch",
+  "textures": [
+    {
+      "name": "waygate_arch_stone_albedo.png",
+      "material": "GateStone",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {"type": "stone", "seed": 241, "strength": 1.0}
+    },
+    {
+      "name": "waygate_arch_stone_orm.png",
+      "material": "GateStone",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {"type": "orm", "seed": 241, "roughness": [0.82, 0.96], "metallic": [0.0, 0.0], "occlusion": [0.82, 1.0]}
+    },
+    {
+      "name": "waygate_arch_metal_albedo.png",
+      "material": "GateMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {"type": "metal", "seed": 247, "strength": 1.0}
+    },
+    {
+      "name": "waygate_arch_metal_orm.png",
+      "material": "GateMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {"type": "orm", "seed": 247, "roughness": [0.34, 0.52], "metallic": [0.26, 0.40], "occlusion": [0.86, 1.0]}
+    },
+    {
+      "name": "waygate_arch_cloth_albedo.png",
+      "material": "GateCloth",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {"type": "cloth", "seed": 249, "strength": 1.0}
+    },
+    {
+      "name": "waygate_arch_cloth_orm.png",
+      "material": "GateCloth",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {"type": "orm", "seed": 249, "roughness": [0.78, 0.92], "metallic": [0.0, 0.0], "occlusion": [0.88, 1.0]}
+    }
+  ]
+}

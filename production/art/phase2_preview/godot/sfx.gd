@@ -22,6 +22,11 @@ const STREAMS := {
 	"loot": preload("res://sfx_loot.wav"),
 	"pickup": preload("res://sfx_pickup.wav"),
 	"clear": preload("res://sfx_clear.wav"),
+	"skill_warrior": preload("res://sfx_skill_warrior.wav"),
+	"skill_mage": preload("res://sfx_skill_mage.wav"),
+	"skill_taoist": preload("res://sfx_skill_taoist.wav"),
+	"boss_meteor": preload("res://sfx_boss_meteor.wav"),
+	"boss_ring": preload("res://sfx_boss_ring.wav"),
 }
 const VOLUME_DB := {
 	"swing": -8.0,
@@ -39,9 +44,20 @@ const VOLUME_DB := {
 	"loot": -2.0,
 	"pickup": -4.0,
 	"clear": -1.0,
+	"skill_warrior": -2.0,
+	"skill_mage": -2.0,
+	"skill_taoist": -2.0,
+	"boss_meteor": -2.0,
+	"boss_ring": -2.0,
+}
+const SKILL_CLIPS := {
+	"warrior": "skill_warrior",
+	"mage": "skill_mage",
+	"taoist": "skill_taoist",
 }
 # Cues that make the music dip briefly so warnings and rewards stay readable.
-const KEY_CUES := ["warning", "slam", "death", "loot", "clear", "levelup", "pickup"]
+const KEY_CUES := ["warning", "slam", "death", "loot", "clear", "levelup", "pickup",
+	"boss_meteor", "boss_ring"]
 const VOICES := 3
 const HISTORY_LIMIT := 128
 const BUS_NAME := "SFX"
@@ -49,6 +65,7 @@ const BUS_NAME := "SFX"
 var history: Array[String] = []
 var _voices: Dictionary = {}
 var _next: Dictionary = {}
+var _last_volume_db := 0.0
 
 
 func _ready() -> void:
@@ -91,7 +108,7 @@ func clear_history() -> void:
 	history.clear()
 
 
-func play(clip: String) -> bool:
+func play(clip: String, offset_db := 0.0) -> bool:
 	if not STREAMS.has(clip):
 		push_error("Unknown SFX clip: " + clip)
 		return false
@@ -108,6 +125,9 @@ func play(clip: String) -> bool:
 	var player := pool[index] as AudioStreamPlayer
 	if player == null:
 		return false
+	var db := float(VOLUME_DB.get(clip, 0.0)) + offset_db
+	player.volume_db = db
+	_last_volume_db = db
 	player.stop()
 	player.play()
 	return true
@@ -127,13 +147,21 @@ func on_snapshot(prior: Dictionary, data: Dictionary) -> void:
 			play("hurt")
 	var field: Dictionary = data.get("Field", {})
 	var old_field: Dictionary = prior.get("Field", {})
+	var cast := int(field.get("Casts", 0)) > int(old_field.get("Casts", 0))
 	var max_hp := int(field.get("MaxHP", 120))
 	if hp > 0 and old_hp * 2 > max_hp and hp * 2 <= max_hp:
 		play("low_life")
-	if int(field.get("Healed", 0)) > 0:
+	if int(field.get("Healed", 0)) > 0 and not (cast and _job_id(field) == "taoist"):
 		play("heal")
-	if int(field.get("Casts", 0)) > int(old_field.get("Casts", 0)):
-		play("fire")
+	if cast:
+		play(str(SKILL_CLIPS.get(_job_id(field), "fire")))
+	var mate: Variant = data.get("Mate")
+	var old_mate: Variant = prior.get("Mate")
+	if mate is Dictionary and old_mate is Dictionary:
+		var mate_field: Dictionary = mate.get("Field", {})
+		var old_mate_field: Dictionary = old_mate.get("Field", {})
+		if int(mate_field.get("Casts", 0)) > int(old_mate_field.get("Casts", 0)):
+			play(str(SKILL_CLIPS.get(_job_id(mate_field), "fire")), -4.0)
 	if int(field.get("Level", 0)) > int(old_field.get("Level", 0)):
 		play("levelup")
 	var swing := int(data.get("Swing", 0))
@@ -142,7 +170,7 @@ func on_snapshot(prior: Dictionary, data: Dictionary) -> void:
 	var warning := int(data.get("Warning", 0))
 	var old_warning := int(prior.get("Warning", 0))
 	if warning > 0 and old_warning == 0:
-		play("warning")
+		play(_warning_clip(data))
 	elif old_warning > 0 and warning == 0 and int(data.get("EnemyHP", 0)) > 0:
 		play("slam")
 	if not bool(prior.get("Loot", false)) and bool(data.get("Loot", false)):
@@ -181,3 +209,21 @@ func _pack_hp(state: Dictionary) -> int:
 		if unit is Dictionary:
 			total += int(unit.get("HP", 0))
 	return total
+
+
+static func _job_id(field: Dictionary) -> String:
+	var job: Variant = field.get("Job")
+	if job is Dictionary:
+		return str(job.get("ID", ""))
+	return ""
+
+
+static func _warning_clip(data: Dictionary) -> String:
+	var foe: Variant = data.get("Foe")
+	if foe is Dictionary and bool(foe.get("Boss", false)):
+		var skill := str(foe.get("Skill", ""))
+		if skill == "meteor":
+			return "boss_meteor"
+		if skill == "ring":
+			return "boss_ring"
+	return "warning"

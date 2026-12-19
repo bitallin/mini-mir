@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "asset.lost_moonspine",
+  "display_name": "失落月脊",
+  "category": "equipment",
+  "version": 1,
+  "generator": "production/generators/equipment.py",
+  "source": "production/art/assets/lost_moonspine.json",
+  "texture_spec": "production/art/textures/lost_moonspine.json",
+  "model": "lost_moonspine.glb",
+  "manifest": "lost_moonspine.json",
+  "origin": "grip",
+  "units": "m",
+  "provenance": {
+    "author": "Mini Legend",
+    "license": "internal-original",
+    "usage": "Mini Legend runtime, previews and production review",
+    "restrictions": "Generated from the checked-in specification; no external art, textures or third-party models",
+    "external_sources": []
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null,
+    "notes": "Phase 2.3 稀有武器样板；同握点适配待评审"
+  },
+  "preview": "docs/reports/phase-2/assets/weapon-tiers.png",
+  "import": {
+    "format": "glb",
+    "y_up": true,
+    "fps": 30,
+    "generate_lods": true
+  }
+}

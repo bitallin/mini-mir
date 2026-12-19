@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Asset registry entry v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "display_name",
+    "category",
+    "version",
+    "generator",
+    "source",
+    "texture_spec",
+    "model",
+    "manifest",
+    "origin",
+    "units",
+    "provenance",
+    "review",
+    "preview",
+    "import"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^asset\\.[a-z][a-z0-9_]{0,63}(?![\\s\\S])"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "\\S"
+    },
+    "category": {
+      "enum": [
+        "character",
+        "monster",
+        "equipment",
+        "environment",
+        "feedback"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "generator": {
+      "type": "string",
+      "pattern": "^production/generators/[a-z][a-z0-9_]*\\.py$"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^production/art/assets/[a-z][a-z0-9_]*\\.json$"
+    },
+    "texture_spec": {
+      "type": "string",
+      "pattern": "^production/art/textures/[a-z][a-z0-9_]*\\.json$"
+    },
+    "model": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.glb$"
+    },
+    "manifest": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.json$"
+    },
+    "origin": {
+      "enum": [
+        "feet_between",
+        "grip",
+        "base_center"
+      ]
+    },
+    "units": {
+      "const": "m"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "author",
+        "license",
+        "usage",
+        "restrictions",
+        "external_sources"
+      ],
+      "properties": {
+        "author": {
+          "type": "string",
+          "minLength": 1
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "usage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "restrictions": {
+          "type": "string",
+          "minLength": 1
+        },
+        "external_sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reviewer",
+        "date",
+        "notes"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "draft",
+            "pending",
+            "approved",
+            "rejected"
+          ]
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "preview": {
+      "type": "string",
+      "pattern": "^docs/reports/phase-2/assets/[a-z0-9_-]+\\.(png|jpg|webp)$"
+    },
+    "import": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "y_up",
+        "fps",
+        "generate_lods"
+      ],
+      "properties": {
+        "format": {
+          "const": "glb"
+        },
+        "y_up": {
+          "const": true
+        },
+        "fps": {
+          "enum": [
+            30
+          ]
+        },
+        "generate_lods": {
+          "type": "boolean"
+        }
+      }
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "socket",
+          "asset",
+          "position_m",
+          "rotation_deg",
+          "scale"
+        ],
+        "properties": {
+          "socket": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "asset": {
+            "type": "string",
+            "pattern": "^asset\\.[a-z][a-z0-9_]{0,63}(?![\\s\\S])"
+          },
+          "position_m": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "rotation_deg": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "scale": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "default": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.waywatcher",
+  "textures": [
+    {
+      "name": "waywatcher_cloth_albedo.png",
+      "material": "WaywatcherCloth",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 241,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "waywatcher_cloth_orm.png",
+      "material": "WaywatcherCloth",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 241,
+        "roughness": [
+          0.74,
+          0.9
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.88,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "waywatcher_metal_albedo.png",
+      "material": "WaywatcherMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 245,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "waywatcher_metal_orm.png",
+      "material": "WaywatcherMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 245,
+        "roughness": [
+          0.34,
+          0.52
+        ],
+        "metallic": [
+          0.26,
+          0.4
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

@@ -2,6 +2,8 @@
 
 2026-12-13 · **产品已确认暗黑魔幻风格的传奇类 MMORPG 手游定位。** [原日照样板和 HUD](../reports/PHASE_2_NIGHTFALL.md)保留为对照。按[新美术规范](../design/ART_DIRECTION.md)制作的[夜幕样板](../reports/PHASE_2_NIGHTFALL.md)已完成首次同镜头复拍，具体造型、材质与手持体验待复评。战斗 HUD 统一使用[夜幕布局](../design/UI_UX_DESIGN.md)，后续功能沿用同一组常驻控件。
 
+> **2026-12-19 工程收口：** 在无手机条件下完成 Phase 2 全部工程交付，见[完整收口计划](PHASE_2_COMPLETION_PLAN.md)与[阶段评审](../reports/PHASE_2_REVIEW.md)：2.2–2.4 已补齐可复现的夜幕资产/地图样板（[2.2 资产链](../reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md)、[2.3 资产](../reports/PHASE_2_3_ASSET_REVIEW.md)、[2.4 地图](../reports/PHASE_2_4_MAP_REVIEW.md)），2.7 本地整合与 `make phase2-check` 门禁通过。真机/iOS、渲染预算优化、托管 CI/真实网络与人工美术/声画/地图评审保持未验证/待签收，按风险台账 R1–R6 与[设备/人工验收清单](../reports/PHASE_2_DEVICE_CHECKLIST.md)作为阶段放行与 Phase 3 入口条件；产品负责人签收待完成。以下子阶段表保留为计划基线记录。
+
 ## 起点、目标与范围
 
 Phase 0 工程与生产基线已验收；Phase 1 的双端权威移动、互见、重连和 PostgreSQL 重启恢复经过评审，已有受控弱网、数据库故障回归和 Android 调试构建。真实 WSS/移动网络、真机、iOS、容量、长期监测和整个阶段的签收继续追踪，详见 [当前状态](../PROJECT_STATUS.md)。视觉预研用隔离入口，与这些验证并行。正常联机保持 Go 计算位置与业务真值、Godot 处理输入和表现、Blender 生产显式制品。

@@ -1,0 +1,13 @@
+{
+  "build_ms": 22725,
+  "godot_import_ms": 5671,
+  "godot_check_ms": 1032,
+  "snapshots_ms": {
+    "gameplay": 2723,
+    "low": 2019,
+    "panel": 2071,
+    "panel-lod1": 1703,
+    "pose-idle": 2701,
+    "pose-attack": 2091
+  }
+}

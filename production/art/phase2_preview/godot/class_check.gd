@@ -10,6 +10,11 @@ var healed := false
 var meteor := false
 var fire_ring := false
 var recorded_drop := 0
+var heard_warrior := false
+var heard_mage := false
+var heard_taoist := false
+var heard_meteor := false
+var heard_ring := false
 
 
 func _ready() -> void:
@@ -40,6 +45,12 @@ func observe(data: Dictionary) -> void:
 
 func drive(trial: Node) -> void:
 	var s: Dictionary = trial.state
+	var sounds: Array = trial.sfx.history
+	heard_warrior = heard_warrior or sounds.has("skill_warrior")
+	heard_mage = heard_mage or sounds.has("skill_mage")
+	heard_taoist = heard_taoist or sounds.has("skill_taoist")
+	heard_meteor = heard_meteor or sounds.has("boss_meteor")
+	heard_ring = heard_ring or sounds.has("boss_ring")
 	var first: bool = s.Seat==1
 	var hero: Dictionary = s if first else s.Mate
 	var support: Dictionary = s.Mate if first else s
@@ -94,8 +105,10 @@ func drive(trial: Node) -> void:
 		return
 	if s.Foe.Boss:
 		if s.Loot:
-			if not meteor or not fire_ring or s.Damage[0]+s.Damage[1]!=1800 or s.Ground.Kind!="crown" or s.Ground.Bonus!=40 or ui.LOOT.grade(s.Ground)<2:
-				push_error("boss phase or settlement missing")
+			if not meteor or not fire_ring or not heard_meteor or not heard_ring \
+					or s.Damage[0]+s.Damage[1]!=1800 or s.Ground.Kind!="crown" \
+					or s.Ground.Bonus!=40 or ui.LOOT.grade(s.Ground)<2:
+				push_error("boss phase, warning cues or settlement missing: " + str(trial.sfx.history))
 				get_tree().quit(1)
 				return
 			if recorded_drop==0:
@@ -161,6 +174,10 @@ func drive(trial: Node) -> void:
 			if first and trial.duo.age>.41 and trial.duo.age<1.:
 				record("heal")
 			if support.Field.FireCD<84:
+				if not (heard_warrior and heard_taoist):
+					push_error("Missing class cast cues: " + str(trial.sfx.history))
+					get_tree().quit(1)
+					return
 				print("PASS warrior ward and teammate heal, seat ",s.Seat)
 				get_tree().quit()
 		return
@@ -173,6 +190,10 @@ func drive(trial: Node) -> void:
 			if first:
 				record("frost")
 			frozen = true
+			if not heard_mage:
+				push_error("Missing mage cast cue: " + str(trial.sfx.history))
+				get_tree().quit(1)
+				return
 			print("PASS ranged frost, seat ",s.Seat)
 		return
 	super(trial)

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "asset.waygate_arch",
+  "display_name": "断门 · 半环石门套件",
+  "category": "environment",
+  "version": 1,
+  "generator": "production/generators/environment.py",
+  "source": "production/art/assets/waygate_arch.json",
+  "model": "waygate_arch.glb",
+  "manifest": "waygate_arch.json",
+  "origin": "base_center",
+  "units": "m",
+  "provenance": {
+    "author": "Mini Legend",
+    "license": "internal-original",
+    "usage": "Mini Legend runtime, previews and production review",
+    "restrictions": "Generated from the checked-in specification; no external art, textures or third-party models",
+    "external_sources": []
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null,
+    "notes": "Phase 2.2/2.4 环境套件；碰撞代理净宽与地图接入待评审"
+  },
+  "preview": "docs/reports/phase-2/assets/gameplay.png",
+  "import": {
+    "format": "glb",
+    "y_up": true,
+    "fps": 30,
+    "generate_lods": true
+  },
+  "texture_spec": "production/art/textures/waygate_arch.json"
+}

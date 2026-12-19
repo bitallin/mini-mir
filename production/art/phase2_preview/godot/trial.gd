@@ -6,6 +6,7 @@ const NIGHT = preload("res://nightfall.gd")
 const SFX = preload("res://sfx.gd")
 const AMBIENCE = preload("res://ambience.gd")
 const MUSIC = preload("res://music.gd")
+const FOOTSTEPS = preload("res://footsteps.gd")
 const RESULT_HINTS := {
 	"dodge": "闪避",
 	"miss": "未命中",
@@ -41,6 +42,7 @@ var observer: Node
 var sfx: Node
 var ambience: Node
 var music: Node
+var footsteps: Node
 var _camera_base := Vector3.ZERO
 var _shake := 0.0
 var _shake_phase := 0.0
@@ -132,6 +134,8 @@ func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
 			observer = preload("res://field_danger_check.gd").new()
 		elif field and "--settings-check" in OS.get_cmdline_user_args():
 			observer = preload("res://field_settings_check.gd").new()
+		elif field and "--footstep-check" in OS.get_cmdline_user_args():
+			observer = preload("res://field_footstep_check.gd").new()
 		elif field:
 			observer = preload("res://field_check.gd").new()
 		else:
@@ -142,6 +146,8 @@ func start(view: Camera3D, player: Node3D, stage: Node3D, canvas: CanvasLayer,
 	add_child(ambience)
 	music = MUSIC.new()
 	add_child(music)
+	footsteps = FOOTSTEPS.new()
+	add_child(footsteps)
 	sfx.key_cue.connect(music.on_cue)
 	if observer:
 		add_child(observer)
@@ -189,6 +195,11 @@ func _process(dt: float) -> void:
 	if duo:
 		duo.animate(self,dt)
 	motion.pose(state,dt,duo.partner.hero.position if duo and duo.last_target != 0 and duo.last_target != state.Seat else null)
+	if footsteps:
+		footsteps.track("hero", motion.hero.position, int(state.get("HP", 0)) > 0)
+		if duo and duo.partner.hero.get_parent().visible:
+			var mate: Dictionary = state.get("Mate", {})
+			footsteps.track("mate", duo.partner.hero.position, int(mate.get("HP", 0)) > 0, -4.0)
 	if field:
 		field.animate(self,dt)
 	# The server consumes one command per seat per tick. Multiple render frames
@@ -239,6 +250,8 @@ func receive(data: Dictionary) -> void:
 			motion.beast.rotation.z = 0.
 			motion.hero.position = Vector3(data.X,0,data.Z)
 			duo.partner.hero.position = Vector3(data.Mate.X,0,data.Mate.Z)
+			if footsteps:
+				footsteps.reset()
 	if not state.is_empty() and data.Round == state.Round:
 		if data.EnemyHP < state.EnemyHP:
 			motion.beast_recoil = 1.
@@ -272,6 +285,8 @@ func receive(data: Dictionary) -> void:
 		if is_instance_valid(enemy_damage):
 			enemy_damage.queue_free()
 		motion.hero.position = MOTION.ORIGIN
+		if footsteps:
+			footsteps.reset()
 		ui.clear_input()
 	if field:
 		field.receive(self,data,state)

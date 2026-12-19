@@ -1,0 +1,81 @@
+{
+  "id": "asset.barkkin",
+  "display_name": "蚀骨守林兽",
+  "category": "monster",
+  "version": 1,
+  "seed": 67,
+  "purpose": "phase2_3_elite_monster",
+  "generator": "monster",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "feet_between",
+  "tier": "elite",
+  "style": "beast_of_thorns",
+  "sockets": [],
+  "materials": [
+    "BarkkinHide",
+    "BarkkinBone"
+  ],
+  "palette": {
+    "hide": "34202c",
+    "moss": "b64332",
+    "bone": "eadaba",
+    "eye": "ff3719",
+    "deep": "171b26"
+  },
+  "geometry": {
+    "height_m": 1.88,
+    "body_length_m": 2.02,
+    "body_radius_m": 0.41,
+    "body_center_z_m": 0.94,
+    "leg_spread_m": 0.36,
+    "front_leg_y_m": 0.5,
+    "hind_leg_y_m": -0.54,
+    "leg_radius_m": 0.115,
+    "neck_length_m": 0.52,
+    "head_radius_m": 0.25,
+    "horn_length_m": 0.44,
+    "tail_length_m": 0.76
+  },
+  "features": {
+    "side_antler_branches": 2,
+    "back_plates": 3,
+    "raised_foreclaw": true,
+    "hulking": false,
+    "forelimb_scale": 1.12,
+    "shoulder_hump": 0.08
+  },
+  "animations": {
+    "idle": {
+      "frames": 30,
+      "loop": true
+    },
+    "move": {
+      "frames": 30,
+      "loop": true
+    },
+    "attack": {
+      "frames": 24,
+      "loop": false
+    },
+    "hit": {
+      "frames": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 30,
+      "loop": false
+    }
+  },
+  "budget": {
+    "triangles": 2800,
+    "materials": 2,
+    "bones": 28,
+    "bytes": 786432,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.7
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

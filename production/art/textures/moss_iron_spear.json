@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "asset": "asset.moss_iron_spear",
+  "textures": [
+    {
+      "name": "moss_iron_spear_wood_albedo.png",
+      "material": "SpearWood",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {"type": "wood", "seed": 17, "strength": 1.0}
+    },
+    {
+      "name": "moss_iron_spear_wood_orm.png",
+      "material": "SpearWood",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {"type": "orm", "seed": 17, "roughness": [0.78, 0.92], "metallic": [0.0, 0.0], "occlusion": [0.85, 1.0]}
+    },
+    {
+      "name": "moss_iron_spear_metal_albedo.png",
+      "material": "SpearMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {"type": "metal", "seed": 23, "strength": 1.0}
+    },
+    {
+      "name": "moss_iron_spear_metal_orm.png",
+      "material": "SpearMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {"type": "orm", "seed": 23, "roughness": [0.32, 0.50], "metallic": [0.25, 0.40], "occlusion": [0.86, 1.0]}
+    }
+  ]
+}

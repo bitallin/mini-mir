@@ -3,11 +3,15 @@
 import argparse
 import hashlib
 import json
+import math
 import tempfile
+from collections import deque
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, ValidationError
+
+from minimap import world_to_px
 
 
 def unique_properties(pairs):
@@ -46,22 +50,471 @@ def write_bundle(path, data):
         tmp.replace(path)
 
 
+def load_manifests(manifest_path):
+    path = Path(manifest_path)
+    paths = sorted(path.glob("*.json")) if path.is_dir() else [path]
+    manifests = {}
+    for manifest_file in paths:
+        manifest = read_json(manifest_file)
+        if not isinstance(manifest, dict) or not {"id", "file", "sha256"} <= set(manifest):
+            raise ValueError(f"{manifest_file}: invalid asset manifest")
+        if manifest["id"] in manifests:
+            raise ValueError(f"{manifest_file}: duplicate asset manifest {manifest['id']}")
+        manifests[manifest["id"]] = manifest
+    if not manifests:
+        raise ValueError(f"{path}: no asset manifests")
+    return manifests
+
+
+def resolve_asset(asset_id, manifests, asset_dir):
+    if asset_id not in manifests:
+        raise ValueError(f"missing asset {asset_id}")
+    manifest = manifests[asset_id]
+    filename = manifest["file"]
+    if Path(filename).name != filename or not filename.endswith(".glb"):
+        raise ValueError(f"invalid asset filename {filename!r}")
+    target = Path(asset_dir) / filename
+    if not target.is_file():
+        raise ValueError(f"{filename}: GLB is missing")
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    if digest != manifest["sha256"]:
+        raise ValueError(f"{filename}: GLB does not match its asset manifest")
+    return f"res://assets/generated/{filename}", digest
+
+
+def point_in_polygon(x, z, polygon):
+    inside = False
+    count = len(polygon)
+    for index in range(count):
+        x1, z1 = polygon[index]
+        x2, z2 = polygon[(index + 1) % count]
+        if (z1 > z) != (z2 > z):
+            cross = x1 + (z - z1) * (x2 - x1) / (z2 - z1)
+            if x < cross:
+                inside = not inside
+    return inside
+
+
+def point_segment_distance(px, pz, ax, az, bx, bz):
+    dx, dz = bx - ax, bz - az
+    length_sq = dx * dx + dz * dz
+    if length_sq <= 1e-12:
+        return math.hypot(px - ax, pz - az)
+    t = max(0.0, min(1.0, ((px - ax) * dx + (pz - az) * dz) / length_sq))
+    return math.hypot(px - (ax + dx * t), pz - (az + dz * t))
+
+
+def polyline_distance(px, pz, points):
+    return min(point_segment_distance(px, pz, *points[i], *points[i + 1])
+               for i in range(len(points) - 1))
+
+
+def polygon_distance(px, pz, polygon):
+    return min(point_segment_distance(px, pz, *polygon[i], *polygon[(i + 1) % len(polygon)])
+               for i in range(len(polygon)))
+
+
+def blocker_distance(x, z, blocker):
+    if blocker["kind"] == "circle":
+        return math.hypot(x - blocker["center_xz"][0], z - blocker["center_xz"][1]) - blocker["radius_m"]
+    cx, cz = blocker["center_xz"]
+    sx, sz = blocker["size_xz"]
+    dx = max(abs(x - cx) - sx * 0.5, 0.0)
+    dz = max(abs(z - cz) - sz * 0.5, 0.0)
+    return math.hypot(dx, dz)
+
+
+def walkable_contains(layout, x, z, margin=0.0):
+    for area in layout["walkable_areas"]:
+        if "polygon_xz" in area:
+            if point_in_polygon(x, z, area["polygon_xz"]):
+                return True
+        elif polyline_distance(x, z, area["points_xz"]) <= area["width_m"] * 0.5 + margin:
+            return True
+    return False
+
+
+def sample_polyline(points, step=0.5):
+    samples = []
+    for index in range(len(points) - 1):
+        ax, az = points[index]
+        bx, bz = points[index + 1]
+        length = math.hypot(bx - ax, bz - az)
+        count = max(1, int(math.ceil(length / step)))
+        for sample in range(count):
+            t = sample / count
+            samples.append((ax + (bx - ax) * t, az + (bz - az) * t))
+    samples.append(tuple(points[-1]))
+    return samples
+
+
+def in_bounds(record, x, z, margin=0.0):
+    bx, bz = record["bounds_m"]
+    return abs(x) <= bx * 0.5 + margin and abs(z) <= bz * 0.5 + margin
+
+
+def validate_reachability(path, layout, record):
+    step = 0.25
+    bx, bz = record["bounds_m"]
+    cols, rows = int(round(bx / step)), int(round(bz / step))
+    radius = layout["character_radius_m"]
+    areas = []
+    for area in layout["walkable_areas"]:
+        if "polygon_xz" in area:
+            polygon = area["polygon_xz"]
+            xs = [point[0] for point in polygon]
+            zs = [point[1] for point in polygon]
+            areas.append(("polygon", polygon, (min(xs), min(zs), max(xs), max(zs))))
+        else:
+            points = area["points_xz"]
+            half = area["width_m"] * 0.5
+            xs = [point[0] for point in points]
+            zs = [point[1] for point in points]
+            areas.append(("corridor", (points, half), (min(xs) - half, min(zs) - half, max(xs) + half, max(zs) + half)))
+    blockers = []
+    for blocker in layout["blockers"]:
+        cx, cz = blocker["center_xz"]
+        if blocker["kind"] == "circle":
+            r = blocker["radius_m"]
+            bbox = (cx - r, cz - r, cx + r, cz + r)
+        else:
+            sx, sz = blocker["size_xz"]
+            bbox = (cx - sx * 0.5, cz - sz * 0.5, cx + sx * 0.5, cz + sz * 0.5)
+        blockers.append((blocker, bbox))
+
+    def is_free(x, z):
+        inside = False
+        for kind, data, bbox in areas:
+            if not (bbox[0] <= x <= bbox[2] and bbox[1] <= z <= bbox[3]):
+                continue
+            if kind == "polygon":
+                if point_in_polygon(x, z, data):
+                    inside = True
+                    break
+            elif polyline_distance(x, z, data[0]) <= data[1]:
+                inside = True
+                break
+        if not inside:
+            return False
+        for blocker, bbox in blockers:
+            if not (bbox[0] - radius <= x <= bbox[2] + radius and bbox[1] - radius <= z <= bbox[3] + radius):
+                continue
+            if blocker_distance(x, z, blocker) <= radius + 1e-6:
+                return False
+        return True
+
+    def cell_center(ix, iz):
+        return -bx * 0.5 + (ix + 0.5) * step, -bz * 0.5 + (iz + 0.5) * step
+
+    def nearest_free_cell(x, z, search=2):
+        ix0 = int((x + bx * 0.5) / step)
+        iz0 = int((z + bz * 0.5) / step)
+        best = None
+        for dz in range(-search, search + 1):
+            for dx in range(-search, search + 1):
+                ix, iz = ix0 + dx, iz0 + dz
+                if not (0 <= ix < cols and 0 <= iz < rows):
+                    continue
+                cx, cz = cell_center(ix, iz)
+                distance = math.hypot(cx - x, cz - z)
+                if distance > 0.75:
+                    continue
+                if is_free(cx, cz) and (best is None or distance < best[0]):
+                    best = (distance, ix, iz)
+        return None if best is None else (best[1], best[2])
+
+    start = nearest_free_cell(*record["spawn_xz_m"])
+    if start is None:
+        raise ValueError(f"{path}: layout: spawn is not in free walkable space")
+    visited = bytearray(cols * rows)
+    queue = deque([start])
+    visited[start[1] * cols + start[0]] = 1
+    while queue:
+        ix, iz = queue.popleft()
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nx, nz = ix + dx, iz + dz
+            if not (0 <= nx < cols and 0 <= nz < rows):
+                continue
+            index = nz * cols + nx
+            if visited[index]:
+                continue
+            cx, cz = cell_center(nx, nz)
+            if is_free(cx, cz):
+                visited[index] = 1
+                queue.append((nx, nz))
+
+    def reachable(x, z):
+        ix0 = int((x + bx * 0.5) / step)
+        iz0 = int((z + bz * 0.5) / step)
+        for dz in range(-2, 3):
+            for dx in range(-2, 3):
+                ix, iz = ix0 + dx, iz0 + dz
+                if not (0 <= ix < cols and 0 <= iz < rows):
+                    continue
+                if not visited[iz * cols + ix]:
+                    continue
+                cx, cz = cell_center(ix, iz)
+                if math.hypot(cx - x, cz - z) <= 0.6:
+                    return True
+        return False
+
+    targets = []
+    for anchor in layout["anchors"]:
+        targets.append((anchor["id"], anchor["position_xz"]))
+    for landmark in layout["landmarks"]:
+        targets.append((landmark["id"] + ".approach", landmark["approach_xz"]))
+    for slot in layout["slots"]:
+        targets.append((slot["id"], slot["position_xz"]))
+    for label, point in targets:
+        if not reachable(*point):
+            raise ValueError(f"{path}: layout: {label} at {point} is not reachable from spawn")
+
+
+def validate_layout(path, record, manifests, asset_dir):
+    layout = record["layout"]
+    assets = {}
+
+    def fail(message):
+        raise ValueError(f"{path}: layout: {message}")
+
+    def check(condition, message):
+        if not condition:
+            fail(message)
+
+    # Unique logical IDs across every placed collection.
+    identifiers = [layout["safe_zone"]["id"], layout["boss_arena"]["id"]]
+    for collection in ("walkable_areas", "blockers", "anchors", "landmarks", "roads", "slots", "occluders", "routes"):
+        identifiers.extend(entry["id"] for entry in layout[collection])
+    seen = set()
+    for identifier in identifiers:
+        check(identifier not in seen, f"duplicate logical ID {identifier}")
+        seen.add(identifier)
+
+    for x, z in layout["safe_zone"]["polygon_xz"]:
+        check(in_bounds(record, x, z), f"safe zone point {[x, z]} lies outside bounds")
+    check(len(layout["safe_zone"]["polygon_xz"]) >= 4, "safe zone needs a closed polygon")
+    spawn = record["spawn_xz_m"]
+    check(point_in_polygon(spawn[0], spawn[1], layout["safe_zone"]["polygon_xz"]),
+          "spawn must lie inside the camp safe zone")
+
+    for area in layout["walkable_areas"]:
+        if "polygon_xz" in area:
+            for x, z in area["polygon_xz"]:
+                check(in_bounds(record, x, z), f"{area['id']} point {[x, z]} lies outside bounds")
+        else:
+            for x, z in area["points_xz"]:
+                check(in_bounds(record, x, z), f"{area['id']} point {[x, z]} lies outside bounds")
+    check(walkable_contains(layout, spawn[0], spawn[1], 0.01), "spawn must lie in a walkable area")
+
+    radius = layout["character_radius_m"]
+    for blocker in layout["blockers"]:
+        cx, cz = blocker["center_xz"]
+        check(in_bounds(record, cx, cz), f"{blocker['id']} center lies outside bounds")
+        if blocker["kind"] == "circle":
+            check(in_bounds(record, cx, cz, blocker["radius_m"] + 0.01),
+                  f"{blocker['id']} exceeds map bounds")
+        else:
+            sx, sz = blocker["size_xz"]
+            check(in_bounds(record, cx, cz, max(sx, sz) * 0.5 + 0.01),
+                  f"{blocker['id']} exceeds map bounds")
+
+    anchors = {anchor["id"]: anchor for anchor in layout["anchors"]}
+    roles = {}
+    for anchor in layout["anchors"]:
+        x, z = anchor["position_xz"]
+        check(in_bounds(record, x, z), f"{anchor['id']} lies outside bounds")
+        check(walkable_contains(layout, x, z, 0.05), f"{anchor['id']} is not on walkable ground")
+        if "facing_xz" in anchor:
+            check(math.hypot(*anchor["facing_xz"]) > 0.1, f"{anchor['id']} facing vector is zero")
+        roles[anchor["role"]] = roles.get(anchor["role"], 0) + 1
+    check(roles.get("spawn", 0) == 1, "layout needs exactly one spawn anchor")
+    check(roles.get("return", 0) >= 1, "layout needs at least one return anchor")
+    check(roles.get("gate", 0) >= 2, "layout needs two gate anchors")
+    check(roles.get("junction", 0) >= 1, "layout needs a junction anchor")
+    spawn_anchor = next(anchor for anchor in layout["anchors"] if anchor["role"] == "spawn")
+    check(math.hypot(spawn_anchor["position_xz"][0] - spawn[0], spawn_anchor["position_xz"][1] - spawn[1]) <= 0.01,
+          "spawn anchor must match spawn_xz_m")
+
+    arena = layout["boss_arena"]
+    check(all(abs(size - 24.0) <= 2.0 for size in arena["size_m"]),
+          f"boss arena size {arena['size_m']} must stay near 24 x 24 m")
+    ax, az = arena["center_xz"]
+    half_x, half_z = arena["size_m"][0] * 0.5, arena["size_m"][1] * 0.5
+    check(in_bounds(record, ax - half_x, az - half_z) and in_bounds(record, ax + half_x, az + half_z),
+          "boss arena lies outside map bounds")
+    check(len(arena["entry_anchor_ids"]) >= 2, "boss arena needs at least two entry anchors")
+    entry_anchors = {}
+    for entry_id in arena["entry_anchor_ids"]:
+        check(entry_id in anchors, f"boss arena references unknown {entry_id}")
+        anchor = anchors[entry_id]
+        check(anchor["role"] == "arena_entry", f"{entry_id} must have role arena_entry")
+        ex, ez = anchor["position_xz"]
+        check(abs(ex - ax) <= half_x + 0.75 and abs(ez - az) <= half_z + 0.75,
+              f"{entry_id} must sit on the boss arena edge")
+        check(walkable_contains(layout, ex, ez, 0.05), f"{entry_id} is not on walkable ground")
+        entry_anchors[entry_id] = anchor
+
+    roads_by_kind = {}
+    for road in layout["roads"]:
+        roads_by_kind.setdefault(road["kind"], []).append(road)
+        for x, z in road["points_xz"]:
+            check(in_bounds(record, x, z), f"{road['id']} point {[x, z]} lies outside bounds")
+        for x, z in sample_polyline(road["points_xz"]):
+            check(walkable_contains(layout, x, z, 0.05), f"{road['id']} leaves walkable ground at {[round(x, 2), round(z, 2)]}")
+    for kind in ("camp", "main", "side"):
+        check(len(roads_by_kind.get(kind, [])) >= 1, f"layout needs a {kind} road")
+    main_roads = roads_by_kind["main"]
+    side_roads = roads_by_kind["side"]
+    junctions = [anchor for anchor in layout["anchors"] if anchor["role"] == "junction"]
+    def road_distance_to_anchor(roads, anchor):
+        return min(polyline_distance(anchor["position_xz"][0], anchor["position_xz"][1], road["points_xz"])
+                   for road in roads)
+
+    fork_found = any(road_distance_to_anchor(main_roads, anchor) <= 0.75
+                     and road_distance_to_anchor(side_roads, anchor) <= 0.75
+                     for anchor in junctions)
+    check(fork_found, "main and side roads must meet at a junction anchor")
+    main_entries = {entry_id for entry_id, anchor in entry_anchors.items()
+                    if min(polyline_distance(anchor["position_xz"][0], anchor["position_xz"][1], road["points_xz"])
+                           for road in main_roads) <= 0.75}
+    side_entries = {entry_id for entry_id, anchor in entry_anchors.items()
+                    if min(polyline_distance(anchor["position_xz"][0], anchor["position_xz"][1], road["points_xz"])
+                           for road in side_roads) <= 0.75}
+    check(bool(main_entries), "main road must reach a boss arena entry anchor")
+    check(bool(side_entries), "side road must reach a boss arena entry anchor")
+    check(any(first != second for first in main_entries for second in side_entries),
+          "main and side loops must approach the boss arena through distinct entries")
+
+    occluder_tags = set()
+    for occluder in layout["occluders"]:
+        occluder_tags.update(occluder["tags"])
+        x, z = occluder["position_xz"]
+        check(in_bounds(record, x, z), f"{occluder['id']} lies outside bounds")
+        check(in_bounds(record, x, z, occluder["radius_m"] + 0.05), f"{occluder['id']} exceeds map bounds")
+
+    for blocker in layout["blockers"]:
+        if "occlusion_tag" in blocker:
+            check(blocker["occlusion_tag"] in occluder_tags,
+                  f"{blocker['id']} uses undeclared occlusion tag {blocker['occlusion_tag']}")
+
+    landmark_kinds = {}
+    for landmark in layout["landmarks"]:
+        x, z = landmark["position_xz"]
+        px, pz = landmark["approach_xz"]
+        check(in_bounds(record, x, z) and in_bounds(record, px, pz), f"{landmark['id']} lies outside bounds")
+        check(walkable_contains(layout, px, pz, 0.05), f"{landmark['id']} approach is not on walkable ground")
+        for blocker in layout["blockers"]:
+            check(blocker_distance(px, pz, blocker) > radius + 1e-6,
+                  f"{landmark['id']} approach is blocked by {blocker['id']}")
+        for tag in landmark["occlusion_tags"]:
+            check(tag in occluder_tags, f"{landmark['id']} uses undeclared occlusion tag {tag}")
+        if "asset" in landmark:
+            _, digest = resolve_asset(landmark["asset"], manifests, asset_dir)
+            assets[landmark["asset"]] = digest
+        landmark_kinds.setdefault(landmark["kind"], []).append(landmark)
+    check(len(landmark_kinds.get("gate", [])) >= 1, "layout needs an old gate landmark")
+    check(len(landmark_kinds.get("altar", [])) >= 1, "layout needs a root-crown altar landmark")
+
+    for route in layout["routes"]:
+        for x, z in route["points_xz"]:
+            check(in_bounds(record, x, z), f"{route['id']} point {[x, z]} lies outside bounds")
+        for x, z in sample_polyline(route["points_xz"]):
+            check(walkable_contains(layout, x, z, 0.05),
+                  f"{route['id']} leaves walkable ground at {[round(x, 2), round(z, 2)]}")
+            for blocker in layout["blockers"]:
+                check(blocker_distance(x, z, blocker) > radius + 1e-6,
+                      f"{route['id']} at {[round(x, 2), round(z, 2)]} collides with {blocker['id']}")
+    route_kinds = {route["kind"] for route in layout["routes"]}
+    for required in ("exit", "return", "loop_main", "loop_side"):
+        check(required in route_kinds, f"routes must include kind {required}")
+
+    encounter_slots = []
+    boss_slots = []
+    for slot in layout["slots"]:
+        x, z = slot["position_xz"]
+        check(in_bounds(record, x, z), f"{slot['id']} lies outside bounds")
+        check(walkable_contains(layout, x, z, 0.05), f"{slot['id']} is not on walkable ground")
+        for blocker in layout["blockers"]:
+            check(blocker_distance(x, z, blocker) > radius + 1e-6, f"{slot['id']} overlaps {blocker['id']}")
+        total = 0
+        for entry in slot["roster"]:
+            _, digest = resolve_asset(entry["asset"], manifests, asset_dir)
+            assets[entry["asset"]] = digest
+            total += entry["count"]
+        if slot["kind"] == "encounter":
+            check(3 <= total <= 5, f"{slot['id']} encounter group must contain 3-5 monsters, got {total}")
+            encounter_slots.append(slot)
+        elif slot["kind"] == "boss":
+            check(total == 1, f"{slot['id']} boss slot must contain exactly one boss, got {total}")
+            check(abs(x - ax) <= half_x and abs(z - az) <= half_z, f"{slot['id']} must lie inside the boss arena")
+            boss_slots.append(slot)
+    check(len(boss_slots) == 1, "layout needs exactly one boss slot")
+    check(len(encounter_slots) >= 2, "layout needs at least two encounter slots")
+    first_slots = [slot for slot in encounter_slots if slot.get("first_encounter")]
+    check(len(first_slots) == 1, "layout needs exactly one first_encounter slot")
+    first_slot = first_slots[0]
+    gate_distance = min(math.hypot(first_slot["position_xz"][0] - landmark["position_xz"][0],
+                                   first_slot["position_xz"][1] - landmark["position_xz"][1])
+                        for landmark in landmark_kinds["gate"])
+    check(18.0 <= gate_distance <= 24.0,
+          f"first encounter is {gate_distance:.2f} m from the gate; expected 18-24 m")
+    for slot in encounter_slots:
+        distances = [math.hypot(slot["position_xz"][0] - other["position_xz"][0],
+                                slot["position_xz"][1] - other["position_xz"][1])
+                     for other in encounter_slots if other is not slot]
+        nearest = min(distances) if distances else 0.0
+        check(12.0 <= nearest <= 18.0,
+              f"{slot['id']} nearest encounter group is {nearest:.2f} m away; expected 12-18 m")
+        check(slot["group_radius_m"] <= nearest * 0.5 + 1e-6,
+              f"{slot['id']} group radius overlaps a neighbouring group")
+
+    minimap = layout["minimap"]
+    bx, bz = record["bounds_m"]
+    scale = minimap["meters_per_px"]
+    check(abs(minimap["width_px"] * scale - bx) <= 0.01, "minimap width_px * meters_per_px must equal map width")
+    check(abs(minimap["height_px"] * scale - bz) <= 0.01, "minimap height_px * meters_per_px must equal map height")
+    origin = minimap["origin_px"]
+    check(abs(origin[0] - minimap["width_px"] * 0.5) <= 0.01 and abs(origin[1] - minimap["height_px"] * 0.5) <= 0.01,
+          "minimap origin_px must be the canvas centre for the centred map frame")
+    expected_bearings = {
+        "north": [0.0, -bz * 0.5],
+        "south": [0.0, bz * 0.5],
+        "west": [-bx * 0.5, 0.0],
+        "east": [bx * 0.5, 0.0],
+    }
+    for name, expected_world in expected_bearings.items():
+        anchor = minimap["bearing_anchors"][name]
+        world = anchor["world_xz"]
+        check(all(abs(world[axis] - expected_world[axis]) <= 1e-3 for axis in range(2)),
+              f"minimap {name} bearing anchor does not match the map edge")
+        expected_px = world_to_px(layout, expected_world)
+        check(all(abs(anchor["px"][axis] - expected_px[axis]) <= 0.05 for axis in range(2)),
+              f"minimap {name} bearing anchor pixel does not match the world transform")
+
+    camera = layout["camera"]
+    check(abs(camera["azimuth_deg"] - 35.0) <= 0.01 and abs(camera["pitch_deg"] - 42.0) <= 0.01,
+          "camera must keep the fixed 35 degree azimuth and 42 degree pitch")
+    check(6.8 <= camera["follow_span_m"] <= 7.6, "follow_span_m must stay within the 6.8-7.6 m normal band")
+    check(7.6 <= camera["crowded_span_m"] <= 9.0, "crowded_span_m must stay in the 7.6-9.0 m review band")
+    check(camera["review_span_m"] >= 10.0, "review_span_m must allow a wider map review frame")
+    check(camera["occlusion_policy_order"] == ["composition_placement", "camera_height", "local_cutaway"],
+          "occlusion_policy_order must keep placement before camera height before local cutaway")
+
+    validate_reachability(path, layout, record)
+    return assets
+
+
 def compile_maps(schema_path, source, manifest_path, asset_dir):
     schema = read_json(schema_path)
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
+    manifests = load_manifests(manifest_path)
+    asset_dir = Path(asset_dir)
 
-    asset = read_json(manifest_path)
-    filename = asset["file"]
-    if Path(filename).name != filename or not filename.endswith(".glb"):
-        raise ValueError(f"{manifest_path}: invalid asset filename {filename!r}")
-    digest = hashlib.sha256((asset_dir / filename).read_bytes()).hexdigest()
-    if digest != asset["sha256"]:
-        raise ValueError(f"{filename}: GLB does not match its asset manifest")
-
+    asset_digests = {}
     client_maps = {}
     server_maps = {}
-    for path in sorted(source.glob("*.json")):
+    for path in sorted(Path(source).glob("*.json")):
         record = read_json(path)
         try:
             validator.validate(record)
@@ -70,15 +523,31 @@ def compile_maps(schema_path, source, manifest_path, asset_dir):
         key = record["id"]
         if key in server_maps:
             raise ValueError(f"{path}: duplicate ContentID {key}")
-        if record["preview_asset"] != asset["id"]:
-            raise ValueError(f"{path}: missing asset {record['preview_asset']}")
+        preview_path, preview_digest = resolve_asset(record["preview_asset"], manifests, asset_dir)
+        asset_digests[record["preview_asset"]] = preview_digest
         if any(2 * abs(coord) >= extent for coord, extent in zip(record["spawn_xz_m"], record["bounds_m"], strict=True)):
             raise ValueError(f"{path}: spawn must be inside centered map bounds")
 
-        client_maps[key] = {
+        client_view = {
             "display_name": record["display_name"],
-            "preview_asset": f"res://assets/generated/{filename}",
+            "preview_asset": preview_path,
         }
+        if "layout" in record:
+            referenced = validate_layout(path, record, manifests, asset_dir)
+            asset_digests.update(referenced)
+            client_view["layout"] = record["layout"]
+        if "scene_glb" in record:
+            relative = record["scene_glb"]
+            if relative.startswith("/") or ".." in Path(relative).parts or not relative.endswith(".glb"):
+                raise ValueError(f"{path}: invalid scene_glb {relative!r}")
+            scene_path = asset_dir / relative
+            if not scene_path.is_file():
+                raise ValueError(f"{path}: missing scene {relative}")
+            digest = hashlib.sha256(scene_path.read_bytes()).hexdigest()
+            client_view["scene"] = f"res://assets/generated/{relative}"
+            client_view["scene_sha256"] = digest
+        client_maps[key] = client_view
+        # Server view is a strict whitelist of the boundary Go already owns.
         server_maps[key] = {
             "bounds_m": record["bounds_m"],
             "interest_radius_m": record["interest_radius_m"],
@@ -91,7 +560,7 @@ def compile_maps(schema_path, source, manifest_path, asset_dir):
         "schema_version": 1,
         "client": client_maps,
         "server": server_maps,
-        "asset_sha256": digest,
+        "assets": asset_digests,
     })).hexdigest()
     header = {"schema_version": 1, "content_version": version}
     return {**header, "maps": client_maps}, {**header, "maps": server_maps}
@@ -101,7 +570,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("schema", type=Path)
     parser.add_argument("source", type=Path)
-    parser.add_argument("manifest", type=Path)
+    parser.add_argument("manifest", type=Path, help="asset manifest JSON file or directory of manifests")
     parser.add_argument("asset_dir", type=Path)
     parser.add_argument("client_output", type=Path)
     parser.add_argument("server_output", type=Path)

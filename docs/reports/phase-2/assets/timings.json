@@ -1,0 +1,40 @@
+{
+  "assets": {
+    "asset.ash_hound": {
+      "generator_ms": 1564.4
+    },
+    "asset.barkkin": {
+      "generator_ms": 1638.1
+    },
+    "asset.crown_lord": {
+      "generator_ms": 1642.1
+    },
+    "asset.crown_moonspine": {
+      "generator_ms": 918.1
+    },
+    "asset.feedback_pickup": {
+      "generator_ms": 992.3
+    },
+    "asset.lost_moonspine": {
+      "generator_ms": 897.5
+    },
+    "asset.moss_iron_spear": {
+      "generator_ms": 939.5
+    },
+    "asset.waygate_arch": {
+      "generator_ms": 921.2
+    },
+    "asset.waywatcher": {
+      "generator_ms": 1920.6
+    }
+  },
+  "assets_count": 9,
+  "blender": "Blender 4.5.17 LTS",
+  "content_version": "c7a70e5885b6eda6ff3d9c198afe4f2a15d97bcfbf6fc801d9f74ab25bf97c23",
+  "stages": {
+    "generate_ms": 11437.0,
+    "publish_ms": 40.2,
+    "textures_ms": 11015.2,
+    "validate_ms": 479.1
+  }
+}

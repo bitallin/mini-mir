@@ -1,0 +1,57 @@
+{
+  "id": "asset.crown_moonspine",
+  "display_name": "烬冠月脊",
+  "category": "equipment",
+  "version": 1,
+  "seed": 59,
+  "purpose": "phase2_3_legendary_weapon",
+  "generator": "equipment",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "grip",
+  "attachment_socket": "weapon_r",
+  "style": "moon_glaive",
+  "tier": "legendary",
+  "materials": [
+    "CrownMetal",
+    "CrownBone"
+  ],
+  "palette": {
+    "steel": "e5f0ff",
+    "brass": "c89653",
+    "cyan": "ff3719",
+    "obsidian": "171b26",
+    "bone": "eadaba",
+    "deep": "171b26",
+    "wrap": "36221e",
+    "bark": "34202c"
+  },
+  "geometry": {
+    "shaft_below_grip_m": 0.92,
+    "shaft_above_grip_m": 0.78,
+    "shaft_radius_m": 0.03,
+    "grip_radius_m": 0.034,
+    "butt_radius_m": 0.041,
+    "socket_length_m": 0.15,
+    "ring_center_z_m": 1.16,
+    "ring_outer_radius_m": 0.34,
+    "ring_inner_radius_m": 0.215,
+    "ring_depth_m": 0.07,
+    "ring_arc_deg": 305.0,
+    "ring_gap_center_deg": 38.0,
+    "ring_segments": 14,
+    "inlay_width_m": 0.045,
+    "inner_bone_length_m": 0.24
+  },
+  "budget": {
+    "triangles": 1150,
+    "materials": 2,
+    "bytes": 458752,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.7
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  },
+  "shaft_material": "metal"
+}

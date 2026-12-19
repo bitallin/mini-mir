@@ -125,6 +125,25 @@ class AudioManifestTests(unittest.TestCase):
             self.assertLessEqual(abs(samples[0] - samples[-1]), interior, kind)
             self.assertLess(max(abs(value) for value in samples), 32767, kind)
 
+    def test_footsteps_cover_three_surfaces_with_distinct_variants(self):
+        results = validate_audio(HERE / "audio.json", REPO)["outputs"]
+        for surface in ("grass", "stone", "wood"):
+            outputs = [f"sfx.step_{surface}_{index}" for index in (1, 2)]
+            digests = set()
+            for output_id in outputs:
+                info = results[output_id]
+                self.assertEqual(info["kind"], "sfx")
+                self.assertGreaterEqual(info["duration_ms"], 100)
+                self.assertLessEqual(info["duration_ms"], 150)
+                self.assertLessEqual(info["bytes"], 16384)
+                digests.add(info["sha256"])
+                data = build_sound.render("sfx", info["clip"])
+                with wave.open(io.BytesIO(data), "rb") as stream:
+                    frames = stream.getnframes()
+                    samples = struct.unpack(f"<{frames}h", stream.readframes(frames))
+                self.assertLess(max(abs(value) for value in samples), 32767, output_id)
+            self.assertEqual(len(digests), 2, f"{surface} variants must differ")
+
     def test_metadata_budget_and_format_mismatches_are_rejected(self):
         spec = copy.deepcopy(self.spec)
         spec["outputs"]["sfx.tap"]["duration_ms"] += 1

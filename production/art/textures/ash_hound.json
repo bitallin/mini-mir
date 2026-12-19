@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "asset": "asset.ash_hound",
+  "textures": [
+    {
+      "name": "ash_hound_ashhide_albedo.png",
+      "material": "AshHide",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 61,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "ash_hound_ashhide_orm.png",
+      "material": "AshHide",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 65,
+        "roughness": [
+          0.62,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

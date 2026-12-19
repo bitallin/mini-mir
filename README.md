@@ -2,7 +2,7 @@
 
 Mini Legend 的产品定位是**暗黑魔幻风格的传奇类 MMORPG 手游**，面向 Android 和 iOS，采用横屏、固定斜俯视的 3D 视角。玩家在同服世界里打怪爆装、换装变强，与其他玩家协作或争夺高价值目标。
 
-Phase 0 已验收，Phase 1 已验证双人联机移动和重连。Phase 2 已有[「夜幕」暗黑魔幻样板](docs/reports/PHASE_2_NIGHTFALL.md)。预览和各试炼统一使用夜幕场景与色板。另有[单人试战](docs/reports/PHASE_2_TRIAL.md)，支持走位、攻击、躲避、击杀拾取、换装和再战。[野外试炼](docs/reports/PHASE_2_FIELD.md)在此基础上加入两波猎犬、地火群攻、升级和再战换装。[双人试炼](docs/reports/PHASE_2_DUO.md)用两个独立客户端验证合击、仇恨和专属掉落。上述入口只保留局内进度。[双人存档版](docs/reports/PHASE_2_CAREER.md)另有独立入口，可保留两人的等级、经验、行囊、穿戴选择和未拾取掉落。[三职业试验](docs/reports/PHASE_2_CLASSES.md)使用独立存档，可选战士、法师或道士。精英结算后可挑战[烬冠领主](docs/reports/PHASE_2_BOSS.md)，体验两阶段双人首领战。清剿猎犬获得金币，接战前或结算后可打开行囊[强化装备、回收备用武器](docs/reports/PHASE_2_FORGE.md)。在[防具与饰品页](docs/reports/PHASE_2_RELICS.md)还可以穿戴头盔、护甲、项链和戒指。三职业试炼的新武器可获得 1 至 3 条[随机词条](docs/reports/PHASE_2_AFFIXES.md)，穿上两件或四件防具与饰品可激活「暮鸦契约」。
+Phase 0 已验收，Phase 1 已验证双人联机移动和重连。Phase 2 工程交付已完成（[阶段评审](docs/reports/PHASE_2_REVIEW.md)）：已有[「夜幕」暗黑魔幻样板](docs/reports/PHASE_2_NIGHTFALL.md)、[2.2 正式资产链](docs/reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md)、[2.3 角色/三档武器/怪物样板](docs/reports/PHASE_2_3_ASSET_REVIEW.md)与 [2.4 灰烬古道营地与野外地图样板](docs/reports/PHASE_2_4_MAP_REVIEW.md)；真机/iOS 与人工美术/声画/地图签收见[设备与人工验收清单](docs/reports/PHASE_2_DEVICE_CHECKLIST.md)。预览和各试炼统一使用夜幕场景与色板。另有[单人试战](docs/reports/PHASE_2_TRIAL.md)，支持走位、攻击、躲避、击杀拾取、换装和再战。[野外试炼](docs/reports/PHASE_2_FIELD.md)在此基础上加入两波猎犬、地火群攻、升级和再战换装。[双人试炼](docs/reports/PHASE_2_DUO.md)用两个独立客户端验证合击、仇恨和专属掉落。上述入口只保留局内进度。[双人存档版](docs/reports/PHASE_2_CAREER.md)另有独立入口，可保留两人的等级、经验、行囊、穿戴选择和未拾取掉落。[三职业试验](docs/reports/PHASE_2_CLASSES.md)使用独立存档，可选战士、法师或道士。精英结算后可挑战[烬冠领主](docs/reports/PHASE_2_BOSS.md)，体验两阶段双人首领战。清剿猎犬获得金币，接战前或结算后可打开行囊[强化装备、回收备用武器](docs/reports/PHASE_2_FORGE.md)。在[防具与饰品页](docs/reports/PHASE_2_RELICS.md)还可以穿戴头盔、护甲、项链和戒指。三职业试炼的新武器可获得 1 至 3 条[随机词条](docs/reports/PHASE_2_AFFIXES.md)，穿上两件或四件防具与饰品可激活「暮鸦契约」。
 
 **战斗 HUD 以[「夜幕」统一布局](docs/reports/PHASE_2_HUD.md)为准。** 预览、单精英、野外、双人、存档和三职业均使用 [hud.gd](production/art/phase2_preview/godot/hud.gd)。实战点右上「角色」重选职业，点「背包」打开行囊。接战后锁定职业。
 
@@ -26,7 +26,7 @@ make check
 | `make classes-play` | 三职业试验，点职业卡出战，接战前按 C 重选，按 Q 施放职业技能，按 B 打开行囊切换武器或防具与饰品，精英结算后按 R 挑战领主。默认由第二客户端自动协助，需 Docker |
 | `make classes-manual` | 三职业双窗口，各自手动操作，沿用三职业存档 |
 | `make hud-check` | 以三种横屏尺寸和三种安全区逐项比较预览、战斗、行囊及职业界面的公共控件，验证触控、取消与弹窗焦点 |
-| `make classes-check` | 在临时库中验证选职、护体、冻结、治疗、精英与领主合击、地面预警、重启拾取、强化、回收、多部位穿戴和属性恢复 |
+| `make classes-check` | 在临时库中验证选职、护体、冻结、治疗、精英与领主合击、地面预警、职业技能与领主预警音、重启拾取、强化、回收、多部位穿戴和属性恢复 |
 | `make career-play` | 双人存档版，第二席自动协助。点背包或按 B 打开[装备比较](docs/reports/phase-2/career/compare.png)。需 Docker，首次启动创建本机专用 PostgreSQL 容器 |
 | `make career-manual` | 打开两个手动窗口，沿用存档版的两个固定角色 |
 | `make career-check` | 在单独的临时数据库中检查领取回滚、跨进程恢复、换装和数据库重启 |
@@ -43,14 +43,23 @@ make check
 | `make field-flash-check` | 以已保存的 `reduce_flash=true` 偏好运行危殆流程，验证关闭受伤闪红与低生命脉冲、保留稳定边缘且 `reduce_flash` uniform 与配置一致；[危殆与受击反馈](docs/reports/PHASE_2_DANGER.md) |
 | `make field-shake-check` | 以已保存的 `screen_shake=false` 偏好运行危殆流程，验证受伤与砸地不产生相机偏移；[危殆与受击反馈](docs/reports/PHASE_2_DANGER.md) |
 | `make field-settings-check` | 在野外试炼中打开左侧“设置”，验证音效/界面/环境/音乐四行音量 `−`/`+` 步进及按住连续步进、静音切换、`SFX`/`UI`/`Ambience`/`Music` 总线与 `user://audio.cfg`、环境与音乐循环播放及环境战斗避让、降低闪光开关与 `user://feedback.cfg` 持久化、不可用控件取消音、按钮点击音、屏幕震动开关、恢复默认、方向键/空格焦点链及返回战斗；[程序化音效](docs/reports/PHASE_2_SFX.md#音效设置与持久化) |
+| `make field-footstep-check` | 在野外试炼中沿石面道路走入草地，验证按显示位移触发并交替播放石面/草地脚步变体、静止时无脚步；[程序化音效](docs/reports/PHASE_2_SFX.md#脚步与地面音频反馈) |
 | `make trial-play` | 构建并启动「灰烬古道」本地试战。摇杆或 WASD 走位，普攻键或空格攻击、拾取和再战。[近战命中实拍](docs/reports/phase-2/trial/strike.png) |
 | `make trial-check` | 生成试战工程，执行 Go 竞态与 Godot 模拟双指两场战斗验证 |
 | `production/art/phase2_preview/capture.sh build/nightfall` | 生成并实拍夜幕样板。无显示器时按[复现说明](docs/reports/PHASE_2_NIGHTFALL.md)使用 Xvfb |
 | `godot --path build/nightfall/project` | 打开已生成的夜幕样板，在画面下方切换装备外观 |
 | `make asset` | 导出标尺 GLB 并生成预算和 SHA-256 清单 |
-| `make sfx-check` | 在构建工程中验证 20 条原创程序化音频（15 战斗 + 3 界面 + 1 环境循环 + 1 音乐循环）已导入为 `AudioStreamWAV`、`SFX`/`UI`/`Ambience`/`Music` 总线与声部轮换、环境循环/战斗避让、音乐循环/关键提示避让及权威快照到音效事件的映射；[程序化音效](docs/reports/PHASE_2_SFX.md) |
-| `make nightfall-assets` | 运行 42 个资产/音频/着色器与运行时工程暂存单元负例，以暂存发布重建三模式候选 GLB 与 `waygate.asset.json`，校验来源哈希、预算、GLB 几何/结构、HUD 技能插画、原创音频与着色器/VFX 源清单；[资产清单与校验](docs/reports/PHASE_2_ASSETS.md) · [程序化音效](docs/reports/PHASE_2_SFX.md) · [着色器/VFX 清单](docs/reports/PHASE_2_EFFECTS.md) |
-| `make content` | 校验地图并编译客户端及服务端视图 |
+| `make sfx-check` | 在构建工程中验证 31 条原创程序化音频（15 战斗 + 3 职业技能 + 2 领主预警 + 6 脚步 + 3 界面 + 1 环境循环 + 1 音乐循环）已导入为 `AudioStreamWAV`、`SFX`/`UI`/`Ambience`/`Music` 总线与声部轮换、职业技能与队友施法、领主预警、脚步地表映射/交替/停步与传送重置、环境循环/战斗避让、音乐循环/关键提示避让及权威快照到音效事件的映射；[程序化音效](docs/reports/PHASE_2_SFX.md) |
+| `make nightfall-assets` | 运行 43 个资产/音频/着色器与运行时工程暂存单元负例，以暂存发布重建三模式候选 GLB 与 `waygate.asset.json`，校验来源哈希、预算、GLB 几何/结构、HUD 技能插画、原创音频与着色器/VFX 源清单；[资产清单与校验](docs/reports/PHASE_2_ASSETS.md) · [程序化音效](docs/reports/PHASE_2_SFX.md) · [着色器/VFX 清单](docs/reports/PHASE_2_EFFECTS.md) |
+| `make phase2-check` | 运行 Phase 2 无真机本地门禁：候选资产/音频/着色器与暂存单测和清单校验、内容/资产管线测试与客户端导入烟测、HUD/试炼/双人/存档/职业/服务端回归，日志写入 `build/ci/phase2-check.log`；[阶段评审与风险台账](docs/reports/PHASE_2_REVIEW.md) |
+| `make content` | 生成 9 件夜幕资产与灰烬古道 GLB、校验并编译客户端及服务端地图/资产视图 |
+| `make phase2-assets` | 重新生成 9 件夜幕正式感资产（GLB、显式 LOD1、256² 程序化贴图、清单）并暂存发布；[2.2 资产链](docs/reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md) |
+| `make phase2-asset-test` | 运行资产管线 28 项测试（清单/失败路径、程序化纹理、Blender 生成器） |
+| `make phase2-preview` | 构建并实拍 2.2 首件资产链（960×540 标准/低档、面板、挂点姿态、画质对照）；需 `xvfb-run`；[2.2 评审](docs/reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md) |
+| `make phase2-3-preview` | 构建并实拍 2.3 阵容（标准/低档/关发光/灰阶、三档武器、怪物、守门人六动作）并运行 Godot 契约检查；需 `xvfb-run`；[2.3 评审](docs/reports/PHASE_2_3_ASSET_REVIEW.md) |
+| `make phase2-4-preview` | 生成灰烬古道地图场景、小地图并实拍/录像/盲测/遮挡指标；需 `xvfb-run`；[2.4 评审](docs/reports/PHASE_2_4_MAP_REVIEW.md) |
+| `make phase2-change-cycle` | 在临时副本中改动一个武器参数，测量 Blender 重建→发布→Godot 导入→契约复验耗时；[改源周期](docs/reports/phase-2/assets/change-cycle.json) |
+| `make map-scene` | 由 `content/maps/nightfall_ashroad.json` 与风格参数生成灰烬古道单一 GLB 与场景报告 |
 | `make client-run` | 导入资源并打开桌面技术预览 |
 | `xvfb-run -a make preview` | 输出固定相机 PNG 到 `build/preview/gl_compatibility/` |
 | `xvfb-run -a make preview RENDERER=mobile` | 使用支持 Vulkan 的环境生成 Mobile 对照图 |
@@ -97,4 +106,5 @@ make android-debug GODOT_BIN=/path/to/godot \
 - [产品基线](docs/product/PRODUCT_VISION.md) · [玩法设计](docs/design/GAME_DESIGN.md) · [总体架构](docs/architecture/SYSTEM_ARCHITECTURE.md)
 - [内容管线](docs/production/CONTENT_PIPELINE.md) · [资产管线](docs/production/ASSET_PIPELINE.md) · [验收标准](docs/standards/QUALITY_GATES.md)
 
-- [Phase 2 实施计划](docs/production/PHASE_2_PLAN.md) · [夜幕场景与渲染复测](docs/reports/PHASE_2_NIGHTFALL.md) · [战斗 HUD 验收](docs/reports/PHASE_2_HUD.md)
+- [Phase 2 实施计划](docs/production/PHASE_2_PLAN.md) · [Phase 2 完整收口计划](docs/production/PHASE_2_COMPLETION_PLAN.md) · [Phase 2 阶段评审与无真机收口](docs/reports/PHASE_2_REVIEW.md) · [设备与人工验收清单](docs/reports/PHASE_2_DEVICE_CHECKLIST.md)
+- [夜幕场景与渲染复测](docs/reports/PHASE_2_NIGHTFALL.md) · [战斗 HUD 验收](docs/reports/PHASE_2_HUD.md) · [2.2 资产链评审](docs/reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md) · [2.3 资产样板评审](docs/reports/PHASE_2_3_ASSET_REVIEW.md) · [2.4 灰烬古道地图评审](docs/reports/PHASE_2_4_MAP_REVIEW.md)

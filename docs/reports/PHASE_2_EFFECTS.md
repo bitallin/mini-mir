@@ -43,7 +43,7 @@
 make nightfall-assets
 ```
 
-- 2026-12-17 复测：`check-effects.py` 输出 10 条 `PASS fx.*` 与 `PASS bundle shaders=10 uniforms=22 bytes=8944`；`make nightfall-assets` 通过 42 个单元用例（10 资产 + 8 暂存 + 4 运行时暂存 + 5 HUD 插画 + 4 音频 + 9 着色器/VFX）+ 三模式 Blender 暂存重建 + GLB/HUD/音频/着色器四个 CLI 校验。
+- 2026-12-19 复测：`check-effects.py` 输出 10 条 `PASS fx.*` 与 `PASS bundle shaders=10 uniforms=22 bytes=8944`；`make nightfall-assets` 通过 43 个单元用例（10 资产 + 8 暂存 + 4 运行时暂存 + 5 HUD 插画 + 7 音频 + 9 着色器/VFX）+ 三模式 Blender 暂存重建 + GLB/HUD/音频/着色器四个 CLI 校验。
 - 负例演示：把临时清单中 `fx.paint.uniforms.plain_roughness` 改为 `vec2` 后，`check-effects.py` 退出 1 并报告 `Effect manifest failed: fx.paint: uniforms do not match source`；未修改仓库清单。
 
 ## 边界与下一步

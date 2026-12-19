@@ -28,7 +28,7 @@
 - 无头（60 帧上限）：`make field-danger-check` 第 200 Tick 倒地、第 231 Tick 再战进入第 2 场 PASS（初始 120 血，19 条音效事件，断言含 `hurt`/`low_life`/`death` 与默认开启时观察到相机偏移）；新增 `make field-flash-check` 以 `[feedback] reduce_flash=true` 配置跑同一流程，第 200 / 231 Tick PASS 并断言 `reduce_flash = 1.0`；新增 `make field-shake-check` 以 `reduce_flash=false`、`screen_shake=false` 配置跑同一流程，断言相机偏移始终为 0。
 - 窗口（Xvfb 960×540、Compatibility 低档、Dummy 音频）：默认配置重测第 216 / 248 Tick PASS；保存 `danger.png`（57/120 血，受击闪红、低生命暗角与顶部目标面板下方居中的“生命垂危”横幅同时可见，中央战场与 HUD 保持清晰）与 `down.png`（0/120 血，红边保持、横幅隐藏、“已倒下 · 点击再战，回到古道入口”、按钮切为“再战”）。`field-flash-check` 同条件窗口运行在第 217 / 248 Tick PASS，保存 `danger-reduced.png`（57/120 血，无受击闪红、低生命边缘稳定、“生命垂危”横幅保持，中央战场与 HUD 清晰）。
 - `field_settings_check.gd` / `make field-settings-check` 覆盖设置弹窗 `降低闪光`/`屏幕震动` 开关：初始“降低闪光：关闭”/“屏幕震动：开启”与对应状态，键盘空格切换降低闪光核对 uniform 与 `feedback.cfg`，下移到屏幕震动切换关闭/开启核对标签、HUD 属性与 `feedback.cfg` 的 `screen_shake=false/true`，Esc 关闭后保持并重开核对；无头与 Xvfb 960×540 低档均 PASS。
-- 回归：`make nightfall-assets`（42 个单元用例 + 三模式暂存重建 + GLB/HUD/音频/着色器四个 CLI）、`field-auto-check`、`field-potion-check`、`field-loop-check`、`field-takeover-check`、`field-check`、`trial-check`、`duo-check`、`sfx-check`、`hud-check` 九组全部 PASS。
+- 回归：`make nightfall-assets`（43 个单元用例 + 三模式暂存重建 + GLB/HUD/音频/着色器四个 CLI）、`field-auto-check`、`field-potion-check`、`field-loop-check`、`field-takeover-check`、`field-check`、`trial-check`、`duo-check`、`sfx-check`、`hud-check` 九组全部 PASS。
 
 ## 复现
 

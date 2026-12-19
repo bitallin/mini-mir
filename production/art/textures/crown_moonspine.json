@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.crown_moonspine",
+  "textures": [
+    {
+      "name": "crown_moonspine_crownmetal_albedo.png",
+      "material": "CrownMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 59,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "crown_moonspine_crownmetal_orm.png",
+      "material": "CrownMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 63,
+        "roughness": [
+          0.24,
+          0.42
+        ],
+        "metallic": [
+          0.45,
+          0.65
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "crown_moonspine_crownbone_albedo.png",
+      "material": "CrownBone",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "stone",
+        "seed": 63,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "crown_moonspine_crownbone_orm.png",
+      "material": "CrownBone",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 67,
+        "roughness": [
+          0.56,
+          0.76
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    }
+  ]
+}

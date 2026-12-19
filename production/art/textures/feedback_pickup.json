@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "asset": "asset.feedback_pickup",
+  "textures": [
+    {
+      "name": "feedback_pickup_glow_albedo.png",
+      "material": "PickupGlow",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {"type": "crystal", "seed": 5, "strength": 1.0}
+    },
+    {
+      "name": "feedback_pickup_glow_orm.png",
+      "material": "PickupGlow",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {"type": "orm", "seed": 5, "roughness": [0.20, 0.34], "metallic": [0.0, 0.0], "occlusion": [0.90, 1.0]}
+    },
+    {
+      "name": "feedback_pickup_metal_albedo.png",
+      "material": "PickupMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {"type": "metal", "seed": 9, "strength": 1.0}
+    },
+    {
+      "name": "feedback_pickup_metal_orm.png",
+      "material": "PickupMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {"type": "orm", "seed": 9, "roughness": [0.34, 0.52], "metallic": [0.25, 0.40], "occlusion": [0.86, 1.0]}
+    }
+  ]
+}

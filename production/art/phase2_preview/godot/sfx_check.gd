@@ -4,6 +4,7 @@ const SFX := preload("res://sfx.gd")
 const UI_SFX := preload("res://ui_sfx.gd")
 const AMBIENCE := preload("res://ambience.gd")
 const MUSIC := preload("res://music.gd")
+const FOOTSTEPS := preload("res://footsteps.gd")
 const AUDIO := preload("res://audio_settings.gd")
 const TRIAL := preload("res://trial.gd")
 
@@ -12,6 +13,7 @@ var sfx: SFX
 var ui_sfx: UI_SFX
 var ambience: AMBIENCE
 var music: MUSIC
+var footsteps: FOOTSTEPS
 
 
 func check(condition: bool, message: String) -> void:
@@ -66,8 +68,12 @@ func _initialize() -> void:
 	music = MUSIC.new()
 	music.name = "MusicCheck"
 	root.add_child(music)
+	footsteps = FOOTSTEPS.new()
+	footsteps.name = "FootstepsCheck"
+	root.add_child(footsteps)
 	await process_frame
 	_check_clips()
+	_check_footsteps()
 	_check_ui_clips()
 	_check_ambience()
 	_check_music()
@@ -82,8 +88,8 @@ func _initialize() -> void:
 		await process_frame
 	OS.delay_msec(100)
 	if failures.is_empty():
-		print("PASS sfx: %d clips on SFX bus, %d UI clips on UI bus, 1 ambience loop on Ambience bus, 1 music loop on Music bus, snapshot event diff and voice rotation" %
-			[SFX.STREAMS.size(), UI_SFX.STREAMS.size()])
+		print("PASS sfx: %d clips on SFX bus, %d footstep clips on SFX bus, %d UI clips on UI bus, 1 ambience loop on Ambience bus, 1 music loop on Music bus, snapshot event diff and voice rotation" %
+			[SFX.STREAMS.size(), FOOTSTEPS.STREAMS.size(), UI_SFX.STREAMS.size()])
 		quit(0)
 	else:
 		push_error("SFX check failed: " + str(failures))
@@ -92,7 +98,7 @@ func _initialize() -> void:
 
 func _check_clips() -> void:
 	check(AudioServer.get_bus_index("SFX") >= 0, "SFX bus was not created")
-	check(SFX.STREAMS.size() == 15, "expected 15 clips, got %d" % SFX.STREAMS.size())
+	check(SFX.STREAMS.size() == 20, "expected 20 clips, got %d" % SFX.STREAMS.size())
 	for clip: String in SFX.STREAMS:
 		var stream := SFX.STREAMS[clip] as AudioStream
 		check(stream is AudioStreamWAV, "%s is not an imported WAV stream" % clip)
@@ -123,6 +129,90 @@ func _check_clips() -> void:
 	for index in SFX.HISTORY_LIMIT + 12:
 		sfx.play("swing")
 	check(sfx.history.size() == SFX.HISTORY_LIMIT, "history was not bounded to %d" % SFX.HISTORY_LIMIT)
+
+
+func _check_footsteps() -> void:
+	check(AudioServer.get_bus_index("SFX") >= 0, "SFX bus missing for footsteps")
+	check(FOOTSTEPS.STREAMS.size() == 6, "expected 6 footstep clips, got %d" % FOOTSTEPS.STREAMS.size())
+	for clip: String in FOOTSTEPS.STREAMS:
+		var stream := FOOTSTEPS.STREAMS[clip] as AudioStream
+		check(stream is AudioStreamWAV, "footstep %s is not an imported WAV stream" % clip)
+		if stream != null:
+			check(stream.get_length() > 0.09, "footstep %s has implausible length %.3f" % [clip, stream.get_length()])
+			check(stream.get_length() < 0.16, "footstep %s is too long %.3f" % [clip, stream.get_length()])
+		footsteps.clear_history()
+		check(footsteps.play(clip), "footsteps.play(%s) failed" % clip)
+		check(footsteps.history == [clip], "footstep history after play(%s) is %s" % [clip, str(footsteps.history)])
+		var pool: Array = footsteps._voices.get(clip, [])
+		check(pool.size() == FOOTSTEPS.VOICES, "footstep %s pool size %d" % [clip, pool.size()])
+		for voice: Variant in pool:
+			var player := voice as AudioStreamPlayer
+			check(player != null and player.bus == "SFX" and player.stream == stream,
+				"footstep %s voice is not bound to the SFX bus stream" % clip)
+		var first := pool[0] as AudioStreamPlayer
+		if first != null:
+			check(first.playing, "footstep %s did not start playing" % clip)
+	check(FOOTSTEPS.surface_at(Vector3(-1.15, 0, 0.62)) == "stone", "spawn should be on the stone road")
+	check(FOOTSTEPS.surface_at(Vector3(1.5, 0, 0.85)) == "stone", "road midpoint should be stone")
+	check(FOOTSTEPS.surface_at(Vector3(-2.5, 0, 1.8)) == "grass", "north-west verge should be grass")
+	check(FOOTSTEPS.surface_at(Vector3(1.5, 0, -2.6)) == "grass", "south verge should be grass")
+	for surface: String in ["stone", "wood", "grass"]:
+		check((FOOTSTEPS.SURFACES.get(surface, []) as Array).size() == 2,
+			"%s surface should have two variants" % surface)
+	# Walking the road emits alternating stone variants and stops when idle.
+	footsteps.clear_history()
+	footsteps.reset()
+	footsteps.track("hero", Vector3(-1.15, 0, 0.62), true)
+	for i in 12:
+		footsteps.track("hero", Vector3(-1.15 + 0.1 * (i + 1), 0, 0.62), true)
+	check(footsteps.history == ["step_stone_1", "step_stone_2"],
+		"stone walk should emit alternating variants: " + str(footsteps.history))
+	var still := footsteps.history.size()
+	for i in 30:
+		footsteps.track("hero", Vector3(0.05, 0, 0.62), true)
+	check(footsteps.history.size() == still, "stationary tracker emitted a step")
+	# Stepping onto grass emits the grass pair.
+	footsteps.clear_history()
+	footsteps.reset()
+	footsteps.track("hero", Vector3(-2.0, 0, 1.3), true)
+	for i in 12:
+		footsteps.track("hero", Vector3(-2.0 + 0.1 * (i + 1), 0, 1.3), true)
+	check(footsteps.history == ["step_grass_1", "step_grass_2"],
+		"grass walk should emit alternating variants: " + str(footsteps.history))
+	# Death silences steps; tracking resumes from the revived position without a jump step.
+	footsteps.clear_history()
+	footsteps.reset()
+	footsteps.track("hero", Vector3(-1.15, 0, 0.62), true)
+	for i in 7:
+		footsteps.track("hero", Vector3(-1.15 + 0.1 * (i + 1), 0, 0.62), false)
+	check(footsteps.history.is_empty(), "dead hero emitted footsteps")
+	footsteps.track("hero", Vector3(-0.45, 0, 0.62), true)
+	for i in 6:
+		footsteps.track("hero", Vector3(-0.45 + 0.1 * (i + 1), 0, 0.62), true)
+	check(footsteps.history == ["step_stone_1"], "revived walk did not emit one stone step: " + str(footsteps.history))
+	# A teleport reseeds the stride without playing a step.
+	footsteps.clear_history()
+	footsteps.reset()
+	footsteps.track("hero", Vector3(-1.15, 0, 0.62), true)
+	footsteps.track("hero", Vector3(4.0, 0, -2.6), true)
+	check(footsteps.history.is_empty(), "teleport emitted a footstep")
+	for i in 6:
+		footsteps.track("hero", Vector3(4.0, 0, -2.6 - 0.1 * (i + 1)), true)
+	check(footsteps.history == ["step_grass_1"], "walk after teleport did not emit one grass step: " + str(footsteps.history))
+	# Remote actors use an offset volume on the same SFX bus.
+	footsteps.clear_history()
+	footsteps.reset()
+	footsteps.track("mate", Vector3(-2.0, 0, 1.3), true, -4.0)
+	for i in 6:
+		footsteps.track("mate", Vector3(-2.0 + 0.1 * (i + 1), 0, 1.3), true, -4.0)
+	check(footsteps.history == ["step_grass_1"], "mate walk did not emit one step: " + str(footsteps.history))
+	check(absf(footsteps._last_volume_db - (float(FOOTSTEPS.VOLUME_DB["step_grass_1"]) - 4.0)) < 0.01,
+		"mate footstep volume %.2f" % footsteps._last_volume_db)
+	footsteps.clear_history()
+	for index in FOOTSTEPS.HISTORY_LIMIT + 4:
+		footsteps.play("step_wood_1")
+	check(footsteps.history.size() == FOOTSTEPS.HISTORY_LIMIT,
+		"footstep history was not bounded to %d" % FOOTSTEPS.HISTORY_LIMIT)
 
 
 func _check_result_hints() -> void:
@@ -211,7 +301,8 @@ func _check_music() -> void:
 		check(settings.has(key), "audio settings missing %s" % key)
 	check(float(settings.get("music_volume", -1.0)) >= 0.0 and float(settings.get("music_volume", 2.0)) <= 1.0,
 		"music volume out of range: %s" % str(settings.get("music_volume")))
-	var expected_cues := ["warning", "slam", "death", "loot", "clear", "levelup", "pickup"]
+	var expected_cues := ["warning", "slam", "death", "loot", "clear", "levelup", "pickup",
+		"boss_meteor", "boss_ring"]
 	check(SFX.KEY_CUES.size() == expected_cues.size(), "unexpected key cue count %d" % SFX.KEY_CUES.size())
 	for clip: String in expected_cues:
 		check(SFX.KEY_CUES.has(clip), "missing music duck cue %s" % clip)
@@ -231,6 +322,10 @@ func _check_music() -> void:
 	music._advance(0.1)
 	check(absf(music.player.volume_db - MUSIC.BASE_DB) < 0.05,
 		"music did not recover after duck: %.2f" % music.player.volume_db)
+	music._duck_hold = 0.0
+	sfx.play("boss_meteor")
+	check(absf(music._duck_hold - MUSIC.DUCK_HOLD) < 0.001,
+		"boss warning cue did not request a music duck: %.2f" % music._duck_hold)
 
 
 func _check_ui_clips() -> void:
@@ -273,6 +368,11 @@ func _stop_voices() -> void:
 			var player := voice as AudioStreamPlayer
 			if player != null:
 				player.stop()
+	for clip: String in FOOTSTEPS.STREAMS:
+		for voice: Variant in footsteps._voices.get(clip, []):
+			var player := voice as AudioStreamPlayer
+			if player != null:
+				player.stop()
 	for clip: String in UI_SFX.STREAMS:
 		for voice: Variant in ui_sfx._voices.get(clip, []):
 			var player := voice as AudioStreamPlayer
@@ -287,6 +387,11 @@ func _stop_voices() -> void:
 func _release_voices() -> void:
 	for clip: String in SFX.STREAMS:
 		for voice: Variant in sfx._voices.get(clip, []):
+			var player := voice as AudioStreamPlayer
+			if player != null:
+				player.stream = null
+	for clip: String in FOOTSTEPS.STREAMS:
+		for voice: Variant in footsteps._voices.get(clip, []):
 			var player := voice as AudioStreamPlayer
 			if player != null:
 				player.stream = null
@@ -313,6 +418,10 @@ func _release_voices() -> void:
 		root.remove_child(music)
 		music.free()
 		music = null
+	if footsteps != null:
+		root.remove_child(footsteps)
+		footsteps.free()
+		footsteps = null
 
 
 func _check_events() -> void:
@@ -408,6 +517,66 @@ func _check_events() -> void:
 	elite_hurt["HP"] = 80
 	elite_hurt["Warning"] = 16
 	expect_sounds("elite hurt with warning", elite, elite_hurt, ["hurt", "warning"])
+
+	var class_base := base.duplicate(true)
+	class_base["Field"]["Job"] = {"ID": "warrior"}
+	var warrior_cast := class_base.duplicate(true)
+	warrior_cast["Field"]["Casts"] = 1
+	expect_sounds("warrior skill cast", class_base, warrior_cast, ["skill_warrior"])
+	var mage_base := class_base.duplicate(true)
+	mage_base["Field"]["Job"] = {"ID": "mage"}
+	var mage_cast := mage_base.duplicate(true)
+	mage_cast["Field"]["Casts"] = 1
+	expect_sounds("mage skill cast", mage_base, mage_cast, ["skill_mage"])
+	var taoist_base := class_base.duplicate(true)
+	taoist_base["Field"]["Job"] = {"ID": "taoist"}
+	var taoist_cast := taoist_base.duplicate(true)
+	taoist_cast["Field"]["Casts"] = 1
+	taoist_cast["Field"]["Healed"] = 42
+	expect_sounds("taoist skill cast replaces generic heal", taoist_base, taoist_cast, ["skill_taoist"])
+	var taoist_potion := taoist_base.duplicate(true)
+	taoist_potion["Field"]["Healed"] = 42
+	expect_sounds("taoist potion heal keeps heal clip", taoist_base, taoist_potion, ["heal"])
+
+	var duo_base := base.duplicate(true)
+	duo_base["Mate"] = {"Field": {"Level": 1, "Casts": 0, "Healed": 0,
+		"Job": {"ID": "mage"}, "Pack": [{"HP": 150}, {"HP": 150}, {"HP": 150}]}}
+	var mate_cast := duo_base.duplicate(true)
+	mate_cast["Mate"]["Field"]["Casts"] = 1
+	expect_sounds("mate class cast", duo_base, mate_cast, ["skill_mage"])
+	check(absf(sfx._last_volume_db - (float(SFX.VOLUME_DB["skill_mage"]) - 4.0)) < 0.01,
+		"mate class cast volume %.2f" % sfx._last_volume_db)
+	var mate_plain := base.duplicate(true)
+	mate_plain["Mate"] = {"Field": {"Level": 1, "Casts": 0, "Healed": 0}}
+	var mate_plain_cast := mate_plain.duplicate(true)
+	mate_plain_cast["Mate"]["Field"]["Casts"] = 1
+	expect_sounds("mate non-class cast", mate_plain, mate_plain_cast, ["fire"])
+	check(absf(sfx._last_volume_db - (float(SFX.VOLUME_DB["fire"]) - 4.0)) < 0.01,
+		"mate fire volume %.2f" % sfx._last_volume_db)
+
+	var boss_meteor_base := base_elite()
+	boss_meteor_base["Foe"] = {"Boss": true, "Phase": 1, "Skill": "meteor", "Total": 20}
+	var boss_meteor := boss_meteor_base.duplicate(true)
+	boss_meteor["Warning"] = 15
+	expect_sounds("boss meteor warning", boss_meteor_base, boss_meteor, ["boss_meteor"])
+	var boss_meteor_end := boss_meteor.duplicate(true)
+	boss_meteor_end["Warning"] = 0
+	expect_sounds("boss warning resolves to slam", boss_meteor, boss_meteor_end, ["slam"])
+	var boss_ring_base := base_elite()
+	boss_ring_base["Foe"] = {"Boss": true, "Phase": 2, "Skill": "ring", "Total": 22}
+	var boss_ring := boss_ring_base.duplicate(true)
+	boss_ring["Warning"] = 15
+	expect_sounds("boss fire ring warning", boss_ring_base, boss_ring, ["boss_ring"])
+	var boss_slam_base := base_elite()
+	boss_slam_base["Foe"] = {"Boss": true, "Phase": 1, "Skill": "slam", "Total": 16}
+	var boss_slam := boss_slam_base.duplicate(true)
+	boss_slam["Warning"] = 15
+	expect_sounds("boss slam keeps warning cue", boss_slam_base, boss_slam, ["warning"])
+	var elite_meteor_base := base_elite()
+	elite_meteor_base["Foe"] = {"Boss": false, "Skill": "meteor"}
+	var elite_meteor := elite_meteor_base.duplicate(true)
+	elite_meteor["Warning"] = 15
+	expect_sounds("non-boss keeps warning cue", elite_meteor_base, elite_meteor, ["warning"])
 
 	var next_round := base.duplicate(true)
 	next_round["Round"] = 2

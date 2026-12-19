@@ -26,8 +26,8 @@ MAP_SCHEMA := shared/schemas/map.schema.json
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset nightfall-assets content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview
-check: doctor content-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
+.PHONY: check doctor asset map-scene nightfall-assets phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview
+check: doctor content-test phase2-asset-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
 	GODOT_BIN="$(GODOT_BIN)" BLENDER_BIN="$(BLENDER_BIN)" GO_BIN="$(GO_BIN)" PYTHON_BIN="$(PYTHON_BIN)" tools/development/check-env.sh
@@ -54,8 +54,39 @@ nightfall-assets:
 	"$(PYTHON_BIN)" production/art/phase2_preview/check-audio.py production/art/phase2_preview/audio.json
 	"$(PYTHON_BIN)" production/art/phase2_preview/check-effects.py production/art/phase2_preview/effects.json
 
-content: asset
-	"$(PYTHON_BIN)" tools/content_pipeline/build_maps.py "$(MAP_SCHEMA)" content/maps "$(ASSET_REPORT)" "$(ASSET_DIR)" \
+map-scene:
+	mkdir -p "$(ASSET_DIR)/maps" "$(OUT)/phase2-map"
+	"$(BLENDER_BIN)" --background --factory-startup --python-exit-code 1 --python production/generators/map_scene.py -- \
+		content/maps/nightfall_ashroad.json production/art/maps/nightfall_ashroad.json \
+		"$(ASSET_DIR)/maps/nightfall_ashroad.glb" "$(OUT)/phase2-map/scene-report.json"
+
+phase2-assets:
+	"$(PYTHON_BIN)" tools/asset_pipeline/build.py --blender "$(BLENDER_BIN)" --out "$(OUT)/phase2-assets" --client "$(CLIENT)"
+
+phase2-asset-test:
+	BLENDER_BIN="$(BLENDER_BIN)" "$(PYTHON_BIN)" -m unittest discover -s tools/asset_pipeline
+
+phase2-preview:
+	RENDERER="$(RENDERER)" GODOT_BIN="$(GODOT_BIN)" BLENDER_BIN="$(BLENDER_BIN)" PYTHON_BIN="$(abspath $(PYTHON_BIN))" \
+		xvfb-run -a -s '-screen 0 1280x800x24' production/art/phase2_assets/capture.sh "$(OUT)/phase2-preview"
+
+phase2-3-preview:
+	RENDERER="$(RENDERER)" GODOT_BIN="$(GODOT_BIN)" BLENDER_BIN="$(BLENDER_BIN)" PYTHON_BIN="$(abspath $(PYTHON_BIN))" \
+		xvfb-run -a -s '-screen 0 1280x800x24' production/art/phase2_3/capture.sh "$(OUT)/phase2-3-preview"
+
+phase2-4-preview:
+	RENDERER="$(RENDERER)" GODOT_BIN="$(GODOT_BIN)" BLENDER_BIN="$(BLENDER_BIN)" PYTHON_BIN="$(abspath $(PYTHON_BIN))" \
+		xvfb-run -a -s '-screen 0 1280x800x24' production/art/phase2_4/capture.sh "$(OUT)/phase2-4-preview"
+
+phase2-change-cycle:
+	"$(PYTHON_BIN)" tools/asset_pipeline/change_cycle.py --blender "$(BLENDER_BIN)" --godot "$(GODOT_BIN)" --out "$(OUT)/phase2-assets/change-cycle"
+
+content: asset phase2-assets map-scene
+	mkdir -p "$(OUT)/content-manifests"
+	rm -f "$(OUT)/content-manifests/"*.json
+	cp "$(ASSET_REPORT)" "$(OUT)/content-manifests/"
+	cp "$(OUT)/phase2-assets/manifests/"*.json "$(OUT)/content-manifests/"
+	"$(PYTHON_BIN)" tools/content_pipeline/build_maps.py "$(MAP_SCHEMA)" content/maps "$(OUT)/content-manifests" "$(ASSET_DIR)" \
 		"$(CLIENT)/generated/maps.json" "$(OUT)/server-content/maps.json"
 
 content-test:
@@ -66,6 +97,8 @@ client-import: content
 
 client-check: client-import
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/phase0_smoke.gd
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/assets_smoke.gd
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/maps_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/touch_move_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/mobile_entry_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --quit-after 3
@@ -155,7 +188,7 @@ trial-check: trial-build
 	tools/development/godot-check.sh "$(TRIAL_DIR)/nightfall" "$(GODOT_BIN)" --path "$(TRIAL_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial
 
 # Two hunting waves and an elite, using the same isolated trial service.
-.PHONY: field-build field-play field-check field-auto-check field-potion-check field-loop-check field-takeover-check field-danger-check field-flash-check field-shake-check field-settings-check sfx-check
+.PHONY: field-build field-play field-check field-auto-check field-potion-check field-loop-check field-takeover-check field-danger-check field-flash-check field-shake-check field-settings-check field-footstep-check sfx-check
 FIELD_DIR := $(abspath $(OUT)/field)
 field-build:
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(FIELD_DIR)/nightfall" ./cmd/nightfall
@@ -214,6 +247,11 @@ field-settings-check: field-build
 	MINI_LEGEND_FEEDBACK_CONFIG="$(abspath $(OUT))/field/feedback-test.cfg" \
 	tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial --settings-check
 
+# Footstep surface check: stone road and grass verge steps, silence while idle.
+field-footstep-check: field-build
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test -race ./cmd/nightfall
+	tools/development/godot-check.sh "$(FIELD_DIR)/nightfall" --field "$(GODOT_BIN)" --path "$(FIELD_DIR)/project" --headless --max-fps 60 -- nightfall --check-trial --footstep-check
+
 # Sound feedback check: SFX/UI clips and buses, snapshot event diff in the built project.
 sfx-check: field-build
 	tools/development/godot-check.sh "$(GODOT_BIN)" --headless --path "$(FIELD_DIR)/project" --script res://sfx_check.gd
@@ -260,3 +298,8 @@ hud-check: field-build
 
 classes-check: hud-check
 	$(CAREER) --classes --check
+
+# Phase 2 local gate (no physical device).
+.PHONY: phase2-check
+phase2-check:
+	tools/development/phase2-check.sh

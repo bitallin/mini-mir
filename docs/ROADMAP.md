@@ -1,6 +1,6 @@
 # 研发路线图
 
-2026-12-13 · 产品定位已确认为**暗黑魔幻风格的传奇类 MMORPG 手游**。Phase 2.0 重新评审美术样板和 HUD，沿用 Phase 2.1 的测试方法。首轮日照候选已归档至 Git 历史。视觉工作可以和 Phase 1 遗留验证并行。各阶段按[专项计划](production/PHASE_2_PLAN.md)与[性能预算](standards/PERFORMANCE_BUDGET.md)验收。
+2026-12-19 · 产品定位已确认为**暗黑魔幻风格的传奇类 MMORPG 手游**。Phase 2.0 重新评审美术样板和 HUD，沿用 Phase 2.1 的测试方法。首轮日照候选已归档至 Git 历史。视觉工作可以和 Phase 1 遗留验证并行。各阶段按[专项计划](production/PHASE_2_PLAN.md)与[性能预算](standards/PERFORMANCE_BUDGET.md)验收。
 
 | 阶段 | 目标与交付 | 依赖及验收门槛 | 主要风险与复评 |
 | --- | --- | --- | --- |
@@ -26,3 +26,7 @@
 ## Phase 2 评审顺序
 
 2.0 暗黑魔幻样板与 HUD 复评 → 2.1 新样板渲染复测、2.2 小样产线 → 2.3 正式品质角色组与 2.4 地图样板 → 2.5 HUD 接入与 2.6 反馈样板 → 2.7 联机、设备与产品整体验收。HUD 概念与早期适配在 2.0 优先接触真实游戏视野；通过定标后，2.5 的技术验证可与资产工作并行。Phase 3 由产品验收放行。
+
+## Phase 2 工程收口（2026-12-19）
+
+Phase 2 工程交付已完成，按[完整收口计划](production/PHASE_2_COMPLETION_PLAN.md)与[阶段评审](reports/PHASE_2_REVIEW.md)收口：2.0–2.1「夜幕」视觉/渲染基线、2.2–2.4 可复现资产与地图样板（[2.2 资产链](reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md)、[2.3 角色/三档武器/怪物](reports/PHASE_2_3_ASSET_REVIEW.md)、[2.4 灰烬古道地图](reports/PHASE_2_4_MAP_REVIEW.md)）、2.5 HUD/触控布局、2.6 音效/危殆反馈与 2.7 本地整合/回归均已交付；本地无真机门禁为 `make phase2-check`。**阶段放行仍待产品负责人与人工验收**：真机/iOS、渲染预算优化、托管 CI/真实网络与人工美术/声画/地图评审按风险台账 R1–R6 与[设备/人工验收清单](reports/PHASE_2_DEVICE_CHECKLIST.md)作为阶段放行与 Phase 3 首个内容/设备里程碑条件；Phase 3 的正式战斗切片须在视觉与操作基线经产品确认后启动。试炼中的双人/存档/职业/领主/装备成长等仍为独立原型，按 Phase 3/4/6 迁移，不作为正式功能验收。
