@@ -26,7 +26,7 @@ MAP_SCHEMA := shared/schemas/map.schema.json
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset map-scene nightfall-assets phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check
+.PHONY: check doctor asset map-scene nightfall-assets phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check
 check: doctor content-test phase2-asset-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -88,7 +88,8 @@ content: asset phase2-assets map-scene
 	cp "$(OUT)/phase2-assets/manifests/"*.json "$(OUT)/content-manifests/"
 	"$(PYTHON_BIN)" tools/content_pipeline/build_maps.py "$(MAP_SCHEMA)" content/maps "$(OUT)/content-manifests" "$(ASSET_DIR)" \
 		"$(CLIENT)/generated/maps.json" "$(OUT)/server-content/maps.json" \
-		--combat content/combat --monsters content/monsters
+		--combat content/combat --monsters content/monsters \
+		--items content/items --growth content/growth
 	"$(PYTHON_BIN)" tools/content_pipeline/minimap.py "$(CLIENT)/generated/maps.json" map.nightfall_ashroad \
 		"$(CLIENT)/generated/minimap_nightfall_ashroad.png"
 	cp production/art/maps/nightfall_ashroad.json "$(CLIENT)/generated/map_style.json"
@@ -322,3 +323,15 @@ combat-check: client-import server-build
 # Phase 3 local gate (no physical device): see docs/reports/PHASE_3_COMBAT.md.
 phase3-check:
 	tools/development/phase3-check.sh
+
+# Phase 4 growth slice: loot, pickup, bag/equip, level-up, contention and retry.
+GROWTH_ARGS ?=
+growth-check: client-import server-build
+	mkdir -p "$(abspath $(OUT))/growth"
+	xvfb-run -a -s '-screen 0 1280x720x24' "$(PYTHON_BIN)" tools/growth/check.py \
+		--godot "$(GODOT_BIN)" --project "$(CLIENT)" --server "$(SERVER)" --content "$(SERVER_CONTENT)" \
+		--output "$(abspath $(OUT))/growth" $(GROWTH_ARGS)
+
+# Phase 4 local gate (no physical device): see docs/reports/PHASE_4_GROWTH.md.
+phase4-check:
+	tools/development/phase4-check.sh

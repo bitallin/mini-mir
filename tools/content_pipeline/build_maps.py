@@ -695,10 +695,124 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
         }
     if not server_profiles:
         raise ValueError(f"{combat_dir}: no combat profiles")
+    return client_profiles, server_profiles, monsters
+
+
+def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, maps, combat_server, monsters):
+    if item_dir is None or growth_dir is None:
+        raise ValueError("item and growth sources must be provided together")
+    if not combat_server:
+        raise ValueError("growth content requires combat content")
+    item_schema = Draft202012Validator(read_json(schema_dir / "item.schema.json"))
+    growth_schema = Draft202012Validator(read_json(schema_dir / "growth.schema.json"))
+    Draft202012Validator.check_schema(item_schema.schema)
+    Draft202012Validator.check_schema(growth_schema.schema)
+
+    items = {}
+    for path in sorted(Path(item_dir).glob("*.json")):
+        record = read_json(path)
+        try:
+            item_schema.validate(record)
+        except ValidationError as exc:
+            raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
+        if record["id"] != "item." + path.stem:
+            raise ValueError(f"{path}: id {record['id']!r} must match file name")
+        if record["id"] in items:
+            raise ValueError(f"{path}: duplicate item ID {record['id']}")
+        resolve_asset(record["asset"], manifests, asset_dir)
+        items[record["id"]] = record
+    if not items:
+        raise ValueError(f"{item_dir}: no item definitions")
+    starters = [item_id for item_id, record in items.items() if record["starter"]]
+    if len(starters) != 1:
+        raise ValueError(f"{item_dir}: expected exactly one starter item, got {starters}")
+
+    client_profiles = {}
+    server_profiles = {}
+    for path in sorted(Path(growth_dir).glob("*.json")):
+        record = read_json(path)
+        try:
+            growth_schema.validate(record)
+        except ValidationError as exc:
+            raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
+        if record["id"] != "growth." + path.stem:
+            raise ValueError(f"{path}: id {record['id']!r} must match file name")
+        map_id = record["map"]
+        if map_id not in maps:
+            raise ValueError(f"{path}: unknown map {map_id}")
+        if map_id not in combat_server:
+            raise ValueError(f"{path}: map {map_id} has no combat profile")
+        if map_id in server_profiles:
+            raise ValueError(f"{path}: duplicate growth profile for {map_id}")
+        player = record["player"]
+        if len(player["xp_to_next"]) != player["max_level"] - 1:
+            raise ValueError(f"{path}: player.xp_to_next must contain max_level - 1 entries")
+        starter = player["starter_item"]
+        if starter not in items:
+            raise ValueError(f"{path}: unknown starter item {starter}")
+        if not items[starter]["starter"]:
+            raise ValueError(f"{path}: starter item {starter} is not marked starter")
+        if record["first_drop"] not in items:
+            raise ValueError(f"{path}: unknown first_drop {record['first_drop']}")
+        if record["first_drop"] == starter:
+            raise ValueError(f"{path}: first_drop must not be the starter item")
+        combat = combat_server[map_id]
+        if combat["player"]["max_hp"] != player["base_max_hp"]:
+            raise ValueError(f"{path}: player.base_max_hp must match combat player max_hp")
+        if combat["player"]["attack_damage"] != player["base_attack"]:
+            raise ValueError(f"{path}: player.base_attack must match combat player attack_damage")
+        combat_monsters = set(combat["monsters"])
+        reward_monsters = set(record["monsters"])
+        if reward_monsters != combat_monsters:
+            raise ValueError(
+                f"{path}: monsters {sorted(reward_monsters)} must match combat monsters {sorted(combat_monsters)}")
+        used_items = {starter, record["first_drop"]}
+        for monster_id, reward in record["monsters"].items():
+            if monster_id not in monsters:
+                raise ValueError(f"{path}: unknown monster {monster_id}")
+            seen_drops = set()
+            total_weight = 0
+            for drop in reward["drops"]:
+                if drop["item"] not in items:
+                    raise ValueError(f"{path}: {monster_id} drops unknown item {drop['item']}")
+                if drop["item"] in seen_drops:
+                    raise ValueError(f"{path}: {monster_id} repeats drop item {drop['item']}")
+                seen_drops.add(drop["item"])
+                total_weight += drop["weight"]
+                used_items.add(drop["item"])
+            if total_weight > 100:
+                raise ValueError(f"{path}: {monster_id} drop weights total {total_weight}, above 100")
+
+        client_profiles[map_id] = {
+            "id": record["id"],
+            "pickup_range_m": player["pickup_range_m"],
+            "bag_capacity": player["bag_capacity"],
+            "items": {
+                item_id: {
+                    "display_name": items[item_id]["display_name"],
+                    "asset": items[item_id]["asset"],
+                    "rarity": items[item_id]["rarity"],
+                    "attack_bonus": items[item_id]["attack_bonus"],
+                    "starter": items[item_id]["starter"],
+                }
+                for item_id in sorted(used_items)
+            },
+        }
+        server_profiles[map_id] = {
+            "id": record["id"],
+            "map": map_id,
+            "player": player,
+            "first_drop": record["first_drop"],
+            "items": {item_id: items[item_id] for item_id in sorted(used_items)},
+            "monsters": record["monsters"],
+        }
+    if not server_profiles:
+        raise ValueError(f"{growth_dir}: no growth profiles")
     return client_profiles, server_profiles
 
 
-def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None, monster_dir=None):
+def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None, monster_dir=None,
+                 item_dir=None, growth_dir=None):
     schema = read_json(schema_path)
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
@@ -754,9 +868,18 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
 
     combat_client = {}
     combat_server = {}
+    monsters = {}
     if combat_dir is not None or monster_dir is not None:
-        combat_client, combat_server = load_combat_content(
+        combat_client, combat_server, monsters = load_combat_content(
             Path(schema_path).parent, monster_dir, combat_dir, manifests, asset_dir, source_records)
+    if (item_dir is None) != (growth_dir is None):
+        raise ValueError("item and growth sources must be provided together")
+    growth_client = {}
+    growth_server = {}
+    if growth_dir is not None:
+        growth_client, growth_server = load_growth_content(
+            Path(schema_path).parent, item_dir, growth_dir, manifests, asset_dir, source_records,
+            combat_server, monsters)
 
     fingerprint = {
         "schema_version": 1,
@@ -767,12 +890,18 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if combat_client or combat_server:
         fingerprint["combat_client"] = combat_client
         fingerprint["combat_server"] = combat_server
+    if growth_client or growth_server:
+        fingerprint["growth_client"] = growth_client
+        fingerprint["growth_server"] = growth_server
     version = hashlib.sha256(json_bytes(fingerprint)).hexdigest()
     client = {"schema_version": 1, "content_version": version, "maps": client_maps}
     server = {"schema_version": 1, "content_version": version, "maps": server_maps}
     if combat_client:
         client["combat"] = combat_client
         server["combat"] = combat_server
+    if growth_client:
+        client["growth"] = growth_client
+        server["growth"] = growth_server
     return client, server
 
 
@@ -786,11 +915,14 @@ def main():
     parser.add_argument("server_output", type=Path)
     parser.add_argument("--combat", type=Path, help="authoritative combat profile directory")
     parser.add_argument("--monsters", type=Path, help="monster definition directory")
+    parser.add_argument("--items", type=Path, help="item definition directory")
+    parser.add_argument("--growth", type=Path, help="authoritative growth profile directory")
     args = parser.parse_args()
 
     try:
         client, server = compile_maps(args.schema, args.source, args.manifest, args.asset_dir,
-                                      combat_dir=args.combat, monster_dir=args.monsters)
+                                      combat_dir=args.combat, monster_dir=args.monsters,
+                                      item_dir=args.items, growth_dir=args.growth)
         write_bundle(args.client_output, client)
         write_bundle(args.server_output, server)
     except (KeyError, OSError, ValueError, SchemaError) as exc:

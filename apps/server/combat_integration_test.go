@@ -26,6 +26,7 @@ type processBundle struct {
 	ContentVersion string                    `json:"content_version"`
 	Maps           map[string]mapLayout      `json:"maps"`
 	Combat         map[string]*combatProfile `json:"combat"`
+	Growth         map[string]*growthProfile `json:"growth,omitempty"`
 }
 
 func TestCombatProcessRestartRestoresCombatState(t *testing.T) {

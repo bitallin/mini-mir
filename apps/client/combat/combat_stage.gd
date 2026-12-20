@@ -9,6 +9,8 @@ const FEEDBACK = preload("res://combat/feedback_settings.gd")
 const GROUND_SHADER = preload("res://combat/combat_ground.gdshader")
 const TELEGRAPH_SHADER = preload("res://combat/combat_telegraph.gdshader")
 const SLASH_SHADER = preload("res://combat/combat_slash.gdshader")
+const RING_SHADER = preload("res://combat/combat_ring.gdshader")
+const UI = preload("res://combat/combat_ui.gd")
 const STYLE_PATH := "res://generated/map_style.json"
 const MINIMAP_PATH := "res://generated/minimap_nightfall_ashroad.png"
 
@@ -16,12 +18,15 @@ const EXCLUDED_SHADOWS := ["Map_Ground", "Map_Paving", "Map_Soil", "Map_WarnGrou
 const PLAYER_ANIM := "attack"
 const SPARK_POOL := 28
 const SLASH_LIFE := 0.24
+const RARE := Color("#82cdff")
+const COMMON_DROP_TINT := Color("#e6c78e")
 
 var world: Node
 var connection: Node
 var map_id := ""
 var map_record: Dictionary = {}
 var combat_def: Dictionary = {}
+var growth_def: Dictionary = {}
 var layout: Dictionary = {}
 var entries: Dictionary = {}
 var style: Dictionary = {}
@@ -53,6 +58,9 @@ var _combat_active := false
 
 var players: Dictionary = {}
 var monsters: Dictionary = {}
+var drops: Dictionary = {}
+var _rings: Array[Dictionary] = []
+var _ring_mesh: QuadMesh
 
 var _camera_offset := Vector3.ZERO
 var _camera_target := Vector3.ZERO
@@ -75,12 +83,13 @@ var _debug_events: Array[Dictionary] = []
 
 
 func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary,
-		combat: Dictionary, catalog: Dictionary) -> void:
+		combat: Dictionary, catalog: Dictionary, growth: Dictionary = {}) -> void:
 	world = owner_world
 	connection = link
 	map_id = target_map
 	map_record = record
 	combat_def = combat
+	growth_def = growth
 	layout = record.get("layout", {})
 	entries = catalog.get("assets", {})
 	_load_style()
@@ -329,6 +338,8 @@ func _build_fx() -> void:
 		_sparks.append({"node": spark, "velocity": Vector3.ZERO, "age": 1.0, "life": 0.2})
 	_slash_mesh = QuadMesh.new()
 	_slash_mesh.size = Vector2(2.0, 2.0)
+	_ring_mesh = QuadMesh.new()
+	_ring_mesh.size = Vector2(2.0, 2.0)
 
 
 func _build_audio_and_hud() -> void:
@@ -344,12 +355,34 @@ func _build_audio_and_hud() -> void:
 	hud.name = "CombatHud"
 	_layer.add_child(hud)
 	hud.configure(layout, String(map_record.get("display_name", "灰烬古道")).split("·")[0].strip_edges(), _load_minimap(), camera)
+	hud.configure_growth(growth_def)
 	hud.ui_audio = audio
 	hud.select_range_m = float(combat_def.get("player", {}).get("target_select_range_m", 7.5))
 	hud.change_server_available = OS.has_feature("mobile")
 	hud.change_server_requested.connect(func() -> void: change_server_requested.emit())
 	hud.target_requested.connect(_on_target_requested)
+	hud.pickup_requested.connect(_on_pickup_requested)
+	hud.equip_requested.connect(_on_equip_requested)
+	hud.discard_requested.connect(_on_discard_requested)
 	hud.set_online(online, "正在连接世界…" if not online else "")
+
+
+func _on_pickup_requested(drop_id: String) -> void:
+	if not online or connection == null:
+		return
+	connection.request_pickup(drop_id)
+
+
+func _on_equip_requested(item_id: String) -> void:
+	if not online or connection == null:
+		return
+	connection.request_equip(item_id)
+
+
+func _on_discard_requested(item_id: String) -> void:
+	if not online or connection == null:
+		return
+	connection.request_discard(item_id)
 
 
 func _on_target_requested(target_id: String) -> void:
@@ -418,15 +451,32 @@ func _clear_entities() -> void:
 		if is_instance_valid(indicator):
 			indicator.queue_free()
 	monsters.clear()
+	_clear_drops()
+	for ring in _rings:
+		var ring_node: MeshInstance3D = ring["node"]
+		if is_instance_valid(ring_node):
+			ring_node.queue_free()
+	_rings.clear()
 	_focus_id = ""
 	_self_prev = {}
 	_self_hp_prev = -1
 	hud.set_self_state({}, 18, 60, Vector2.ZERO, Vector2(1, 0), false)
+	hud.set_pickup_pending(false)
 	var no_monsters: Array[Dictionary] = []
 	var no_remotes: Array[Dictionary] = []
+	var no_drops: Array[Dictionary] = []
 	hud.set_entities(no_monsters, no_remotes)
+	hud.set_drops(no_drops)
 	hud.set_target({}, "")
 	audio.reset_footsteps()
+
+
+func _clear_drops() -> void:
+	for entry in drops.values():
+		var node: Node3D = entry.get("node")
+		if node != null and is_instance_valid(node):
+			node.queue_free()
+	drops.clear()
 
 
 func _spawn_player_node(id: String, point: Vector2) -> Dictionary:
@@ -457,6 +507,7 @@ func _spawn_player_node(id: String, point: Vector2) -> Dictionary:
 	return {
 		"actor": actor, "state": {}, "prev": {}, "target": point, "display": Vector3(point.x, 0.0, point.y),
 		"facing": Vector2(float(facing[0]), float(facing[1])), "alive": true, "first": true, "prev_display": Vector3(point.x, 0.0, point.y),
+		"weapon_asset": weapon,
 	}
 
 
@@ -531,6 +582,7 @@ func _apply_snapshot(first: bool) -> void:
 			var actor: Node3D = entry["actor"]
 			actor.position = entry["display"]
 		_update_player_transition(id, entry, first)
+		_sync_player_weapon(entry)
 	for id: String in monsters.keys():
 		if not monster_states.has(id):
 			var old_actor: Node3D = monsters[id]["actor"]
@@ -557,6 +609,7 @@ func _apply_snapshot(first: bool) -> void:
 			var actor: Node3D = entry["actor"]
 			actor.position = entry["display"]
 		_update_monster_transition(entry, first)
+	_sync_drops()
 	var self_state: Dictionary = combat_players.get(self_id, {})
 	if self_state.is_empty():
 		return
@@ -606,6 +659,197 @@ func _update_player_transition(id: String, entry: Dictionary, first: bool) -> vo
 	entry["alive"] = alive
 
 
+func _growth_items() -> Dictionary:
+	var items: Variant = growth_def.get("items", {})
+	return items if items is Dictionary else {}
+
+
+func _item_def(item_id: String) -> Dictionary:
+	var definition: Variant = _growth_items().get(item_id, {})
+	return definition if definition is Dictionary else {}
+
+
+func _weapon_fit(asset: String) -> Dictionary:
+	var template: Dictionary = entries.get("asset.waywatcher", {})
+	for fit in template.get("attachments", []):
+		if String(fit.get("asset", "")) == asset:
+			return fit
+	return {"socket": "weapon_r", "position_m": [0, 0, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1]}
+
+
+func _sync_player_weapon(entry: Dictionary) -> void:
+	if growth_def.is_empty():
+		return
+	var state: Dictionary = entry.get("state", {})
+	var growth: Variant = state.get("growth", {})
+	if not growth is Dictionary:
+		return
+	var equipped := String(growth.get("equipped", ""))
+	var bag: Array = growth.get("bag", [])
+	var item_id := ""
+	for owned in bag:
+		if owned is Dictionary and String(owned.get("id", "")) == equipped:
+			item_id = String(owned.get("item", ""))
+			break
+	if item_id.is_empty():
+		return
+	var definition := _item_def(item_id)
+	var asset := String(definition.get("asset", ""))
+	if asset.is_empty() or String(entry.get("weapon_asset", "")) == asset:
+		return
+	var actor: Node3D = entry.get("actor")
+	if actor == null or not is_instance_valid(actor):
+		return
+	actor.set_weapon(entries, asset, _weapon_fit(asset), low, _asset_materials)
+	entry["weapon_asset"] = asset
+
+
+func _spawn_drop_node(drop: Dictionary) -> Dictionary:
+	var item_id := String(drop.get("item", ""))
+	var definition := _item_def(item_id)
+	var rarity := String(definition.get("rarity", "common"))
+	var tint := RARE if rarity == "rare" else COMMON_DROP_TINT
+	var x := float(drop.get("x", 0.0))
+	var z := float(drop.get("z", 0.0))
+	var root := Node3D.new()
+	root.name = "Drop_" + String(drop.get("id", ""))
+	root.position = Vector3(x, 0.0, z)
+	add_child(root)
+	var pivot := Node3D.new()
+	pivot.position = Vector3(0.0, 0.88, 0.0)
+	root.add_child(pivot)
+	var model: Node3D = _instance_asset(String(definition.get("asset", "")))
+	if model != null:
+		model.scale = Vector3.ONE * (0.52 if rarity == "rare" else 0.46)
+		model.rotation_degrees = Vector3(0.0, 0.0, 26.0)
+		pivot.add_child(model)
+	else:
+		var fallback := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.12, 1.0, 0.12)
+		fallback.mesh = box
+		pivot.add_child(fallback)
+	var ring_mat := ShaderMaterial.new()
+	ring_mat.shader = RING_SHADER
+	ring_mat.set_shader_parameter("tint", tint)
+	ring_mat.set_shader_parameter("radius", 0.38)
+	ring_mat.set_shader_parameter("width", 0.05 if rarity == "rare" else 0.04)
+	ring_mat.set_shader_parameter("pulse", 0.0)
+	ring_mat.set_shader_parameter("fill", 0.22 if rarity == "rare" else 0.10)
+	ring_mat.set_shader_parameter("opacity", 0.95)
+	var ring := MeshInstance3D.new()
+	ring.mesh = _ring_mesh
+	ring.material_override = ring_mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position = Vector3(0.0, 0.072, 0.0)
+	ring.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
+	var ring_scale := 1.18 if rarity == "rare" else 0.88
+	ring.scale = Vector3(ring_scale, ring_scale, ring_scale)
+	root.add_child(ring)
+	var beam: Node3D = null
+	var beam_life := 1.35 if rarity == "rare" else 0.75
+	var beam_scale := 1.6 if rarity == "rare" else 1.0
+	if entries.has("asset.feedback_pickup"):
+		beam = _instance_asset("asset.feedback_pickup")
+		if beam != null:
+			beam.position = Vector3(0.0, 0.02, 0.0)
+			beam.scale = Vector3.ONE * (beam_scale * 0.65)
+			root.add_child(beam)
+	for child in root.find_children("*", "MeshInstance3D", true, false):
+		(child as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if beam != null:
+		# The light pillar reveals the drop first; the weapon settles in after it fades.
+		pivot.visible = false
+		ring.visible = false
+	return {
+		"node": root, "pivot": pivot, "model": model, "ring": ring, "ring_mat": ring_mat,
+		"beam": beam, "beam_life": beam_life, "beam_scale": beam_scale,
+		"item": item_id, "rarity": rarity, "owner": String(drop.get("owner", "")),
+		"x": x, "z": z, "age": 0.0, "phase": float(drops.size()) * 1.7,
+	}
+
+
+func _sync_drops() -> void:
+	var active: Dictionary = connection.drops
+	for id: String in drops.keys():
+		if not active.has(id):
+			var node: Node3D = drops[id].get("node")
+			if node != null and is_instance_valid(node):
+				node.queue_free()
+			drops.erase(id)
+	for id: String in active:
+		var record: Dictionary = active[id]
+		if not drops.has(id):
+			var created := _spawn_drop_node(record)
+			if not created.is_empty():
+				drops[id] = created
+		else:
+			drops[id]["owner"] = String(record.get("owner", ""))
+			drops[id]["item"] = String(record.get("item", ""))
+
+
+func _animate_drops(delta: float) -> void:
+	for id: String in drops:
+		var entry: Dictionary = drops[id]
+		var age := float(entry["age"]) + delta
+		entry["age"] = age
+		var pivot: Node3D = entry["pivot"]
+		var ring: MeshInstance3D = entry["ring"]
+		var phase := float(entry["phase"])
+		var rarity := String(entry["rarity"])
+		var beam: Node3D = entry["beam"]
+		var beam_life := float(entry["beam_life"])
+		var revealed := beam == null or age >= beam_life
+		if pivot != null and is_instance_valid(pivot):
+			pivot.visible = revealed
+			if revealed:
+				pivot.position.y = 0.88 + sin(age * 2.5 + phase) * 0.075
+				pivot.rotation.y = age * (1.35 if rarity == "rare" else 1.05)
+		if ring != null and is_instance_valid(ring):
+			ring.visible = revealed
+		if revealed:
+			var ring_mat: ShaderMaterial = entry["ring_mat"]
+			ring_mat.set_shader_parameter("pulse", fmod(age * 0.55 + phase * 0.1, 1.0))
+			ring_mat.set_shader_parameter("opacity", 0.84 + 0.12 * sin(age * 3.0 + phase))
+		if beam != null and is_instance_valid(beam):
+			if age >= beam_life:
+				if beam.visible:
+					beam.visible = false
+			else:
+				var base_scale := float(entry["beam_scale"])
+				var grow := smoothstep(0.0, 1.0, clampf(age / 0.16, 0.0, 1.0))
+				var fade := 1.0 - clampf((age - beam_life * 0.72) / (beam_life * 0.28), 0.0, 1.0)
+				beam.visible = true
+				var horizontal := base_scale * lerpf(0.55, 1.0, grow) * lerpf(1.0, 1.18, 1.0 - fade)
+				beam.scale = Vector3(horizontal, base_scale * lerpf(0.55, 1.0, grow) * lerpf(0.72, 1.0, fade), horizontal)
+
+
+func _spawn_ring(world_pos: Vector3, tint: Color, start_scale: float, end_scale: float,
+		life: float, with_pulse := true, fill := 0.0) -> void:
+	if _ring_mesh == null:
+		return
+	var material := ShaderMaterial.new()
+	material.shader = RING_SHADER
+	material.set_shader_parameter("tint", tint)
+	material.set_shader_parameter("radius", 0.38)
+	material.set_shader_parameter("width", 0.05)
+	material.set_shader_parameter("pulse", 0.0)
+	material.set_shader_parameter("fill", fill)
+	material.set_shader_parameter("opacity", 1.0)
+	var node := MeshInstance3D.new()
+	node.mesh = _ring_mesh
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position = Vector3(world_pos.x, 0.078, world_pos.z)
+	node.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
+	node.scale = Vector3.ONE * start_scale
+	add_child(node)
+	_rings.append({
+		"node": node, "mat": material, "age": 0.0, "life": maxf(0.05, life),
+		"start_scale": start_scale, "end_scale": end_scale, "pulse": with_pulse,
+	})
+
+
 func _update_monster_transition(entry: Dictionary, first: bool) -> void:
 	var state: Dictionary = entry["state"]
 	var prev: Dictionary = entry["prev"]
@@ -645,6 +889,9 @@ func _update_self_cues(state: Dictionary) -> void:
 
 
 func _max_hp_for_self() -> int:
+	var state: Dictionary = connection.combat_players.get(self_id, {})
+	if state.has("max_hp"):
+		return maxi(1, int(state.get("max_hp", 1)))
 	var maximum := int(combat_def.get("player", {}).get("max_hp", 120))
 	return maxi(1, maximum)
 
@@ -658,6 +905,11 @@ func _self_world_xz() -> Vector2:
 
 
 func _handle_events() -> void:
+	var self_levelup := false
+	for event in connection.events:
+		var is_self_levelup := String(event.get("kind", "")) == "levelup" and String(event.get("source", "")) == self_id
+		if int(event.get("seq", 0)) > _last_event_seq and is_self_levelup:
+			self_levelup = true
 	for event in connection.events:
 		var seq := int(event.get("seq", 0))
 		if seq <= _last_event_seq:
@@ -684,7 +936,8 @@ func _handle_events() -> void:
 			"denied":
 				if source == self_id:
 					var self_display := _actor_world(self_id)
-					hud.add_float(self_display + Vector3.UP * 2.25, "营地内无法战斗", Color("#f3cd7c"))
+					var reason := String(event.get("reason", ""))
+					hud.add_float(self_display + Vector3.UP * 2.25, UI.denial_text(reason), Color("#f3cd7c"))
 					audio.play("deny")
 			"telegraph":
 				var distance := _actor_world(self_id).distance_to(Vector3(point.x, 0.0, point.z))
@@ -702,6 +955,104 @@ func _handle_events() -> void:
 				_on_death(source, target)
 			"respawn":
 				_on_respawn(source)
+			"xp":
+				if source == self_id and not self_levelup:
+					var self_display := _actor_world(self_id)
+					hud.add_float(self_display + Vector3.UP * 2.5, "+%d 经验" % amount, Color("#f3cd7c"))
+			"loot":
+				if target == self_id:
+					_on_loot(point, String(event.get("item", "")))
+			"pickup":
+				if source == self_id:
+					_on_pickup(point, String(event.get("item", "")), String(event.get("drop", "")))
+			"equip":
+				_on_equip(source, String(event.get("item", "")))
+			"discard":
+				if source == self_id:
+					var definition := _item_def(String(event.get("item", "")))
+					var self_display := _actor_world(self_id)
+					hud.add_float(self_display + Vector3.UP * 2.25,
+						"已丢弃 · %s" % String(definition.get("display_name", "武器")), Color("#c8b79b"))
+					audio.play("cancel")
+			"levelup":
+				_on_levelup(source, int(event.get("level", 0)))
+
+
+func _self_prev_has_drop(drop_id: String) -> bool:
+	if drop_id.is_empty():
+		return false
+	var growth: Variant = _self_prev.get("growth", {})
+	if not growth is Dictionary:
+		return false
+	var bag: Variant = growth.get("bag", [])
+	if not bag is Array:
+		return false
+	for owned in bag:
+		if owned is Dictionary and String(owned.get("id", "")) == drop_id:
+			return true
+	return false
+
+
+func _item_tint(rarity: String) -> Color:
+	return RARE if rarity == "rare" else Color("#f3cd7c")
+
+
+func _on_loot(point: Vector3, item_id: String) -> void:
+	var definition := _item_def(item_id)
+	var rarity := String(definition.get("rarity", "common"))
+	var tint := _item_tint(rarity)
+	var name := String(definition.get("display_name", "武器"))
+	audio.play("loot")
+	if rarity == "rare":
+		hud.add_banner("月脉回响 · 稀有掉落", RARE, 1.8)
+	else:
+		hud.add_float(point + Vector3.UP * 1.35, "掉落 · %s" % name, tint)
+
+
+func _on_pickup(point: Vector3, item_id: String, drop_id: String) -> void:
+	var definition := _item_def(item_id)
+	var rarity := String(definition.get("rarity", "common"))
+	var tint := _item_tint(rarity)
+	var name := String(definition.get("display_name", "武器"))
+	var self_display := _actor_world(self_id)
+	if _self_prev_has_drop(drop_id):
+		hud.add_float(self_display + Vector3.UP * 2.25, "行囊已确认 · %s" % name, Color("#c8b79b"))
+		audio.play("tap")
+		return
+	hud.add_float(self_display + Vector3.UP * 2.25, "获得 · %s" % name, tint)
+	audio.play("pickup")
+	_spawn_ring(Vector3(point.x, 0.0, point.z), tint, 1.35, 0.3, 0.36, false, 0.4)
+	_spawn_sparks(Vector3(point.x, 0.85, point.z))
+
+
+func _on_equip(source: String, item_id: String) -> void:
+	var definition := _item_def(item_id)
+	var rarity := String(definition.get("rarity", "common"))
+	var tint := _item_tint(rarity)
+	var name := String(definition.get("display_name", "武器"))
+	if source == self_id:
+		var self_display := _actor_world(self_id)
+		hud.add_float(self_display + Vector3.UP * 2.25, "已穿戴 · %s" % name, tint)
+		_spawn_ring(Vector3(self_display.x, 0.0, self_display.z), tint, 0.8, 1.9, 0.4, true)
+		audio.play("ready", -3.0)
+	elif players.has(source):
+		var display: Vector3 = players[source]["display"]
+		var height: float = players[source]["actor"].height_m
+		hud.add_float(display + Vector3.UP * (height + 0.45), "换装", Color("#8ee6d1"))
+
+
+func _on_levelup(source: String, level: int) -> void:
+	if source == self_id:
+		var self_display := _actor_world(self_id)
+		hud.add_float(self_display + Vector3.UP * 2.3, "升级！Lv.%d" % level, Color("#f3cd7c"), true)
+		hud.add_banner("等级提升 · Lv.%d" % level, Color("#f3cd7c"), 2.2)
+		_spawn_ring(Vector3(self_display.x, 0.0, self_display.z), Color("#f3cd7c"), 1.4, 7.5, 0.85, true, 0.35)
+		_spawn_sparks(self_display + Vector3.UP * 1.1)
+		audio.play("levelup")
+	elif players.has(source):
+		var display: Vector3 = players[source]["display"]
+		var height: float = players[source]["actor"].height_m
+		hud.add_float(display + Vector3.UP * (height + 0.55), "升级", Color("#f3cd7c"))
 
 
 func _actor_world(id: String) -> Vector3:
@@ -834,6 +1185,7 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	_drive_input()
 	_animate_entities(delta)
+	_animate_drops(delta)
 	_animate_fx(delta)
 	_update_camera(delta)
 	_update_hud(delta)
@@ -841,6 +1193,11 @@ func _process(delta: float) -> void:
 
 func _drive_input() -> void:
 	if not online:
+		connection.move_intent = Vector2.ZERO
+		connection.attack_held = false
+		_last_attack_press = hud.attack_press_count
+		return
+	if hud.input_blocked():
 		connection.move_intent = Vector2.ZERO
 		connection.attack_held = false
 		_last_attack_press = hud.attack_press_count
@@ -977,6 +1334,25 @@ func _animate_fx(delta: float) -> void:
 		material.set_shader_parameter("age", age)
 		kept.append(entry)
 	_slashes = kept
+	var kept_rings: Array[Dictionary] = []
+	for ring in _rings:
+		var age := float(ring["age"]) + delta / float(ring["life"])
+		ring["age"] = age
+		var node: MeshInstance3D = ring["node"]
+		if age >= 1.0:
+			if is_instance_valid(node):
+				node.queue_free()
+			continue
+		var t := clampf(age, 0.0, 1.0)
+		var eased := 1.0 - pow(1.0 - t, 2.2)
+		var scale_value := lerpf(float(ring["start_scale"]), float(ring["end_scale"]), eased)
+		if is_instance_valid(node):
+			node.scale = Vector3(scale_value, scale_value, scale_value)
+		var material: ShaderMaterial = ring["mat"]
+		material.set_shader_parameter("pulse", t if bool(ring["pulse"]) else 0.0)
+		material.set_shader_parameter("opacity", 1.0 - smoothstep(0.55, 1.0, t))
+		kept_rings.append(ring)
+	_rings = kept_rings
 	if audio != null and _self_prev.size() > 0:
 		var active := false
 		for entry in monsters.values():
@@ -1101,6 +1477,28 @@ func _update_hud(_delta: float) -> void:
 		pass
 	hud.set_entities(views, _remote_views())
 	hud.set_target(target_view, focus_id)
+	var drop_views: Array[Dictionary] = []
+	var pickup_range := float(growth_def.get("pickup_range_m", 1.8))
+	for id: String in drops:
+		var entry: Dictionary = drops[id]
+		var item_id := String(entry.get("item", ""))
+		var definition := _item_def(item_id)
+		var drop_x := float(entry.get("x", 0.0))
+		var drop_z := float(entry.get("z", 0.0))
+		var distance := Vector2(drop_x - self_display.x, drop_z - self_display.z).length()
+		var owner := String(entry.get("owner", ""))
+		drop_views.append({
+			"id": id, "item": item_id,
+			"name": String(definition.get("display_name", "武器")),
+			"rarity": String(definition.get("rarity", "common")),
+			"attack_bonus": int(definition.get("attack_bonus", 0)),
+			"world_pos": Vector3(drop_x, 0.0, drop_z),
+			"owner": owner, "owned_by_self": owner.is_empty() or owner == self_id,
+			"in_range": distance <= pickup_range + 1e-6,
+			"distance": distance, "starter": bool(definition.get("starter", false)),
+		})
+	hud.set_drops(drop_views)
+	hud.set_pickup_pending(bool(connection.pickup_pending), String(connection.pending_drop_id()))
 
 
 func _remote_views() -> Array[Dictionary]:

@@ -2,10 +2,15 @@ extends Control
 
 signal change_server_requested
 signal target_requested(target_id: String)
+signal pickup_requested(drop_id: String)
+signal equip_requested(item_id: String)
+signal discard_requested(item_id: String)
 
 const TOUCH_MOVE = preload("res://world/touch_move.gd")
 const FEEDBACK = preload("res://combat/feedback_settings.gd")
 const VIGNETTE_SHADER = preload("res://combat/combat_vignette.gdshader")
+const UI = preload("res://combat/combat_ui.gd")
+const BAG = preload("res://combat/combat_bag.gd")
 
 const PAPER := Color("#fff1d6")
 const GOLD := Color("#f3cd7c")
@@ -21,9 +26,11 @@ const WARN := Color("#ffb45c")
 const OUTLINE := Color("#0b0c0d")
 
 const IGNORE := Control.MOUSE_FILTER_IGNORE
-const IDENTITY_SIZE := Vector2(292, 66)
+const IDENTITY_SIZE := Vector2(292, 92)
 const TARGET_SIZE := Vector2(268, 48)
 const MINIMAP_SIZE := Vector2(132, 132)
+const BAG_SIZE := Vector2(44, 44)
+const PICKUP_SIZE := Vector2(140, 44)
 const STICK_RADIUS := 52.0
 const ATTACK_RADIUS := 46.0
 const MARGIN := 16.0
@@ -63,12 +70,32 @@ var hurt := 0.0
 var target_view: Dictionary = {}
 var monster_views: Array[Dictionary] = []
 var remote_views: Array[Dictionary] = []
+var drop_views: Array[Dictionary] = []
 var floaters: Array[Dictionary] = []
+
+var growth_items: Dictionary = {}
+var pickup_range_m := 1.8
+var bag_capacity := 6
+var self_growth: Dictionary = {}
+var has_growth := false
+var self_level := 1
+var self_xp := 0
+var self_xp_next := 0
+var self_attack := 0
+var self_equipped := ""
+var self_bag_count := 0
+var self_weapon_name := ""
+var self_weapon_rarity := "common"
+var pickup_pending := false
+var pending_drop_id := ""
 
 var attack_down := false
 var attack_press_count := 0
 var change_server_available := false
 var _change_server_rect := Rect2()
+var _bag_button_rect := Rect2()
+var _pickup_rect := Rect2()
+var _bag: Control
 var _attack_finger := -1
 var _stick_finger := -1
 var _mouse_attack := false
@@ -86,6 +113,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_setup_fonts()
 	_build_vignette()
+	_build_bag()
 	var feedback: Dictionary = FEEDBACK.load_values()
 	reduce_flash = bool(feedback.get("reduce_flash", false))
 	screen_shake = bool(feedback.get("screen_shake", true))
@@ -113,6 +141,19 @@ func _build_vignette() -> void:
 	_vignette.offset_right = 0.0
 	_vignette.offset_bottom = 0.0
 	_update_vignette()
+
+
+func _build_bag() -> void:
+	_bag = BAG.new()
+	_bag.name = "CombatBag"
+	add_child(_bag)
+	_bag.equip_requested.connect(func(item_id: String) -> void: equip_requested.emit(item_id))
+	_bag.discard_requested.connect(func(item_id: String) -> void: discard_requested.emit(item_id))
+	_bag.sound_requested.connect(func(clip: String) -> void:
+		if ui_audio != null:
+			ui_audio.play(clip)
+	)
+	_bag.closed.connect(queue_redraw)
 
 
 func _update_vignette() -> void:
@@ -145,18 +186,34 @@ func configure(layout_data: Dictionary, map_label: String, texture: Texture2D, v
 	queue_redraw()
 
 
+func configure_growth(growth_def: Dictionary) -> void:
+	growth_items = growth_def.get("items", {}) if growth_def.get("items") is Dictionary else {}
+	pickup_range_m = float(growth_def.get("pickup_range_m", 1.8))
+	bag_capacity = clampi(int(growth_def.get("bag_capacity", 6)), 1, 6)
+	if _bag != null:
+		_bag.configure(growth_items, bag_capacity)
+	queue_redraw()
+
+
 func set_online(value: bool, text := "") -> void:
 	online = value
 	if not text.is_empty():
 		status_text = text
 	if not online:
 		_reset_inputs()
+		if _bag != null:
+			_bag.close_panel(false)
 		has_self = false
 		self_alive = true
 		monster_views.clear()
 		remote_views.clear()
+		drop_views.clear()
 		target_view = {}
 		self_swing = 0
+		self_growth = {}
+		has_growth = false
+		pickup_pending = false
+		pending_drop_id = ""
 	queue_redraw()
 
 
@@ -167,6 +224,10 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 	if state.is_empty():
 		has_self = false
 		target_view = {}
+		self_growth = {}
+		has_growth = false
+		if _bag != null:
+			_bag.close_panel(false)
 		_reset_inputs()
 		queue_redraw()
 		return
@@ -182,6 +243,9 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 	if facing.length_squared() > 1e-6:
 		self_facing = facing.normalized()
 	in_safe_zone = safe
+	_apply_growth(state)
+	if _bag != null:
+		_bag.set_state(state)
 	if not self_alive or not online:
 		if attack_down:
 			_set_attack(false)
@@ -190,6 +254,60 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 	elif not was_alive:
 		_reset_inputs()
 	queue_redraw()
+
+
+func _apply_growth(state: Dictionary) -> void:
+	var raw: Variant = state.get("growth", {})
+	if not raw is Dictionary or (raw as Dictionary).is_empty():
+		self_growth = {}
+		has_growth = false
+		self_level = 1
+		self_xp = 0
+		self_xp_next = 0
+		self_attack = 0
+		self_equipped = ""
+		self_bag_count = 0
+		self_weapon_name = ""
+		self_weapon_rarity = "common"
+		return
+	self_growth = raw
+	has_growth = true
+	self_level = int(self_growth.get("level", 1))
+	self_xp = int(self_growth.get("xp", 0))
+	self_xp_next = int(self_growth.get("xp_next", 0))
+	self_attack = int(self_growth.get("attack", 0))
+	self_equipped = String(self_growth.get("equipped", ""))
+	var bag: Array = self_growth.get("bag", [])
+	self_bag_count = bag.size()
+	var equipped_item := ""
+	for entry in bag:
+		if entry is Dictionary and String(entry.get("id", "")) == self_equipped:
+			equipped_item = String(entry.get("item", ""))
+			break
+	var definition: Dictionary = growth_items.get(equipped_item, {})
+	self_weapon_name = String(definition.get("display_name", ""))
+	self_weapon_rarity = String(definition.get("rarity", "common"))
+
+
+func set_drops(views: Array[Dictionary]) -> void:
+	drop_views = views
+	queue_redraw()
+
+
+func set_pickup_pending(pending: bool, drop_id := "") -> void:
+	if pickup_pending == pending and pending_drop_id == drop_id:
+		return
+	pickup_pending = pending
+	pending_drop_id = drop_id
+	queue_redraw()
+
+
+func input_blocked() -> bool:
+	return _bag != null and _bag.is_open()
+
+
+func bag_open() -> bool:
+	return _bag != null and _bag.is_open()
 
 
 func set_entities(monsters: Array[Dictionary], remotes: Array[Dictionary]) -> void:
@@ -231,7 +349,7 @@ func clear_transients() -> void:
 
 
 func move_vector() -> Vector2:
-	if not online or (has_self and not self_alive):
+	if not online or (has_self and not self_alive) or input_blocked():
 		return Vector2.ZERO
 	return _stick_vector
 
@@ -271,10 +389,12 @@ func layout_rects() -> Dictionary:
 	var attack := Rect2(attack_center - Vector2(ATTACK_RADIUS, ATTACK_RADIUS), Vector2(ATTACK_RADIUS * 2.0, ATTACK_RADIUS * 2.0))
 	var hint := Rect2(Vector2(area.position.x + MARGIN, stick.position.y - 52.0), Vector2(268.0, 42.0))
 	var change_server := Rect2(Vector2(minimap_rect.end.x - 92.0, minimap_rect.end.y + 8.0), Vector2(92.0, 28.0))
+	var bag := Rect2(Vector2(minimap_rect.position.x - 52.0, minimap_rect.position.y + 8.0), BAG_SIZE)
+	var pickup := Rect2(Vector2(attack.end.x - PICKUP_SIZE.x, attack.position.y - 10.0 - PICKUP_SIZE.y), PICKUP_SIZE)
 	return {
 		"area": area, "identity": identity, "target": target, "minimap": minimap_rect,
 		"stick": stick, "stick_center": stick_center, "attack": attack, "attack_center": attack_center,
-		"hint": hint, "change_server": change_server,
+		"hint": hint, "change_server": change_server, "bag": bag, "pickup": pickup,
 	}
 
 
@@ -289,6 +409,8 @@ func stick_center() -> Vector2:
 func _process(delta: float) -> void:
 	if hurt > 0.0:
 		hurt = maxf(0.0, hurt - delta * 2.6)
+	if _bag != null and _bag.is_open():
+		_bag.set_safe_area(_safe_area())
 	_update_vignette()
 	var keep: Array[Dictionary] = []
 	for entry in floaters:
@@ -309,8 +431,27 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible or not is_inside_tree():
 		return
+	var rects := layout_rects()
+	_change_server_rect = rects["change_server"]
+	_bag_button_rect = rects["bag"]
+	_pickup_rect = rects["pickup"]
 	if event is InputEventKey:
 		var key := event as InputEventKey
+		var key_code := key.keycode if key.keycode != KEY_NONE else key.physical_keycode
+		if key_code == KEY_ESCAPE or key.physical_keycode == KEY_ESCAPE:
+			if key.pressed and not key.echo and input_blocked():
+				_close_bag()
+				get_viewport().set_input_as_handled()
+			return
+		if key_code == KEY_B or key.physical_keycode == KEY_B:
+			if key.pressed and not key.echo:
+				_toggle_bag()
+				get_viewport().set_input_as_handled()
+			return
+		if input_blocked():
+			if key.pressed or key_code == KEY_SPACE or key.physical_keycode == KEY_SPACE:
+				get_viewport().set_input_as_handled()
+			return
 		if key.keycode == KEY_SPACE or key.physical_keycode == KEY_SPACE:
 			if not key.pressed:
 				_set_attack(false)
@@ -320,14 +461,17 @@ func _input(event: InputEvent) -> void:
 					_set_attack(true)
 					get_viewport().set_input_as_handled()
 			return
+		if key_code == KEY_F or key.physical_keycode == KEY_F:
+			if key.pressed and not key.echo:
+				_try_pickup_nearest()
+				get_viewport().set_input_as_handled()
+			return
 		if key.keycode == KEY_TAB or key.physical_keycode == KEY_TAB:
 			if key.pressed and not key.echo and _can_select():
 				_cycle_target()
 				get_viewport().set_input_as_handled()
 			return
 		return
-	var rects := layout_rects()
-	_change_server_rect = rects["change_server"]
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.canceled:
@@ -335,35 +479,18 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if touch.pressed:
-			if change_server_available and _change_server_rect.has_point(touch.position):
-				if ui_audio != null:
-					ui_audio.play("tap")
-				change_server_requested.emit()
-				get_viewport().set_input_as_handled()
-				return
-			if _can_select() and _tap_target_card(touch.position, rects):
-				get_viewport().set_input_as_handled()
-				return
-			if _can_attack() and touch.position.distance_to(attack_center()) <= ATTACK_RADIUS * 1.15:
-				_attack_finger = touch.index
-				_set_attack(true)
-				get_viewport().set_input_as_handled()
-				return
-			if online and (not has_self or self_alive) and _stick_finger == -1 \
-					and touch.position.distance_to(stick_center()) <= STICK_RADIUS * 1.45:
-				_stick_finger = touch.index
-				_update_stick(touch.position)
-				get_viewport().set_input_as_handled()
-				return
-			if _can_select() and _tap_monster(touch.position):
+			if _pointer_press(touch.position, touch.index, true):
 				get_viewport().set_input_as_handled()
 		else:
 			_release_pointer(touch.index)
-			if _attack_finger == -1 and _stick_finger == -1:
+			if _attack_finger == -1 and _stick_finger == -1 and not input_blocked():
 				return
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
+		if input_blocked():
+			get_viewport().set_input_as_handled()
+			return
 		if drag.index == _stick_finger:
 			_update_stick(drag.position)
 			get_viewport().set_input_as_handled()
@@ -376,25 +503,12 @@ func _input(event: InputEvent) -> void:
 		if button.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if button.pressed:
-			if change_server_available and _change_server_rect.has_point(button.position):
-				if ui_audio != null:
-					ui_audio.play("tap")
-				change_server_requested.emit()
-				get_viewport().set_input_as_handled()
-			elif _can_select() and _tap_target_card(button.position, rects):
-				get_viewport().set_input_as_handled()
-			elif _can_attack() and button.position.distance_to(attack_center()) <= ATTACK_RADIUS * 1.15:
-				_mouse_attack = true
-				_set_attack(true)
-				get_viewport().set_input_as_handled()
-			elif online and (not has_self or self_alive) \
-					and button.position.distance_to(stick_center()) <= STICK_RADIUS * 1.45:
-				_mouse_stick = true
-				_update_stick(button.position)
-				get_viewport().set_input_as_handled()
-			elif _can_select() and _tap_monster(button.position):
+			if _pointer_press(button.position, -1, false):
 				get_viewport().set_input_as_handled()
 		else:
+			if input_blocked():
+				get_viewport().set_input_as_handled()
+				return
 			if _mouse_attack:
 				_mouse_attack = false
 				_attack_finger = -1
@@ -405,13 +519,161 @@ func _input(event: InputEvent) -> void:
 				_stick_finger = -1
 				_reset_stick()
 				get_viewport().set_input_as_handled()
-	elif event is InputEventMouseMotion and _mouse_stick:
+	elif event is InputEventMouseMotion and _mouse_stick and not input_blocked():
 		var motion := event as InputEventMouseMotion
 		_update_stick(motion.position)
 
 
+func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
+	if input_blocked():
+		_bag.handle_tap(point)
+		return true
+	if _bag_button_rect.has_point(point):
+		_toggle_bag()
+		return true
+	if change_server_available and _change_server_rect.has_point(point):
+		if ui_audio != null:
+			ui_audio.play("tap")
+		change_server_requested.emit()
+		return true
+	if _pickup_button_active() and _pickup_rect.has_point(point):
+		_request_nearest_pickup()
+		return true
+	if _can_select() and _tap_target_card(point, layout_rects()):
+		return true
+	var drop_id := drop_at(point)
+	if not drop_id.is_empty():
+		_request_pickup(drop_id)
+		return true
+	if _can_attack() and point.distance_to(attack_center()) <= ATTACK_RADIUS * 1.15:
+		if is_touch:
+			_attack_finger = index
+		else:
+			_mouse_attack = true
+		_set_attack(true)
+		return true
+	if online and (not has_self or self_alive) and not input_blocked():
+		var stick_free := _stick_finger == -1 if is_touch else not _mouse_stick
+		if stick_free and point.distance_to(stick_center()) <= STICK_RADIUS * 1.45:
+			if is_touch:
+				_stick_finger = index
+			else:
+				_mouse_stick = true
+			_update_stick(point)
+			return true
+	if _can_select() and _tap_monster(point):
+		return true
+	return false
+
+
+func _toggle_bag() -> void:
+	if not online or not has_self or not has_growth or _bag == null:
+		if ui_audio != null:
+			ui_audio.play("cancel")
+		return
+	if _bag.is_open():
+		_close_bag()
+		return
+	_reset_inputs()
+	_bag.set_safe_area(_safe_area())
+	_bag.open_panel({"alive": self_alive, "growth": self_growth})
+	if ui_audio != null:
+		ui_audio.play("tap")
+	queue_redraw()
+
+
+func _close_bag() -> void:
+	if _bag != null and _bag.is_open():
+		_bag.close_panel()
+	queue_redraw()
+
+
+func _pickup_target() -> Dictionary:
+	var best: Dictionary = {}
+	var best_distance := INF
+	var fallback: Dictionary = {}
+	var fallback_distance := INF
+	for view in drop_views:
+		if not bool(view.get("in_range", false)):
+			continue
+		var distance := float(view.get("distance", INF))
+		if bool(view.get("owned_by_self", true)):
+			if distance < best_distance:
+				best = view
+				best_distance = distance
+		elif distance < fallback_distance:
+			fallback = view
+			fallback_distance = distance
+	if not best.is_empty():
+		return best
+	return fallback
+
+
+func _pickup_button_active() -> bool:
+	if not online or not has_self or not self_alive or input_blocked():
+		return false
+	if pickup_pending:
+		return true
+	return not _pickup_target().is_empty()
+
+
+func _request_pickup(drop_id: String) -> void:
+	if not online or not has_self or pickup_pending or drop_id.is_empty():
+		if ui_audio != null and online and has_self:
+			ui_audio.play("cancel")
+		return
+	if ui_audio != null:
+		ui_audio.play("tap")
+	pickup_requested.emit(drop_id)
+	queue_redraw()
+
+
+func _request_nearest_pickup() -> void:
+	if pickup_pending:
+		return
+	var target := _pickup_target()
+	if target.is_empty():
+		if ui_audio != null:
+			ui_audio.play("cancel")
+		return
+	_request_pickup(String(target.get("id", "")))
+
+
+func _try_pickup_nearest() -> void:
+	if not online or not has_self or not self_alive or input_blocked() or pickup_pending:
+		return
+	_request_nearest_pickup()
+
+
+func drop_anchor(view: Dictionary) -> Vector2:
+	var world_pos: Vector3 = view.get("world_pos", Vector3.ZERO)
+	return _project(world_pos + Vector3.UP * 1.45)
+
+
+func drop_at(point: Vector2) -> String:
+	if not online or not has_self or camera == null or not is_instance_valid(camera):
+		return ""
+	var best_id := ""
+	var best_screen := INF
+	var best_world := INF
+	for view in drop_views:
+		var anchor := drop_anchor(view)
+		if anchor == Vector2.INF:
+			continue
+		var screen_distance := point.distance_to(anchor)
+		if screen_distance > 38.0:
+			continue
+		var world_distance := float(view.get("distance", INF))
+		if screen_distance < best_screen - 0.01 \
+				or (absf(screen_distance - best_screen) <= 0.01 and world_distance < best_world):
+			best_id = String(view.get("id", ""))
+			best_screen = screen_distance
+			best_world = world_distance
+	return best_id
+
+
 func _can_select() -> bool:
-	return online and has_self and self_alive
+	return online and has_self and self_alive and not input_blocked()
 
 
 func _monster_distance(view: Dictionary) -> float:
@@ -553,7 +815,7 @@ func _reset_inputs() -> void:
 
 
 func _can_attack() -> bool:
-	return online and has_self and self_alive
+	return online and has_self and self_alive and not input_blocked()
 
 
 func _set_attack(pressed: bool) -> void:
@@ -611,6 +873,9 @@ func _src_color(base: Color, alpha: float) -> Color:
 
 
 func _draw() -> void:
+	if input_blocked():
+		# The bag modal draws its own scrim and panel; gameplay HUD stays hidden.
+		return
 	var rects := layout_rects()
 	var area: Rect2 = rects["area"]
 	if camera != null and is_instance_valid(camera) and has_self:
@@ -619,9 +884,14 @@ func _draw() -> void:
 	if not target_view.is_empty():
 		_draw_target(rects["target"])
 	_draw_minimap(rects["minimap"])
-	_draw_hint(rects["hint"])
+	if drop_views.is_empty() and not _pickup_button_active():
+		_draw_hint(rects["hint"])
 	_draw_stick(rects["stick_center"])
 	_draw_attack(rects["attack_center"])
+	if _pickup_button_active():
+		_draw_pickup_button(rects["pickup"])
+	if has_self and has_growth and not input_blocked():
+		_draw_bag_button(rects["bag"])
 	if change_server_available:
 		_draw_change_server(rects["change_server"])
 	if camera != null and is_instance_valid(camera):
@@ -686,35 +956,66 @@ func _draw_world_badges(area: Rect2) -> void:
 					point + Vector2(0, -20),
 				])
 				draw_polyline(ring, GOLD, 1.4, true)
+	_draw_drop_badges(area, allowed)
+
+
+func _draw_drop_badges(_area: Rect2, allowed: Rect2) -> void:
+	for view in drop_views:
+		var anchor := drop_anchor(view)
+		if anchor == Vector2.INF or not allowed.has_point(anchor):
+			continue
+		var rarity := String(view.get("rarity", "common"))
+		var owned := bool(view.get("owned_by_self", true))
+		var in_range := bool(view.get("in_range", false))
+		var pending := pickup_pending and String(view.get("id", "")) == pending_drop_id
+		var seal_center := anchor + Vector2(0, -12)
+		UI.quality_seal(self, seal_center, 9.5, rarity)
+		var label := String(view.get("name", "武器"))
+		var label_tint := UI.rarity_color(rarity) if rarity == "rare" else PAPER
+		if pending:
+			label += " · 拾取中…"
+			label_tint = TEAL
+		elif not owned:
+			label += " · 归属他人"
+			label_tint = MUTED
+		elif in_range:
+			label += " · F 拾取"
+			label_tint = GOLD
+		else:
+			label += " · %.1f m" % float(view.get("distance", 0.0))
+			label_tint = ASH
+		var label_font: Font = UI.fonts()[700]
+		var label_width: float = label_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		UI.plate(self, Rect2(anchor + Vector2(-label_width * 0.5 - 7.0, 1.0), Vector2(label_width + 14.0, 19.0)),
+			Color("#0d1014e6"), UI.alpha(UI.rarity_color(rarity) if rarity == "rare" else UI.BRASS, 0.65), 5, 1, false)
+		_text(11, anchor + Vector2(-90, 14), label, label_tint, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
 
 
 func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 	_plate(rect, DARK, _src_color(BRASS, 0.9), 8, 1)
-	var emblem := rect.position + Vector2(34, 33)
-	draw_circle(emblem, 23.5, Color("#1a2024f5"))
-	draw_arc(emblem, 23.5, 0.0, TAU, 36, _src_color(GOLD, 0.9), 2.0, true)
-	# Stylised leaf-blade crest (original mini-legend motif).
-	draw_colored_polygon(PackedVector2Array([
-		emblem + Vector2(-1, -15), emblem + Vector2(9, -2), emblem + Vector2(2, 13),
-		emblem + Vector2(-7, 2), emblem + Vector2(-6, -8),
-	]), _src_color(GOLD, 0.95))
-	var x := rect.position.x + 68.0
+	var emblem := rect.position + Vector2(32, 33)
+	UI.crest(self, emblem, 23.0)
+	var x := rect.position.x + 62.0
+	var width := rect.size.x - 62.0 - 12.0
 	var top := rect.position.y
-	_text(16, Vector2(x, top + 21.0), "守夜人", PAPER, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	_text(10, Vector2(x + 64.0, top + 20.0), map_name + " · 巡逻", ASH)
-	var bar := Rect2(x, top + 29.0, 206.0, 15.0)
+	var bar := Rect2(x, top + 27.0, width, 15.0)
 	draw_rect(bar.grow(1.5), Color("#090b0df2"))
 	draw_rect(bar, Color("#211418"))
+	var ratio := 0.0
 	if has_self:
-		var ratio := clampf(float(self_hp) / maxf(1.0, float(self_max_hp)), 0.0, 1.0)
+		ratio = clampf(float(self_hp) / maxf(1.0, float(self_max_hp)), 0.0, 1.0)
 		if ratio > 0.0:
 			var fill := Rect2(bar.position + Vector2(1, 1), Vector2((bar.size.x - 2.0) * ratio, bar.size.y - 2.0))
 			draw_rect(fill, RED if ratio > 0.3 else Color("#d0443d"))
-		_text(11, Vector2(bar.position.x, bar.position.y + 11.5), "%d / %d" % [self_hp, self_max_hp],
-			PAPER, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, true)
-	else:
-		_text(11, Vector2(bar.position.x, bar.position.y + 11.5), "— / —",
-			MUTED, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, false)
+	var xp_bar := Rect2(x, top + 47.0, width, 5.0)
+	var xp_ratio := 0.0
+	if has_growth:
+		draw_rect(xp_bar.grow(1.0), Color("#090b0df2"))
+		draw_rect(xp_bar, Color("#1a2226"))
+		xp_ratio = 1.0 if self_xp_next <= 0 else clampf(float(self_xp) / maxf(1.0, float(self_xp_next)), 0.0, 1.0)
+		if xp_ratio > 0.0:
+			draw_rect(Rect2(xp_bar.position, Vector2(xp_bar.size.x * xp_ratio, xp_bar.size.y)),
+				GOLD if self_xp_next <= 0 else TEAL)
 	var status := "营地安全区 · 休整"
 	var status_tint := Color("#a9d68d")
 	if not online:
@@ -726,8 +1027,35 @@ func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 	elif has_self and not in_safe_zone:
 		status = "灰烬古道 · 野外警戒"
 		status_tint = GOLD
-	draw_circle(Vector2(x + 4.0, top + 55.5), 3.0, status_tint)
-	_text(10, Vector2(x + 12.0, top + 59.0), status, status_tint, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
+	# Text runs are grouped by font size/weight to keep 2D batching tight.
+	_text(15, Vector2(x, top + 21.0), "守夜人", PAPER, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	if has_growth:
+		_text(11, Vector2(x, top + 20.0), "Lv.%d" % self_level, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, width, true)
+		if has_self:
+			_text(11, Vector2(bar.position.x, bar.position.y + 11.5), "%d / %d" % [self_hp, self_max_hp],
+				PAPER, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, true)
+		else:
+			_text(11, Vector2(bar.position.x, bar.position.y + 11.5), "— / —",
+				MUTED, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, true)
+		var weapon_line := "攻击 %d" % self_attack
+		if not self_weapon_name.is_empty():
+			weapon_line += " · " + self_weapon_name
+		_text(11, Vector2(x, top + 81.0), weapon_line,
+			UI.rarity_color(self_weapon_rarity) if self_weapon_rarity == "rare" else GOLD,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		var xp_label := "经验 %d / %d" % [self_xp, self_xp_next] if self_xp_next > 0 else "已达最高等级"
+		_text(9, Vector2(x, top + 63.0), xp_label, ASH)
+		_text(9, Vector2(x, top + 63.0), status, status_tint, HORIZONTAL_ALIGNMENT_RIGHT, width)
+	else:
+		_text(10, Vector2(x + 64.0, top + 20.0), map_name + " · 巡逻", ASH)
+		if has_self:
+			_text(11, Vector2(bar.position.x, bar.position.y + 11.5), "%d / %d" % [self_hp, self_max_hp],
+				PAPER, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, true)
+		else:
+			_text(11, Vector2(bar.position.x, bar.position.y + 11.5), "— / —",
+				MUTED, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, false)
+		_text(10, Vector2(x + 12.0, top + 64.0), status, status_tint, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
+		_text(10, Vector2(x, top + 82.0), map_name + " · 巡逻", ASH)
 
 
 func _draw_target(rect: Rect2) -> void:
@@ -793,6 +1121,14 @@ func _draw_minimap(rect: Rect2) -> void:
 				continue
 			var focused := String(view.get("id", "")) == target_id
 			draw_circle(point, 3.2 if focused else 2.6, GOLD if focused else Color("#ff5b46"))
+		for view in drop_views:
+			var pos_xz: Vector3 = view.get("world_pos", Vector3.ZERO)
+			var delta := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * MINIMAP_PX_PER_M
+			var point := inner.get_center() + delta
+			if not inner.grow(-3.0).has_point(point):
+				continue
+			var rarity := String(view.get("rarity", "common"))
+			UI.quality_seal(self, point, 5.0, rarity)
 		var center := inner.get_center()
 		var dir := self_facing.normalized()
 		if dir.length_squared() < 0.5:
@@ -819,6 +1155,8 @@ func _draw_hint(rect: Rect2) -> void:
 		hint = "正在读取角色状态"
 	elif not self_alive:
 		hint = "倒下后将在营地余烬旁重生"
+	elif _pickup_button_active():
+		hint = "发现掉落 · 点击光柱或按 F 拾取"
 	elif in_safe_zone:
 		hint = "穿过断门进入古道，营火旁不会受袭"
 	elif not target_view.is_empty():
@@ -877,6 +1215,57 @@ func _draw_change_server(rect: Rect2) -> void:
 	_plate(rect, Color("#141a1de6"), _src_color(BRASS, 0.8), 6, 1)
 	_text(10, Vector2(rect.position.x, rect.position.y + 19.0), "更换线路", PAPER,
 		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+
+
+func _draw_pickup_button(rect: Rect2) -> void:
+	var target := _pickup_target()
+	var pending := pickup_pending
+	var view := target
+	if view.is_empty():
+		for entry in drop_views:
+			if pending and String(entry.get("id", "")) == pending_drop_id:
+				view = entry
+				break
+	var rarity := String(view.get("rarity", "common"))
+	var owned := bool(view.get("owned_by_self", true))
+	var edge := _src_color(UI.RARE if rarity == "rare" else BRASS, 0.95)
+	if pending:
+		edge = _src_color(TEAL, 0.9)
+	elif not owned:
+		edge = _src_color(MUTED, 0.7)
+	var fill := Color("#17202b") if rarity == "rare" else Color("#141a1de6")
+	if pending:
+		fill = Color("#152424e6")
+	_plate(rect, fill, edge, 8, 1)
+	var label := ""
+	var label_tint := PAPER
+	if pending:
+		label = "拾取中…"
+		label_tint = TEAL
+	elif not owned:
+		label = "归属他人"
+		label_tint = MUTED
+	else:
+		label = "拾取 · %s" % String(view.get("name", "武器"))
+		label_tint = UI.rarity_color(rarity) if rarity == "rare" else PAPER
+	_text(12, Vector2(rect.position.x, rect.position.y + 27.0), label, label_tint,
+		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true, 2)
+
+
+func _draw_bag_button(rect: Rect2) -> void:
+	var edge := GOLD if bag_open() else _src_color(BRASS, 0.9)
+	var fill := Color("#1d2428f0") if bag_open() else Color("#141a1de6")
+	_plate(rect, fill, edge, 8, 1)
+	var ink := GOLD if bag_open() else PAPER
+	UI.bag_glyph(self, Rect2(rect.position + Vector2(rect.size.x * 0.5 - 12.0, 2.0), Vector2(24.0, 24.0)), ink)
+	_text(9, Vector2(rect.position.x, rect.position.y + 39.0), "行囊", ink,
+		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true)
+	if self_bag_count > 1:
+		var badge := rect.position + Vector2(rect.size.x - 4.0, 4.0)
+		draw_circle(badge, 8.0, Color("#0b0d0ff2"))
+		draw_arc(badge, 8.0, 0.0, TAU, 20, GOLD, 1.2, true)
+		_text(9, Vector2(badge.x - 8.0, badge.y + 3.5), str(self_bag_count), GOLD,
+			HORIZONTAL_ALIGNMENT_CENTER, 16.0, true)
 
 
 func _draw_floaters(area: Rect2) -> void:

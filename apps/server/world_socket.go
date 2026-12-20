@@ -58,6 +58,15 @@ func newWorldEndpoint(ctx context.Context, config worldConfig, store *postgresSt
 		if state.combat != nil {
 			state.combat.restoreMapCombat(saved)
 		}
+		if state.growth != nil {
+			savedDrops, err := store.loadMapDrops(ctx)
+			if err != nil {
+				return nil, fmt.Errorf("load map drop state: %w", err)
+			}
+			if err := state.growth.restoreMapState(savedDrops); err != nil {
+				return nil, fmt.Errorf("restore map drop state: %w", err)
+			}
+		}
 		world.writes = make(chan checkpoint, 128)
 		world.results = make(chan checkpointResult, 128)
 		world.checkpoints = newCheckpointMetrics()
@@ -237,6 +246,9 @@ type actionMessage struct {
 	Action    string  `json:"action"`
 	Held      *bool   `json:"held,omitempty"`
 	Target    *string `json:"target,omitempty"`
+	ItemID    *string `json:"item_id,omitempty"`
+	DropID    *string `json:"drop_id,omitempty"`
+	RequestID *string `json:"request_id,omitempty"`
 }
 
 type joinResult struct {
@@ -412,18 +424,27 @@ func (h *worldEndpoint) readInputs(conn *websocket.Conn, p *peer, token string) 
 			if decodeStrict(data, &request) != nil || !validAction(request) {
 				return
 			}
-			held, target := false, ""
+			input := actionInput{Seq: request.ActionSeq, Action: request.Action}
 			if request.Held != nil {
-				held = *request.Held
+				input.Held = *request.Held
 			}
 			if request.Target != nil {
-				target = *request.Target
+				input.Target = *request.Target
+			}
+			if request.ItemID != nil {
+				input.ItemID = *request.ItemID
+			}
+			if request.DropID != nil {
+				input.DropID = *request.DropID
+			}
+			if request.RequestID != nil {
+				input.RequestID = *request.RequestID
 			}
 			select {
 			case <-p.ctx.Done():
 				return
 			case h.commands <- func(state *instance) {
-				state.applyAction(token, p, request.ActionSeq, request.Action, held, target)
+				state.applyAction(token, p, input)
 			}:
 			default:
 				return
@@ -440,12 +461,33 @@ func validAction(a actionMessage) bool {
 	}
 	switch a.Action {
 	case "attack":
-		return a.Held != nil && a.Target == nil
+		return a.Held != nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil
 	case "target":
-		return a.Held == nil && a.Target != nil && len(*a.Target) <= 64
+		return a.Held == nil && a.Target != nil && len(*a.Target) <= 64 &&
+			a.ItemID == nil && a.DropID == nil && a.RequestID == nil
+	case "equip", "discard":
+		return a.Held == nil && a.Target == nil && a.ItemID != nil && validActionID(*a.ItemID) &&
+			a.DropID == nil && a.RequestID == nil
+	case "pickup":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID != nil && a.RequestID != nil &&
+			validActionID(*a.DropID) && validActionID(*a.RequestID)
 	default:
 		return false
 	}
+}
+
+func validActionID(value string) bool {
+	if value == "" || len(value) > 64 {
+		return false
+	}
+	for _, char := range value {
+		if (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') || (char >= '0' && char <= '9') ||
+			char == '.' || char == '_' || char == '-' || char == ':' {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 func validMove(m move) bool {

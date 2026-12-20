@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "id": "item.lost_moonspine",
+  "display_name": "失落月脊",
+  "asset": "asset.lost_moonspine",
+  "slot": "weapon",
+  "rarity": "rare",
+  "attack_bonus": 20,
+  "starter": false
+}

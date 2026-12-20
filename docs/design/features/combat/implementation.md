@@ -25,7 +25,7 @@
 - `content/monsters/ash_hound.json`、`content/monsters/barkkin.json` 保存 `stats` 与 `timings`；`content/combat/ashroad_slice.json` 保存玩家数值/时序和资产→怪物映射。`stats` 新增 `standoff_radius_m`（玩家中心与怪物中心的最小避让距离），服务端玩家碰撞圆使用该值，替代原先 `body_radius + 0.75 × 角色半径`；`player.target_select_range_m`（7.5 m）同时编译到客户端只读视图，按键/触摸与服务器校验共用同一范围。
 - 服务端 `combat.go` 以 Tick 为时间单位，快照 10 Hz、模拟 20 Hz（`tickPeriod = 50ms`）；客户端只从编译后的 `maps.json` 读取玩家基础值、怪物显示名/资产与预警形态，不保存服务端 AI/伤害公式。
 - 运行时音频清单 `apps/client/generated/combat_audio.json` 由同步工具生成。
-- PostgreSQL Schema v2（`002_combat.sql`）：`characters.combat_state` 保存玩家 `{hp,alive,respawn,target}`；`world_combat_state` 保存按地图聚合的怪物持久状态（位置/血量/阶段/蓄力/恢复/重生/锁定目标/朝向）；`position_checkpoints.combat_state` 参与操作幂等比对。检查点在同一所有权事务中写入角色位置、玩家战斗与地图怪物状态；角色 `fighter.version` 与 `combat.mapVersion` 驱动脏检查，非活动角色首次变更立即排队，活动移动按 20 Tick 节流，地图状态由单个检查点搭载写入并节流。干净停机冻结世界并刷写所有脏状态；SIGKILL 恢复到最后提交检查点。启动时在开始启动 Tick 循环前读取地图怪物状态；在世界尚无玩家的空档跳过战斗推进，避免恢复后的限时阶段在无人观察时流失。
+- PostgreSQL Schema v2（`002_combat.sql`）：`characters.combat_state` 保存玩家 `{hp,alive,respawn,target}`；`world_combat_state` 保存按地图聚合的怪物持久状态（位置/血量/阶段/蓄力/恢复/重生/锁定目标/朝向）；`position_checkpoints.combat_state` 参与操作幂等比对。检查点在同一所有权事务中写入角色位置、玩家战斗与地图怪物状态；角色 `fighter.version` 与 `combat.mapVersion` 驱动脏检查，非活动角色首次变更立即排队，活动移动按 20 Tick 节流，地图状态由单个检查点搭载写入并节流。干净停机冻结世界并刷写所有脏状态；SIGKILL 恢复到最后提交检查点。启动时在开始启动 Tick 循环前读取地图怪物状态；在世界尚无玩家的空档跳过战斗推进，避免恢复后的限时阶段在无人观察时流失。Phase 4 在同一事务边界上追加 Schema v3 的成长进度与地面掉落（见 [Rewards 实现](../rewards/implementation.md)）。
 
 ## Flow
 

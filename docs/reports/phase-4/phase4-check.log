@@ -1,0 +1,473 @@
+Phase 4 local gate: 2026-12-20T10:34:55Z
+make[1]: Entering directory '/data/nlp/ligen/mini-legend'
+"blender" --background --factory-startup --python-exit-code 1 --python production/generators/beacon.py -- \
+	production/art/fixtures/beacon.json "apps/client/assets/generated/phase0_beacon.glb" "build/assets/phase0_beacon.json"
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+10:34:56 | INFO: Starting glTF 2.0 export
+10:34:56 | INFO: Extracting primitive: SM_Phase0Beacon
+10:34:56 | INFO: Primitives created: 3
+10:34:56 | INFO: Finished glTF 2.0 export in 0.011095523834228516 s
+
+{"bytes": 8288, "materials": 3, "size_m": [0.84, 0.84, 1.4], "triangles": 108}
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+".venv/bin/python" tools/asset_pipeline/build.py --blender "blender" --out "build/phase2-assets" --client "apps/client"
+generated 36 textures in 10693 ms
+generated asset.ash_hound in 1814 ms
+generated asset.barkkin in 1568 ms
+generated asset.crown_lord in 1573 ms
+generated asset.crown_moonspine in 968 ms
+generated asset.feedback_pickup in 935 ms
+generated asset.lost_moonspine in 861 ms
+generated asset.moss_iron_spear in 917 ms
+generated asset.waygate_arch in 1008 ms
+generated asset.waywatcher in 1914 ms
+PASS Phase 2 assets: 9 assets, content c7a70e5885b6, textures 10693 ms, generate 11562 ms, validate 508 ms
+mkdir -p "apps/client/assets/generated/maps" "build/phase2-map"
+"blender" --background --factory-startup --python-exit-code 1 --python production/generators/map_scene.py -- \
+	content/maps/nightfall_ashroad.json production/art/maps/nightfall_ashroad.json \
+	"apps/client/assets/generated/maps/nightfall_ashroad.glb" "build/phase2-map/scene-report.json"
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+10:35:21 | INFO: Starting glTF 2.0 export
+10:35:21 | INFO: Extracting primitive: Map_Brass
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_Cloth
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_Ember
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_Flame
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_Ground
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_Moss
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_OrchardLeaf
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_Paving
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_Pine
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_PineTip
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_Rock
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_RockLight
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_Root
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_Soil
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_Stone
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_StoneLight
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_WarnGround
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Extracting primitive: Map_Wood
+10:35:21 | INFO: Primitives created: 1
+10:35:21 | INFO: Finished glTF 2.0 export in 0.0963129997253418 s
+
+PASS map scene scene.nightfall_ashroad: 35620 triangles, 18 materials, 1453344 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+mkdir -p "build/content-manifests"
+rm -f "build/content-manifests/"*.json
+cp "build/assets/phase0_beacon.json" "build/content-manifests/"
+cp "build/phase2-assets/manifests/"*.json "build/content-manifests/"
+".venv/bin/python" tools/content_pipeline/build_maps.py "shared/schemas/map.schema.json" content/maps "build/content-manifests" "apps/client/assets/generated" \
+	"apps/client/generated/maps.json" "build/server-content/maps.json" \
+	--combat content/combat --monsters content/monsters \
+	--items content/items --growth content/growth
+Compiled 2 map(s), version 4f2662500921e3c825e12eae5b7cd7c864612a8bbc5c14bb109ff1daad06296e
+".venv/bin/python" tools/content_pipeline/minimap.py "apps/client/generated/maps.json" map.nightfall_ashroad \
+	"apps/client/generated/minimap_nightfall_ashroad.png"
+Wrote minimap map.nightfall_ashroad (11714 bytes) to apps/client/generated/minimap_nightfall_ashroad.png
+cp production/art/maps/nightfall_ashroad.json "apps/client/generated/map_style.json"
+".venv/bin/python" tools/content_pipeline/sync_runtime.py --repo-root . \
+	--target "apps/client/assets/combat/audio" --manifest "apps/client/generated/combat_audio.json"
+Synced 21 runtime audio clips to apps/client/assets/combat/audio
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --import
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (33 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | ambience_gate.wav[39m[0m
+[   2% ] [90m[1m_update_scan_actions[22m | music_nightfall.wav[39m[0m
+[   5% ] [90m[1m_update_scan_actions[22m | sfx_clear.wav[39m[0m
+[   8% ] [90m[1m_update_scan_actions[22m | sfx_death.wav[39m[0m
+[  11% ] [90m[1m_update_scan_actions[22m | sfx_deny.wav[39m[0m
+[  14% ] [90m[1m_update_scan_actions[22m | sfx_dodge.wav[39m[0m
+[  17% ] [90m[1m_update_scan_actions[22m | sfx_hit.wav[39m[0m
+[  20% ] [90m[1m_update_scan_actions[22m | sfx_hurt.wav[39m[0m
+[  23% ] [90m[1m_update_scan_actions[22m | sfx_levelup.wav[39m[0m
+[  26% ] [90m[1m_update_scan_actions[22m | sfx_loot.wav[39m[0m
+[  29% ] [90m[1m_update_scan_actions[22m | sfx_low_life.wav[39m[0m
+[  32% ] [90m[1m_update_scan_actions[22m | sfx_pickup.wav[39m[0m
+[  35% ] [90m[1m_update_scan_actions[22m | sfx_step_grass_1.wav[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | sfx_step_grass_2.wav[39m[0m
+[  41% ] [90m[1m_update_scan_actions[22m | sfx_step_stone_1.wav[39m[0m
+[  44% ] [90m[1m_update_scan_actions[22m | sfx_step_stone_2.wav[39m[0m
+[  47% ] [90m[1m_update_scan_actions[22m | sfx_swing.wav[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | sfx_warning.wav[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | ui_cancel.wav[39m[0m
+[  55% ] [90m[1m_update_scan_actions[22m | ui_ready.wav[39m[0m
+[  58% ] [90m[1m_update_scan_actions[22m | ui_tap.wav[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | nightfall_ashroad.glb[39m[0m
+[  64% ] [90m[1m_update_scan_actions[22m | ash_hound.glb[39m[0m
+[  67% ] [90m[1m_update_scan_actions[22m | barkkin.glb[39m[0m
+[  70% ] [90m[1m_update_scan_actions[22m | crown_lord.glb[39m[0m
+[  73% ] [90m[1m_update_scan_actions[22m | crown_moonspine.glb[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | feedback_pickup.glb[39m[0m
+[  79% ] [90m[1m_update_scan_actions[22m | lost_moonspine.glb[39m[0m
+[  82% ] [90m[1m_update_scan_actions[22m | moss_iron_spear.glb[39m[0m
+[  85% ] [90m[1m_update_scan_actions[22m | phase0_beacon.glb[39m[0m
+[  88% ] [90m[1m_update_scan_actions[22m | waygate_arch.glb[39m[0m
+[  91% ] [90m[1m_update_scan_actions[22m | waywatcher.glb[39m[0m
+[  94% ] [90m[1m_update_scan_actions[22m | minimap_nightfall_ashroad.png[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --script res://tests/phase0_smoke.gd
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+PASS Phase 0 client import, asset binding, dimensions, camera and collision
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --script res://tests/assets_smoke.gd
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+PASS Phase 2.2/2.3 client asset catalog, imported models, rigs, actions and sockets
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --script res://tests/maps_smoke.gd
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+PASS Phase 2.4 client map bundle keeps fixture, scene binding and server field separation
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --script res://tests/touch_move_smoke.gd
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+PASS touch movement, cancellation and safe-area mapping
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --script res://tests/mobile_entry_smoke.gd
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+PASS mobile entry validation, connection and return
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --quit-after 3
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+".venv/bin/python" -m unittest discover -s tools/content_pipeline
+....................................
+----------------------------------------------------------------------
+Ran 36 tests in 39.809s
+
+OK
+mkdir -p "build/bin"
+cd apps/server && CGO_ENABLED=0 GOTOOLCHAIN=go1.27.5 "go" build -trimpath -o "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server" .
+cd apps/server && GOTOOLCHAIN=go1.27.5 "go" test -race ./...
+ok  	mini-legend/server	(cached)
+ok  	mini-legend/server/cmd/nightfall	(cached)
+?   	mini-legend/server/cmd/worldload	[no test files]
+cd apps/server && GOTOOLCHAIN=go1.27.5 "go" vet ./...
+".venv/bin/python" tools/multiplayer/check.py --godot "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --project "apps/client" \
+	--server "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server" --content "/data/nlp/ligen/mini-legend/build/server-content/maps.json" --output "build/multiplayer" 
+PASS two Godot clients: disconnect observed in 102 ms, resume observed in 410 ms
+/data/nlp/ligen/mini-legend/build/multiplayer/1797762975800739418-43397/result.json
+mkdir -p "/data/nlp/ligen/mini-legend/build/combat"
+xvfb-run -a -s '-screen 0 1280x720x24' ".venv/bin/python" tools/combat/check.py \
+	--godot "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --project "apps/client" --server "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server" --content "/data/nlp/ligen/mini-legend/build/server-content/maps.json" \
+	--output "/data/nlp/ligen/mini-legend/build/combat" 
+[combat-check] hud ...
+[combat-check] hud PASS (9.88s) cases=9
+[combat-check] solo ...
+[combat-check] solo PASS (24.67s) first_hit=268ms respawn=3000ms
+[combat-check] duo ...
+[combat-check] duo PASS (7.59s) death_seq=12
+[combat-check] target ...
+[combat-check] target PASS (9.93s) select=116ms
+[combat-check] reconnect ...
+[combat-check] reconnect PASS (7.59s)
+[combat-check] visual ...
+[combat-check] visual PASS (40.39s) standard:p95=52.6ms, low:p95=33.33ms
+PASS Phase 3 combat check: /data/nlp/ligen/mini-legend/build/combat/result.json
+mkdir -p "/data/nlp/ligen/mini-legend/build/growth"
+xvfb-run -a -s '-screen 0 1280x720x24' ".venv/bin/python" tools/growth/check.py \
+	--godot "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --project "apps/client" --server "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server" --content "/data/nlp/ligen/mini-legend/build/server-content/maps.json" \
+	--output "/data/nlp/ligen/mini-legend/build/growth" 
+[growth-check] hud ...
+[growth-check] hud PASS (9.4s) cases=9
+[growth-check] solo ...
+[growth-check] solo PASS (25.02s) pickup=51ms hit=60->80 level=2
+[growth-check] duo ...
+[growth-check] duo PASS (7.93s) drop=drop.1 owner=2
+[growth-check] retry ...
+[growth-check] retry PASS (18.48s) req=bb339af8 cut=451ms
+[growth-check] visual ...
+[growth-check] visual PASS (70.51s) standard:peak_draw=153/p95=61.11ms, low:peak_draw=107/p95=26.67ms
+PASS Phase 4 growth check: /data/nlp/ligen/mini-legend/build/growth/result.json
+".venv/bin/python" tools/development/persistence-check.py --go "go" --python "/data/nlp/ligen/mini-legend/.venv/bin/python" \
+	--godot "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --project "apps/client" --server "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server" --content "/data/nlp/ligen/mini-legend/build/server-content/maps.json" \
+	--output "build/persistence" 
+Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
+=== RUN   TestCombatProcessRestartRestoresCombatState
+--- PASS: TestCombatProcessRestartRestoresCombatState (0.86s)
+=== RUN   TestPlayerAttackLifecycleKillsAndRespawnsMonster
+--- PASS: TestPlayerAttackLifecycleKillsAndRespawnsMonster (0.00s)
+=== RUN   TestAttackOutOfRangeIsMissAndSafeZoneDenies
+--- PASS: TestAttackOutOfRangeIsMissAndSafeZoneDenies (0.00s)
+=== RUN   TestHeldAttackRepeatsAndReleaseStops
+--- PASS: TestHeldAttackRepeatsAndReleaseStops (0.00s)
+=== RUN   TestManualTargetSelectionOverridesNearestAndClears
+--- PASS: TestManualTargetSelectionOverridesNearestAndClears (0.00s)
+=== RUN   TestCombatSaveRoundTripRestoresFighterAndMonsters
+--- PASS: TestCombatSaveRoundTripRestoresFighterAndMonsters (0.00s)
+=== RUN   TestActionSequenceRejectsReplayAndResetsOnReconnect
+--- PASS: TestActionSequenceRejectsReplayAndResetsOnReconnect (0.00s)
+=== RUN   TestMonsterAggroTelegraphHurtAndDodge
+--- PASS: TestMonsterAggroTelegraphHurtAndDodge (0.00s)
+=== RUN   TestPlayerDeathRespawnAndOfflineReturn
+--- PASS: TestPlayerDeathRespawnAndOfflineReturn (0.01s)
+=== RUN   TestMonsterLeashesReturnsAndHeals
+--- PASS: TestMonsterLeashesReturnsAndHeals (0.00s)
+=== RUN   TestTwoPlayersShareCombatAndMonsterPicksNearest
+--- PASS: TestTwoPlayersShareCombatAndMonsterPicksNearest (0.00s)
+=== RUN   TestNavigationCollisionAndSliding
+--- PASS: TestNavigationCollisionAndSliding (0.00s)
+=== RUN   TestCombatOutputIsDeterministic
+--- PASS: TestCombatOutputIsDeterministic (0.00s)
+=== RUN   TestCombatProtocolOverWebSocket
+--- PASS: TestCombatProtocolOverWebSocket (1.71s)
+=== RUN   TestLoadWorldConfigReadsCombatProfile
+--- PASS: TestLoadWorldConfigReadsCombatProfile (0.01s)
+=== RUN   TestPostgresPickupClaimIsAtomicIdempotentAndFenced
+--- PASS: TestPostgresPickupClaimIsAtomicIdempotentAndFenced (0.22s)
+=== RUN   TestPostgresWorldRestoresGrowthAndDropsAfterRestart
+--- PASS: TestPostgresWorldRestoresGrowthAndDropsAfterRestart (5.37s)
+=== RUN   TestPostgresGrowthSchemaVersion
+--- PASS: TestPostgresGrowthSchemaVersion (0.09s)
+=== RUN   TestGrowthProcessRestartRestoresProgressAndIdempotentPickup
+--- PASS: TestGrowthProcessRestartRestoresProgressAndIdempotentPickup (2.44s)
+=== RUN   TestKillRewardsXPFirstDropAndPickupEquipFlow
+--- PASS: TestKillRewardsXPFirstDropAndPickupEquipFlow (0.01s)
+=== RUN   TestPickupDenialsOwnershipBagFullEquipAndDiscard
+--- PASS: TestPickupDenialsOwnershipBagFullEquipAndDiscard (0.03s)
+=== RUN   TestPickupDeadAndBusyDenials
+--- PASS: TestPickupDeadAndBusyDenials (0.01s)
+=== RUN   TestOwnershipExpiryAndDropCap
+--- PASS: TestOwnershipExpiryAndDropCap (0.03s)
+=== RUN   TestLevelUpAttributesAndMaxLevel
+--- PASS: TestLevelUpAttributesAndMaxLevel (0.01s)
+=== RUN   TestPickupCheckpointIsAtomicConfirmedAfterCommitAndRollsBack
+--- PASS: TestPickupCheckpointIsAtomicConfirmedAfterCommitAndRollsBack (0.01s)
+=== RUN   TestProgressAndMapStateRestoreValidation
+--- PASS: TestProgressAndMapStateRestoreValidation (0.00s)
+=== RUN   TestGrowthProfileValidationAndBundleLoading
+--- PASS: TestGrowthProfileValidationAndBundleLoading (0.00s)
+=== RUN   TestActionValidationForGrowthActions
+--- PASS: TestActionValidationForGrowthActions (0.00s)
+=== RUN   TestLoadWorldConfigReadsGrowthProfile
+--- PASS: TestLoadWorldConfigReadsGrowthProfile (0.01s)
+=== RUN   TestHealthEndpoint
+--- PASS: TestHealthEndpoint (0.00s)
+=== RUN   TestLoadWorldConfigAcceptsCompiledBundleWithMapSample
+--- PASS: TestLoadWorldConfigAcceptsCompiledBundleWithMapSample (0.00s)
+=== RUN   TestLoadWorldConfigRejectsInvalidSampleBoundary
+--- PASS: TestLoadWorldConfigRejectsInvalidSampleBoundary (0.00s)
+=== RUN   TestPostgresCheckpointsAndRecovery
+--- PASS: TestPostgresCheckpointsAndRecovery (0.22s)
+=== RUN   TestCreationRetryAfterLostWelcome
+--- PASS: TestCreationRetryAfterLostWelcome (0.14s)
+=== RUN   TestPostgresCombatStateSurvivesRestart
+--- PASS: TestPostgresCombatStateSurvivesRestart (0.86s)
+=== RUN   TestFutureSchemaIsRejected
+--- PASS: TestFutureSchemaIsRejected (0.07s)
+=== RUN   TestSignalShutdownPersistsBlockedMovement
+    shutdown_integration_test.go:145: SIGTERM waited for row lock; saved (0.4, 2.0), revision 2
+--- PASS: TestSignalShutdownPersistsBlockedMovement (0.56s)
+=== RUN   TestTickStatsSummary
+--- PASS: TestTickStatsSummary (0.00s)
+=== RUN   TestTickStatsRingKeepsLatest
+--- PASS: TestTickStatsRingKeepsLatest (0.01s)
+=== RUN   TestCheckpointMetrics
+--- PASS: TestCheckpointMetrics (0.00s)
+=== RUN   TestMetricsEndpoint
+--- PASS: TestMetricsEndpoint (0.10s)
+=== RUN   TestShutdownFlushesMovementAfterPendingWrite
+--- PASS: TestShutdownFlushesMovementAfterPendingWrite (0.00s)
+=== RUN   TestShutdownReportsStorageConflict
+2026/12/20 10:40:29 checkpoint refused for character one: stale checkpoint revision
+--- PASS: TestShutdownReportsStorageConflict (0.00s)
+=== RUN   TestShutdownDeadline
+--- PASS: TestShutdownDeadline (0.05s)
+=== RUN   TestCheckpointWorkerRetriesBlockedWrite
+2026/12/20 10:40:31 checkpoint retry for character E2LNOHBNWGYMUMG7FLI4ZHLOGZ: timeout: context deadline exceeded
+    world_socket_integration_test.go:163: blocked write and queued second player recovered in 2.266s
+--- PASS: TestCheckpointWorkerRetriesBlockedWrite (2.34s)
+=== RUN   TestCheckpointWorkerRetriesAfterCommitResponseLost
+2026/12/20 10:40:31 checkpoint retry for character 7TVAYOTMSQJNRP33J2HRKYZZSX: unexpected EOF
+--- PASS: TestCheckpointWorkerRetriesAfterCommitResponseLost (0.34s)
+=== RUN   TestWorldCatchesUpAfterBlockedCheckpoint
+2026/12/20 10:40:34 checkpoint retry for character L2OE4P574A6MVTL6QEKWXNY5E4: timeout: context deadline exceeded
+    world_socket_integration_test.go:297: world kept moving for 2.969s with blocked writes; saved latest position {ID:L2OE4P574A6MVTL6QEKWXNY5E4 X:6 Z:2} at revision 2
+--- PASS: TestWorldCatchesUpAfterBlockedCheckpoint (3.08s)
+=== RUN   TestInstanceMovementAndInputExpiry
+--- PASS: TestInstanceMovementAndInputExpiry (0.00s)
+=== RUN   TestInterestRadiusFiltersVisiblePlayers
+--- PASS: TestInterestRadiusFiltersVisiblePlayers (0.00s)
+=== RUN   TestInterestVisibilityOverWebSocket
+--- PASS: TestInterestVisibilityOverWebSocket (1.93s)
+=== RUN   TestCheckpointCatchesUpAfterInFlightSave
+--- PASS: TestCheckpointCatchesUpAfterInFlightSave (0.00s)
+=== RUN   TestResumeHasOneOwnerAndExpires
+--- PASS: TestResumeHasOneOwnerAndExpires (0.00s)
+=== RUN   TestWorldHandshakeRejectsVersionMismatch
+=== RUN   TestWorldHandshakeRejectsVersionMismatch/protocol
+=== RUN   TestWorldHandshakeRejectsVersionMismatch/content
+--- PASS: TestWorldHandshakeRejectsVersionMismatch (0.00s)
+    --- PASS: TestWorldHandshakeRejectsVersionMismatch/protocol (0.00s)
+    --- PASS: TestWorldHandshakeRejectsVersionMismatch/content (0.00s)
+PASS
+ok  	mini-legend/server	21.601s
+=== RUN   TestAffixTables
+--- PASS: TestAffixTables (0.00s)
+=== RUN   TestAffixCombat
+--- PASS: TestAffixCombat (0.00s)
+=== RUN   TestAffixSwapAndEnhance
+--- PASS: TestAffixSwapAndEnhance (0.00s)
+=== RUN   TestAffixSaveValidation
+--- PASS: TestAffixSaveValidation (0.00s)
+=== RUN   TestSetThresholds
+--- PASS: TestSetThresholds (0.00s)
+=== RUN   TestBagAndSave
+--- PASS: TestBagAndSave (0.00s)
+=== RUN   TestCareerPostgres
+    career_test.go:56: run make career-check with disposable PostgreSQL
+--- SKIP: TestCareerPostgres (0.00s)
+=== RUN   TestForgePostgresConflict
+    career_test.go:141: requires disposable PostgreSQL
+--- SKIP: TestForgePostgresConflict (0.00s)
+=== RUN   TestClassesLockedAndRestored
+--- PASS: TestClassesLockedAndRestored (0.00s)
+=== RUN   TestFrostNova
+--- PASS: TestFrostNova (0.00s)
+=== RUN   TestWardHealingAndPickupRange
+--- PASS: TestWardHealingAndPickupRange (0.00s)
+=== RUN   TestDuoSharedKillAndWave
+--- PASS: TestDuoSharedKillAndWave (0.00s)
+=== RUN   TestDuoSectorAndDown
+--- PASS: TestDuoSectorAndDown (0.00s)
+=== RUN   TestDuoOwnership
+--- PASS: TestDuoOwnership (0.00s)
+=== RUN   TestDuoSnapshot
+--- PASS: TestDuoSnapshot (0.01s)
+=== RUN   TestMovement
+--- PASS: TestMovement (0.00s)
+=== RUN   TestTelegraph
+--- PASS: TestTelegraph (0.00s)
+=== RUN   TestMissAndCooldown
+--- PASS: TestMissAndCooldown (0.00s)
+=== RUN   TestKillPickupRematch
+--- PASS: TestKillPickupRematch (0.00s)
+=== RUN   TestDeath
+--- PASS: TestDeath (0.00s)
+=== RUN   TestSnapshotsCoalesceToLatest
+--- PASS: TestSnapshotsCoalesceToLatest (0.00s)
+=== RUN   TestSlowSeatDoesNotStopRoom
+--- PASS: TestSlowSeatDoesNotStopRoom (0.70s)
+=== RUN   TestPausedSeatKeepsRoomAlive
+--- PASS: TestPausedSeatKeepsRoomAlive (0.78s)
+=== RUN   TestHoundPatrolChaseLeashAndBite
+--- PASS: TestHoundPatrolChaseLeashAndBite (0.00s)
+=== RUN   TestFireRangeCooldownAndRewards
+--- PASS: TestFireRangeCooldownAndRewards (0.00s)
+=== RUN   TestFieldProgression
+--- PASS: TestFieldProgression (0.00s)
+=== RUN   TestFieldTargetLock
+--- PASS: TestFieldTargetLock (0.00s)
+=== RUN   TestAutoFieldClearsWavesEliteAndLoot
+    field_test.go:167: auto cleared in 246 ticks, hp=140, casts=4
+--- PASS: TestAutoFieldClearsWavesEliteAndLoot (0.00s)
+=== RUN   TestAutoFieldDodgesEliteSlam
+=== RUN   TestAutoFieldDodgesEliteSlam/open
+=== RUN   TestAutoFieldDodgesEliteSlam/wall
+--- PASS: TestAutoFieldDodgesEliteSlam (0.00s)
+    --- PASS: TestAutoFieldDodgesEliteSlam/open (0.00s)
+    --- PASS: TestAutoFieldDodgesEliteSlam/wall (0.00s)
+=== RUN   TestAutoToggleOffStopsAndRetryKeepsToggle
+--- PASS: TestAutoToggleOffStopsAndRetryKeepsToggle (0.00s)
+=== RUN   TestFieldPotionHealCooldownAndLimit
+--- PASS: TestFieldPotionHealCooldownAndLimit (0.00s)
+=== RUN   TestAutoFieldUsesPotionAtLowLife
+--- PASS: TestAutoFieldUsesPotionAtLowLife (0.00s)
+=== RUN   TestAutoFieldRetriesClearedRound
+--- PASS: TestAutoFieldRetriesClearedRound (0.00s)
+=== RUN   TestAutoRetryCancelsAndIgnoresDeath
+--- PASS: TestAutoRetryCancelsAndIgnoresDeath (0.00s)
+=== RUN   TestAutoStopsOnManualInput
+--- PASS: TestAutoStopsOnManualInput (0.00s)
+=== RUN   TestPackConvergesOnSeparateSides
+--- PASS: TestPackConvergesOnSeparateSides (0.00s)
+=== RUN   TestPursuitAndLockedMeteor
+--- PASS: TestPursuitAndLockedMeteor (0.00s)
+=== RUN   TestCrownPhaseAndRing
+--- PASS: TestCrownPhaseAndRing (0.00s)
+=== RUN   TestBossGateClaimAndRestart
+--- PASS: TestBossGateClaimAndRestart (0.00s)
+=== RUN   TestLegacyClassDropAndFullBags
+--- PASS: TestLegacyClassDropAndFullBags (0.00s)
+=== RUN   TestForgeProtectionAndCapacity
+--- PASS: TestForgeProtectionAndCapacity (0.00s)
+=== RUN   TestForgeOrdersSurviveRestart
+--- PASS: TestForgeOrdersSurviveRestart (0.00s)
+=== RUN   TestForgeInitialAndClassless
+--- PASS: TestForgeInitialAndClassless (0.00s)
+=== RUN   TestFullBagsSalvageBeforeBoss
+--- PASS: TestFullBagsSalvageBeforeBoss (0.00s)
+=== RUN   TestRelicUnlockAndCombat
+--- PASS: TestRelicUnlockAndCombat (0.00s)
+=== RUN   TestRelicOwnershipOrdersAndSnapshots
+--- PASS: TestRelicOwnershipOrdersAndSnapshots (0.00s)
+=== RUN   TestRelicChangesWithNoWeaponDrop
+--- PASS: TestRelicChangesWithNoWeaponDrop (0.00s)
+=== RUN   TestRoomBindsSeatsAndSharesTicks
+--- PASS: TestRoomBindsSeatsAndSharesTicks (0.06s)
+=== RUN   TestTieAndExhaustedDrops
+--- PASS: TestTieAndExhaustedDrops (0.00s)
+PASS
+ok  	mini-legend/server/cmd/nightfall	2.599s
+?   	mini-legend/server/cmd/worldload	[no test files]
+PASS two clients restored the last committed position after SIGKILL in 536 ms
+/data/nlp/ligen/mini-legend/build/persistence/1797763238191398378-50171/result.json
+PASS two clients restored the last committed position after database pause and ownership loss in 3212 ms
+/data/nlp/ligen/mini-legend/build/persistence/1797763242132252608-50524/result.json
+PASS server exits with failure when PostgreSQL ownership connection is terminated
+make[1]: Leaving directory '/data/nlp/ligen/mini-legend'

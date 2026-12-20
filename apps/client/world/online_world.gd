@@ -93,6 +93,7 @@ func _activate_formal_stage() -> bool:
 		return _stage != null
 	var maps: Dictionary = _bundle.get("maps", {})
 	var combat_profiles: Dictionary = _bundle.get("combat", {})
+	var growth_profiles: Dictionary = _bundle.get("growth", {})
 	if not maps.has(map_id) or not combat_profiles.has(map_id):
 		return false
 	var record: Dictionary = maps[map_id]
@@ -107,7 +108,8 @@ func _activate_formal_stage() -> bool:
 	_stage.name = "CombatStage"
 	_stage_map_id = map_id
 	add_child(_stage)
-	_stage.setup(self, connection, map_id, record, combat_profiles[map_id], _assets_catalog)
+	_stage.setup(self, connection, map_id, record, combat_profiles[map_id], _assets_catalog,
+		growth_profiles.get(map_id, {}))
 	_stage.change_server_requested.connect(_return_to_server)
 	return true
 

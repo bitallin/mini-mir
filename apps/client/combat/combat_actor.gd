@@ -12,6 +12,8 @@ var current_speed := 1.0
 var dead := false
 var recoil := 0.0
 var action_lengths: Dictionary = {}
+var weapon_asset := ""
+var weapon_attachment: BoneAttachment3D
 
 
 func build(entries: Dictionary, asset: String, low: bool, material_cache: Dictionary,
@@ -70,6 +72,26 @@ func attach_weapon(entries: Dictionary, weapon_asset: String, fit: Dictionary, l
 		deg_to_rad(float(rotation_deg[1])), deg_to_rad(float(rotation_deg[2]))))
 	basis = basis.scaled(Vector3(float(scale_values[0]), float(scale_values[1]), float(scale_values[2])))
 	weapon.transform = Transform3D(basis, Vector3(float(position_m[0]), float(position_m[1]), float(position_m[2])))
+	weapon_attachment = attachment
+	self.weapon_asset = weapon_asset
+
+
+# Swaps the visible weapon mesh in place. The authoritative equipped item drives
+# this; calling it with the already-attached asset is a no-op.
+func set_weapon(entries: Dictionary, next_asset: String, fit: Dictionary, low: bool,
+		material_cache: Dictionary) -> void:
+	if next_asset == weapon_asset and (weapon_attachment != null and is_instance_valid(weapon_attachment)):
+		return
+	if weapon_attachment != null and is_instance_valid(weapon_attachment):
+		var parent := weapon_attachment.get_parent()
+		if parent != null:
+			parent.remove_child(weapon_attachment)
+		weapon_attachment.queue_free()
+	weapon_attachment = null
+	weapon_asset = ""
+	if next_asset.is_empty():
+		return
+	attach_weapon(entries, next_asset, fit, low, material_cache)
 
 
 static func prepare_asset_materials(node: Node, cache: Dictionary, low: bool) -> void:

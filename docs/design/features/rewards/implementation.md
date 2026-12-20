@@ -1,0 +1,53 @@
+# Rewards: implementation
+
+**Updated:** 2026-12-20 · [Design](design.md) · [Testing](testing.md)
+
+## Approach
+
+成长规则由 Go 地图实例在既有 20 Hz 单写入者 Tick 内结算（[ADR-007](../../../decisions/README.md)）：`growth.go` 持有每名玩家的等级/经验/行囊/已穿戴/首次掉落标记/有界领取记录，以及地图地面掉落表、归属计时与至多一个在途拾取检查点。`combat.go` 在挥击起手读取 `growth.attack(p)` 固定伤害，怪物死亡后调用 `growth.rewardKill` 发放经验、升级与掉落；成长事件复用 `combat.emitEvent` 的有序流与观察者裁剪。拾取先在内存预留（移除掉落、写入行囊与领取记录），再由同一受所有权和修订保护的 PostgreSQL 事务写入角色进度、地面掉落与 `pickup_claims`；提交成功才发 `pickup` 事件，终端失败回滚内存并恢复掉落。Godot 只发送 `pickup`/`equip`/`discard` 意图并渲染快照与事件，不预测经验、掉落、行囊或伤害。
+
+## Code map
+
+| File / module | Role in this feature |
+| --- | --- |
+| `apps/server/growth.go` | 成长配置校验、击杀奖励/升级、内容加权掉落、归属倒计时、地面掉落上限、拾取预留/确认/回滚、装备/丢弃、进度与地图状态导出/恢复 |
+| `apps/server/combat.go`、`world.go`、`world_socket.go`、`postgres.go`、`migrations/003_growth.sql` | 攻击读取成长攻击力、击杀回调、`action` 的 `pickup`/`equip`/`discard`、`growth`/`drops`/事件字段、拾取检查点组合与事务写入、启动恢复、空世界暂停归属计时 |
+| `shared/schemas/item.schema.json`、`growth.schema.json`、`content/items/*.json`、`content/growth/ashroad_slice.json` | 两档武器与成长/掉落规则源数据 |
+| `tools/content_pipeline/build_maps.py`、`sync_runtime.py` | 校验 Schema/引用/数值关系/初始武器/首次掉落/权重并编译客户端公开与服务端权威视图；运行时音频白名单新增 `sfx.loot`/`sfx.pickup`/`sfx.levelup` |
+| `apps/client/combat/combat_stage.gd`、`combat_actor.gd`、`combat_audio.gd` | 掉落节点与光柱→悬浮武器/品质环揭示、拾取/升级环、按 `equipped` 切换角色武器模型、事件到浮字/横幅/音频、掉落视图 |
+| `apps/client/combat/combat_hud.gd`、`combat_bag.gd`、`combat_ui.gd`、`combat_ring.gdshader`、`combat/icons/*.svg` | 身份区（等级/经验条/攻击/武器）、掉落品质印与拾取按钮/命中测试、行囊模态面板（槽位/比较/穿戴/两步丢弃）、统一色板与 SVG 图标纹理、地面/拾取/升级环 shader |
+| `apps/client/networking/world_connection.gd`、`world/online_world.gd` | 严格解析 `growth`/`drops`/事件新字段；稳定 `request_id` 的拾取重发与超时清理；把 `growth` 公开配置传入舞台 |
+
+## Data and config
+
+- `content/items/moss_iron_spear.json`（`slot: weapon`、`rarity: common`、`attack_bonus: 0`、`starter: true`）与 `content/items/lost_moonspine.json`（`rarity: rare`、`attack_bonus: 20`）。
+- `content/growth/ashroad_slice.json`：`base_max_hp 120`、`max_hp_per_level 20`、`base_attack 60`、`attack_per_level 8`、`max_level 10`、`xp_to_next [100,140,180,220,260,300,340,380,420]`、`pickup_range_m 1.8`、`bag_capacity 6`、`ownership_ticks 600`、`max_ground_drops 16`、`starter_item item.moss_iron_spear`、`first_drop item.lost_moonspine`；猎犬 25 经验/12% 失落月脊，守林兽 60 经验/30%。
+- 编译器校验 Schema、文件名/ID、重复定义、资产引用与 GLB 哈希、唯一初始武器、成长基础生命/攻击与战斗配置一致、等级上限与经验表长度、奖励怪物集合与战斗怪物一致、掉落引用/权重≤100/重复条目、首次掉落非初始武器；服务端视图含完整数值与权重，客户端只含显示名/资产/品质/攻击加成/初始标记与拾取/行囊规则。
+- 行囊实例 ID 等于来源 `drop.N`（初始武器固定为 `starter`），保证每件奖励可追溯到领取记录；服务端与 Schema 将 `bag_capacity` 上限收紧为 6。`progress_state` 中领取记录最多保留 16 条，更早请求键淘汰。
+- PostgreSQL Schema v3（`003_growth.sql`）：`characters.progress_state` 保存等级/经验/行囊/已穿戴/首次掉落/领取记录；`position_checkpoints.progress_state` 参与幂等比对；`world_drop_state` 保存 `{next_drop, drops[]}`；`pickup_claims` 主键 `(realm_id, character_id, request_id)`、唯一 `(realm_id, map_id, drop_id)`，记录提交修订号。检查点事务在同一所有权校验内更新角色位置/战斗/进度、检查点与地面掉落并插入领取记录；同一拾取在途时只允许其自身检查点写入掉落。
+
+## Flow
+
+1. 击杀：`combat.stepPlayers` 落点结算击杀 → `growth.rewardKill` 发放 `xp` 事件并按经验表循环升级（升级回满生命、更新上限并追加 `levelup` 事件）→ 首次击杀或权重掷落成功时在怪物位置附近可站立野外点生成 `drop.N`，归属击杀者并广播 `loot` 事件。无连接世界不推进 Tick，因此归属倒计时自然暂停。
+2. 拾取：`action:"pickup",drop_id,request_id` 入队；`growth.step` 每 Tick 至多启动一个请求。已有领取记录：同 `drop_id` 重发原 `pickup` 确认，不同则 `denied.request_conflict`；玩家已有待处理请求：同键忽略、异键 `denied.busy`。校验顺序为存活 → 掉落存在 → 1.8 m 距离 → 归属 → 行囊容量 → 物品存在，失败发 `denied` 并附原因。成功预留后若为内存模式立即确认；持久化模式等待检查点提交回调 `confirmPickup` 或失败回调 `rollbackPickup`。
+3. 装备/丢弃：`action:"equip"`/`"discard"` 携带行囊实例 ID；装备校验持有并广播 `equip`，已穿戴同件为幂等无操作；丢弃拒绝初始武器（`protected`）、已穿戴（`equipped`）与未持有（`not_owned`），成功后广播 `discard` 并移除实例。
+4. 快照与事件：`combat.players[]` 与位置玩家一一对应，每人带 `growth:{level,xp,xp_next,attack,equipped,bag:[{id,item}]}`；`combat.drops[]` 仅包含观察者 8 m 兴趣半径内 `{id,item,x,z,owner?}`；事件新增 `xp/loot/pickup/equip/discard/levelup`，字段扩展 `item/drop/request/reason/level`，`denied` 仅对当事人可见。
+5. 客户端：`world_connection.gd` 严格校验成长/掉落字段并在重连后以新 `action_seq` 重发同一 `request_id`，收到匹配 `request` 的 `pickup`/`denied` 或 8 秒超时清理待确认状态。`combat_stage.gd` 按事件驱动音频、横幅、浮字与环；掉落节点先播放光柱（稀有 1.35 s/普通 0.75 s）再显示悬浮武器与品质环，全部关闭投影以控制绘制。`combat_hud.gd` 在行囊打开时隐藏战斗 HUD 并拦截移动/攻击输入；拾取优先选择范围内归属自己的最近掉落，否则回退到归属他人的掉落（由服务端拒绝并反馈）。
+
+## Deviations from design
+
+- 设计稿的“首次引导奖励确保完成比较、拾取和穿戴”实现为首次击杀必掉稀有武器并需手动打开行囊穿戴，不做自动换装；这样可以观测换装前后伤害与模型差异。
+- 光柱为复用 `asset.feedback_pickup` 的有限时长揭示（稀有约 1.35 s），之后保留悬浮武器与贴地品质环，而不是持续光柱；稀有掉落用横幅+音效+光柱，不再叠加世界浮字，减少遮挡和绘制调用。
+- 行囊容量上限 6 同时写入 Schema 与 Go 校验；丢弃初始/已穿戴武器由服务端拒绝，客户端按钮置灰并二次确认非穿戴物品。
+- 归属到期后 `owner` 清空，任何玩家可拾取；击杀者离线不释放归属，归属倒计时在空世界暂停。
+
+## Performance
+
+- 图标、品质印、身份徽记与行囊按钮改为预载 SVG 纹理；行囊面板按“平铺形状 → 分组纹理 → 按字体/字号排序文本”分阶段绘制，打开时隐藏战斗 HUD；有地面掉落时隐藏底部操作提示；掉落武器与品质环在光柱结束后才显示，掉落节点不投射阴影。掉落标签使用深色底牌与品质色描边提高怪物群中的可读性；升级与经验在同一快照到达时抑制 `+经验` 浮字，只保留升级浮字与横幅避免重叠。两档 960×540 软件渲染峰值绘制与帧时见 [成长评审](../../../reports/PHASE_4_GROWTH.md)，门禁断言标准 ≤180 draw calls/200k 图元、低档 ≤130/120k；Phase 3 战斗回归预算不变。
+
+## Known limits
+
+- 只有两件武器、单武器槽与 6 格行囊，没有强化/词条/交易/金币；掉落池为固定权重且随机源来自进程级 RNG，未做保底或防脸黑。
+- 拾取每实例同一时刻只处理一个在途检查点；其他玩家请求排队等待下一 Tick，高并发下可能短暂 `busy`。领取记录仅保留最近 16 条，更早请求键重放会按新请求校验（掉落已不存在则 `drop_gone`）。
+- 地面掉落与行囊以地图/角色 JSONB 保存，适合当前单实例与低并发；多实例地图、交易或大行囊需拆表与迁移。未提交的最多约一个检查点窗口的进度/掉落随进程崩溃回退到最后提交状态。
+- 无真机触控/帧时/发热与 5 位首次体验者数据；数值、光柱时长与音量为首轮候选，需外部评审调参。

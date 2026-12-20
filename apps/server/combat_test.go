@@ -180,18 +180,18 @@ func (h *combatHarness) client(token string) *harnessClient {
 
 func (h *combatHarness) tap(token string, p *peer, seq uint64) {
 	h.t.Helper()
-	h.world.applyAction(token, p, seq, "attack", true, "")
-	h.world.applyAction(token, p, seq+1, "attack", false, "")
+	h.world.applyAction(token, p, actionInput{Seq: seq, Action: "attack", Held: true})
+	h.world.applyAction(token, p, actionInput{Seq: seq + 1, Action: "attack", Held: false})
 }
 
 func (h *combatHarness) press(token string, p *peer, seq uint64, held bool) {
 	h.t.Helper()
-	h.world.applyAction(token, p, seq, "attack", held, "")
+	h.world.applyAction(token, p, actionInput{Seq: seq, Action: "attack", Held: held})
 }
 
 func (h *combatHarness) selectTarget(token string, p *peer, seq uint64, target string) {
 	h.t.Helper()
-	h.world.applyAction(token, p, seq, "target", false, target)
+	h.world.applyAction(token, p, actionInput{Seq: seq, Action: "target", Target: target})
 }
 
 func eventKinds(events []combatEvent) []string {
@@ -485,8 +485,8 @@ func TestActionSequenceRejectsReplayAndResetsOnReconnect(t *testing.T) {
 		t.Fatalf("resume replayed combat events: %+v", resumed.latest.Combat)
 	}
 	h.place(token, 6.4, 0)
-	h.world.applyAction(token, resumed.peer, 1, "attack", true, "")
-	h.world.applyAction(token, resumed.peer, 2, "attack", false, "")
+	h.world.applyAction(token, resumed.peer, actionInput{Seq: 1, Action: "attack", Held: true})
+	h.world.applyAction(token, resumed.peer, actionInput{Seq: 2, Action: "attack", Held: false})
 	h.step(6)
 	state = h.snap(token)
 	if state.AckActionSeq != 2 {
@@ -592,7 +592,7 @@ func TestPlayerDeathRespawnAndOfflineReturn(t *testing.T) {
 	// Movement and attack input are ignored while dead.
 	p := h.world.players[token]
 	h.world.applyInput(token, peer, 99, 1, 0, h.now)
-	h.world.applyAction(token, peer, 99, "attack", true, "")
+	h.world.applyAction(token, peer, actionInput{Seq: 99, Action: "attack", Held: true})
 	h.step(5)
 	if p.X != 6.6 || p.Z != 0 {
 		t.Fatalf("dead player moved: %+v", p.position)

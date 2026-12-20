@@ -10,8 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"reflect"
+	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
@@ -21,19 +24,30 @@ var initialSchema string
 //go:embed migrations/002_combat.sql
 var combatSchema string
 
-const databaseSchemaVersion = 2
+//go:embed migrations/003_growth.sql
+var growthSchema string
+
+const databaseSchemaVersion = 3
 
 var (
 	errExpiredSession = errors.New("unknown resume token")
 	errStaleRevision  = errors.New("stale checkpoint revision")
 	errOperationReuse = errors.New("checkpoint operation ID reused with different data")
 	errWorldFenced    = errors.New("world ownership has changed")
+	errPickupClaimed  = errors.New("drop was already claimed or request reused")
 )
 
 type storedPlayer struct {
 	position
 	revision int64
 	Combat   *playerCombatState
+	Progress *playerProgressState
+}
+
+type pickupClaim struct {
+	RequestID string `json:"request_id"`
+	DropID    string `json:"drop_id"`
+	Item      string `json:"item"`
 }
 
 type checkpoint struct {
@@ -44,6 +58,10 @@ type checkpoint struct {
 	position         position
 	fighterVersion   uint64
 	combat           *playerCombatState
+	progress         *playerProgressState
+	dropsVersion     uint64
+	drops            *mapGrowthState
+	pickup           *pickupClaim
 	mapVersion       uint64
 	mapCombat        *mapCombatState
 }
@@ -141,7 +159,7 @@ func (s *postgresStore) migrate(ctx context.Context) error {
 	migrations := []struct {
 		version int
 		schema  string
-	}{{1, initialSchema}, {2, combatSchema}}
+	}{{1, initialSchema}, {2, combatSchema}, {3, growthSchema}}
 	for _, migration := range migrations {
 		if latest >= migration.version {
 			continue
@@ -193,24 +211,50 @@ func (s *postgresStore) create(ctx context.Context, token string, spawn position
 func (s *postgresStore) load(ctx context.Context, token string) (storedPlayer, error) {
 	digest := sha256.Sum256([]byte(token))
 	var player storedPlayer
-	var rawCombat []byte
-	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state
+	var rawCombat, rawProgress []byte
+	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state
 		FROM characters WHERE realm_id = $1 AND map_id = $2 AND resume_token_hash = $3`,
-		testRealm, s.mapID, digest[:]).Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat)
+		testRealm, s.mapID, digest[:]).Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedPlayer{}, errExpiredSession
 	}
 	if err != nil {
 		return storedPlayer{}, err
 	}
-	if len(rawCombat) > 0 {
-		var combat playerCombatState
-		if err := json.Unmarshal(rawCombat, &combat); err != nil {
-			return storedPlayer{}, fmt.Errorf("decode player combat state: %w", err)
-		}
+	var combat playerCombatState
+	if present, err := decodeJSONColumn(rawCombat, &combat); err != nil {
+		return storedPlayer{}, fmt.Errorf("decode player combat state: %w", err)
+	} else if present {
 		player.Combat = &combat
 	}
+	var progress playerProgressState
+	if present, err := decodeJSONColumn(rawProgress, &progress); err != nil {
+		return storedPlayer{}, fmt.Errorf("decode player progress state: %w", err)
+	} else if present {
+		player.Progress = &progress
+	}
 	return player, nil
+}
+
+func (s *postgresStore) loadMapDrops(ctx context.Context) (*mapGrowthState, error) {
+	var raw []byte
+	err := s.db.QueryRowContext(ctx, `SELECT state FROM world_drop_state
+		WHERE realm_id = $1 AND map_id = $2`, testRealm, s.mapID).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var state mapGrowthState
+	present, err := decodeJSONColumn(raw, &state)
+	if err != nil {
+		return nil, fmt.Errorf("decode world drop state: %w", err)
+	}
+	if !present {
+		return nil, nil
+	}
+	return &state, nil
 }
 
 func (s *postgresStore) loadMapCombat(ctx context.Context) (*mapCombatState, error) {
@@ -224,14 +268,23 @@ func (s *postgresStore) loadMapCombat(ctx context.Context) (*mapCombatState, err
 		return nil, err
 	}
 	var state mapCombatState
-	if err := json.Unmarshal(raw, &state); err != nil {
+	present, err := decodeJSONColumn(raw, &state)
+	if err != nil {
 		return nil, fmt.Errorf("decode world combat state: %w", err)
+	}
+	if !present {
+		return nil, nil
 	}
 	return &state, nil
 }
 
 func jsonParameter(value any) (any, error) {
 	if value == nil {
+		return nil, nil
+	}
+	// A typed nil pointer still implements any; marshal would turn it into the
+	// JSON literal null instead of SQL NULL and later decode as a zero struct.
+	if reflected := reflect.ValueOf(value); reflected.Kind() == reflect.Pointer && reflected.IsNil() {
 		return nil, nil
 	}
 	raw, err := json.Marshal(value)
@@ -241,14 +294,33 @@ func jsonParameter(value any) (any, error) {
 	return string(raw), nil
 }
 
-// save applies a checkpoint, its idempotency record and the shared map combat
-// state in one fenced transaction.
+func decodeJSONColumn(raw []byte, out any) (bool, error) {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return false, nil
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// save applies a checkpoint, its idempotency record, the shared map state and
+// any pickup claim in one fenced transaction.
 func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, error) {
 	combatArg, err := jsonParameter(point.combat)
 	if err != nil {
 		return 0, err
 	}
+	progressArg, err := jsonParameter(point.progress)
+	if err != nil {
+		return 0, err
+	}
 	mapArg, err := jsonParameter(point.mapCombat)
+	if err != nil {
+		return 0, err
+	}
+	dropsArg, err := jsonParameter(point.drops)
 	if err != nil {
 		return 0, err
 	}
@@ -269,13 +341,15 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 
 	var expected, committed int64
 	var x, z float64
-	var sameCombat bool
+	var sameCombat, sameProgress bool
 	err = tx.QueryRowContext(ctx, `SELECT expected_revision, position_x, position_z, committed_revision,
-		(combat_state IS NOT DISTINCT FROM $4::jsonb)
+		(combat_state IS NOT DISTINCT FROM $4::jsonb), (progress_state IS NOT DISTINCT FROM $5::jsonb)
 		FROM position_checkpoints WHERE realm_id = $1 AND character_id = $2 AND operation_id = $3`,
-		testRealm, point.characterID, point.operationID, combatArg).Scan(&expected, &x, &z, &committed, &sameCombat)
+		testRealm, point.characterID, point.operationID, combatArg, progressArg).
+		Scan(&expected, &x, &z, &committed, &sameCombat, &sameProgress)
 	if err == nil {
-		if expected != point.expectedRevision || x != point.position.X || z != point.position.Z || !sameCombat {
+		if expected != point.expectedRevision || x != point.position.X || z != point.position.Z ||
+			!sameCombat || !sameProgress {
 			return 0, errOperationReuse
 		}
 		return committed, nil
@@ -287,17 +361,32 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 		return 0, errStaleRevision
 	}
 	committed = current + 1
+	if point.pickup != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO pickup_claims
+			(realm_id, map_id, character_id, request_id, drop_id, item_id, committed_revision)
+			VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+			testRealm, s.mapID, point.characterID, point.pickup.RequestID, point.pickup.DropID,
+			point.pickup.Item, committed); err != nil {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+				return 0, errPickupClaimed
+			}
+			return 0, err
+		}
+	}
 	if _, err := tx.ExecContext(ctx, `UPDATE characters
-		SET position_x = $3, position_z = $4, combat_state = $5::jsonb, revision = $6, updated_at = now()
+		SET position_x = $3, position_z = $4, combat_state = $5::jsonb, progress_state = $6::jsonb,
+		    revision = $7, updated_at = now()
 		WHERE realm_id = $1 AND character_id = $2`,
-		testRealm, point.characterID, point.position.X, point.position.Z, combatArg, committed); err != nil {
+		testRealm, point.characterID, point.position.X, point.position.Z, combatArg, progressArg, committed); err != nil {
 		return 0, err
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO position_checkpoints
-		(realm_id, character_id, operation_id, expected_revision, position_x, position_z, committed_revision, combat_state)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`,
+		(realm_id, character_id, operation_id, expected_revision, position_x, position_z, committed_revision,
+		 combat_state, progress_state)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)`,
 		testRealm, point.characterID, point.operationID, point.expectedRevision,
-		point.position.X, point.position.Z, committed, combatArg); err != nil {
+		point.position.X, point.position.Z, committed, combatArg, progressArg); err != nil {
 		return 0, err
 	}
 	if mapArg != nil {
@@ -305,6 +394,14 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 			VALUES ($1, $2, $3::jsonb, now())
 			ON CONFLICT (realm_id, map_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()`,
 			testRealm, s.mapID, mapArg); err != nil {
+			return 0, err
+		}
+	}
+	if dropsArg != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO world_drop_state(realm_id, map_id, state, updated_at)
+			VALUES ($1, $2, $3::jsonb, now())
+			ON CONFLICT (realm_id, map_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()`,
+			testRealm, s.mapID, dropsArg); err != nil {
 			return 0, err
 		}
 	}

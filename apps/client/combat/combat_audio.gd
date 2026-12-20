@@ -18,6 +18,9 @@ const CLIPS := {
 	"tap": preload("res://assets/combat/audio/ui_tap.wav"),
 	"cancel": preload("res://assets/combat/audio/ui_cancel.wav"),
 	"ready": preload("res://assets/combat/audio/ui_ready.wav"),
+	"loot": preload("res://assets/combat/audio/sfx_loot.wav"),
+	"pickup": preload("res://assets/combat/audio/sfx_pickup.wav"),
+	"levelup": preload("res://assets/combat/audio/sfx_levelup.wav"),
 }
 const STEP_CLIPS := {
 	"stone": [preload("res://assets/combat/audio/sfx_step_stone_1.wav"), preload("res://assets/combat/audio/sfx_step_stone_2.wav")],
@@ -30,8 +33,9 @@ const VOLUME_DB := {
 	"hurt": -2.0, "low_life": -4.0, "death": -1.0, "clear": -1.0,
 	"step_stone": -15.0, "step_grass": -17.0,
 	"tap": -10.0, "cancel": -12.0, "ready": -11.0,
+	"loot": -4.0, "pickup": -3.0, "levelup": -1.0,
 }
-const KEY_CUES := ["warning", "death", "clear"]
+const KEY_CUES := ["warning", "death", "clear", "loot", "pickup", "levelup"]
 const VOICES := 3
 const STEP_VOICES := 2
 const HISTORY_LIMIT := 192

@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Growth profile v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "map",
+    "player",
+    "first_drop",
+    "monsters"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^growth\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "map": {
+      "type": "string",
+      "pattern": "^map\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "player": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_max_hp",
+        "max_hp_per_level",
+        "base_attack",
+        "attack_per_level",
+        "max_level",
+        "xp_to_next",
+        "pickup_range_m",
+        "bag_capacity",
+        "ownership_ticks",
+        "max_ground_drops",
+        "starter_item"
+      ],
+      "properties": {
+        "base_max_hp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "max_hp_per_level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "base_attack": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "attack_per_level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "max_level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "xp_to_next": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 49,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        },
+        "pickup_range_m": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 4.0
+        },
+        "bag_capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "ownership_ticks": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 12000
+        },
+        "max_ground_drops": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "starter_item": {
+          "type": "string",
+          "pattern": "^item\\.[a-z][a-z0-9_]{0,63}$"
+        }
+      }
+    },
+    "first_drop": {
+      "type": "string",
+      "pattern": "^item\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "monsters": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 32,
+      "propertyNames": {
+        "pattern": "^monster\\.[a-z][a-z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "xp",
+          "drops"
+        ],
+        "properties": {
+          "xp": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "drops": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "item",
+                "weight"
+              ],
+              "properties": {
+                "item": {
+                  "type": "string",
+                  "pattern": "^item\\.[a-z][a-z0-9_]{0,63}$"
+                },
+                "weight": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -18,10 +18,28 @@ class FrameSampler extends Node:
 	var enabled := false
 	var samples: Array[float] = []
 	var limit := 6000
+	var peak_draw_calls := 0
+	var peak_primitives := 0
+	var peak_objects := 0
+	var peak_events: Array[Dictionary] = []
+	var _draw_counter := 0
 
 	func _process(delta: float) -> void:
 		if enabled and samples.size() < limit:
 			samples.append(delta)
+		if enabled:
+			_draw_counter += 1
+			if _draw_counter % 2 == 0:
+				var draw_calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+				var primitives := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+				var objects := int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+				peak_draw_calls = maxi(peak_draw_calls, draw_calls)
+				peak_primitives = maxi(peak_primitives, primitives)
+				peak_objects = maxi(peak_objects, objects)
+				if draw_calls > 0 and (peak_events.is_empty() or draw_calls > int(peak_events[-1]["draw"])):
+					peak_events.append({"t": Time.get_ticks_msec(), "draw": draw_calls, "objects": objects})
+					if peak_events.size() > 48:
+						peak_events.pop_front()
 
 
 var mode := "solo"
@@ -48,6 +66,7 @@ var _stick_index := -1
 var _stick_center := Vector2.ZERO
 var _stick_last := Vector2.ZERO
 var _attack_hold_index := -1
+var _fight_last: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -101,6 +120,14 @@ func _initialize() -> void:
 			await _run_reconnect()
 		"visual":
 			await _run_visual()
+		"growth":
+			await _run_growth()
+		"growth_duo":
+			await _run_growth_duo()
+		"growth_retry":
+			await _run_growth_retry()
+		"growth_visual":
+			await _run_growth_visual()
 		_:
 			_fail("unknown mode " + mode)
 	_finish()
@@ -115,7 +142,7 @@ func _finish() -> void:
 			"result": "pass" if errors.is_empty() else "fail",
 			"errors": errors, "notes": notes,
 		}
-		if mode == "visual":
+		if mode == "visual" or mode == "growth_visual":
 			result["renderer"] = {
 				"method": RenderingServer.get_current_rendering_method(),
 				"driver": RenderingServer.get_current_rendering_driver_name(),
@@ -473,6 +500,13 @@ func _capture(name: String) -> bool:
 	if error != OK:
 		_fail("could not save %s: %s" % [name, error_string(error)])
 		return false
+	if not notes.has("draw_calls_by_shot"):
+		notes["draw_calls_by_shot"] = {}
+	(notes["draw_calls_by_shot"] as Dictionary)[name] = {
+		"draw_calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		"primitives": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+		"objects": int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+	}
 	return true
 
 
@@ -1148,3 +1182,800 @@ func _run_visual() -> void:
 	notes["monsters_remaining"] = link.monsters.size()
 	notes["audio_history"] = stage.audio.history.duplicate()
 	_check(not (notes["shots"] as Array).is_empty(), "no visual screenshots were captured")
+
+
+func _self_growth() -> Dictionary:
+	var growth: Variant = _self_state().get("growth", {})
+	return growth if growth is Dictionary else {}
+
+
+func _bag_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for entry in _self_growth().get("bag", []):
+		if entry is Dictionary:
+			ids.append(String(entry.get("id", "")))
+	return ids
+
+
+func _hud_drop_view(drop_id: String) -> Dictionary:
+	for view in hud.drop_views:
+		if String(view.get("id", "")) == drop_id:
+			return view
+	return {}
+
+
+func _wait_drop_ready(drop_id: String, timeout_ms := 3000) -> bool:
+	return await _wait_until(func() -> bool:
+		return link.drops.has(drop_id) and stage.drops.has(drop_id) and not _hud_drop_view(drop_id).is_empty()
+	, timeout_ms)
+
+
+func _find_denied(from_index: int, reason: String) -> Dictionary:
+	for index in range(from_index, _events.size()):
+		var event: Dictionary = _events[index]
+		if String(event.get("kind", "")) == "denied" and String(event.get("source", "")) == self_id \
+				and String(event.get("reason", "")) == reason:
+			return event
+	return {}
+
+
+func _wait_denied(from_index: int, reason: String, timeout_ms := 2000) -> Dictionary:
+	var deadline := Time.get_ticks_msec() + timeout_ms
+	while Time.get_ticks_msec() < deadline:
+		var found := _find_denied(from_index, reason)
+		if not found.is_empty():
+			return found
+		await process_frame
+	return _find_denied(from_index, reason)
+
+
+func _stick_neutral() -> void:
+	if _stick_index == -1:
+		return
+	_stick_last = _stick_center
+	_push_drag(_stick_index, _stick_center)
+
+
+func _self_threat(max_warning := 5) -> Dictionary:
+	var position := _self_pos()
+	var best := INF
+	var direction := Vector2.ZERO
+	for id: String in link.monsters:
+		var monster: Dictionary = link.monsters[id]
+		if int(monster.get("hp", 0)) <= 0 or String(monster.get("state", "")) != "windup":
+			continue
+		if int(monster.get("warning", 0)) > max_warning:
+			continue
+		var target := String(monster.get("target", ""))
+		if not target.is_empty() and target != self_id:
+			continue
+		var monster_pos := Vector2(float(monster.get("x", 0.0)), float(monster.get("z", 0.0)))
+		var aim := Vector2(float(monster.get("aim_x", 0.0)), float(monster.get("aim_z", 0.0)))
+		if aim.length_squared() < 0.01:
+			aim = position - monster_pos
+		if aim.length_squared() < 0.01:
+			continue
+		var distance := position.distance_to(monster_pos)
+		if distance < best:
+			best = distance
+			direction = aim.normalized()
+	if direction == Vector2.ZERO:
+		return {}
+	return {"dir": direction, "distance": best}
+
+
+# Holds attack while steering: steps just outside an active cone telegraph,
+# closes on the nearest monster otherwise, and returns the monster death event.
+func _fight_nearest(timeout_ms: int, from_index: int) -> Dictionary:
+	var deadline := Time.get_ticks_msec() + timeout_ms
+	_hold_attack()
+	_stick_begin()
+	var death: Dictionary = {}
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		death = _monster_death_event(from_index)
+		if not death.is_empty() or not _self_alive():
+			break
+		var nearest := _nearest_monster()
+		if nearest.is_empty():
+			break
+		var position := _self_pos()
+		var monster: Dictionary = nearest["monster"]
+		var target := Vector2(float(monster.get("x", 0.0)), float(monster.get("z", 0.0)))
+		var cautious := int(_self_state().get("hp", 0)) <= 70
+		var threat := _self_threat(10 if cautious else 5)
+		var guard := 2.8 if cautious else 2.05
+		if not threat.is_empty():
+			if float(threat["distance"]) < guard:
+				_stick_to_world(threat["dir"])
+			else:
+				_stick_neutral()
+		elif float(nearest["distance"]) > 1.62:
+			_stick_to_world(target - position)
+		else:
+			_stick_neutral()
+		var threat_dir: Vector2 = threat.get("dir", Vector2.ZERO)
+		_fight_last = {
+			"dist": snappedf(float(nearest["distance"]), 0.01), "state": String(monster.get("state", "")),
+			"warning": int(monster.get("warning", 0)), "threat": [snappedf(threat_dir.x, 0.01), snappedf(threat_dir.y, 0.01)],
+			"move": [snappedf(hud.move_vector().x, 0.01), snappedf(hud.move_vector().y, 0.01)],
+			"intent": [snappedf(link.move_intent.x, 0.01), snappedf(link.move_intent.y, 0.01)],
+			"pos": [snappedf(position.x, 0.01), snappedf(position.y, 0.01)],
+			"swing": int(_self_state().get("swing", 0)), "attack_down": hud.attack_down,
+		}
+		if link.state != WorldConnection.State.ONLINE:
+			await _wait_ready(10000)
+	_stick_end()
+	_release_attack()
+	await process_frame
+	return death
+
+
+func _walk_to_drop(drop_id: String, stop_distance: float, timeout_ms: int) -> String:
+	var deadline := Time.get_ticks_msec() + timeout_ms
+	_stick_begin()
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		if not _self_alive():
+			_stick_end()
+			return "dead"
+		if not link.drops.has(drop_id):
+			_stick_end()
+			return "gone"
+		var drop: Dictionary = link.drops[drop_id]
+		var position := _self_pos()
+		var target := Vector2(float(drop.get("x", 0.0)), float(drop.get("z", 0.0)))
+		var diff := target - position
+		if diff.length() <= stop_distance:
+			_stick_end()
+			await process_frame
+			return "arrived"
+		_stick_to_world(diff)
+	_stick_end()
+	return "timeout"
+
+
+func _tap_rect(rect: Rect2) -> void:
+	_touch_serial += 1
+	var index := _touch_serial
+	_push_touch(index, true, rect.get_center())
+	_push_touch(index, false, rect.get_center())
+
+
+func _tap_drop_badge(drop_id: String) -> bool:
+	var view := _hud_drop_view(drop_id)
+	if view.is_empty():
+		return false
+	var anchor: Vector2 = hud.drop_anchor(view)
+	if anchor == Vector2.INF:
+		return false
+	_tap_world_point(anchor)
+	return true
+
+
+func _key_tap(code: int) -> void:
+	var press := InputEventKey.new()
+	press.keycode = code
+	press.physical_keycode = code
+	press.pressed = true
+	root.push_input(press, true)
+	var release := InputEventKey.new()
+	release.keycode = code
+	release.physical_keycode = code
+	release.pressed = false
+	root.push_input(release, true)
+
+
+func _open_bag_and_select(slot_index: int) -> bool:
+	var bag_rect: Rect2 = _rects()["bag"]
+	_tap_rect(bag_rect)
+	await process_frame
+	await process_frame
+	if not hud.bag_open():
+		return false
+	var bag: Control = stage.hud.get("_bag")
+	var slots: Array = bag.layout_rects()["slots"]
+	if slot_index < 0 or slot_index >= slots.size():
+		return false
+	_tap_rect(slots[slot_index])
+	await process_frame
+	return int(bag.selected) == slot_index
+
+
+func _run_growth() -> void:
+	notes["initial"] = {
+		"growth": _self_growth(), "weapon_asset": String(stage.players[self_id]["actor"].weapon_asset),
+	}
+	_check(not _self_growth().is_empty(), "growth state missing in snapshot")
+	_check(int(_self_growth().get("level", 0)) == 1 and int(_self_growth().get("xp", -1)) == 0 \
+		and int(_self_growth().get("xp_next", 0)) == 100, "initial growth values unexpected")
+	_check(int(_self_growth().get("attack", 0)) == 60, "initial attack is not 60")
+	_check(_bag_ids() == ["starter"], "initial bag does not hold the starter weapon")
+	_check(String(_self_growth().get("equipped", "")) == "starter", "starter weapon is not equipped")
+	_check(String(stage.players[self_id]["actor"].weapon_asset) == "asset.moss_iron_spear", "starter weapon mesh not attached")
+	_check(hud.has_growth and hud.self_level == 1 and hud.self_attack == 60 and hud.self_weapon_name == "苔铁叶矛",
+		"HUD identity did not show starter growth")
+	var walk := await _walk_encounter_path(14000)
+	_check(walk == "arrived", "growth probe could not reach the encounter: " + walk)
+	var kill_times: Array[int] = []
+	var first_drop_id := ""
+	var first_loot_event: Dictionary = {}
+	var first_death_event: Dictionary = {}
+	var beam_visible_at_loot := false
+	var loot_banner_seen := false
+	for index in 3:
+		if not _self_alive():
+			break
+		var ready := await _wait_until(func() -> bool: return not _nearest_monster(12.0).is_empty(),
+			16000 if index > 0 else 6000)
+		if not ready:
+			_fail("no living monster for kill %d" % index)
+			break
+		var fight_from := _events.size()
+		var fight_at := Time.get_ticks_msec()
+		var death := await _fight_nearest(22000, fight_from)
+		if death.is_empty():
+			var near := _nearest_monster()
+			var detail := "nearest=none"
+			if not near.is_empty():
+				var m: Dictionary = near["monster"]
+				detail = "nearest=%s d=%.2f state=%s hp=%d pos=(%.2f,%.2f) self=%s attack_down=%s swing=%d" % [
+					String(near["id"]), float(near["distance"]), String(m.get("state", "")),
+					int(m.get("hp", 0)), float(m.get("x", 0.0)), float(m.get("z", 0.0)),
+					str(_self_pos()), str(hud.attack_down), int(_self_state().get("swing", 0))]
+			_fail("growth fight %d failed (alive=%s hp=%d %s last=%s)" % [index, str(_self_alive()),
+				int(_self_state().get("hp", 0)), detail, JSON.stringify(_fight_last)])
+			break
+		kill_times.append(Time.get_ticks_msec() - fight_at)
+		notes["kill_hp_%d" % index] = int(_self_state().get("hp", 0))
+		if index == 0:
+			first_death_event = death
+			var loot := _find_event("loot", fight_from, "", self_id)
+			if loot.is_empty():
+				loot = await _wait_event("loot", fight_from, "", self_id, 1500)
+			_check(not loot.is_empty(), "first kill did not emit a loot event")
+			first_loot_event = loot
+			first_drop_id = String(loot.get("drop", ""))
+			_check(first_drop_id != "" and String(loot.get("item", "")) == "item.lost_moonspine",
+				"first drop was not the guaranteed lost_moonspine: %s" % [loot])
+			_check(await _wait_drop_ready(first_drop_id, 2000), "first drop did not appear in snapshot/stage/HUD")
+			await process_frame
+			if stage.drops.has(first_drop_id):
+				var entry: Dictionary = stage.drops[first_drop_id]
+				var beam: Node3D = entry.get("beam")
+				beam_visible_at_loot = beam != null and is_instance_valid(beam) and beam.visible
+				_check(String(entry.get("rarity", "")) == "rare", "first drop node is not rare")
+			_check(beam_visible_at_loot, "feedback_pickup light pillar was not visible on drop spawn")
+			_check(_history_has("loot"), "loot audio cue did not play")
+			loot_banner_seen = _banner_count() > 0
+			_check(loot_banner_seen, "rare loot banner is missing")
+			notes["loot"] = {
+				"drop_id": first_drop_id, "item": String(loot.get("item", "")),
+				"kill_to_loot_ms": int(loot.get("arrival_ms", 0)) - int(first_death_event.get("arrival_ms", 0)),
+				"beam_visible": beam_visible_at_loot, "banner_seen": loot_banner_seen,
+				"loot_audio": _history_has("loot"),
+				"hud_drop_in_range": bool(_hud_drop_view(first_drop_id).get("in_range", false)),
+			}
+	notes["kills"] = {"count": kill_times.size(), "durations_ms": kill_times}
+	if kill_times.size() != 3:
+		_fail("growth probe did not clear the first encounter")
+		return
+	_check(int(_self_growth().get("xp", 0)) == 75, "three hound kills did not grant 75 XP")
+	# Step out of range and tap the drop badge: authoritative too_far denial.
+	var drop_state: Dictionary = link.drops.get(first_drop_id, {})
+	var drop_pos := Vector2(float(drop_state.get("x", 0.0)), float(drop_state.get("z", 0.0)))
+	var away_dir := (Vector2(-25.6, 20.0) - drop_pos).normalized()
+	if away_dir.length_squared() < 0.5:
+		away_dir = Vector2(-1, 0)
+	var far_target := drop_pos + away_dir * 2.9
+	_stick_begin()
+	var far_deadline := Time.get_ticks_msec() + 3500
+	while Time.get_ticks_msec() < far_deadline:
+		await process_frame
+		if not _self_alive() or not link.drops.has(first_drop_id):
+			break
+		var current: Dictionary = link.drops[first_drop_id]
+		var target_pos := Vector2(float(current.get("x", 0.0)), float(current.get("z", 0.0)))
+		if _self_pos().distance_to(target_pos) > 2.5:
+			break
+		_stick_to_world(far_target - _self_pos())
+	_stick_end()
+	await process_frame
+	var far_view := _hud_drop_view(first_drop_id)
+	_check(not bool(far_view.get("in_range", true)), "player did not step out of pickup range")
+	var denial_from := _events.size()
+	var tap_at := Time.get_ticks_msec()
+	_check(_tap_drop_badge(first_drop_id), "could not tap the out-of-range drop badge")
+	var denied := await _wait_denied(denial_from, "too_far", 2000)
+	_check(not denied.is_empty(), "out-of-range pickup was not denied as too_far")
+	await process_frame
+	_check(_floater_has("距离过远"), "too_far float text is missing")
+	_check(_history_has("deny"), "deny audio cue is missing for too_far")
+	_check(link.drops.has(first_drop_id) and _bag_ids() == ["starter"], "too_far denial mutated drop or bag")
+	notes["too_far"] = {
+		"latency_ms": int(denied.get("arrival_ms", 0)) - tap_at if not denied.is_empty() else null,
+		"reason": String(denied.get("reason", "")),
+		"drop_kept": link.drops.has(first_drop_id),
+		"float_seen": _floater_has("距离过远"),
+	}
+	var back := await _walk_to_drop(first_drop_id, 1.15, 4500)
+	_check(back == "arrived", "could not walk back to the drop: " + back)
+	await process_frame
+	_check(bool(_hud_drop_view(first_drop_id).get("in_range", false)), "drop is not in range after returning")
+	_check(bool(hud.call("_pickup_button_active")), "pickup button is inactive near the drop")
+	var pickup_from := _events.size()
+	var pickup_at := Time.get_ticks_msec()
+	_check(_tap_drop_badge(first_drop_id), "could not tap the in-range drop badge")
+	var pickup := await _wait_event("pickup", pickup_from, self_id, "", 2500)
+	_check(not pickup.is_empty(), "pickup confirmation event is missing")
+	if not pickup.is_empty():
+		_check(String(pickup.get("drop", "")) == first_drop_id and String(pickup.get("item", "")) == "item.lost_moonspine",
+			"pickup event mismatch: %s" % [pickup])
+		_check(String(pickup.get("request", "")) != "", "pickup confirmation is missing its request id")
+	await process_frame
+	await process_frame
+	_check(not link.drops.has(first_drop_id) and not stage.drops.has(first_drop_id), "picked drop is still rendered")
+	_check(_bag_ids() == ["starter", first_drop_id], "bag does not contain the picked instance: %s" % [_bag_ids()])
+	_check(_history_has("pickup"), "pickup audio cue did not play")
+	_check(_floater_has("获得 · 失落月脊"), "pickup float text is missing")
+	notes["pickup"] = {
+		"tap_to_confirm_ms": int(pickup.get("arrival_ms", 0)) - pickup_at if not pickup.is_empty() else null,
+		"request_id": String(pickup.get("request", "")),
+		"item": String(pickup.get("item", "")),
+		"bag_size": _bag_ids().size(),
+		"drop_removed": not link.drops.has(first_drop_id) and not stage.drops.has(first_drop_id),
+		"pickup_audio": _history_has("pickup"),
+		"float_seen": _floater_has("获得 · 失落月脊"),
+		"confirmations": _count_events("pickup", pickup_from, self_id),
+	}
+	var bag_rect: Rect2 = _rects()["bag"]
+	_tap_rect(bag_rect)
+	await process_frame
+	await process_frame
+	_check(hud.bag_open(), "bag button did not open the bag")
+	var before_bag_pos := _self_pos()
+	_stick_begin()
+	_stick_to_world(Vector2(1, 0))
+	await _sleep_ms(220)
+	_stick_end()
+	await process_frame
+	var move_blocked := _self_pos().distance_to(before_bag_pos) < 0.05
+	_check(move_blocked, "movement was not blocked while the bag was open")
+	var bag: Control = stage.hud.get("_bag")
+	var bag_rects: Dictionary = bag.layout_rects()
+	var slots: Array = bag_rects["slots"]
+	_tap_rect(slots[1])
+	await process_frame
+	_check(int(bag.selected) == 1, "bag slot selection failed")
+	_check(bool(bag.can_equip()), "picked weapon cannot be equipped in the bag UI")
+	var equip_from := _events.size()
+	var equip_at := Time.get_ticks_msec()
+	_tap_rect(bag_rects["equip"])
+	var equip_event := await _wait_event("equip", equip_from, self_id, "", 2000)
+	_check(not equip_event.is_empty() and String(equip_event.get("item", "")) == "item.lost_moonspine",
+		"equip event is missing or has the wrong item")
+	var equipped_ok := await _wait_until(func() -> bool:
+		var growth := _self_growth()
+		return String(growth.get("equipped", "")) == first_drop_id and int(growth.get("attack", 0)) == 80
+	, 2000)
+	_check(equipped_ok, "server state did not switch equipped weapon and attack to 80")
+	await process_frame
+	await process_frame
+	var equipped_asset := String(stage.players[self_id]["actor"].weapon_asset)
+	_check(equipped_asset == "asset.lost_moonspine", "player weapon mesh did not swap: " + equipped_asset)
+	_check(hud.self_attack == 80 and hud.self_weapon_name == "失落月脊" and hud.self_weapon_rarity == "rare",
+		"HUD identity did not follow the equip")
+	_check(_floater_has("已穿戴 · 失落月脊"), "equip float text is missing")
+	notes["bag_equip"] = {
+		"move_blocked": move_blocked, "selected": int(bag.selected),
+		"equip_latency_ms": int(equip_event.get("arrival_ms", 0)) - equip_at if not equip_event.is_empty() else null,
+		"attack_before": 60, "attack_after": int(_self_growth().get("attack", 0)),
+		"weapon_asset": equipped_asset, "hud_weapon_name": hud.self_weapon_name,
+		"equip_audio": _history_has("ready"),
+	}
+	var discard_from := _events.size()
+	_tap_rect(slots[1])
+	await process_frame
+	_tap_rect(bag_rects["discard"])
+	await process_frame
+	_check(_count_events("discard", discard_from, self_id) == 0, "equipped weapon discard was accepted by the UI")
+	_tap_rect(slots[0])
+	await process_frame
+	_tap_rect(bag_rects["discard"])
+	await process_frame
+	_check(_count_events("discard", discard_from, self_id) == 0, "starter discard was accepted by the UI")
+	_key_tap(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	_check(not hud.bag_open(), "Escape did not close the bag")
+	var protected_from := _events.size()
+	link.request_discard("starter")
+	var protected := await _wait_denied(protected_from, "protected", 2000)
+	_check(not protected.is_empty(), "starter discard was not denied as protected")
+	await process_frame
+	_check(_floater_has("初始武器无法丢弃"), "protected denial float text is missing")
+	var equipped_denial_from := _events.size()
+	link.request_discard(first_drop_id)
+	var equipped_denial := await _wait_denied(equipped_denial_from, "equipped", 2000)
+	_check(not equipped_denial.is_empty(), "equipped discard was not denied")
+	await process_frame
+	_check(_floater_has("已穿戴武器无法丢弃"), "equipped denial float text is missing")
+	var not_owned_from := _events.size()
+	link.request_equip("drop.999")
+	var not_owned := await _wait_denied(not_owned_from, "not_owned", 2000)
+	_check(not not_owned.is_empty(), "unknown equip was not denied as not_owned")
+	await process_frame
+	_check(_floater_has("未持有该武器"), "not_owned denial float text is missing")
+	notes["denials"] = {
+		"protected": String(protected.get("reason", "")),
+		"equipped": String(equipped_denial.get("reason", "")),
+		"not_owned": String(not_owned.get("reason", "")),
+		"protected_float": _floater_has("初始武器无法丢弃"),
+		"equipped_float": _floater_has("已穿戴武器无法丢弃"),
+		"not_owned_float": _floater_has("未持有该武器"),
+	}
+	var respawn_ready := await _wait_until(func() -> bool:
+		return _self_alive() and not _nearest_monster(12.0).is_empty()
+	, 16000)
+	_check(respawn_ready, "first encounter monster did not respawn for the level-up kill")
+	if respawn_ready:
+		var level_from := _events.size()
+		var fight_at := Time.get_ticks_msec()
+		var death := await _fight_nearest(22000, level_from)
+		_check(not death.is_empty(), "level-up fight did not kill a monster")
+		var hit := _find_event("hit", level_from, self_id)
+		if hit.is_empty():
+			hit = await _wait_event("hit", level_from, self_id, "", 800)
+		_check(not hit.is_empty() and int(hit.get("amount", 0)) == 80, "equipped weapon hit was not 80: %s" % [hit])
+		var levelup := _find_event("levelup", level_from, self_id)
+		if levelup.is_empty():
+			levelup = await _wait_event("levelup", level_from, self_id, "", 1500)
+		_check(not levelup.is_empty(), "level-up event is missing")
+		var ring_seen: bool = stage.get("_rings").size() > 0
+		var banner_seen := _banner_count() > 0
+		await process_frame
+		await process_frame
+		_check(_history_has("levelup"), "level-up audio cue is missing")
+		var levelup_float := _floater_has("升级！Lv.")
+		_check(levelup_float, "level-up float text is missing")
+		var leveled := await _wait_until(func() -> bool:
+			var growth := _self_growth()
+			return int(growth.get("level", 0)) == 2 and int(_self_state().get("max_hp", 0)) == 140
+		, 2000)
+		_check(leveled, "server state did not reach level 2 with 140 max HP")
+		await process_frame
+		var growth := _self_growth()
+		_check(int(_self_state().get("hp", 0)) == 140 and int(_self_state().get("max_hp", 0)) == 140,
+			"level-up did not fully heal")
+		_check(int(growth.get("attack", 0)) == 88 and int(growth.get("xp_next", 0)) == 140,
+			"level-up attack or xp_next mismatch")
+		_check(hud.self_level == 2 and hud.self_max_hp == 140 and hud.self_attack == 88,
+			"HUD identity did not follow the level-up")
+		_check(String(stage.players[self_id]["actor"].weapon_asset) == "asset.lost_moonspine",
+			"weapon mesh was lost after the level-up")
+		notes["levelup"] = {
+			"level": int(growth.get("level", 0)), "max_hp": int(_self_state().get("max_hp", 0)),
+			"hp": int(_self_state().get("hp", 0)), "attack": int(growth.get("attack", 0)),
+			"xp": int(growth.get("xp", 0)), "xp_next": int(growth.get("xp_next", 0)),
+			"latency_ms": int(levelup.get("arrival_ms", 0)) - fight_at if not levelup.is_empty() else null,
+			"banner_seen": banner_seen, "ring_seen": ring_seen,
+			"levelup_audio": _history_has("levelup"),
+			"float_seen": levelup_float,
+			"hit_amount": int(hit.get("amount", 0)) if not hit.is_empty() else null,
+		}
+		notes["weapon_difference"] = {
+			"starter_hit": 60, "equipped_hit": int(hit.get("amount", 0)) if not hit.is_empty() else null,
+			"weapon_asset": String(stage.players[self_id]["actor"].weapon_asset),
+			"attack_starter": 60, "attack_equipped": 80, "attack_level2": int(growth.get("attack", 0)),
+		}
+	notes["growth_final"] = _self_growth()
+	notes["audio_history"] = stage.audio.history.duplicate()
+
+
+func _run_growth_duo() -> void:
+	var other := "b" if role == "a" else "a"
+	var ready_file := shared_dir.path_join("g-ready-%s.flag" % role)
+	var other_file := shared_dir.path_join("g-ready-%s.flag" % other)
+	var walk := await _walk_encounter_path(14000)
+	_check(walk == "arrived", "growth duo %s could not reach the encounter: %s" % [role, walk])
+	var file := FileAccess.open(ready_file, FileAccess.WRITE)
+	file.store_string(self_id)
+	file.close()
+	_check(await _wait_until(func() -> bool: return FileAccess.file_exists(other_file), 15000),
+		"growth duo %s: teammate never became ready" % role)
+	var other_id := FileAccess.get_file_as_string(other_file).strip_edges()
+	notes["other_id"] = other_id
+	_check(await _wait_until(func() -> bool: return link.positions.has(other_id) and stage.players.has(other_id), 5000),
+		"growth duo %s: teammate is not visible" % role)
+	var approach := await _approach_nearest(4500, 1.7)
+	_check(approach == "arrived", "growth duo approach failed: " + approach)
+	var own_flag := shared_dir.path_join("g-approach-%s.flag" % role)
+	var other_flag := shared_dir.path_join("g-approach-%s.flag" % other)
+	var go_file := FileAccess.open(own_flag, FileAccess.WRITE)
+	go_file.store_string(str(Time.get_ticks_msec()))
+	go_file.close()
+	_check(await _wait_until(func() -> bool: return FileAccess.file_exists(other_flag), 6000),
+		"growth duo %s: teammate never finished approach" % role)
+	var fight_from := _events.size()
+	var death := await _fight_nearest(18000, fight_from)
+	_check(not death.is_empty(), "growth duo %s: team did not kill a monster" % role)
+	var drop_id := ""
+	var drop_owner := ""
+	var drop_ready := await _wait_until(func() -> bool:
+		for id: String in link.drops:
+			if String(link.drops[id].get("item", "")) == "item.lost_moonspine":
+				return true
+		return false
+	, 3000)
+	if drop_ready:
+		for id: String in link.drops:
+			var drop: Dictionary = link.drops[id]
+			if String(drop.get("item", "")) == "item.lost_moonspine":
+				drop_id = id
+				drop_owner = String(drop.get("owner", ""))
+				break
+	_check(drop_ready and drop_id != "" and (drop_owner == self_id or drop_owner == other_id),
+		"growth duo %s: no owned rare drop appeared" % role)
+	_check(await _wait_drop_ready(drop_id, 2000), "growth duo %s: drop not rendered" % role)
+	notes["drop_id"] = drop_id
+	notes["drop_owner"] = drop_owner
+	notes["is_killer"] = drop_owner == self_id
+	notes["kill_event_seq"] = int(death.get("seq", 0)) if not death.is_empty() else null
+	var arrived := await _walk_to_drop(drop_id, 1.15, 4500)
+	_check(arrived == "arrived", "growth duo %s could not walk to drop: %s" % [role, arrived])
+	await process_frame
+	var view := _hud_drop_view(drop_id)
+	_check(bool(view.get("owned_by_self", false)) == (drop_owner == self_id),
+		"growth duo %s: HUD ownership does not match server" % role)
+	if drop_owner != self_id:
+		var denial_from := _events.size()
+		_check(_tap_drop_badge(drop_id), "growth duo %s could not tap teammate drop" % role)
+		var denied := await _wait_denied(denial_from, "not_owner", 2500)
+		_check(not denied.is_empty(), "growth duo %s: non-owner pickup was not denied" % role)
+		await process_frame
+		_check(_floater_has("归属他人"), "growth duo %s: not_owner float missing" % role)
+		_check(link.drops.has(drop_id) and _bag_ids() == ["starter"], "growth duo %s: not_owner denial mutated state" % role)
+		notes["not_owner"] = {
+			"reason": String(denied.get("reason", "")),
+			"drop_kept": link.drops.has(drop_id),
+			"float_seen": _floater_has("归属他人"),
+		}
+		var denied_flag := shared_dir.path_join("g-denied-%s.flag" % role)
+		var marker := FileAccess.open(denied_flag, FileAccess.WRITE)
+		marker.store_string(drop_id)
+		marker.close()
+		var other_picked := shared_dir.path_join("g-picked-%s.flag" % other)
+		_check(await _wait_until(func() -> bool: return FileAccess.file_exists(other_picked), 8000),
+			"growth duo %s: owner never picked up the drop" % role)
+		_check(await _wait_until(func() -> bool:
+			return not link.drops.has(drop_id) and not stage.drops.has(drop_id)
+		, 2500), "growth duo %s: drop was not removed after owner pickup" % role)
+		var gone_from := _events.size()
+		link.request_pickup(drop_id)
+		var gone := await _wait_denied(gone_from, "drop_gone", 2500)
+		_check(not gone.is_empty(), "growth duo %s: retry on removed drop was not denied" % role)
+		await process_frame
+		_check(_floater_has("已被拾取"), "growth duo %s: drop_gone float missing" % role)
+		notes["drop_gone"] = {
+			"reason": String(gone.get("reason", "")),
+			"float_seen": _floater_has("已被拾取"),
+		}
+	else:
+		var other_denied := shared_dir.path_join("g-denied-%s.flag" % other)
+		_check(await _wait_until(func() -> bool: return FileAccess.file_exists(other_denied), 8000),
+			"growth duo %s: teammate never attempted pickup" % role)
+		var pickup_from := _events.size()
+		_check(_tap_drop_badge(drop_id), "growth duo %s could not tap owned drop" % role)
+		var pickup := await _wait_event("pickup", pickup_from, self_id, "", 2500)
+		_check(not pickup.is_empty() and String(pickup.get("drop", "")) == drop_id,
+			"growth duo %s: owner pickup failed" % role)
+		await process_frame
+		await process_frame
+		_check(_bag_ids() == ["starter", drop_id], "growth duo %s: owner bag mismatch %s" % [role, [_bag_ids()]])
+		notes["pickup"] = {
+			"item": String(pickup.get("item", "")) if not pickup.is_empty() else "",
+			"bag": _bag_ids(),
+			"float_seen": _floater_has("获得 · 失落月脊"),
+		}
+		var picked_flag := shared_dir.path_join("g-picked-%s.flag" % role)
+		var marker := FileAccess.open(picked_flag, FileAccess.WRITE)
+		marker.store_string(drop_id)
+		marker.close()
+	notes["bag"] = _bag_ids()
+	notes["audio_cues"] = stage.audio.history.duplicate()
+
+
+func _run_growth_retry() -> void:
+	var walk := await _walk_encounter_path(14000)
+	_check(walk == "arrived", "retry probe could not reach the encounter: " + walk)
+	var first_fight_from := _events.size()
+	var first_death := await _fight_nearest(22000, first_fight_from)
+	_check(not first_death.is_empty(), "retry probe could not kill a monster")
+	var loot := _find_event("loot", first_fight_from, "", self_id)
+	if loot.is_empty():
+		loot = await _wait_event("loot", first_fight_from, "", self_id, 1500)
+	_check(not loot.is_empty(), "retry probe saw no loot event")
+	var drop_id := String(loot.get("drop", ""))
+	_check(drop_id != "", "retry probe loot is missing a drop id")
+	_check(await _wait_drop_ready(drop_id, 2000), "retry drop is not visible")
+	for index in 2:
+		if not _self_alive():
+			break
+		var ready := await _wait_until(func() -> bool: return not _nearest_monster(12.0).is_empty(), 6000)
+		if not ready:
+			break
+		var next_from := _events.size()
+		var next_death := await _fight_nearest(22000, next_from)
+		if next_death.is_empty():
+			break
+	_check(_self_alive(), "retry probe died while clearing the encounter")
+	var arrived := await _walk_to_drop(drop_id, 1.15, 4500)
+	_check(arrived == "arrived", "retry probe could not reach the drop: " + arrived)
+	await process_frame
+	_check(_bag_ids() == ["starter"], "retry probe bag is not starter-only")
+	var generation_before := link.generation
+	var pickup_from := _events.size()
+	_check(bool(hud.call("_pickup_button_active")), "pickup button is inactive before the retry")
+	_check(_tap_drop_badge(drop_id), "retry probe could not tap the drop badge")
+	await process_frame
+	await process_frame
+	var request_id := String(link.get("_pickup_request_id"))
+	var pending_armed := bool(link.pickup_pending) and request_id != ""
+	_check(pending_armed, "pickup request was not armed")
+	var cut_seen := await _wait_until(func() -> bool: return link.state != WorldConnection.State.ONLINE, 5000)
+	_check(cut_seen, "proxy did not cut the connection after the pickup action")
+	var pending_offline := bool(link.pickup_pending)
+	var request_kept := String(link.get("_pickup_request_id")) == request_id
+	_check(pending_offline and request_kept, "pending pickup did not survive the disconnect")
+	var resumed := await _wait_until(func() -> bool:
+		return link.state == WorldConnection.State.ONLINE and link.generation > generation_before
+	, 10000)
+	_check(resumed, "client did not reconnect after the pickup cut")
+	var resumed_ready := await _wait_until(func() -> bool:
+		return _resume_ready() and stage.players.has(self_id) and hud.has_self
+	, 5000)
+	_check(resumed_ready, "stage did not restore after the pickup reconnect")
+	var pickup := await _wait_event("pickup", pickup_from, self_id, "", 5000)
+	_check(not pickup.is_empty(), "retried pickup confirmation never arrived")
+	await process_frame
+	await process_frame
+	var duplicate_confirmation := _floater_has("行囊已确认")
+	var pickup_cue_absent := not _history_has("pickup")
+	var tap_cue := _history_has("tap")
+	_check(duplicate_confirmation, "retry confirmation did not use the duplicate feedback path")
+	_check(pickup_cue_absent, "duplicate pickup confirmation replayed the pickup cue")
+	_check(not _floater_has("获得"), "duplicate pickup confirmation replayed the acquire float")
+	var bag := _bag_ids()
+	var drop_count := 0
+	for id in bag:
+		if id == drop_id:
+			drop_count += 1
+	_check(bag.size() == 2 and drop_count == 1, "retry duplicated or lost the item: %s" % [bag])
+	_check(not link.pickup_pending, "pickup pending flag stayed set after confirmation")
+	_check(not link.drops.has(drop_id) and not stage.drops.has(drop_id), "retried drop is still present")
+	if not pickup.is_empty():
+		_check(String(pickup.get("request", "")) == request_id, "confirmation request id differs from the retried request")
+	notes["retry"] = {
+		"drop_id": drop_id, "request_id": request_id,
+		"confirmation_request": String(pickup.get("request", "")),
+		"generation_before": generation_before, "generation_after": link.generation,
+		"pending_while_offline": pending_offline, "request_kept_across_cut": request_kept,
+		"bag": bag, "drop_count": drop_count,
+		"duplicate_confirmation": duplicate_confirmation,
+		"pickup_cue_absent": pickup_cue_absent, "tap_cue": tap_cue,
+		"pickup_pending_after": bool(link.pickup_pending),
+		"pickup_event_tick": int(pickup.get("tick", 0)) if not pickup.is_empty() else null,
+		"confirmations_after_resume": _count_events("pickup", pickup_from, self_id),
+	}
+	notes["audio_cues"] = stage.audio.history.duplicate()
+
+
+func _run_growth_visual() -> void:
+	notes["shots"] = []
+	var timeline: Dictionary = {}
+	notes["timeline"] = timeline
+	var walk := await _walk_encounter_path(14000)
+	_check(walk == "arrived", "growth visual probe could not reach the encounter: " + walk)
+	sampler.enabled = true
+	var fight_from := _events.size()
+	var death := await _fight_nearest(36000, fight_from)
+	_check(not death.is_empty(), "growth visual first kill failed")
+	var loot := _find_event("loot", fight_from, "", self_id)
+	if loot.is_empty():
+		loot = await _wait_event("loot", fight_from, "", self_id, 1500)
+	var drop_id := String(loot.get("drop", ""))
+	_check(drop_id != "" and await _wait_drop_ready(drop_id, 2000), "growth visual drop missing")
+	await _sleep_ms(140)
+	var beam_visible := false
+	if stage.drops.has(drop_id):
+		var beam: Node3D = stage.drops[drop_id].get("beam")
+		beam_visible = beam != null and is_instance_valid(beam) and beam.visible
+	notes["beam_visible"] = beam_visible
+	timeline["loot"] = Time.get_ticks_msec()
+	_check(beam_visible, "loot light pillar is not visible for capture")
+	var shot := "01_loot_beam"
+	if await _capture(shot):
+		(notes["shots"] as Array).append(shot)
+	for index in 2:
+		if not _self_alive():
+			break
+		var ready := await _wait_until(func() -> bool: return not _nearest_monster(12.0).is_empty(), 6000)
+		if not ready:
+			break
+		var next_from := _events.size()
+		var next_death := await _fight_nearest(36000, next_from)
+		if next_death.is_empty():
+			break
+	_check(_self_alive(), "growth visual player died while clearing the encounter")
+	var arrived := await _walk_to_drop(drop_id, 1.15, 4500)
+	_check(arrived == "arrived", "growth visual could not reach drop %s: %s" % [drop_id, arrived])
+	await process_frame
+	var pickup_from := _events.size()
+	_check(_tap_drop_badge(drop_id), "growth visual could not tap drop badge " + drop_id)
+	var pickup := await _wait_event("pickup", pickup_from, self_id, "", 2500)
+	_check(not pickup.is_empty() and String(pickup.get("drop", "")) == drop_id,
+		"growth visual pickup failed for " + drop_id)
+	await process_frame
+	await process_frame
+	_check(_bag_ids().size() >= 2 and _bag_ids()[1] == drop_id, "growth visual bag mismatch: %s" % [_bag_ids()])
+	notes["picked_ids"] = [drop_id]
+	timeline["picked"] = Time.get_ticks_msec()
+	_check(await _open_bag_and_select(1), "growth visual could not open the bag and select the rare item")
+	await _sleep_ms(120)
+	notes["bag_open"] = hud.bag_open()
+	timeline["bag_open"] = Time.get_ticks_msec()
+	shot = "02_bag_compare"
+	if await _capture(shot):
+		(notes["shots"] as Array).append(shot)
+	var bag: Control = stage.hud.get("_bag")
+	var bag_rects: Dictionary = bag.layout_rects()
+	var equip_from := _events.size()
+	_tap_rect(bag_rects["equip"])
+	var equip_event := await _wait_event("equip", equip_from, self_id, "", 2000)
+	_check(not equip_event.is_empty(), "growth visual equip failed")
+	_check(await _wait_until(func() -> bool:
+		return String(_self_growth().get("equipped", "")) == drop_id and int(_self_growth().get("attack", 0)) == 80
+	, 2000), "growth visual equip state did not apply")
+	_key_tap(KEY_ESCAPE)
+	await _sleep_ms(260)
+	_check(not hud.bag_open(), "growth visual bag did not close")
+	_check(String(stage.players[self_id]["actor"].weapon_asset) == "asset.lost_moonspine",
+		"growth visual weapon mesh did not swap")
+	timeline["equipped"] = Time.get_ticks_msec()
+	shot = "03_equipped_world"
+	if await _capture(shot):
+		(notes["shots"] as Array).append(shot)
+	var respawn_ready := await _wait_until(func() -> bool:
+		return _self_alive() and not _nearest_monster(12.0).is_empty()
+	, 16000)
+	_check(respawn_ready, "growth visual respawn monster never appeared")
+	var level_from := _events.size()
+	var level_death := await _fight_nearest(40000, level_from)
+	_check(not level_death.is_empty(), "growth visual level-up kill failed")
+	var levelup := _find_event("levelup", level_from, self_id)
+	if levelup.is_empty():
+		levelup = await _wait_event("levelup", level_from, self_id, "", 1500)
+	_check(not levelup.is_empty(), "growth visual level-up event missing")
+	notes["ring_seen"] = stage.get("_rings").size() > 0
+	notes["banner_seen"] = _banner_count() > 0
+	timeline["levelup"] = Time.get_ticks_msec()
+	await _sleep_ms(170)
+	shot = "04_level_up"
+	if await _capture(shot):
+		(notes["shots"] as Array).append(shot)
+	_check(await _wait_until(func() -> bool: return int(_self_growth().get("level", 0)) == 2, 2000),
+		"growth visual did not reach level 2")
+	await process_frame
+	sampler.enabled = false
+	notes["frame_time"] = _sample_summary(sampler.samples)
+	notes["memory"] = _memory_snapshot()
+	notes["draw_calls"] = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	notes["primitives"] = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	notes["objects"] = int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+	notes["peak_draw_calls"] = sampler.peak_draw_calls
+	notes["peak_primitives"] = sampler.peak_primitives
+	notes["peak_objects"] = sampler.peak_objects
+	notes["peak_events"] = sampler.peak_events
+	notes["audio_history"] = stage.audio.history.duplicate()
+	notes["growth_final"] = _self_growth()
+	_check(not (notes["shots"] as Array).is_empty(), "no growth visual screenshots were captured")

@@ -29,3 +29,13 @@ Schema 版本描述结构兼容性，内容指纹描述同结构中具体内容�
 - **运行时音频**：`tools/content_pipeline/sync_runtime.py` 从 `production/art/phase2_preview/audio.json` 账本按白名单（环境、音乐、攻击/命中/闪避/拒绝/预警/受击/低血/死亡/清场、石面/草地脚步、3 个 UI 音）校验来源字节与 SHA-256 后复制到生成目录 `apps/client/assets/combat/audio/`（不提交，由 `make content` 重建），并原子写入 `apps/client/generated/combat_audio.json`（18 条、696,244 B）。篡改源或缺失条目使同步失败。
 - **测试**：`tools/content_pipeline/test_combat_content.py`（视图分离/确定性/版本变化、出生点覆盖与可行性、Schema/映射/关系/阻挡负例、可选战斗包形状）与 `test_runtime_sync.py`（白名单/清单/确定性、篡改与缺失失败）合计 7 项，纳入 `make content-test`（当前 33 项）。
 - **生成入口**：`make content` 在资产/地图编译后运行 `build_maps.py --combat --monsters`、`minimap.py`（产出 `apps/client/generated/minimap_nightfall_ashroad.png`）、复制 `map_style.json` 并运行 `sync_runtime.py`。生成文件由参数/工具重建，不手工编辑。
+
+## Phase 4 成长内容与掉落规则（2026-12-20）
+
+- **Schema**：`shared/schemas/item.schema.json`（`item.*`、显示名、资产引用、`slot: weapon`、品质 `common/rare`、`attack_bonus 0–200`、`starter`）与 `shared/schemas/growth.schema.json`（`growth.*` 绑定地图、玩家基础/成长生命与攻击、等级上限 1–50、逐级经验表、拾取距离 0.5–4 m、行囊格位 1–6、归属 Tick 20–12000、地面掉落上限 1–64、初始武器、首次掉落、每怪物经验与掉落权重）。
+- **源数据**：`content/items/moss_iron_spear.json`（普通初始，+0）、`content/items/lost_moonspine.json`（稀有，+20）与 `content/growth/ashroad_slice.json`（`growth.ashroad_slice` 绑定 `map.nightfall_ashroad`；1 级 120 生命/60 攻击，每级 +20 生命/+8 攻击，1–10 级经验表 `[100,140,180,220,260,300,340,380,420]`，拾取 1.8 m、行囊 6 格、归属 600 Tick、地面 16 件；灰烬猎犬 25 经验/12% 失落月脊，蚀骨守林兽 60 经验/30%，首次击杀必掉失落月脊）。
+- **编译校验**：`build_maps.py --combat --monsters --items content/items --growth content/growth` 校验 Schema、文件名/ID、重复定义、资产引用与 GLB 哈希、唯一初始武器、成长基础生命/攻击与战斗配置一致、等级上限与经验表长度、奖励怪物集合与战斗地图怪物一致、掉落引用/权重总和≤100/重复条目、首次掉落非初始武器；物品与成长目录必须成对提供且依赖战斗内容。任一失败中止编译。
+- **双视图分层**：顶层 `growth.<map_id>` 的客户端视图只包含 `id`、`items`（显示名/资产/品质/攻击加成/初始标记）、`pickup_range_m` 与 `bag_capacity`；服务端视图包含完整玩家规则、物品表、首次掉落与每怪物经验/掉落权重。内容指纹在提供物品/成长目录时加入 `growth_client`/`growth_server`，旧地图与仅战斗内容指纹不变。
+- **运行时音频**：`sync_runtime.py` 白名单新增 `sfx.loot`（27,386 B）、`sfx.pickup`（9,746 B）、`sfx.levelup`（24,298 B），运行时清单共 21 条、757,674 B，仍按来源账本校验字节与 SHA-256 后复制；篡改源或缺失条目使同步失败。
+- **测试**：`tools/content_pipeline/test_growth_content.py` 3 项（双视图公开字段/确定性/版本变化、非法引用与关系负例、成长必须配对物品与战斗内容），纳入 `make content-test`（当前 36 项）。`growth_test.go` 另校验编译 bundle 加载与非法成长配置拒绝。
+- **生成入口**：`make content` 调用 `build_maps.py --combat --monsters --items content/items --growth content/growth` 并运行 `sync_runtime.py` 生成运行时音频与清单；客户端读取 `apps/client/generated/maps.json` 的 `growth` 公开视图，服务端读取 `build/server-content/maps.json` 的权威视图。

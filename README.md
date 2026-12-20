@@ -6,6 +6,8 @@ Phase 0 已验收，Phase 1 已验证双人联机移动和重连。Phase 2 工�
 
 **Phase 3 战斗切片规划内范围于 2026-12-19 完成**：正式联机入口（`make server-run` 默认 `map.nightfall_ashroad`）已接入灰烬古道地图、守夜人/怪物正式资产、权威普攻与手动锁定目标（点选怪物/Tab/点目标卡解除）、地面扇形预警与闪避、受击/倒地/营地复活、战斗 HUD（摇杆/普攻/目标蓄力条/锁定环/小地图/倒地遮罩）、四总线音频与断门遮挡渐隐、近战模型避让，以及 PostgreSQL 跨进程检查点保存玩家战斗与地图怪物状态；支持双人共享怪物与断线/进程重启续接。详见 [Phase 3 计划](docs/production/PHASE_3_PLAN.md) 与 [战斗切片评审与实测](docs/reports/PHASE_3_COMBAT.md)（2026-12-19 本地 `make phase3-check` 与 `POSTGRES_IMAGE=postgres:16 make persistence-check` 通过；真机与人工体验按设备清单在外部验收环境采集）。
 
+**Phase 4 成长切片规划内范围于 2026-12-20 完成**：正式联机世界已接入 1–10 级与逐级经验、击杀经验/升级、普通/稀有两档武器与单槽换装、首次引导稀有掉落与限时归属、光柱/品质印/拾取/升级声画反馈、6 格行囊与两步丢弃确认、原子拾取与确认丢失幂等重试，以及 PostgreSQL Schema v3 跨进程保存成长进度与地面掉落；支持双人掉落争夺与断线重试。详见 [Phase 4 计划](docs/production/PHASE_4_PLAN.md) 与 [成长切片评审与实测](docs/reports/PHASE_4_GROWTH.md)（本地 `make growth-check` 与 `make phase4-check` 通过；真机与首次体验者按设备清单在外部验收环境采集）。
+
 **战斗 HUD 以[「夜幕」统一布局](docs/reports/PHASE_2_HUD.md)为准。** 预览、单精英、野外、双人、存档和三职业均使用 [hud.gd](production/art/phase2_preview/godot/hud.gd)。实战点右上「角色」重选职业，点「背包」打开行囊。接战后锁定职业。
 
 [布局基准](docs/reports/phase-2/nightfall/hud.png) · [三职业实战](docs/reports/phase-2/unified/frost.png) · [美术规范](docs/design/ART_DIRECTION.md)
@@ -53,6 +55,8 @@ make check
 | `make asset` | 导出标尺 GLB 并生成预算和 SHA-256 清单 |
 | `make sfx-check` | 在构建工程中验证 31 条原创程序化音频（15 战斗 + 3 职业技能 + 2 领主预警 + 6 脚步 + 3 界面 + 1 环境循环 + 1 音乐循环）已导入为 `AudioStreamWAV`、`SFX`/`UI`/`Ambience`/`Music` 总线与声部轮换、职业技能与队友施法、领主预警、脚步地表映射/交替/停步与传送重置、环境循环/战斗避让、音乐循环/关键提示避让及权威快照到音效事件的映射；[程序化音效](docs/reports/PHASE_2_SFX.md) |
 | `make nightfall-assets` | 运行 43 个资产/音频/着色器与运行时工程暂存单元负例，以暂存发布重建三模式候选 GLB 与 `waygate.asset.json`，校验来源哈希、预算、GLB 几何/结构、HUD 技能插画、原创音频与着色器/VFX 源清单；[资产清单与校验](docs/reports/PHASE_2_ASSETS.md) · [程序化音效](docs/reports/PHASE_2_SFX.md) · [着色器/VFX 清单](docs/reports/PHASE_2_EFFECTS.md) |
+| `make growth-check` | 运行 Phase 4 成长切片回归：9 组 HUD 布局/行囊/拾取按钮、单人首掉/光柱/拾取/换装/升级/拒绝、双人掉落归属争夺、经代理切断验证的确认丢失重试、Xvfb 两档 960×540 截图与绘制/帧时采样；输出 `build/growth/result.json` 与 `build/growth/visual-*/shots/`；`GROWTH_ARGS=--no-visual` 可跳过窗口截图 |
+| `make phase4-check` | 运行 Phase 4 无设备本地门禁：`client-check`、36 项内容/音频测试、Go 竞态+vet、旧双客户端回归、`combat-check`、`growth-check` 与 `persistence-check`，日志写入 `build/ci/phase4-check.log`；[评审与证据](docs/reports/PHASE_4_GROWTH.md) |
 | `make combat-check` | 运行 Phase 3 正式世界战斗回归：9 组 HUD 布局/触控/选敌、单人完整循环、双人共享怪物、手动锁定目标、TCP 切断续接、Xvfb 两档 960×540 截图与帧时采样；输出 `build/combat/result.json` 与 `build/combat/visual-*/shots/`；`COMBAT_ARGS=--no-visual` 可跳过窗口截图 |
 | `make phase3-check` | 运行 Phase 3 无设备本地门禁：`client-check`、33 项内容/音频测试、Go 竞态+vet、旧双客户端回归、`combat-check`（含 `target` 场景与锁定截图断言），日志写入 `build/ci/phase3-check.log`；[评审与证据](docs/reports/PHASE_3_COMBAT.md) |
 | `make phase2-check` | 运行 Phase 2 无真机本地门禁：候选资产/音频/着色器与暂存单测和清单校验、内容/资产管线测试与客户端导入烟测、HUD/试炼/双人/存档/职业/服务端回归，日志写入 `build/ci/phase2-check.log`；[阶段评审与风险台账](docs/reports/PHASE_2_REVIEW.md) |
@@ -67,14 +71,14 @@ make check
 | `make client-run` | 导入资源并打开桌面技术预览 |
 | `xvfb-run -a make preview` | 输出固定相机 PNG 到 `build/preview/gl_compatibility/` |
 | `xvfb-run -a make preview RENDERER=mobile` | 使用支持 Vulkan 的环境生成 Mobile 对照图 |
-| `make server-run` | 启动 Go 地图实例，默认监听 `127.0.0.1:8080`，默认地图 `MAP_ID=map.nightfall_ashroad`（灰烬古道战斗切片；`MAP_ID=map.phase0_fixture` 可切回旧测试图）。设置 `DATABASE_URL` 后启用 PostgreSQL Schema v2 持久化，检查点同步保存玩家位置/战斗状态与地图怪物状态，进程重启后恢复 |
-| `make client-online` | 打开同一地图的正式联机窗口。左下摇杆或 WASD/方向键移动，右下普攻或空格攻击（点按单次、按住连击、松开停止）；点选怪物、按 Tab 或点目标卡锁定/解除 7.5 m 内目标（再次点已锁定怪物也解除）；可运行两次验证双人共享怪物与断线续接 |
+| `make server-run` | 启动 Go 地图实例，默认监听 `127.0.0.1:8080`，默认地图 `MAP_ID=map.nightfall_ashroad`（灰烬古道战斗与成长切片；`MAP_ID=map.phase0_fixture` 可切回旧测试图）。设置 `DATABASE_URL` 后启用 PostgreSQL Schema v3 持久化，检查点同步保存玩家位置/战斗/成长进度、地面掉落与领取记录，进程重启后恢复 |
+| `make client-online` | 打开同一地图的正式联机窗口。左下摇杆或 WASD/方向键移动，右下普攻或空格攻击（点按单次、按住连击、松开停止）；点选怪物、按 Tab 或点目标卡锁定/解除 7.5 m 内目标（再次点已锁定怪物也解除）；靠近掉落后按 F、点拾取按钮或点掉落标记拾取，按 B 打开行囊选择槽位并穿戴或两步确认丢弃；可运行两次验证双人共享怪物、掉落归属与断线续接 |
 | `curl --fail http://127.0.0.1:8080/healthz` | 读取进程健康状态 |
 | `make multiplayer-check` | 启动一个 Go 进程和两个无头客户端，切断其中一个连接并验证自动重连，日志与数据保存在 `build/multiplayer/` |
 | `make multiplayer-touch-check` | 经移动连接页和模拟屏幕触摸运行同一双客户端检查，证据保存在 `build/multiplayer-touch/`；`MULTIPLAYER_ARGS=--windowed` 可运行两个窗口 |
 | `make android-pack-check` | 使用 Android 导出预设生成资源包，在独立目录加载并验证连接页和地图数据 |
 | `make android-debug` | 生成并检查签名后的 Android arm64 调试 APK；需要下述移动构建依赖 |
-| `make persistence-check` | 自动创建临时 PostgreSQL，验证写入受阻和提交响应丢失后的重试、服务崩溃及数据库暂停后的双客户端恢复，以及战斗状态跨 Go 进程重启恢复（含真实子进程 SIGKILL 与端点重启）。日志与数据保存在 `build/persistence/` |
+| `make persistence-check` | 自动创建临时 PostgreSQL，验证写入受阻和提交响应丢失后的重试、服务崩溃及数据库暂停后的双客户端恢复，以及战斗状态与成长进度/地面掉落跨 Go 进程重启恢复（Schema v3、原子拾取 `pickup_claims`、真实子进程 SIGKILL 与端点重启）。日志与数据保存在 `build/persistence/` |
 | `make weak-network-check` | 在隔离的 Linux 容器中用 `tc netem` 注入 40/150/300 ms 往返延迟以及 150 ms 下 1%/5% 丢包，运行双 Godot 客户端断线与重连回归。结果保存在 `build/weak-network/`；`WEAK_NETWORK_ARGS="--samples 3"` 可重复采样 |
 | `make postgres-check` | 在临时数据库中复验幂等事务和逻辑备份恢复 |
 | `make world-load` | 启动内存模式 Go 世界进程，以 24 个回环 WebSocket 会话各 10 Hz 输入采 15 s 负载，输出 Tick、快照、下行与 RSS 到 `build/world-load/world-load.json`；`WORLD_LOAD_ARGS="-sessions 12 -duration 5s"` 可调参 |
@@ -112,4 +116,5 @@ make android-debug GODOT_BIN=/path/to/godot \
 
 - [Phase 2 实施计划](docs/production/PHASE_2_PLAN.md) · [Phase 2 完整收口计划](docs/production/PHASE_2_COMPLETION_PLAN.md) · [Phase 2 阶段评审与无真机收口](docs/reports/PHASE_2_REVIEW.md) · [设备与人工验收清单](docs/reports/PHASE_2_DEVICE_CHECKLIST.md)
 - [Phase 3 战斗切片计划](docs/production/PHASE_3_PLAN.md) · [Phase 3 战斗切片评审与实测](docs/reports/PHASE_3_COMBAT.md) · [实测回执](docs/reports/phase-3/combat-result.json) · [持久化门禁日志](docs/reports/phase-3/persistence-check.log) · [锁定目标截图](docs/reports/phase-3/screenshots/standard/03b_target_lock.png)
+- [Phase 4 成长切片计划](docs/production/PHASE_4_PLAN.md) · [Phase 4 成长切片评审与实测](docs/reports/PHASE_4_GROWTH.md) · [实测回执](docs/reports/phase-4/growth-result.json) · [门禁日志](docs/reports/phase-4/phase4-check.log) · [成长截图](docs/reports/phase-4/screenshots/standard/02_bag_compare.png)
 - [夜幕场景与渲染复测](docs/reports/PHASE_2_NIGHTFALL.md) · [战斗 HUD 验收](docs/reports/PHASE_2_HUD.md) · [2.2 资产链评审](docs/reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md) · [2.3 资产样板评审](docs/reports/PHASE_2_3_ASSET_REVIEW.md) · [2.4 灰烬古道地图评审](docs/reports/PHASE_2_4_MAP_REVIEW.md)

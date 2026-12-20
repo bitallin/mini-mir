@@ -77,15 +77,16 @@ type combatProfile struct {
 }
 
 type combatPlayerState struct {
-	ID      string  `json:"id"`
-	HP      int     `json:"hp"`
-	MaxHP   int     `json:"max_hp"`
-	Alive   bool    `json:"alive"`
-	Target  string  `json:"target,omitempty"`
-	Swing   int     `json:"swing,omitempty"`
-	AimX    float64 `json:"aim_x,omitempty"`
-	AimZ    float64 `json:"aim_z,omitempty"`
-	Respawn int     `json:"respawn,omitempty"`
+	ID      string             `json:"id"`
+	HP      int                `json:"hp"`
+	MaxHP   int                `json:"max_hp"`
+	Alive   bool               `json:"alive"`
+	Target  string             `json:"target,omitempty"`
+	Swing   int                `json:"swing,omitempty"`
+	AimX    float64            `json:"aim_x,omitempty"`
+	AimZ    float64            `json:"aim_z,omitempty"`
+	Respawn int                `json:"respawn,omitempty"`
+	Growth  *playerGrowthState `json:"growth,omitempty"`
 }
 
 // playerCombatState is the durable part of a fighter; transient swing and
@@ -119,21 +120,27 @@ type monsterState struct {
 }
 
 type combatEvent struct {
-	Seq    uint64  `json:"seq"`
-	Tick   uint64  `json:"tick"`
-	Kind   string  `json:"kind"`
-	Source string  `json:"source,omitempty"`
-	Target string  `json:"target,omitempty"`
-	Amount int     `json:"amount,omitempty"`
-	X      float64 `json:"x"`
-	Z      float64 `json:"z"`
-	AimX   float64 `json:"aim_x,omitempty"`
-	AimZ   float64 `json:"aim_z,omitempty"`
+	Seq     uint64  `json:"seq"`
+	Tick    uint64  `json:"tick"`
+	Kind    string  `json:"kind"`
+	Source  string  `json:"source,omitempty"`
+	Target  string  `json:"target,omitempty"`
+	Amount  int     `json:"amount,omitempty"`
+	X       float64 `json:"x"`
+	Z       float64 `json:"z"`
+	AimX    float64 `json:"aim_x,omitempty"`
+	AimZ    float64 `json:"aim_z,omitempty"`
+	Item    string  `json:"item,omitempty"`
+	Drop    string  `json:"drop,omitempty"`
+	Request string  `json:"request,omitempty"`
+	Reason  string  `json:"reason,omitempty"`
+	Level   int     `json:"level,omitempty"`
 }
 
 type combatSnapshot struct {
 	Players  []combatPlayerState `json:"players"`
 	Monsters []monsterState      `json:"monsters,omitempty"`
+	Drops    []dropView          `json:"drops,omitempty"`
 	Events   []combatEvent       `json:"events,omitempty"`
 }
 
@@ -142,6 +149,7 @@ type fighter struct {
 	alive          bool
 	swing          int
 	swingTarget    string
+	swingDamage    int
 	selectedTarget string
 	respawn        int
 	aimX, aimZ     float64
@@ -173,6 +181,7 @@ type combatMonster struct {
 
 type combat struct {
 	profile     *combatProfile
+	growth      *growth
 	nav         *navigation
 	rules       playerRules
 	monsters    []*combatMonster
@@ -242,10 +251,20 @@ func newCombat(profile *combatProfile) *combat {
 }
 
 func (c *combat) ensureFighter(p *player) *fighter {
+	maxHP := c.rules.MaxHP
+	if c.growth != nil {
+		c.growth.ensureProgress(p)
+		maxHP = c.growth.maxHP(p)
+	}
 	if p.fighter == nil {
 		p.fighter = &fighter{
-			hp: c.rules.MaxHP, maxHP: c.rules.MaxHP, alive: true,
+			hp: maxHP, maxHP: maxHP, alive: true,
 			lastX: 1, eventSeq: c.eventSeq,
+		}
+	} else if p.fighter.maxHP != maxHP {
+		p.fighter.maxHP = maxHP
+		if p.fighter.hp > maxHP {
+			p.fighter.hp = maxHP
 		}
 	}
 	return p.fighter
@@ -261,14 +280,20 @@ func (c *combat) resetFighterForConnection(p *player) {
 	f.actionSeq = 0
 	f.ackActionSeq = 0
 	f.eventSeq = c.eventSeq
+	p.pickupRequest = nil
 }
 
 func (c *combat) emit(kind, source, target string, amount int, x, z, aimX, aimZ float64) {
-	c.eventSeq++
-	c.events = append(c.events, combatEvent{
-		Seq: c.eventSeq, Tick: c.tick, Kind: kind, Source: source, Target: target, Amount: amount,
-		X: x, Z: z, AimX: aimX, AimZ: aimZ,
+	c.emitEvent(combatEvent{
+		Kind: kind, Source: source, Target: target, Amount: amount, X: x, Z: z, AimX: aimX, AimZ: aimZ,
 	})
+}
+
+func (c *combat) emitEvent(event combatEvent) {
+	c.eventSeq++
+	event.Seq = c.eventSeq
+	event.Tick = c.tick
+	c.events = append(c.events, event)
 	if len(c.events) > 128 {
 		copy(c.events, c.events[len(c.events)-64:])
 		c.events = c.events[:64]
@@ -294,38 +319,59 @@ func active(players []*player) []*player {
 	return out
 }
 
-func (c *combat) applyAction(w *instance, token string, source *peer, seq uint64, action string, held bool, target string) {
+type actionInput struct {
+	Seq       uint64
+	Action    string
+	Held      bool
+	Target    string
+	ItemID    string
+	DropID    string
+	RequestID string
+}
+
+func (c *combat) applyAction(w *instance, token string, source *peer, input actionInput) {
 	p := w.players[token]
-	if p == nil || p.connection != source || source.ctx.Err() != nil || seq == 0 {
+	if p == nil || p.connection != source || source.ctx.Err() != nil || input.Seq == 0 {
 		return
 	}
 	f := c.ensureFighter(p)
-	if seq <= f.actionSeq {
+	if input.Seq <= f.actionSeq {
 		return
 	}
-	f.actionSeq = seq
-	f.ackActionSeq = seq
-	if action == "target" {
+	f.actionSeq = input.Seq
+	f.ackActionSeq = input.Seq
+	switch input.Action {
+	case "target":
 		if !f.alive {
 			c.setSelectedTarget(f, "")
 			return
 		}
-		c.selectPlayerTarget(p, f, target)
-		return
-	}
-	if action != "attack" || !f.alive {
-		if action != "attack" {
-			f.attackHeld = false
-		} else {
+		c.selectPlayerTarget(p, f, input.Target)
+	case "attack":
+		if !f.alive {
 			f.attackHeld = false
 			f.attackPending = false
+			return
 		}
-		return
-	}
-	if held {
-		f.attackHeld = true
-		f.attackPending = true
-	} else {
+		if input.Held {
+			f.attackHeld = true
+			f.attackPending = true
+		} else {
+			f.attackHeld = false
+		}
+	case "pickup":
+		if w.growth != nil {
+			w.growth.queuePickup(p, f, input.RequestID, input.DropID)
+		}
+	case "equip":
+		if w.growth != nil {
+			w.growth.equip(w, p, f, input.ItemID)
+		}
+	case "discard":
+		if w.growth != nil {
+			w.growth.discard(w, p, f, input.ItemID)
+		}
+	default:
 		f.attackHeld = false
 	}
 }
@@ -501,8 +547,13 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 	if length > 1e-6 {
 		aimX, aimZ = aimX/length, aimZ/length
 	}
+	damage := c.rules.AttackDamage
+	if c.growth != nil {
+		damage = c.growth.attack(p)
+	}
 	f.swing = c.rules.SwingTicks
 	f.swingTarget = targetID
+	f.swingDamage = damage
 	f.aimX, f.aimZ = aimX, aimZ
 	c.emit(eventSwing, p.ID, targetID, 0, p.X, p.Z, aimX, aimZ)
 }
@@ -513,9 +564,16 @@ func (c *combat) resolvePlayerSwing(w *instance, p *player, f *fighter) {
 		c.emit(eventMiss, p.ID, f.swingTarget, 0, p.X, p.Z, f.aimX, f.aimZ)
 		return
 	}
-	m.hp = max(0, m.hp-c.rules.AttackDamage)
+	damage := f.swingDamage
+	if damage <= 0 {
+		damage = c.rules.AttackDamage
+		if c.growth != nil {
+			damage = c.growth.attack(p)
+		}
+	}
+	m.hp = max(0, m.hp-damage)
 	rules := c.profile.Monsters[m.template]
-	c.emit(eventHit, p.ID, m.id, c.rules.AttackDamage, m.x, m.z, 0, 0)
+	c.emit(eventHit, p.ID, m.id, damage, m.x, m.z, 0, 0)
 	if m.hp == 0 {
 		m.state = combatStateDead
 		m.warning, m.recover, m.target = 0, 0, ""
@@ -524,6 +582,9 @@ func (c *combat) resolvePlayerSwing(w *instance, p *player, f *fighter) {
 			c.setSelectedTarget(f, "")
 		}
 		c.emit(eventDeath, m.id, p.ID, 0, m.x, m.z, 0, 0)
+		if c.growth != nil {
+			c.growth.rewardKill(w, p, m)
+		}
 		return
 	}
 	if m.state == combatStateIdle || m.state == combatStateReturn {
@@ -780,6 +841,9 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 			ID: p.ID, HP: pf.hp, MaxHP: pf.maxHP, Alive: pf.alive, Target: pf.selectedTarget,
 			Swing: pf.swing, AimX: pf.aimX, AimZ: pf.aimZ, Respawn: pf.respawn,
 		}
+		if c.growth != nil {
+			state.Growth = c.growth.playerSnapshot(p)
+		}
 		view.Players = append(view.Players, state)
 	}
 	radius := w.layout.InterestRadiusM
@@ -793,9 +857,15 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 			Warning: m.warning, AimX: m.aimX, AimZ: m.aimZ, Target: m.target, Respawn: m.respawn,
 		})
 	}
+	if c.growth != nil {
+		view.Drops = c.growth.snapshotDrops(w, viewer)
+	}
 	if !baseline {
 		for _, e := range c.events {
 			if e.Seq <= f.eventSeq {
+				continue
+			}
+			if e.Kind == eventDenied && e.Source != viewer.ID {
 				continue
 			}
 			if radius > 0 && e.Source != viewer.ID && e.Target != viewer.ID &&

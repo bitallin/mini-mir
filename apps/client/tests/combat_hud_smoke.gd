@@ -1,6 +1,7 @@
 extends SceneTree
 
 const HUD := preload("res://combat/combat_hud.gd")
+const UI := preload("res://combat/combat_ui.gd")
 const MAPS := "res://generated/maps.json"
 const MINIMAP := "res://generated/minimap_nightfall_ashroad.png"
 const MAP_ID := "map.nightfall_ashroad"
@@ -34,10 +35,12 @@ func _initialize() -> void:
 	hud.notch_left = notch == "left"
 	hud.notch_right = notch == "right"
 	hud.configure(record["layout"], "灰烬古道", load(MINIMAP) as Texture2D, _make_camera())
+	hud.configure_growth(bundle.get("growth", {}).get(MAP_ID, {}))
 	await process_frame
 	_check_layout()
 	await _check_interaction()
 	await _check_targeting()
+	await _check_growth_interaction()
 	await _check_visual_states()
 	if errors.is_empty():
 		print("PASS combat HUD %dx%d notch=%s" % [int(size.x), int(size.y), notch])
@@ -89,15 +92,20 @@ func _check_layout() -> void:
 	var attack: Rect2 = rects["attack"]
 	var hint: Rect2 = rects["hint"]
 	var change: Rect2 = rects["change_server"]
+	var bag: Rect2 = rects["bag"]
+	var pickup: Rect2 = rects["pickup"]
 	var named := {
 		"identity": identity, "target": target, "minimap": minimap,
 		"stick": stick, "attack": attack, "hint": hint, "change_server": change,
+		"bag": bag, "pickup": pickup,
 	}
 	for name: String in named:
 		var rect: Rect2 = named[name]
 		if not _rect_inside(rect, area):
 			_fail("%s %s leaves safe area %s" % [name, rect, area])
-	for pair in [["identity", "target"], ["target", "minimap"], ["stick", "attack"], ["identity", "hint"], ["minimap", "change_server"]]:
+	for pair in [["identity", "target"], ["target", "minimap"], ["stick", "attack"], ["identity", "hint"],
+			["minimap", "change_server"], ["bag", "minimap"], ["bag", "target"], ["bag", "identity"],
+			["pickup", "attack"], ["pickup", "hint"], ["pickup", "stick"], ["pickup", "target"]]:
 		if _overlaps(named[pair[0]], named[pair[1]]):
 			_fail("%s overlaps %s" % [pair[0], pair[1]])
 	if identity.position.y > area.position.y + 20.0 or minimap.position.y > area.position.y + 20.0:
@@ -112,6 +120,10 @@ func _check_layout() -> void:
 		_fail("target card is not centered in the safe area")
 	if absf(change.end.x - minimap.end.x) > 1.0:
 		_fail("change-server control is not right-aligned under the minimap")
+	if absf(bag.end.x + 8.0 - minimap.position.x) > 1.0:
+		_fail("bag button is not docked 8px left of the minimap")
+	if absf(pickup.end.x - attack.end.x) > 1.0 or absf(attack.position.y - 10.0 - pickup.end.y) > 1.0:
+		_fail("pickup button is not stacked above the attack button")
 
 
 func _push_touch(index: int, pressed: bool, point: Vector2) -> void:
@@ -316,6 +328,186 @@ func _check_targeting() -> void:
 	hud.set_target({}, "")
 	var no_monsters: Array[Dictionary] = []
 	hud.set_entities(no_monsters, remotes)
+
+
+func _key(code: int, pressed := true) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = pressed
+	root.push_input(event, true)
+
+
+func _tap(point: Vector2, index := 70) -> void:
+	_push_touch(index, true, point)
+	_push_touch(index, false, point)
+
+
+func _growth_state(equipped: String, attack: int, bag: Array) -> Dictionary:
+	return {
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"growth": {
+			"level": 1, "xp": 25, "xp_next": 100, "attack": attack,
+			"equipped": equipped, "bag": bag,
+		},
+	}
+
+
+func _check_growth_interaction() -> void:
+	hud.set_online(true)
+	var starter: Dictionary = {"id": "starter", "item": "item.moss_iron_spear"}
+	var drop_one: Dictionary = {"id": "drop.1", "item": "item.lost_moonspine"}
+	var drop_two: Dictionary = {"id": "drop.2", "item": "item.lost_moonspine"}
+	hud.set_self_state(_growth_state("starter", 60, [starter]), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	if not hud.has_growth or hud.self_level != 1 or hud.self_attack != 60 or hud.self_weapon_name != "苔铁叶矛":
+		_fail("growth identity did not parse the starter state")
+	# Bag button opens the modal and blocks movement/attack input.
+	var bag_rect: Rect2 = hud.layout_rects()["bag"]
+	_tap(bag_rect.get_center(), 41)
+	await process_frame
+	if not hud.bag_open():
+		_fail("bag button did not open the bag")
+	if hud.move_vector() != Vector2.ZERO or hud.attack_down:
+		_fail("open bag did not block movement/attack")
+	_key(KEY_ESCAPE)
+	await process_frame
+	if hud.bag_open():
+		_fail("Escape did not close the bag")
+	_key(KEY_B)
+	await process_frame
+	if not hud.bag_open():
+		_fail("B key did not open the bag")
+	var equipped_requests: Array[String] = []
+	var discard_requests: Array[String] = []
+	hud.equip_requested.connect(func(item_id: String) -> void: equipped_requests.append(item_id))
+	hud.discard_requested.connect(func(item_id: String) -> void: discard_requests.append(item_id))
+	hud.set_self_state(_growth_state("starter", 60, [starter, drop_one, drop_two]), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	var bag: Control = hud.get("_bag")
+	if bag == null or not bag.is_open():
+		_fail("bag node missing or closed on state update")
+		return
+	var bag_rects: Dictionary = bag.layout_rects()
+	var slots: Array = bag_rects["slots"]
+	_tap((slots[1] as Rect2).get_center(), 42)
+	await process_frame
+	if int(bag.selected) != 1:
+		_fail("tapping a bag slot did not select it")
+	_tap((bag_rects["equip"] as Rect2).get_center(), 43)
+	await process_frame
+	if equipped_requests != ["drop.1"]:
+		_fail("equip button did not emit equip_requested: %s" % [equipped_requests])
+	equipped_requests.clear()
+	hud.set_self_state(_growth_state("drop.1", 80, [starter, drop_one, drop_two]), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	if hud.self_attack != 80 or hud.self_weapon_name != "失落月脊" or hud.self_weapon_rarity != "rare":
+		_fail("identity did not follow equipped rare weapon and attack")
+	# Equipped item cannot be discarded.
+	_tap((bag_rects["discard"] as Rect2).get_center(), 44)
+	await process_frame
+	if not discard_requests.is_empty() or bool(bag.confirm_discard):
+		_fail("equipped item discard was accepted")
+	# Starter item cannot be discarded.
+	_tap((slots[0] as Rect2).get_center(), 45)
+	await process_frame
+	_tap((bag_rects["discard"] as Rect2).get_center(), 46)
+	await process_frame
+	if not discard_requests.is_empty() or bool(bag.confirm_discard):
+		_fail("starter item discard was accepted")
+	# Unequipped rare item needs a second tap to confirm.
+	_tap((slots[2] as Rect2).get_center(), 47)
+	await process_frame
+	_tap((bag_rects["discard"] as Rect2).get_center(), 48)
+	await process_frame
+	if not discard_requests.is_empty() or not bool(bag.confirm_discard):
+		_fail("first discard tap did not arm confirmation")
+	_tap((bag_rects["discard"] as Rect2).get_center(), 49)
+	await process_frame
+	if discard_requests != ["drop.2"]:
+		_fail("second discard tap did not emit discard_requested: %s" % [discard_requests])
+	discard_requests.clear()
+	# Close via close control.
+	_tap((bag_rects["close"] as Rect2).get_center(), 50)
+	await process_frame
+	if hud.bag_open():
+		_fail("bag close control did not close the bag")
+	# Drop badge, pickup button, F key and pending lock.
+	var pickup_requests: Array[String] = []
+	hud.pickup_requested.connect(func(drop_id: String) -> void: pickup_requests.append(drop_id))
+	hud.set_self_state(_growth_state("starter", 60, [starter]), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	var drop_view := {
+		"id": "drop.1", "item": "item.lost_moonspine", "name": "失落月脊", "rarity": "rare",
+		"attack_bonus": 20, "world_pos": Vector3(-30, 0, 19), "owner": "self",
+		"owned_by_self": true, "in_range": true, "distance": 1.2, "starter": false,
+	}
+	var drop_views: Array[Dictionary] = [drop_view]
+	hud.set_drops(drop_views)
+	await process_frame
+	if not bool(hud.call("_pickup_button_active")):
+		_fail("pickup button inactive for an in-range drop")
+	var pickup_rect: Rect2 = hud.layout_rects()["pickup"]
+	_tap(pickup_rect.get_center(), 51)
+	await process_frame
+	if pickup_requests != ["drop.1"]:
+		_fail("pickup button did not emit pickup_requested: %s" % [pickup_requests])
+	pickup_requests.clear()
+	_key(KEY_F)
+	await process_frame
+	if pickup_requests != ["drop.1"]:
+		_fail("F key did not emit pickup_requested: %s" % [pickup_requests])
+	pickup_requests.clear()
+	var anchor: Vector2 = hud.drop_anchor(drop_view)
+	if anchor == Vector2.INF:
+		_fail("drop anchor did not project")
+	elif hud.drop_at(anchor) != "drop.1":
+		_fail("drop hit test missed the badge: %s" % hud.drop_at(anchor))
+	else:
+		_tap(anchor, 52)
+		await process_frame
+		if pickup_requests != ["drop.1"]:
+			_fail("tapping drop badge did not emit pickup_requested: %s" % [pickup_requests])
+	pickup_requests.clear()
+	hud.set_pickup_pending(true, "drop.1")
+	await process_frame
+	_tap(pickup_rect.get_center(), 53)
+	await process_frame
+	if not pickup_requests.is_empty():
+		_fail("pending pickup accepted a duplicate request")
+	hud.set_pickup_pending(false, "")
+	var far_view := drop_view.duplicate(true)
+	far_view["in_range"] = false
+	far_view["distance"] = 3.5
+	far_view["world_pos"] = Vector3(-27.5, 0, 19)
+	var far_views: Array[Dictionary] = [far_view]
+	hud.set_drops(far_views)
+	await process_frame
+	if bool(hud.call("_pickup_button_active")):
+		_fail("pickup button active for an out-of-range drop")
+	var other_view := far_view.duplicate(true)
+	other_view["in_range"] = true
+	other_view["distance"] = 1.0
+	other_view["owned_by_self"] = false
+	other_view["owner"] = "other"
+	var other_views: Array[Dictionary] = [other_view]
+	hud.set_drops(other_views)
+	await process_frame
+	if not bool(hud.call("_pickup_button_active")):
+		_fail("pickup button inactive for another player's in-range drop")
+	for pair in [
+		["", "营地内无法战斗"], ["too_far", "距离过远"], ["not_owner", "归属他人"],
+		["bag_full", "行囊已满"], ["drop_gone", "已被拾取"], ["not_owned", "未持有该武器"],
+		["protected", "初始武器无法丢弃"], ["equipped", "已穿戴武器无法丢弃"],
+		["dead", "倒地时无法操作"], ["busy", "正在拾取中"], ["request_conflict", "请求冲突"],
+	]:
+		if UI.denial_text(pair[0]) != pair[1]:
+			_fail("denial copy mismatch for %s: %s" % [pair[0], UI.denial_text(pair[0])])
+	# Losing the connection closes the bag and clears drops/growth.
+	_key(KEY_B)
+	await process_frame
+	hud.set_online(false, "连接已断开")
+	await process_frame
+	if hud.bag_open() or not hud.drop_views.is_empty() or hud.has_growth:
+		_fail("offline transition did not clear bag/drops/growth")
 
 
 func _check_visual_states() -> void:

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "id": "item.moss_iron_spear",
+  "display_name": "苔铁叶矛",
+  "asset": "asset.moss_iron_spear",
+  "slot": "weapon",
+  "rarity": "common",
+  "attack_bonus": 0,
+  "starter": true
+}

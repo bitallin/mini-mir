@@ -10,10 +10,12 @@ const PROTOCOL := 1
 const INPUT_INTERVAL_MS := 100
 const ACTION_INTERVAL_MS := 100
 const MONSTER_STATES := ["idle", "chase", "windup", "recover", "return", "dead"]
-const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "dodge", "death", "respawn"]
+const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "dodge", "death", "respawn",
+	"xp", "loot", "pickup", "equip", "discard", "levelup"]
 const HANDSHAKE_LIMIT_MS := 3500
 const SNAPSHOT_LIMIT_MS := 4000
 const RECONNECT_INTERVAL_MS := 350
+const PICKUP_TIMEOUT_MS := 8000
 
 var state: State = State.STOPPED
 var rejection_code: String = ""
@@ -27,12 +29,15 @@ var checkpoint: Dictionary = {}
 var positions: Dictionary[String, Vector2] = {}
 var combat_players: Dictionary[String, Dictionary] = {}
 var monsters: Dictionary[String, Dictionary] = {}
+var drops: Dictionary[String, Dictionary] = {}
 var events: Array[Dictionary] = []
 var has_combat := false
+var has_growth := false
 var map_id := ""
 var ack_action_seq: int = 0
 var move_intent: Vector2 = Vector2.ZERO
 var attack_held := false
+var pickup_pending: bool = false
 
 var _socket: WebSocketPeer
 var _url: String
@@ -47,6 +52,12 @@ var _attack_sent_held := false
 var _attack_tap := false
 var _pending_target := ""
 var _target_pending := false
+var _pending_equip := ""
+var _pending_discard := ""
+var _pickup_request_id := ""
+var _pickup_drop_id := ""
+var _pickup_sent := false
+var _pickup_deadline := 0
 var _deadline: int
 var _retry_at: int
 
@@ -104,6 +115,8 @@ func _process(_delta: float) -> void:
 		_retry(now)
 		return
 	if ready == WebSocketPeer.STATE_OPEN and state == State.ONLINE:
+		if pickup_pending and _pickup_sent and now >= _pickup_deadline:
+			_clear_pickup()
 		if now >= _next_input_at:
 			_next_input_at = now + INPUT_INTERVAL_MS
 			_input_seq += 1
@@ -159,6 +172,9 @@ func _handle_message(message: Dictionary, now: int) -> void:
 		_attack_tap = false
 		_pending_target = ""
 		_target_pending = false
+		_pickup_sent = false
+		if pickup_pending:
+			_pickup_deadline = now + PICKUP_TIMEOUT_MS
 		_next_input_at = now
 		_next_action_at = now
 		server_tick = -1
@@ -186,6 +202,47 @@ func request_target(target_id: String) -> void:
 		_target_pending = true
 
 
+func request_pickup(drop_id: String) -> bool:
+	if state != State.ONLINE or pickup_pending or drop_id.is_empty() or drop_id.length() > 64:
+		return false
+	_pickup_request_id = _new_request_id()
+	_pickup_drop_id = drop_id
+	_pickup_sent = false
+	_pickup_deadline = Time.get_ticks_msec() + PICKUP_TIMEOUT_MS
+	pickup_pending = true
+	return true
+
+
+func request_equip(item_id: String) -> bool:
+	if state != State.ONLINE or item_id.is_empty() or item_id.length() > 64:
+		return false
+	_pending_equip = item_id
+	return true
+
+
+func pending_drop_id() -> String:
+	return _pickup_drop_id if pickup_pending else ""
+
+
+func request_discard(item_id: String) -> bool:
+	if state != State.ONLINE or item_id.is_empty() or item_id.length() > 64:
+		return false
+	_pending_discard = item_id
+	return true
+
+
+func _new_request_id() -> String:
+	return Crypto.new().generate_random_bytes(16).hex_encode()
+
+
+func _clear_pickup() -> void:
+	pickup_pending = false
+	_pickup_sent = false
+	_pickup_request_id = ""
+	_pickup_drop_id = ""
+	_pickup_deadline = 0
+
+
 func _send_action(held: bool, now: int) -> bool:
 	_action_seq += 1
 	return _send({"type": "action", "action_seq": _action_seq, "action": "attack", "held": held}, now)
@@ -196,6 +253,17 @@ func _send_target(target_id: String, now: int) -> bool:
 	return _send({"type": "action", "action_seq": _action_seq, "action": "target", "target": target_id}, now)
 
 
+func _send_pickup(drop_id: String, request_id: String, now: int) -> bool:
+	_action_seq += 1
+	return _send({"type": "action", "action_seq": _action_seq, "action": "pickup",
+		"drop_id": drop_id, "request_id": request_id}, now)
+
+
+func _send_item_action(action: String, item_id: String, now: int) -> bool:
+	_action_seq += 1
+	return _send({"type": "action", "action_seq": _action_seq, "action": action, "item_id": item_id}, now)
+
+
 func _pump_action(now: int) -> void:
 	if _target_pending:
 		var target_id := _pending_target
@@ -203,6 +271,20 @@ func _pump_action(now: int) -> void:
 			return
 		_target_pending = false
 		_pending_target = ""
+	if pickup_pending and not _pickup_sent and not _pickup_drop_id.is_empty():
+		if not _send_pickup(_pickup_drop_id, _pickup_request_id, now):
+			return
+		_pickup_sent = true
+	if not _pending_equip.is_empty():
+		var equip_id := _pending_equip
+		if not _send_item_action("equip", equip_id, now):
+			return
+		_pending_equip = ""
+	if not _pending_discard.is_empty():
+		var discard_id := _pending_discard
+		if not _send_item_action("discard", discard_id, now):
+			return
+		_pending_discard = ""
 	if _attack_tap and not _attack_sent_held:
 		_attack_tap = false
 		if not _send_action(true, now):
@@ -243,17 +325,30 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 		return false
 	var parsed_players: Dictionary[String, Dictionary] = {}
 	var parsed_monsters: Dictionary[String, Dictionary] = {}
+	var parsed_drops: Dictionary[String, Dictionary] = {}
 	var parsed_events: Array[Dictionary] = []
+	var parsed_growth := false
 	if packet.has("combat"):
-		if not _accept_combat(packet.get("combat"), updated, parsed_players, parsed_monsters, parsed_events):
+		var combat_result := _accept_combat(packet.get("combat"), updated, parsed_players, parsed_monsters,
+			parsed_drops, parsed_events)
+		if combat_result < 0:
 			return false
+		parsed_growth = combat_result == 1
 	elif has_combat:
+		return false
+	if has_growth and packet.has("combat") and not parsed_growth:
 		return false
 	positions = updated
 	combat_players = parsed_players
 	monsters = parsed_monsters
+	drops = parsed_drops
 	events = parsed_events
 	has_combat = packet.has("combat")
+	has_growth = parsed_growth
+	for event in parsed_events:
+		var kind := String(event.get("kind", ""))
+		if (kind == "pickup" or kind == "denied") and pickup_pending and String(event.get("request", "")) == _pickup_request_id:
+			_clear_pickup()
 	server_tick = incoming_tick
 	ack_input_seq = int(packet.get("ack_input_seq", 0))
 	ack_action_seq = int(packet.get("ack_action_seq", 0)) if has_combat else 0
@@ -263,28 +358,30 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 
 
 func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Dictionary[String, Dictionary],
-		parsed_monsters: Dictionary[String, Dictionary], parsed_events: Array[Dictionary]) -> bool:
+		parsed_monsters: Dictionary[String, Dictionary], parsed_drops: Dictionary[String, Dictionary],
+		parsed_events: Array[Dictionary]) -> int:
 	if not raw is Dictionary:
-		return false
+		return -1
 	var combat: Dictionary = raw
 	var raw_players: Variant = combat.get("players")
 	if not raw_players is Array or (raw_players as Array).size() != positions.size():
-		return false
+		return -1
+	var growth_mode := -1
 	for entry: Variant in raw_players:
 		if not entry is Dictionary:
-			return false
+			return -1
 		var record: Dictionary = entry
 		var id := str(record.get("id", ""))
 		if id.is_empty() or not positions.has(id) or parsed_players.has(id):
-			return false
+			return -1
 		var maximum := int(record.get("max_hp", 0))
 		var hp := int(record.get("hp", -1))
 		var target_value: Variant = record.get("target", "")
 		if maximum <= 0 or hp < 0 or hp > maximum:
-			return false
+			return -1
 		if not target_value is String or String(target_value).length() > 64:
-			return false
-		parsed_players[id] = {
+			return -1
+		var player_state := {
 			"id": id, "hp": hp, "max_hp": maximum,
 			"alive": bool(record.get("alive", hp > 0)),
 			"target": String(target_value),
@@ -292,14 +389,25 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			"respawn": maxi(0, int(record.get("respawn", 0))),
 			"aim_x": float(record.get("aim_x", 0.0)), "aim_z": float(record.get("aim_z", 0.0)),
 		}
+		var has_growth_field := record.has("growth")
+		if growth_mode == -1:
+			growth_mode = 1 if has_growth_field else 0
+		elif growth_mode != (1 if has_growth_field else 0):
+			return -1
+		if has_growth_field:
+			var parsed_growth := _accept_growth(record.get("growth"))
+			if parsed_growth.is_empty():
+				return -1
+			player_state["growth"] = parsed_growth
+		parsed_players[id] = player_state
 	if parsed_players.size() != positions.size():
-		return false
+		return -1
 	var raw_monsters: Variant = combat.get("monsters", [])
 	if not raw_monsters is Array:
-		return false
+		return -1
 	for entry: Variant in raw_monsters:
 		if not entry is Dictionary:
-			return false
+			return -1
 		var record: Dictionary = entry
 		var id := str(record.get("id", ""))
 		var template := str(record.get("template", ""))
@@ -309,35 +417,98 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 		var maximum := int(record.get("max_hp", 0))
 		var hp := int(record.get("hp", -1))
 		if id.is_empty() or parsed_monsters.has(id) or template.is_empty() or not MONSTER_STATES.has(state):
-			return false
+			return -1
 		if not is_finite(x) or not is_finite(z) or maximum <= 0 or hp < 0 or hp > maximum:
-			return false
+			return -1
 		parsed_monsters[id] = {
 			"id": id, "template": template, "x": x, "z": z, "hp": hp, "max_hp": maximum,
 			"state": state, "warning": maxi(0, int(record.get("warning", 0))),
 			"aim_x": float(record.get("aim_x", 0.0)), "aim_z": float(record.get("aim_z", 0.0)),
 			"target": str(record.get("target", "")), "respawn": maxi(0, int(record.get("respawn", 0))),
 		}
+	var raw_drops: Variant = combat.get("drops", [])
+	if not raw_drops is Array:
+		return -1
+	for entry: Variant in raw_drops:
+		if not entry is Dictionary:
+			return -1
+		var record: Dictionary = entry
+		var id := str(record.get("id", ""))
+		var item := str(record.get("item", ""))
+		var x := float(record.get("x", NAN))
+		var z := float(record.get("z", NAN))
+		var owner_value: Variant = record.get("owner", "")
+		if id.is_empty() or id.length() > 64 or item.is_empty() or item.length() > 64 or parsed_drops.has(id):
+			return -1
+		if not is_finite(x) or not is_finite(z) or not owner_value is String or String(owner_value).length() > 64:
+			return -1
+		parsed_drops[id] = {"id": id, "item": item, "x": x, "z": z, "owner": String(owner_value)}
+	if growth_mode != 1 and not parsed_drops.is_empty():
+		return -1
 	var raw_events: Variant = combat.get("events", [])
 	if not raw_events is Array:
-		return false
+		return -1
 	for entry: Variant in raw_events:
 		if not entry is Dictionary:
-			return false
+			return -1
 		var record: Dictionary = entry
 		var seq := int(record.get("seq", 0))
 		var kind := str(record.get("kind", ""))
 		var x := float(record.get("x", NAN))
 		var z := float(record.get("z", NAN))
 		if seq <= 0 or not EVENT_KINDS.has(kind) or not is_finite(x) or not is_finite(z):
-			return false
-		parsed_events.append({
+			return -1
+		var parsed := {
 			"seq": seq, "tick": int(record.get("tick", 0)), "kind": kind,
 			"source": str(record.get("source", "")), "target": str(record.get("target", "")),
 			"amount": int(record.get("amount", 0)), "x": x, "z": z,
 			"aim_x": float(record.get("aim_x", 0.0)), "aim_z": float(record.get("aim_z", 0.0)),
-		})
-	return true
+			"item": str(record.get("item", "")), "drop": str(record.get("drop", "")),
+			"request": str(record.get("request", "")), "reason": str(record.get("reason", "")),
+			"level": maxi(0, int(record.get("level", 0))),
+		}
+		for key in ["item", "drop", "request", "reason"]:
+			if String(parsed[key]).length() > 64:
+				return -1
+		parsed_events.append(parsed)
+	return 1 if growth_mode == 1 else 0
+
+
+func _accept_growth(raw: Variant) -> Dictionary:
+	if not raw is Dictionary:
+		return {}
+	var growth: Dictionary = raw
+	var level := int(growth.get("level", 0))
+	var xp := int(growth.get("xp", -1))
+	var xp_next := int(growth.get("xp_next", -1))
+	var attack := int(growth.get("attack", 0))
+	var equipped_value: Variant = growth.get("equipped", "")
+	var raw_bag: Variant = growth.get("bag", [])
+	if level < 1 or level > 1000 or xp < 0 or xp_next < 0 or attack < 1:
+		return {}
+	if not equipped_value is String or String(equipped_value).is_empty() or String(equipped_value).length() > 64:
+		return {}
+	if not raw_bag is Array or (raw_bag as Array).is_empty() or (raw_bag as Array).size() > 64:
+		return {}
+	var bag: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	for entry: Variant in raw_bag:
+		if not entry is Dictionary:
+			return {}
+		var record: Dictionary = entry
+		var id := str(record.get("id", ""))
+		var item := str(record.get("item", ""))
+		if id.is_empty() or id.length() > 64 or item.is_empty() or item.length() > 64 or seen.has(id):
+			return {}
+		seen[id] = true
+		bag.append({"id": id, "item": item})
+	var equipped := String(equipped_value)
+	if not seen.has(equipped):
+		return {}
+	return {
+		"level": level, "xp": xp, "xp_next": xp_next, "attack": attack,
+		"equipped": equipped, "bag": bag,
+	}
 
 func _retry(now: int) -> void:
 	_socket = null
@@ -349,6 +520,9 @@ func _retry(now: int) -> void:
 func _reject(code: String) -> void:
 	_socket = null
 	_clear_state()
+	_clear_pickup()
+	_pending_equip = ""
+	_pending_discard = ""
 	rejection_code = code
 	_set_state(State.REJECTED)
 
@@ -357,8 +531,10 @@ func _clear_state() -> void:
 	positions.clear()
 	combat_players.clear()
 	monsters.clear()
+	drops.clear()
 	events.clear()
 	has_combat = false
+	has_growth = false
 	ack_action_seq = 0
 	_attack_sent_held = false
 	_attack_tap = false
