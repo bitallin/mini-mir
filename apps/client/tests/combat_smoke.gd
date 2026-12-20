@@ -1283,17 +1283,22 @@ func _fight_nearest(timeout_ms: int, from_index: int) -> Dictionary:
 		var monster: Dictionary = nearest["monster"]
 		var target := Vector2(float(monster.get("x", 0.0)), float(monster.get("z", 0.0)))
 		var cautious := int(_self_state().get("hp", 0)) <= 70
-		var threat := _self_threat(10 if cautious else 5)
-		var guard := 2.8 if cautious else 2.05
-		if not threat.is_empty():
-			if float(threat["distance"]) < guard:
-				_stick_to_world(threat["dir"])
-			else:
-				_stick_neutral()
+		# Start stepping out as soon as a telegraph begins so software-rendered
+		# frames (40-60 ms P95) still leave the cone before impact. Release the
+		# attack while retreating so the next swing is not wasted out of range.
+		var threat := _self_threat(12)
+		var guard := 2.8 if cautious else 2.2
+		var retreating := not threat.is_empty() and float(threat["distance"]) < guard
+		if retreating:
+			_stick_to_world(threat["dir"])
 		elif float(nearest["distance"]) > 1.62:
 			_stick_to_world(target - position)
 		else:
 			_stick_neutral()
+		if not retreating and float(nearest["distance"]) <= 1.85:
+			_hold_attack()
+		else:
+			_release_attack()
 		var threat_dir: Vector2 = threat.get("dir", Vector2.ZERO)
 		_fight_last = {
 			"dist": snappedf(float(nearest["distance"]), 0.01), "state": String(monster.get("state", "")),
@@ -1328,6 +1333,12 @@ func _walk_to_drop(drop_id: String, stop_distance: float, timeout_ms: int) -> St
 		var diff := target - position
 		if diff.length() <= stop_distance:
 			_stick_end()
+			# Let the authoritative position and HUD projection settle before the
+			# caller taps the drop badge (the pickup range stays server-checked).
+			var settle := Time.get_ticks_msec() + 400
+			while Time.get_ticks_msec() < settle and _self_alive() and link.drops.has(drop_id) \
+					and not bool(_hud_drop_view(drop_id).get("in_range", false)):
+				await process_frame
 			await process_frame
 			return "arrived"
 		_stick_to_world(diff)
@@ -1498,7 +1509,7 @@ func _run_growth() -> void:
 		"drop_kept": link.drops.has(first_drop_id),
 		"float_seen": _floater_has("距离过远"),
 	}
-	var back := await _walk_to_drop(first_drop_id, 1.15, 4500)
+	var back := await _walk_to_drop(first_drop_id, 1.5, 4500)
 	_check(back == "arrived", "could not walk back to the drop: " + back)
 	await process_frame
 	_check(bool(_hud_drop_view(first_drop_id).get("in_range", false)), "drop is not in range after returning")
@@ -1721,7 +1732,7 @@ func _run_growth_duo() -> void:
 	notes["drop_owner"] = drop_owner
 	notes["is_killer"] = drop_owner == self_id
 	notes["kill_event_seq"] = int(death.get("seq", 0)) if not death.is_empty() else null
-	var arrived := await _walk_to_drop(drop_id, 1.15, 4500)
+	var arrived := await _walk_to_drop(drop_id, 1.5, 4500)
 	_check(arrived == "arrived", "growth duo %s could not walk to drop: %s" % [role, arrived])
 	await process_frame
 	var view := _hud_drop_view(drop_id)
@@ -1809,7 +1820,7 @@ func _run_growth_retry() -> void:
 		if next_death.is_empty():
 			break
 	_check(_self_alive(), "retry probe died while clearing the encounter")
-	var arrived := await _walk_to_drop(drop_id, 1.15, 4500)
+	var arrived := await _walk_to_drop(drop_id, 1.5, 4500)
 	_check(arrived == "arrived", "retry probe could not reach the drop: " + arrived)
 	await process_frame
 	_check(_bag_ids() == ["starter"], "retry probe bag is not starter-only")
@@ -1907,7 +1918,7 @@ func _run_growth_visual() -> void:
 		if next_death.is_empty():
 			break
 	_check(_self_alive(), "growth visual player died while clearing the encounter")
-	var arrived := await _walk_to_drop(drop_id, 1.15, 4500)
+	var arrived := await _walk_to_drop(drop_id, 1.5, 4500)
 	_check(arrived == "arrived", "growth visual could not reach drop %s: %s" % [drop_id, arrived])
 	await process_frame
 	var pickup_from := _events.size()

@@ -875,6 +875,47 @@ func TestCombatProtocolOverWebSocket(t *testing.T) {
 	}
 }
 
+func TestCoalescedSnapshotsPreserveUndeliveredEvents(t *testing.T) {
+	h := newCombatHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
+	token, peer, joined := h.join()
+	h.place(token, 6.4, 0)
+	h.world.applyAction(token, peer, actionInput{Seq: 1, Action: "attack", Held: true})
+	advance := func() {
+		h.now = h.now.Add(tickPeriod)
+		h.world.step(h.now)
+	}
+	advance()
+	advance() // tick 2 queues the first snapshot carrying the swing event
+	advance()
+	advance() // tick 4 replaces it before the socket reads the first one
+	var latest snapshot
+	select {
+	case latest = <-peer.state:
+	default:
+		t.Fatal("no snapshot was queued")
+	}
+	if latest.Combat == nil {
+		t.Fatal("snapshot has no combat")
+	}
+	swing, ok := findEvent(latest.Combat.Events, eventSwing)
+	if !ok || swing.Source != joined.SelfID || swing.Target != "actor.dummy" {
+		t.Fatalf("coalesced snapshot lost the swing event: %+v", latest.Combat.Events)
+	}
+	if len(eventsOfKind(latest.Combat.Events, eventSwing)) != 1 {
+		t.Fatalf("swing event was duplicated: %+v", latest.Combat.Events)
+	}
+	advance()
+	advance()
+	select {
+	case latest = <-peer.state:
+	default:
+		t.Fatal("no follow-up snapshot was queued")
+	}
+	if len(eventsOfKind(latest.Combat.Events, eventSwing)) != 0 {
+		t.Fatalf("already delivered swing event was replayed: %+v", latest.Combat.Events)
+	}
+}
+
 func TestLoadWorldConfigReadsCombatProfile(t *testing.T) {
 	dir := t.TempDir()
 	path := dir + "/maps.json"

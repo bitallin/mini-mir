@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"math"
 	"math/rand"
 	"os"
@@ -472,6 +475,165 @@ func TestLevelUpAttributesAndMaxLevel(t *testing.T) {
 	}
 }
 
+func TestMaxLevelOverflowXPResetsForRestore(t *testing.T) {
+	h := newGrowthHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
+	token, peer, joined := h.join()
+	h.place(token, 6.4, 0)
+	player := h.world.players[token]
+	fighter := h.world.combat.ensureFighter(player)
+	progress := h.world.growth.ensureProgress(player)
+	progress.level = 9
+	progress.xp = 415 // the 25 XP kill crosses the 420 threshold into max level 10
+	fighter.maxHP = h.world.growth.maxHP(player)
+	fighter.hp = fighter.maxHP
+	h.killDummy(token, peer, 1)
+	state := h.snap(token)
+	growth := state.Combat.Players[0].Growth
+	if growth.Level != 10 || growth.XP != 0 || growth.XPNext != 0 || growth.Attack != 132 ||
+		state.Combat.Players[0].MaxHP != 300 || state.Combat.Players[0].HP != 300 {
+		t.Fatalf("max-level transition left invalid state: %+v hp=%d/%d", growth,
+			state.Combat.Players[0].HP, state.Combat.Players[0].MaxHP)
+	}
+	levelups := eventsOfKind(state.Combat.Events, eventLevelUp)
+	if len(levelups) != 1 || levelups[0].Level != 10 || levelups[0].Source != joined.SelfID {
+		t.Fatalf("max-level event mismatch: %+v", state.Combat.Events)
+	}
+	exported := h.world.growth.exportProgress(player)
+	restored := newGrowthHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
+	restored.world.growth.profile = h.world.growth.profile
+	restoredToken, _, _ := restored.join()
+	restoredPlayer := restored.world.players[restoredToken]
+	if err := restored.world.growth.restoreProgress(restoredPlayer, exported); err != nil {
+		t.Fatalf("max-level progress failed restore: %v", err)
+	}
+	if restoredFighter := restored.world.combat.ensureFighter(restoredPlayer); restoredFighter.maxHP != 300 {
+		t.Fatalf("restored max-level max HP mismatch: %+v", restoredFighter)
+	}
+	if snapshot := restored.world.growth.playerSnapshot(restoredPlayer); snapshot.Level != 10 || snapshot.XP != 0 ||
+		snapshot.XPNext != 0 || snapshot.Attack != 132 {
+		t.Fatalf("restored max-level progress mismatch: %+v", snapshot)
+	}
+}
+
+func TestFailedCheckpointReleasesPendingPickupReservation(t *testing.T) {
+	h := newGrowthHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
+	h.world.writes = make(chan checkpoint, 32)
+	token, peer, joined := h.join()
+	h.place(token, 6.4, 0)
+	h.killDummy(token, peer, 1)
+	h.step(20)
+	state := h.snap(token)
+	if len(state.Combat.Drops) != 1 {
+		t.Fatalf("expected first drop: %+v", state.Combat)
+	}
+	drop := state.Combat.Drops[0]
+	p := h.world.players[token]
+	for len(h.world.writes) > 0 {
+		<-h.world.writes
+	}
+	p.pendingSave = false
+	h.place(token, drop.X, drop.Z)
+	h.world.applyAction(token, peer, actionInput{Seq: 20, Action: "pickup", RequestID: "early-1", DropID: drop.ID})
+	h.world.growth.step(h.world)
+	if h.world.pendingPickup == nil || h.world.pendingPickup.characterID != joined.SelfID {
+		t.Fatalf("pickup was not reserved: %+v", h.world.pendingPickup)
+	}
+	if len(p.progress.bag) != 2 || len(h.world.growth.snapshotDrops(h.world, p)) != 0 {
+		t.Fatalf("reservation did not stage bag/drop changes: %+v", p.progress)
+	}
+	// The reservation was accepted while an earlier write for the same character
+	// was still in flight; that write now fails terminally.
+	h.world.completeCheckpoint(checkpointResult{
+		checkpoint: checkpoint{token: token, characterID: joined.SelfID, operationID: "earlier"},
+		err:        errStaleRevision,
+	})
+	if h.world.pendingPickup != nil || !p.saveFailed {
+		t.Fatalf("failed checkpoint left pickup slot or player stuck: pending=%+v failed=%v",
+			h.world.pendingPickup, p.saveFailed)
+	}
+	if len(p.progress.bag) != 1 || len(p.progress.pickups) != 0 || len(h.world.growth.snapshotDrops(h.world, p)) != 1 {
+		t.Fatalf("failed pickup was not rolled back: bag=%+v pickups=%+v", p.progress.bag, p.progress.pickups)
+	}
+	for _, event := range h.world.combat.events {
+		if event.Kind == eventPickup {
+			t.Fatalf("rolled-back pickup emitted a confirmation: %+v", event)
+		}
+	}
+	// Once ownership lapses, another player can reserve the restored drop: the
+	// single in-flight pickup slot was released.
+	restored := h.world.growth.drops[0]
+	restored.Owner, restored.OwnerTicks = "", 0
+	tokenB, peerB, joinedB := h.join()
+	h.place(tokenB, drop.X, drop.Z)
+	h.world.applyAction(tokenB, peerB, actionInput{Seq: 1, Action: "pickup", RequestID: "b-early", DropID: drop.ID})
+	h.world.growth.step(h.world)
+	if h.world.pendingPickup == nil || h.world.pendingPickup.characterID != joinedB.SelfID {
+		t.Fatalf("restored drop could not be reserved after rollback: %+v", h.world.pendingPickup)
+	}
+}
+
+func TestPickupClaimConflictIsTerminalForCheckpointWorker(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	worker := &worldEndpoint{ctx: ctx, writes: make(chan checkpoint, 1), results: make(chan checkpointResult, 1)}
+	done := make(chan struct{})
+	attempts := 0
+	go func() {
+		defer close(done)
+		worker.saveCheckpoints(func(context.Context, checkpoint) (int64, error) {
+			attempts++
+			return 0, errPickupClaimed
+		})
+	}()
+	defer func() {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(2 * time.Second):
+			t.Error("checkpoint worker did not stop")
+		}
+	}()
+	point := checkpoint{token: "t", characterID: "1", operationID: "op"}
+	worker.writes <- point
+	select {
+	case result := <-worker.results:
+		if !errors.Is(result.err, errPickupClaimed) || result.checkpoint.token != "t" {
+			t.Fatalf("unexpected terminal result: %+v", result)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("pickup claim conflict was retried instead of reported as terminal")
+	}
+	cancel()
+	<-done
+	if attempts != 1 {
+		t.Fatalf("terminal pickup claim conflict was attempted %d times", attempts)
+	}
+}
+
+func TestDropSpawnUsesFreeWildGroundAndRestores(t *testing.T) {
+	h := newGrowthHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
+	token, _, _ := h.join()
+	killer := h.world.players[token]
+	h.world.combat.ensureFighter(killer)
+	// Put the monster inside the fixture safe zone. The drop must still land on
+	// free wild ground so a restart accepts the persisted state.
+	monster := h.world.combat.monsters[0]
+	monster.x, monster.z = 1.2, 0
+	h.world.growth.rewardKill(h.world, killer, monster)
+	if len(h.world.growth.drops) != 1 {
+		t.Fatalf("kill at safe-zone edge did not produce a drop: %+v", h.world.growth.drops)
+	}
+	drop := h.world.growth.drops[0]
+	if !h.world.combat.nav.canStand(drop.X, drop.Z, nil) || h.world.combat.nav.inSafeZone(drop.X, drop.Z) {
+		t.Fatalf("drop was placed on invalid ground: %+v", drop.dropState)
+	}
+	state := h.world.growth.exportMapState()
+	restored := newGrowthHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
+	restored.world.growth.profile = h.world.growth.profile
+	if err := restored.world.growth.restoreMapState(state); err != nil {
+		t.Fatalf("spawned drop state failed restore: %v", err)
+	}
+}
+
 func TestPickupCheckpointIsAtomicConfirmedAfterCommitAndRollsBack(t *testing.T) {
 	h := newGrowthHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
 	h.world.writes = make(chan checkpoint, 32)
@@ -523,6 +685,12 @@ func TestPickupCheckpointIsAtomicConfirmedAfterCommitAndRollsBack(t *testing.T) 
 	if point.progress == nil || len(point.progress.Bag) != 2 || point.drops == nil || len(point.drops.Drops) != 0 {
 		t.Fatalf("checkpoint is not atomic across progress and drops: %+v / %+v", point.progress, point.drops)
 	}
+	// A retry arriving before commit must not emit the confirmation early.
+	beforeRetry := len(eventsOfKind(h.world.combat.events, eventPickup))
+	h.world.applyAction(token, peer, actionInput{Seq: 21, Action: "pickup", RequestID: "atomic-1", DropID: loot.Drop})
+	if got := len(eventsOfKind(h.world.combat.events, eventPickup)); got != beforeRetry {
+		t.Fatalf("pickup retry was confirmed before commit: %+v", h.world.combat.events)
+	}
 	// Another player's checkpoint while the pickup is in flight must not persist drops.
 	h.world.players[tokenB].position.X += 0.2
 	h.world.scheduleCheckpoints(h.now, true)
@@ -545,6 +713,14 @@ func TestPickupCheckpointIsAtomicConfirmedAfterCommitAndRollsBack(t *testing.T) 
 	}
 	if h.world.pendingPickup != nil {
 		t.Fatal("pending pickup was not cleared after commit")
+	}
+	// Once committed, retrying the same key emits the recorded confirmation once
+	// more without adding another item.
+	h.world.applyAction(token, peer, actionInput{Seq: 22, Action: "pickup", RequestID: "atomic-1", DropID: loot.Drop})
+	h.step(2)
+	state = h.snap(token)
+	if len(eventsOfKind(state.Combat.Events, eventPickup)) != 1 || len(state.Combat.Players[0].Growth.Bag) != 2 {
+		t.Fatalf("committed pickup retry was not idempotent: %+v", state.Combat)
 	}
 
 	// Rollback path: a second pickup whose checkpoint fails restores the drop and bag.
@@ -665,6 +841,12 @@ func TestProgressAndMapStateRestoreValidation(t *testing.T) {
 		t.Fatal("duplicate instance accepted")
 	}
 	bad = *progress
+	bad.Bag = []ownedItem{{ID: starterInstanceID, Item: "item.moss_iron_spear"}, {ID: "drop/2", Item: "item.lost_moonspine"}}
+	bad.Equipped = starterInstanceID
+	if err := world.growth.restoreProgress(p, &bad); err == nil {
+		t.Fatal("invalid bag instance id accepted")
+	}
+	bad = *progress
 	bad.Equipped = "drop.missing"
 	if err := world.growth.restoreProgress(p, &bad); err == nil {
 		t.Fatal("missing equipped instance accepted")
@@ -690,6 +872,54 @@ func TestProgressAndMapStateRestoreValidation(t *testing.T) {
 	badMap = &mapGrowthState{NextDrop: 2, Drops: []dropState{{ID: "drop.1", Item: "item.lost_moonspine", X: math.NaN(), Z: 0}}}
 	if err := world.growth.restoreMapState(badMap); err == nil {
 		t.Fatal("NaN drop accepted")
+	}
+	for name, drop := range map[string]dropState{
+		"owner without ticks": {ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0, Owner: "1"},
+		"ticks without owner": {ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0, OwnerTicks: 10},
+		"overlong owner":      {ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0, Owner: strings.Repeat("o", 65), OwnerTicks: 10},
+		"invalid drop id":     {ID: "drop/1", Item: "item.lost_moonspine", X: 8, Z: 0},
+		"invalid owner":       {ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0, Owner: "owner/1", OwnerTicks: 10},
+	} {
+		if err := world.growth.restoreMapState(&mapGrowthState{NextDrop: 2, Drops: []dropState{drop}}); err == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	tooMany := make([]dropState, 0, world.growth.profile.Player.MaxGroundDrops+1)
+	for i := 0; i <= world.growth.profile.Player.MaxGroundDrops; i++ {
+		tooMany = append(tooMany, dropState{
+			ID: fmt.Sprintf("drop.%d", i+1), Item: "item.lost_moonspine", X: 8, Z: 0,
+		})
+	}
+	if err := world.growth.restoreMapState(&mapGrowthState{
+		NextDrop: uint64(len(tooMany) + 1), Drops: tooMany,
+	}); err == nil {
+		t.Fatal("ground drop count above limit accepted")
+	}
+	atomic := newGrowthHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
+	partial := &mapGrowthState{NextDrop: 3, Drops: []dropState{
+		{ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0},
+		{ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0},
+	}}
+	if err := atomic.world.growth.restoreMapState(partial); err == nil {
+		t.Fatal("duplicate drop accepted")
+	}
+	if len(atomic.world.growth.drops) != 0 || atomic.world.growth.nextDrop != 0 {
+		t.Fatalf("failed drop restore left partial state: drops=%d next=%d",
+			len(atomic.world.growth.drops), atomic.world.growth.nextDrop)
+	}
+	for name, records := range map[string][]pickupRecord{
+		"overlong request": {{RequestID: strings.Repeat("r", 65), DropID: "drop.1", Item: "item.lost_moonspine"}},
+		"invalid drop id":  {{RequestID: "r-1", DropID: "drop/1", Item: "item.lost_moonspine"}},
+		"duplicate drop": {
+			{RequestID: "r-1", DropID: "drop.1", Item: "item.lost_moonspine"},
+			{RequestID: "r-2", DropID: "drop.1", Item: "item.lost_moonspine"},
+		},
+	} {
+		bad = *progress
+		bad.Pickups = records
+		if err := world.growth.restoreProgress(p, &bad); err == nil {
+			t.Errorf("%s pickup log accepted", name)
+		}
 	}
 }
 

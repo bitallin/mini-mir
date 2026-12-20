@@ -115,6 +115,19 @@ func _check_malformed_growth() -> void:
 	_reject_growth("non-dictionary growth", func(p: Dictionary) -> void:
 		p["combat"]["players"][0]["growth"] = []
 	)
+	_reject_growth("xp at next threshold", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["xp"] = 100
+	)
+	_reject_growth("xp without a next threshold", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["xp_next"] = 0
+		p["combat"]["players"][0]["growth"]["xp"] = 5
+	)
+	_reject_growth("dead state with positive hp", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["alive"] = false
+	)
+	_reject_growth("non-boolean alive flag", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["alive"] = "true"
+	)
 	_reject_growth("mixed growth players", func(p: Dictionary) -> void:
 		p["players"].append({"id": "2", "x": 3.0, "z": 4.0})
 		p["combat"]["players"].append({"id": "2", "hp": 120, "max_hp": 120, "alive": true, "target": ""})

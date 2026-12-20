@@ -4,7 +4,7 @@
 
 ## Approach
 
-成长规则由 Go 地图实例在既有 20 Hz 单写入者 Tick 内结算（[ADR-007](../../../decisions/README.md)）：`growth.go` 持有每名玩家的等级/经验/行囊/已穿戴/首次掉落标记/有界领取记录，以及地图地面掉落表、归属计时与至多一个在途拾取检查点。`combat.go` 在挥击起手读取 `growth.attack(p)` 固定伤害，怪物死亡后调用 `growth.rewardKill` 发放经验、升级与掉落；成长事件复用 `combat.emitEvent` 的有序流与观察者裁剪。拾取先在内存预留（移除掉落、写入行囊与领取记录），再由同一受所有权和修订保护的 PostgreSQL 事务写入角色进度、地面掉落与 `pickup_claims`；提交成功才发 `pickup` 事件，终端失败回滚内存并恢复掉落。Godot 只发送 `pickup`/`equip`/`discard` 意图并渲染快照与事件，不预测经验、掉落、行囊或伤害。
+成长规则由 Go 地图实例在既有 20 Hz 单写入者 Tick 内结算（[ADR-007](../../../decisions/README.md)）：`growth.go` 持有每名玩家的等级/经验/行囊/已穿戴/首次掉落标记/有界领取记录，以及地图地面掉落表、归属计时与至多一个在途拾取检查点。`combat.go` 在挥击起手读取 `growth.attack(p)` 固定伤害，怪物死亡后调用 `growth.rewardKill` 发放经验、升级与掉落；成长事件复用 `combat.emitEvent` 的有序流与观察者裁剪。拾取先在内存预留（移除掉落、写入行囊与领取记录），再由同一受所有权和修订保护的 PostgreSQL 事务写入角色进度、地面掉落与 `pickup_claims`；提交成功才发 `pickup` 事件，终端失败回滚内存并恢复掉落；同一拾取仍在途时同键重试等待提交，不提前确认。Godot 只发送 `pickup`/`equip`/`discard` 意图并渲染快照与事件，不预测经验、掉落、行囊或伤害。
 
 ## Code map
 
@@ -28,11 +28,11 @@
 
 ## Flow
 
-1. 击杀：`combat.stepPlayers` 落点结算击杀 → `growth.rewardKill` 发放 `xp` 事件并按经验表循环升级（升级回满生命、更新上限并追加 `levelup` 事件）→ 首次击杀或权重掷落成功时在怪物位置附近可站立野外点生成 `drop.N`，归属击杀者并广播 `loot` 事件。无连接世界不推进 Tick，因此归属倒计时自然暂停。
-2. 拾取：`action:"pickup",drop_id,request_id` 入队；`growth.step` 每 Tick 至多启动一个请求。已有领取记录：同 `drop_id` 重发原 `pickup` 确认，不同则 `denied.request_conflict`；玩家已有待处理请求：同键忽略、异键 `denied.busy`。校验顺序为存活 → 掉落存在 → 1.8 m 距离 → 归属 → 行囊容量 → 物品存在，失败发 `denied` 并附原因。成功预留后若为内存模式立即确认；持久化模式等待检查点提交回调 `confirmPickup` 或失败回调 `rollbackPickup`。
+1. 击杀：`combat.stepPlayers` 落点结算击杀 → `growth.rewardKill` 发放 `xp` 事件并按经验表循环升级（升级回满生命、更新上限并追加 `levelup` 事件；达到等级上限时丢弃溢出经验并保持 `xp=0`，保证满级进度可恢复）→ 首次击杀或权重掷落成功时在怪物附近可站立且非安全区的野外点生成 `drop.N`（首选既有 0.42 m 偏移，否则在怪物位置及外圈寻找合法点），归属击杀者并广播 `loot` 事件；首次掉落标记只在掉落成功生成后置位。无连接世界不推进 Tick，因此归属倒计时自然暂停。启动恢复校验行囊实例/掉落/归属人 ID 字符集、地面掉落数不超过 `max_ground_drops`、归属人与归属 Tick 成对且不重复，校验失败不写入部分掉落状态。
+2. 拾取：`action:"pickup",drop_id,request_id` 入队；`growth.step` 每 Tick 至多启动一个请求。已有领取记录：若该请求仍在途（`pendingPickup`）则不提前发确认，仅在事务提交后发一次；已提交的同 `drop_id` 重发原 `pickup` 确认，不同则 `denied.request_conflict`；玩家已有待处理请求：同键忽略、异键 `denied.busy`。校验顺序为存活 → 掉落存在 → 1.8 m 距离 → 归属 → 行囊容量 → 物品存在，失败发 `denied` 并附原因。成功预留后若为内存模式立即确认；持久化模式等待检查点提交回调 `confirmPickup` 或失败回调 `rollbackPickup`。该角色更早在途检查点终态失败时同样释放预留并回滚，避免单个拾取槽阻塞整张地图；`pickup_claims` 约束冲突按终态拒绝，不进入重试循环。
 3. 装备/丢弃：`action:"equip"`/`"discard"` 携带行囊实例 ID；装备校验持有并广播 `equip`，已穿戴同件为幂等无操作；丢弃拒绝初始武器（`protected`）、已穿戴（`equipped`）与未持有（`not_owned`），成功后广播 `discard` 并移除实例。
-4. 快照与事件：`combat.players[]` 与位置玩家一一对应，每人带 `growth:{level,xp,xp_next,attack,equipped,bag:[{id,item}]}`；`combat.drops[]` 仅包含观察者 8 m 兴趣半径内 `{id,item,x,z,owner?}`；事件新增 `xp/loot/pickup/equip/discard/levelup`，字段扩展 `item/drop/request/reason/level`，`denied` 仅对当事人可见。
-5. 客户端：`world_connection.gd` 严格校验成长/掉落字段并在重连后以新 `action_seq` 重发同一 `request_id`，收到匹配 `request` 的 `pickup`/`denied` 或 8 秒超时清理待确认状态。`combat_stage.gd` 按事件驱动音频、横幅、浮字与环；掉落节点先播放光柱（稀有 1.35 s/普通 0.75 s）再显示悬浮武器与品质环，全部关闭投影以控制绘制。`combat_hud.gd` 在行囊打开时隐藏战斗 HUD 并拦截移动/攻击输入，玩家倒地或离线时自动关闭行囊面板；固定攻击/摇杆控件优先于重叠的世界掉落命中区，倒地时不发送拾取请求；拾取优先选择范围内归属自己的最近掉落，否则回退到归属他人的掉落（由服务端拒绝并反馈）。`combat_bag.gd` 在快照切换选中槽位时重置两步丢弃确认；图标按物品品质选择，不硬编码物品 ID。
+4. 快照与事件：`combat.players[]` 与位置玩家一一对应，每人带 `growth:{level,xp,xp_next,attack,equipped,bag:[{id,item}]}`；`combat.drops[]` 仅包含观察者 8 m 兴趣半径内 `{id,item,x,z,owner?}`；事件新增 `xp/loot/pickup/equip/discard/levelup`，字段扩展 `item/drop/request/reason/level`，`denied` 仅对当事人可见。单连接待发通道覆盖旧快照时，把旧快照尚未送达的事件合并进新快照，避免合并省流丢失确认或反馈。
+5. 客户端：`world_connection.gd` 严格校验成长/掉落字段（含 `alive` 与 `hp` 一致、`xp_next=0` 时 `xp=0`、未满级 `xp<xp_next`）并在重连后以新 `action_seq` 重发同一 `request_id`，收到匹配 `request` 的 `pickup`/`denied` 或 8 秒超时清理待确认状态。`combat_stage.gd` 按事件驱动音频、横幅、浮字与环；掉落节点先播放光柱（稀有 1.35 s/普通 0.75 s）再显示悬浮武器与品质环，全部关闭投影以控制绘制。`combat_hud.gd` 在行囊打开时隐藏战斗 HUD 并拦截移动/攻击输入，玩家倒地或离线时自动关闭行囊面板；固定攻击/摇杆控件优先于重叠的世界掉落命中区，倒地时不发送拾取请求；拾取优先选择范围内归属自己的最近掉落，否则回退到归属他人的掉落（由服务端拒绝并反馈）。`combat_bag.gd` 在快照切换选中槽位时重置两步丢弃确认，点按空槽位只播放取消音、不改变选中槽位；图标按物品品质选择，不硬编码物品 ID。
 
 ## Deviations from design
 

@@ -38,7 +38,7 @@
 
 | 关口 | 可重复证据 | 边界与人工签收 |
 | --- | --- | --- |
-| 内容与规则 | `make content-test`（33 项，含战斗 Schema/编译/落点/`target_select_range_m`/`standoff_radius_m` 关系与运行时音频篡改/缺失负例）；`make server-check`（Go 竞态规则/协议/导航/确定性 + vet，`combat_test.go` 14 项含手动选敌与状态导出恢复） | 规则数据来自 `content/monsters` 与 `content/combat`；数值与冷却为首轮手调，不含 5 位首次体验者或人工评审 |
+| 内容与规则 | `make content-test`（33 项，含战斗 Schema/编译/落点/`target_select_range_m`/`standoff_radius_m` 关系与运行时音频篡改/缺失负例）；`make server-check`（Go 竞态规则/协议/导航/确定性 + vet，`combat_test.go` 15 项含手动选敌、状态导出恢复与快照合并保留未送达事件） | 规则数据来自 `content/monsters` 与 `content/combat`；数值与冷却为首轮手调，不含 5 位首次体验者或人工评审 |
 | 正常入口循环 | `make combat-check`：真实 Go 世界 + Godot 客户端经 `online_world.tscn` 与 HUD 触摸/键盘驱动；单人安全区拒绝/走位/预警闪避/首击/点按单次/按住击杀/倒地/复活；手动点击选敌/目标卡解除/击杀清锁；双人共享击杀事件；TCP 切断 750 ms 续接；原始 JSON/日志/指标在 `build/combat/` 与 `docs/reports/phase-3/` | 无头回环验证逻辑与合成输入；不能替代真实移动网络/WSS 与设备触控 |
 | 持久化与重启 | `POSTGRES_IMAGE=postgres:16 make persistence-check`：Schema v2 迁移、幂等/冲突/未来版本拒绝、真实 Go 子进程 SIGKILL 恢复玩家与地图战斗状态、双客户端位置恢复、数据库暂停/所有权丢失与服务退出；日志 `build/ci/persistence-check.log` | 不覆盖网络分区外的大脑分裂裁决或自动拉起；数据库仍由外部进程管理器重启 |
 | HUD 与视觉 | 9 组尺寸×刘海布局/输入/暗角偏好/怪物命中测试/目标卡与 Tab 检查；Xvfb + llvmpipe 960×540 两档各一次 PNG（9/7 张含 `03b_target_lock`）与帧时/图元/draw calls/静态内存/峰值 RSS；`combat-check` 断言标准 ≤160 draw calls/200k 图元、低档 ≤100/120k（实测 106/91、99,857/41,177） | 软件渲染截图只证明内容/状态/可读性相对趋势，不代表真机 FPS/发热/内存；人工美术/声画/体验签收按设备清单在发布环境采集 |
@@ -48,7 +48,7 @@
 
 | 关口 | 可重复证据 | 边界与人工签收 |
 | --- | --- | --- |
-| 内容与规则 | `make content-test`（36 项，含 `item`/`growth` Schema、双视图公开字段与指纹、非法引用/关系负例、运行时音频 21 条同步及篡改/缺项负例）；`make server-check`（Go 竞态 + vet，`growth_test.go` 10 项覆盖经验/升级/掉落/归属/行囊/装备/丢弃/原子检查点回滚/状态恢复校验/动作校验/倒地与并发拾取拒绝） | 数值、经验表、拾取/归属/行囊限制与掉落权重来自 `content/growth` 与 `content/items`；首轮手调，不含 5 位首次体验者或人工评审 |
+| 内容与规则 | `make content-test`（36 项，含 `item`/`growth` Schema、双视图公开字段与指纹、非法引用/关系负例、运行时音频 21 条同步及篡改/缺项负例）；`make server-check`（Go 竞态 + vet，`growth_test.go` 14 项覆盖经验/升级/满级溢出清零/掉落/归属/行囊/装备/丢弃/原子检查点提交后确认与回滚/失败检查点释放待拾取槽/领取冲突终态/合法野地落点/状态恢复校验/动作校验/倒地与并发拾取拒绝） | 数值、经验表、拾取/归属/行囊限制与掉落权重来自 `content/growth` 与 `content/items`；首轮手调，不含 5 位首次体验者或人工评审 |
 | 正常入口成长循环 | `make growth-check`：HUD 9 组尺寸×安全区；单人经 `online_world.tscn` 与 HUD 触摸/键盘驱动完成首杀必掉稀有、光柱揭示、超距拒绝、拾取、行囊比较/穿戴、攻击 60→80、模型切换、丢弃保护/两步确认、4 杀升级到 Lv.2（140 生命/88 攻击/140 经验上限）与升级反馈；双人验证击杀者归属、非归属者 `not_owner`/`drop_gone` 与行囊隔离；`PickupCutProxy` 抑制确认并切断连接后重连重发同一 `request_id`，仅一件入包且不重复播放拾取音效；原始 JSON/日志/指标在 `build/growth/` 与 `docs/reports/phase-4/` | 无头回环验证逻辑与合成输入；不能替代真机触控、真实移动网络/WSS 与 5 位首次体验者 |
 | 原子拾取与持久化 | `POSTGRES_IMAGE=postgres:16 make persistence-check`：Schema v3 迁移；`pickup_claims` 原子/幂等/所有权围栏/唯一约束；事务失败回滚进度/掉落/领取记录；真实 Go 子进程 SIGKILL 后恢复等级/经验/行囊/已穿戴/地面掉落，重试原请求键只确认一次；日志 `build/ci/persistence-check.log` | 不覆盖多实例地图或跨区服经济；领取记录有界 16 条；数据库仍由外部进程管理器重启 |
 | HUD 与视觉/性能 | 9 组 HUD 布局与行囊打开/输入拦截/槽位/两步丢弃/拒绝文案矩阵；Xvfb + llvmpipe 960×540 两档各 4 张 PNG（光柱、行囊比较、换装世界、升级）与帧时/图元/draw calls/静态内存/峰值 RSS；`growth-check` 断言标准峰值 ≤180 draw calls/200k 图元、低档 ≤130/120k，Phase 3 战斗预算（≤160/200k、≤100/120k）保持通过 | 软件渲染截图只证明内容/状态/可读性相对趋势，不代表真机 FPS/发热/内存；人工美术/声画/体验签收按设备清单在发布环境采集 |

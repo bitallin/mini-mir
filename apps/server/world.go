@@ -349,13 +349,21 @@ func (w *instance) step(now time.Time) {
 			if p.connection == nil {
 				continue
 			}
-			outbox := p.connection.state
-			// The instance is the only producer. Keep the most recent full state.
+			next := w.snapshot(p, w.visible(p, positions, grid))
+			// The instance is the only producer. Keep the most recent full state
+			// but carry events from an undelivered snapshot so coalescing never
+			// drops confirmations or feedback while the socket is busy.
 			select {
-			case <-outbox:
+			case previous := <-p.connection.state:
+				if previous.Combat != nil && next.Combat != nil && len(previous.Combat.Events) > 0 {
+					events := make([]combatEvent, 0, len(previous.Combat.Events)+len(next.Combat.Events))
+					events = append(events, previous.Combat.Events...)
+					events = append(events, next.Combat.Events...)
+					next.Combat.Events = events
+				}
 			default:
 			}
-			outbox <- w.snapshot(p, w.visible(p, positions, grid))
+			p.connection.state <- next
 		}
 	}
 }
@@ -565,8 +573,10 @@ func (w *instance) completeCheckpoint(result checkpointResult) {
 	p.pendingSave = false
 	if result.err != nil {
 		p.saveFailed = true
-		if result.pickup != nil && w.pendingPickup != nil && w.pendingPickup.requestID == result.pickup.RequestID &&
-			w.growth != nil {
+		// A failed checkpoint for the pickup owner fences the character. Release
+		// its reservation even if the failed write was an earlier one, so the
+		// single in-flight pickup slot cannot stay stuck for the whole map.
+		if w.growth != nil && w.pendingPickup != nil && w.pendingPickup.token == result.token {
 			active := w.pendingPickup
 			w.pendingPickup = nil
 			w.growth.rollbackPickup(w, active)
@@ -587,7 +597,8 @@ func (w *instance) completeCheckpoint(result checkpointResult) {
 	if w.growth != nil && result.dropsVersion > w.savedDropVersion {
 		w.savedDropVersion = result.dropsVersion
 	}
-	if result.pickup != nil && w.pendingPickup != nil && w.pendingPickup.requestID == result.pickup.RequestID {
+	if result.pickup != nil && w.pendingPickup != nil && w.pendingPickup.token == result.token &&
+		w.pendingPickup.requestID == result.pickup.RequestID {
 		active := w.pendingPickup
 		w.pendingPickup = nil
 		if w.growth != nil {

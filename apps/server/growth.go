@@ -335,6 +335,11 @@ func (g *growth) rewardKill(w *instance, killer *player, monster *combatMonster)
 			progress.level++
 			leveled = true
 		}
+		if progress.level >= g.profile.Player.MaxLevel {
+			// Max-level progress is persisted with zero XP; discarded overflow
+			// must not fail restore validation after a restart.
+			progress.xp = 0
+		}
 		if leveled {
 			f.maxHP = g.maxHP(killer)
 			f.hp = f.maxHP
@@ -346,10 +351,10 @@ func (g *growth) rewardKill(w *instance, killer *player, monster *combatMonster)
 	}
 
 	itemID := ""
+	firstGuaranteed := false
 	if !progress.firstDropGranted && g.profile.FirstDrop != "" {
 		itemID = g.profile.FirstDrop
-		progress.firstDropGranted = true
-		f.version++
+		firstGuaranteed = true
 	} else if len(reward.Drops) > 0 {
 		roll := g.rng.Intn(100)
 		total := 0
@@ -364,21 +369,25 @@ func (g *growth) rewardKill(w *instance, killer *player, monster *combatMonster)
 	if itemID == "" {
 		return
 	}
-	g.spawnDrop(w, killer, monster, itemID)
+	if !g.spawnDrop(w, killer, monster, itemID) {
+		return
+	}
+	if firstGuaranteed {
+		progress.firstDropGranted = true
+		f.version++
+	}
 }
 
-func (g *growth) spawnDrop(w *instance, killer *player, monster *combatMonster, itemID string) {
-	g.nextDrop++
-	id := fmt.Sprintf("drop.%d", g.nextDrop)
-	x, z := monster.x, monster.z
-	angle := float64(g.nextDrop) * 2.39996
-	ox, oz := monster.x+math.Cos(angle)*0.42, monster.z+math.Sin(angle)*0.42
-	if g.combat.nav.canStand(ox, oz, nil) && !g.combat.nav.inSafeZone(ox, oz) {
-		x, z = ox, oz
+func (g *growth) spawnDrop(w *instance, killer *player, monster *combatMonster, itemID string) bool {
+	sequence := g.nextDrop + 1
+	x, z, ok := g.dropPosition(monster.x, monster.z, sequence)
+	if !ok {
+		return false
 	}
+	g.nextDrop = sequence
+	id := fmt.Sprintf("drop.%d", sequence)
 	if len(g.drops) >= g.profile.Player.MaxGroundDrops {
-		drop := g.oldestDrop()
-		g.removeDrop(drop)
+		g.removeDrop(g.oldestDrop())
 	}
 	drop := &groundDrop{dropState{
 		ID: id, Item: itemID, X: x, Z: z, Owner: killer.ID, OwnerTicks: g.profile.Player.OwnershipTicks,
@@ -389,6 +398,35 @@ func (g *growth) spawnDrop(w *instance, killer *player, monster *combatMonster, 
 	g.combat.emitEvent(combatEvent{
 		Kind: eventLoot, Source: monster.id, Target: killer.ID, Item: itemID, Drop: id, X: x, Z: z,
 	})
+	return true
+}
+
+// dropPosition keeps drops on free wild ground so the persisted map state is
+// always accepted by restoreMapState after a restart. The first offset is the
+// same deterministic placement used before; wider rings only guard monsters
+// that are standing at a blocked or safe-zone edge.
+func (g *growth) dropPosition(x, z float64, sequence uint64) (float64, float64, bool) {
+	valid := func(px, pz float64) bool {
+		return g.combat.nav.canStand(px, pz, nil) && !g.combat.nav.inSafeZone(px, pz)
+	}
+	angle := float64(sequence) * 2.39996
+	ox, oz := x+math.Cos(angle)*0.42, z+math.Sin(angle)*0.42
+	if valid(ox, oz) {
+		return ox, oz, true
+	}
+	if valid(x, z) {
+		return x, z, true
+	}
+	for _, radius := range []float64{0.85, 1.3, 1.8, 2.4, 3.2} {
+		for step := 1; step < 16; step++ {
+			candidateAngle := angle + float64(step)*math.Pi/8
+			cx, cz := x+math.Cos(candidateAngle)*radius, z+math.Sin(candidateAngle)*radius
+			if valid(cx, cz) {
+				return cx, cz, true
+			}
+		}
+	}
+	return 0, 0, false
 }
 
 func (g *growth) oldestDrop() *groundDrop {
@@ -423,7 +461,7 @@ func (g *growth) removeDrop(drop *groundDrop) int {
 	return index
 }
 
-func (g *growth) queuePickup(p *player, f *fighter, requestID, dropID string) {
+func (g *growth) queuePickup(w *instance, p *player, f *fighter, requestID, dropID string) {
 	if !f.alive {
 		g.deny(p, "dead", dropID, requestID)
 		return
@@ -435,6 +473,11 @@ func (g *growth) queuePickup(p *player, f *fighter, requestID, dropID string) {
 		}
 		if record.DropID != dropID {
 			g.deny(p, "request_conflict", dropID, requestID)
+			return
+		}
+		if w.pendingPickup != nil && w.pendingPickup.characterID == p.ID && w.pendingPickup.requestID == requestID {
+			// The reservation is not committed yet; completeCheckpoint emits the
+			// sole confirmation after the transaction commits.
 			return
 		}
 		// The original pickup already committed. Re-emit its confirmation so a
@@ -696,7 +739,7 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 	seen := make(map[string]bool, len(saved.Bag))
 	starter := false
 	for _, owned := range saved.Bag {
-		if owned.ID == "" || len(owned.ID) > 64 || seen[owned.ID] {
+		if !validActionID(owned.ID) || seen[owned.ID] {
 			return fmt.Errorf("saved bag has an invalid or duplicate item instance")
 		}
 		if _, ok := g.profile.Items[owned.Item]; !ok {
@@ -717,14 +760,17 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 		return fmt.Errorf("saved pickup log is too long")
 	}
 	seenRequests := make(map[string]bool, len(saved.Pickups))
+	seenDrops := make(map[string]bool, len(saved.Pickups))
 	for _, record := range saved.Pickups {
-		if record.RequestID == "" || record.DropID == "" || seenRequests[record.RequestID] {
+		if !validActionID(record.RequestID) || !validActionID(record.DropID) || seenRequests[record.RequestID] ||
+			seenDrops[record.DropID] {
 			return fmt.Errorf("saved pickup log is invalid")
 		}
 		if _, ok := g.profile.Items[record.Item]; !ok {
 			return fmt.Errorf("saved pickup log references unknown item %s", record.Item)
 		}
 		seenRequests[record.RequestID] = true
+		seenDrops[record.DropID] = true
 	}
 	p.progress = &progressState{
 		level: saved.Level, xp: saved.XP,
@@ -751,9 +797,14 @@ func (g *growth) restoreMapState(saved *mapGrowthState) error {
 	if saved.NextDrop > math.MaxUint32 {
 		return fmt.Errorf("saved drop sequence is out of range")
 	}
+	if len(saved.Drops) > g.profile.Player.MaxGroundDrops {
+		return fmt.Errorf("saved ground drop count %d exceeds limit", len(saved.Drops))
+	}
 	seen := make(map[string]bool, len(saved.Drops))
+	restored := make([]*groundDrop, 0, len(saved.Drops))
+	nextDrop := g.nextDrop
 	for _, state := range saved.Drops {
-		if state.ID == "" || len(state.ID) > 64 || seen[state.ID] {
+		if !validActionID(state.ID) || seen[state.ID] {
 			return fmt.Errorf("saved drop has an invalid or duplicate id")
 		}
 		if _, ok := g.profile.Items[state.Item]; !ok {
@@ -763,25 +814,35 @@ func (g *growth) restoreMapState(saved *mapGrowthState) error {
 			!g.combat.nav.canStand(state.X, state.Z, nil) || g.combat.nav.inSafeZone(state.X, state.Z) {
 			return fmt.Errorf("saved drop %s is not on free wild ground", state.ID)
 		}
-		if state.OwnerTicks < 0 || state.OwnerTicks > g.profile.Player.OwnershipTicks {
-			return fmt.Errorf("saved drop %s has invalid ownership ticks", state.ID)
-		}
 		if state.Owner == "" {
-			state.OwnerTicks = 0
+			if state.OwnerTicks != 0 {
+				return fmt.Errorf("saved drop %s has ownership ticks without an owner", state.ID)
+			}
+		} else {
+			if !validActionID(state.Owner) {
+				return fmt.Errorf("saved drop %s has an invalid owner", state.ID)
+			}
+			if state.OwnerTicks <= 0 || state.OwnerTicks > g.profile.Player.OwnershipTicks {
+				return fmt.Errorf("saved drop %s has invalid ownership ticks", state.ID)
+			}
 		}
 		seen[state.ID] = true
 		drop := &groundDrop{state}
-		g.drops = append(g.drops, drop)
-		g.dropByID[drop.ID] = drop
+		restored = append(restored, drop)
 		if strings.HasPrefix(drop.ID, "drop.") {
 			var sequence uint64
-			if _, err := fmt.Sscanf(drop.ID, "drop.%d", &sequence); err == nil && sequence > g.nextDrop {
-				g.nextDrop = sequence
+			if _, err := fmt.Sscanf(drop.ID, "drop.%d", &sequence); err == nil && sequence > nextDrop {
+				nextDrop = sequence
 			}
 		}
 	}
-	if saved.NextDrop > g.nextDrop {
-		g.nextDrop = saved.NextDrop
+	if saved.NextDrop > nextDrop {
+		nextDrop = saved.NextDrop
 	}
+	for _, drop := range restored {
+		g.drops = append(g.drops, drop)
+		g.dropByID[drop.ID] = drop
+	}
+	g.nextDrop = nextDrop
 	return nil
 }

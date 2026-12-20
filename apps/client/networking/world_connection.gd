@@ -381,9 +381,12 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			return -1
 		if not target_value is String or String(target_value).length() > 64:
 			return -1
+		var alive_value: Variant = record.get("alive", hp > 0)
+		if not alive_value is bool or bool(alive_value) != (hp > 0):
+			return -1
 		var player_state := {
 			"id": id, "hp": hp, "max_hp": maximum,
-			"alive": bool(record.get("alive", hp > 0)),
+			"alive": bool(alive_value),
 			"target": String(target_value),
 			"swing": maxi(0, int(record.get("swing", 0))),
 			"respawn": maxi(0, int(record.get("respawn", 0))),
@@ -485,6 +488,8 @@ func _accept_growth(raw: Variant) -> Dictionary:
 	var equipped_value: Variant = growth.get("equipped", "")
 	var raw_bag: Variant = growth.get("bag", [])
 	if level < 1 or level > 1000 or xp < 0 or xp_next < 0 or attack < 1:
+		return {}
+	if (xp_next == 0 and xp != 0) or (xp_next > 0 and xp >= xp_next):
 		return {}
 	if not equipped_value is String or String(equipped_value).is_empty() or String(equipped_value).length() > 64:
 		return {}

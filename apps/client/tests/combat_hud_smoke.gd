@@ -393,6 +393,10 @@ func _check_growth_interaction() -> void:
 	await process_frame
 	if int(bag.selected) != 1:
 		_fail("tapping a bag slot did not select it")
+	_tap((slots[5] as Rect2).get_center(), 41)
+	await process_frame
+	if int(bag.selected) != 1:
+		_fail("tapping an empty bag slot changed selection")
 	_tap((bag_rects["equip"] as Rect2).get_center(), 43)
 	await process_frame
 	if equipped_requests != ["drop.1"]:

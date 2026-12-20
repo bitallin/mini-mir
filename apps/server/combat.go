@@ -361,7 +361,7 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 		}
 	case "pickup":
 		if w.growth != nil {
-			w.growth.queuePickup(p, f, input.RequestID, input.DropID)
+			w.growth.queuePickup(w, p, f, input.RequestID, input.DropID)
 		}
 	case "equip":
 		if w.growth != nil {

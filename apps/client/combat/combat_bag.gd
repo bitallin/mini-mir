@@ -19,7 +19,6 @@ var self_state: Dictionary = {}
 var selected := 0
 var confirm_discard := false
 var alive := true
-var _dragging := false
 
 
 func _ready() -> void:
@@ -183,9 +182,13 @@ func handle_tap(point: Vector2) -> bool:
 			discard_requested.emit(String(_selected_entry().get("id", "")))
 		queue_redraw()
 		return true
+	var bag: Array = self_state.get("growth", {}).get("bag", [])
 	var slots: Array = rects["slots"]
 	for index in slots.size():
 		if (slots[index] as Rect2).has_point(point):
+			if index >= bag.size():
+				sound_requested.emit("cancel")
+				return true
 			if selected != index:
 				selected = index
 				confirm_discard = false

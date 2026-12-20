@@ -133,7 +133,8 @@ func (h *worldEndpoint) flushCheckpoints(state *instance) error {
 				return fmt.Errorf("checkpoint failed for character %s", p.ID)
 			}
 			if state.writes != nil && (p.pendingSave || p.position != p.saved ||
-				state.combatDirty(p) || state.mapCombatDirty()) {
+				state.combatDirty(p) || state.mapCombatDirty() || state.mapGrowthDirty() ||
+				state.pendingPickup != nil) {
 				pending = true
 			}
 		}
@@ -185,7 +186,7 @@ func (h *worldEndpoint) saveCheckpoints(save func(context.Context, checkpoint) (
 					h.checkpoints.observeSave(time.Since(attempt))
 				}
 				if err == nil || errors.Is(err, errStaleRevision) || errors.Is(err, errOperationReuse) ||
-					errors.Is(err, errWorldFenced) || errors.Is(err, sql.ErrNoRows) {
+					errors.Is(err, errWorldFenced) || errors.Is(err, errPickupClaimed) || errors.Is(err, sql.ErrNoRows) {
 					if err != nil {
 						log.Printf("checkpoint refused for character %s: %v", point.characterID, err)
 					}
