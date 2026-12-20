@@ -699,15 +699,27 @@ func TestGrowthProfileValidationAndBundleLoading(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := map[string]func(*growthProfile){
-		"bad xp":            func(p *growthProfile) { p.Player.XPToNext = []int{0, 1, 2, 3, 4, 5, 6, 7, 8} },
-		"two starters":      func(p *growthProfile) { item := p.Items["item.lost_moonspine"]; item.Starter = true; p.Items["item.lost_moonspine"] = item },
-		"missing first":     func(p *growthProfile) { p.FirstDrop = "item.ghost" },
-		"weight over 100":   func(p *growthProfile) { p.Monsters["monster.dummy"] = monsterReward{XP: 1, Drops: []growthDropRule{{Item: "item.lost_moonspine", Weight: 101}}} },
-		"negative xp":       func(p *growthProfile) { p.Monsters["monster.dummy"] = monsterReward{XP: 0} },
-		"duplicate drop":    func(p *growthProfile) { p.Monsters["monster.dummy"] = monsterReward{XP: 1, Drops: []growthDropRule{{Item: "item.lost_moonspine", Weight: 1}, {Item: "item.lost_moonspine", Weight: 1}}} },
-		"bad pickup range":  func(p *growthProfile) { p.Player.PickupRangeM = 0 },
-		"bad ownership":     func(p *growthProfile) { p.Player.OwnershipTicks = 0 },
-		"bad item asset":    func(p *growthProfile) { item := p.Items["item.lost_moonspine"]; item.Asset = ""; p.Items["item.lost_moonspine"] = item },
+		"bad xp": func(p *growthProfile) { p.Player.XPToNext = []int{0, 1, 2, 3, 4, 5, 6, 7, 8} },
+		"two starters": func(p *growthProfile) {
+			item := p.Items["item.lost_moonspine"]
+			item.Starter = true
+			p.Items["item.lost_moonspine"] = item
+		},
+		"missing first": func(p *growthProfile) { p.FirstDrop = "item.ghost" },
+		"weight over 100": func(p *growthProfile) {
+			p.Monsters["monster.dummy"] = monsterReward{XP: 1, Drops: []growthDropRule{{Item: "item.lost_moonspine", Weight: 101}}}
+		},
+		"negative xp": func(p *growthProfile) { p.Monsters["monster.dummy"] = monsterReward{XP: 0} },
+		"duplicate drop": func(p *growthProfile) {
+			p.Monsters["monster.dummy"] = monsterReward{XP: 1, Drops: []growthDropRule{{Item: "item.lost_moonspine", Weight: 1}, {Item: "item.lost_moonspine", Weight: 1}}}
+		},
+		"bad pickup range": func(p *growthProfile) { p.Player.PickupRangeM = 0 },
+		"bad ownership":    func(p *growthProfile) { p.Player.OwnershipTicks = 0 },
+		"bad item asset": func(p *growthProfile) {
+			item := p.Items["item.lost_moonspine"]
+			item.Asset = ""
+			p.Items["item.lost_moonspine"] = item
+		},
 	}
 	for name, mutate := range cases {
 		clone := *profile
@@ -805,8 +817,8 @@ func TestLoadWorldConfigReadsGrowthProfile(t *testing.T) {
 		t.Fatalf("growth profile not loaded: %+v", config.Layout.Growth)
 	}
 	for name, broken := range map[string]string{
-		"map mismatch":  strings.Replace(bundle, `"map":"map.test"`, `"map":"map.other"`, 1),
-		"base max hp":   strings.Replace(bundle, `"base_max_hp":120`, `"base_max_hp":121`, 1),
+		"map mismatch":   strings.Replace(bundle, `"map":"map.test"`, `"map":"map.other"`, 1),
+		"base max hp":    strings.Replace(bundle, `"base_max_hp":120`, `"base_max_hp":121`, 1),
 		"missing reward": strings.Replace(bundle, `"monsters":{"monster.dummy":`, `"monsters":{"monster.other":`, 1),
 		"unknown reward": strings.Replace(bundle, `"monsters":{"monster.dummy"`, `"monsters":{"monster.dummy","monster.other"`, 1),
 	} {

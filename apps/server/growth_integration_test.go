@@ -127,7 +127,7 @@ func TestPostgresPickupClaimIsAtomicIdempotentAndFenced(t *testing.T) {
 
 	progress := &playerProgressState{
 		Level: 1, XP: 25, Equipped: starterInstanceID,
-		Bag: []ownedItem{{ID: starterInstanceID, Item: "item.moss_iron_spear"}, {ID: "drop.1", Item: "item.lost_moonspine"}},
+		Bag:              []ownedItem{{ID: starterInstanceID, Item: "item.moss_iron_spear"}, {ID: "drop.1", Item: "item.lost_moonspine"}},
 		FirstDropGranted: true,
 		Pickups:          []pickupRecord{{RequestID: "req-1", DropID: "drop.1", Item: "item.lost_moonspine"}},
 	}

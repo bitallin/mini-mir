@@ -247,8 +247,8 @@ func newGrowth(profile *growthProfile, c *combat) *growth {
 func (g *growth) ensureProgress(p *player) *progressState {
 	if p.progress == nil {
 		p.progress = &progressState{
-			level: 1,
-			bag:   []ownedItem{{ID: starterInstanceID, Item: g.profile.Player.StarterItem}},
+			level:    1,
+			bag:      []ownedItem{{ID: starterInstanceID, Item: g.profile.Player.StarterItem}},
 			equipped: starterInstanceID,
 		}
 	}
