@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Combat profile v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "map",
+    "player",
+    "monster_assets"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^combat\\.[a-z][a-z0-9_]{0,63}(?![\\s\\S])"
+    },
+    "map": {
+      "type": "string",
+      "pattern": "^map\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "player": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_hp",
+        "attack_damage",
+        "attack_range_m",
+        "target_select_range_m",
+        "swing_ticks",
+        "impact_ticks",
+        "respawn_ticks"
+      ],
+      "properties": {
+        "max_hp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "attack_damage": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "attack_range_m": {
+          "type": "number",
+          "minimum": 0.8,
+          "maximum": 4.0
+        },
+        "target_select_range_m": {
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 12.0
+        },
+        "swing_ticks": {
+          "type": "integer",
+          "minimum": 6,
+          "maximum": 60
+        },
+        "impact_ticks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 59
+        },
+        "respawn_ticks": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 400
+        }
+      }
+    },
+    "monster_assets": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 32,
+      "propertyNames": {
+        "pattern": "^asset\\.[a-z][a-z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^monster\\.[a-z][a-z0-9_]{0,63}$"
+      }
+    }
+  }
+}

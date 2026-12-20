@@ -1,0 +1,912 @@
+package main
+
+import (
+	"fmt"
+	"math"
+	"sort"
+)
+
+const (
+	combatStateIdle    = "idle"
+	combatStateChase   = "chase"
+	combatStateWindup  = "windup"
+	combatStateRecover = "recover"
+	combatStateReturn  = "return"
+	combatStateDead    = "dead"
+
+	eventSwing     = "swing"
+	eventHit       = "hit"
+	eventMiss      = "miss"
+	eventDenied    = "denied"
+	eventTelegraph = "telegraph"
+	eventHurt      = "hurt"
+	eventDodge     = "dodge"
+	eventDeath     = "death"
+	eventRespawn   = "respawn"
+)
+
+type playerRules struct {
+	MaxHP              int     `json:"max_hp"`
+	AttackDamage       int     `json:"attack_damage"`
+	AttackRangeM       float64 `json:"attack_range_m"`
+	TargetSelectRangeM float64 `json:"target_select_range_m"`
+	SwingTicks         int     `json:"swing_ticks"`
+	ImpactTicks        int     `json:"impact_ticks"`
+	RespawnTicks       int     `json:"respawn_ticks"`
+}
+
+type monsterStats struct {
+	MaxHP              int     `json:"max_hp"`
+	AttackDamage       int     `json:"attack_damage"`
+	MoveSpeedMps       float64 `json:"move_speed_mps"`
+	AggroRadiusM       float64 `json:"aggro_radius_m"`
+	LeashRadiusM       float64 `json:"leash_radius_m"`
+	AttackRangeM       float64 `json:"attack_range_m"`
+	AttackRadiusM      float64 `json:"attack_radius_m"`
+	AttackHalfAngleDeg float64 `json:"attack_half_angle_deg"`
+	BodyRadiusM        float64 `json:"body_radius_m"`
+	StandoffRadiusM    float64 `json:"standoff_radius_m"`
+}
+
+type monsterTimings struct {
+	TelegraphTicks int `json:"telegraph_ticks"`
+	RecoverTicks   int `json:"recover_ticks"`
+	RespawnTicks   int `json:"respawn_ticks"`
+}
+
+type monsterRules struct {
+	DisplayName string         `json:"display_name"`
+	Stats       monsterStats   `json:"stats"`
+	Timings     monsterTimings `json:"timings"`
+}
+
+type spawnDef struct {
+	ID      string  `json:"id"`
+	Monster string  `json:"monster"`
+	Slot    string  `json:"slot"`
+	X       float64 `json:"x"`
+	Z       float64 `json:"z"`
+}
+
+type combatProfile struct {
+	ID         string                  `json:"id"`
+	Navigation *navigation             `json:"navigation"`
+	Player     playerRules             `json:"player"`
+	Monsters   map[string]monsterRules `json:"monsters"`
+	Spawns     []spawnDef              `json:"spawns"`
+}
+
+type combatPlayerState struct {
+	ID      string  `json:"id"`
+	HP      int     `json:"hp"`
+	MaxHP   int     `json:"max_hp"`
+	Alive   bool    `json:"alive"`
+	Target  string  `json:"target,omitempty"`
+	Swing   int     `json:"swing,omitempty"`
+	AimX    float64 `json:"aim_x,omitempty"`
+	AimZ    float64 `json:"aim_z,omitempty"`
+	Respawn int     `json:"respawn,omitempty"`
+}
+
+// playerCombatState is the durable part of a fighter; transient swing and
+// input state is never checkpointed.
+type playerCombatState struct {
+	HP      int    `json:"hp"`
+	Alive   bool   `json:"alive"`
+	Respawn int    `json:"respawn,omitempty"`
+	Target  string `json:"target,omitempty"`
+}
+
+// mapCombatState is the durable shared monster state for one map instance.
+type mapCombatState struct {
+	Monsters []monsterState `json:"monsters"`
+}
+
+type monsterState struct {
+	ID       string  `json:"id"`
+	Template string  `json:"template"`
+	X        float64 `json:"x"`
+	Z        float64 `json:"z"`
+	HP       int     `json:"hp"`
+	MaxHP    int     `json:"max_hp"`
+	State    string  `json:"state"`
+	Warning  int     `json:"warning,omitempty"`
+	Recover  int     `json:"recover,omitempty"`
+	AimX     float64 `json:"aim_x,omitempty"`
+	AimZ     float64 `json:"aim_z,omitempty"`
+	Target   string  `json:"target,omitempty"`
+	Respawn  int     `json:"respawn,omitempty"`
+}
+
+type combatEvent struct {
+	Seq    uint64  `json:"seq"`
+	Tick   uint64  `json:"tick"`
+	Kind   string  `json:"kind"`
+	Source string  `json:"source,omitempty"`
+	Target string  `json:"target,omitempty"`
+	Amount int     `json:"amount,omitempty"`
+	X      float64 `json:"x"`
+	Z      float64 `json:"z"`
+	AimX   float64 `json:"aim_x,omitempty"`
+	AimZ   float64 `json:"aim_z,omitempty"`
+}
+
+type combatSnapshot struct {
+	Players  []combatPlayerState `json:"players"`
+	Monsters []monsterState      `json:"monsters,omitempty"`
+	Events   []combatEvent       `json:"events,omitempty"`
+}
+
+type fighter struct {
+	hp, maxHP      int
+	alive          bool
+	swing          int
+	swingTarget    string
+	selectedTarget string
+	respawn        int
+	aimX, aimZ     float64
+	lastX, lastZ   float64
+	attackHeld     bool
+	attackPending  bool
+	denyTicks      int
+	actionSeq      uint64
+	ackActionSeq   uint64
+	eventSeq       uint64
+	version        uint64
+}
+
+type combatMonster struct {
+	id       string
+	template string
+	homeX    float64
+	homeZ    float64
+	x, z     float64
+	hp       int
+	state    string
+	warning  int
+	recover  int
+	respawn  int
+	aimX     float64
+	aimZ     float64
+	target   string
+}
+
+type combat struct {
+	profile     *combatProfile
+	nav         *navigation
+	rules       playerRules
+	monsters    []*combatMonster
+	monsterByID map[string]*combatMonster
+	events      []combatEvent
+	eventSeq    uint64
+	tick        uint64
+	mapVersion  uint64
+}
+
+func validateCombatProfile(profile *combatProfile) error {
+	if profile == nil {
+		return nil
+	}
+	rules := profile.Player
+	if rules.MaxHP <= 0 || rules.AttackDamage <= 0 || rules.AttackRangeM <= 0 ||
+		rules.TargetSelectRangeM < rules.AttackRangeM ||
+		rules.SwingTicks <= 0 || rules.ImpactTicks <= 0 || rules.ImpactTicks >= rules.SwingTicks || rules.RespawnTicks <= 0 {
+		return fmt.Errorf("combat profile %s has invalid player rules", profile.ID)
+	}
+	if err := profile.Navigation.validate(); err != nil {
+		return fmt.Errorf("combat profile %s: %w", profile.ID, err)
+	}
+	if len(profile.Spawns) == 0 {
+		return fmt.Errorf("combat profile %s has no monster spawns", profile.ID)
+	}
+	seen := make(map[string]bool, len(profile.Spawns))
+	for _, spawn := range profile.Spawns {
+		if spawn.ID == "" || seen[spawn.ID] {
+			return fmt.Errorf("combat profile %s has an empty or duplicate spawn ID", profile.ID)
+		}
+		seen[spawn.ID] = true
+		rules, ok := profile.Monsters[spawn.Monster]
+		if !ok {
+			return fmt.Errorf("combat profile %s spawn %s references unknown monster %s", profile.ID, spawn.ID, spawn.Monster)
+		}
+		if rules.Stats.MaxHP <= 0 || rules.Stats.AttackDamage <= 0 || rules.Stats.MoveSpeedMps <= 0 ||
+			rules.Stats.AttackRangeM <= 0 || rules.Stats.AttackRadiusM < rules.Stats.AttackRangeM ||
+			rules.Stats.AttackHalfAngleDeg <= 0 || rules.Stats.AttackHalfAngleDeg >= 90 ||
+			rules.Stats.StandoffRadiusM < rules.Stats.BodyRadiusM || rules.Stats.StandoffRadiusM > rules.Stats.AttackRangeM ||
+			profile.Player.AttackRangeM <= rules.Stats.StandoffRadiusM ||
+			rules.Timings.TelegraphTicks <= 0 || rules.Timings.RecoverTicks <= 0 || rules.Timings.RespawnTicks <= 0 {
+			return fmt.Errorf("combat profile %s monster %s has invalid rules", profile.ID, spawn.Monster)
+		}
+		if !profile.Navigation.canStand(spawn.X, spawn.Z, nil) || profile.Navigation.inSafeZone(spawn.X, spawn.Z) {
+			return fmt.Errorf("combat profile %s spawn %s is not on free wild ground", profile.ID, spawn.ID)
+		}
+	}
+	return nil
+}
+
+func newCombat(profile *combatProfile) *combat {
+	c := &combat{
+		profile: profile, nav: profile.Navigation, rules: profile.Player,
+		monsterByID: make(map[string]*combatMonster, len(profile.Spawns)),
+	}
+	for _, spawn := range profile.Spawns {
+		rules := profile.Monsters[spawn.Monster]
+		m := &combatMonster{
+			id: spawn.ID, template: spawn.Monster, homeX: spawn.X, homeZ: spawn.Z,
+			x: spawn.X, z: spawn.Z, hp: rules.Stats.MaxHP, state: combatStateIdle,
+		}
+		c.monsters = append(c.monsters, m)
+		c.monsterByID[m.id] = m
+	}
+	return c
+}
+
+func (c *combat) ensureFighter(p *player) *fighter {
+	if p.fighter == nil {
+		p.fighter = &fighter{
+			hp: c.rules.MaxHP, maxHP: c.rules.MaxHP, alive: true,
+			lastX: 1, eventSeq: c.eventSeq,
+		}
+	}
+	return p.fighter
+}
+
+// resetFighterForConnection clears per-connection command state and makes the
+// welcome baseline the event cursor so old feedback is never replayed.
+func (c *combat) resetFighterForConnection(p *player) {
+	f := c.ensureFighter(p)
+	f.attackHeld = false
+	f.attackPending = false
+	f.denyTicks = 0
+	f.actionSeq = 0
+	f.ackActionSeq = 0
+	f.eventSeq = c.eventSeq
+}
+
+func (c *combat) emit(kind, source, target string, amount int, x, z, aimX, aimZ float64) {
+	c.eventSeq++
+	c.events = append(c.events, combatEvent{
+		Seq: c.eventSeq, Tick: c.tick, Kind: kind, Source: source, Target: target, Amount: amount,
+		X: x, Z: z, AimX: aimX, AimZ: aimZ,
+	})
+	if len(c.events) > 128 {
+		copy(c.events, c.events[len(c.events)-64:])
+		c.events = c.events[:64]
+	}
+}
+
+func (c *combat) sortedPlayers(w *instance) []*player {
+	players := make([]*player, 0, len(w.players))
+	for _, p := range w.players {
+		players = append(players, p)
+	}
+	sort.Slice(players, func(i, j int) bool { return players[i].ID < players[j].ID })
+	return players
+}
+
+func active(players []*player) []*player {
+	out := make([]*player, 0, len(players))
+	for _, p := range players {
+		if p.connection != nil && p.connection.ctx.Err() == nil && p.fighter != nil && p.fighter.alive {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func (c *combat) applyAction(w *instance, token string, source *peer, seq uint64, action string, held bool, target string) {
+	p := w.players[token]
+	if p == nil || p.connection != source || source.ctx.Err() != nil || seq == 0 {
+		return
+	}
+	f := c.ensureFighter(p)
+	if seq <= f.actionSeq {
+		return
+	}
+	f.actionSeq = seq
+	f.ackActionSeq = seq
+	if action == "target" {
+		if !f.alive {
+			c.setSelectedTarget(f, "")
+			return
+		}
+		c.selectPlayerTarget(p, f, target)
+		return
+	}
+	if action != "attack" || !f.alive {
+		if action != "attack" {
+			f.attackHeld = false
+		} else {
+			f.attackHeld = false
+			f.attackPending = false
+		}
+		return
+	}
+	if held {
+		f.attackHeld = true
+		f.attackPending = true
+	} else {
+		f.attackHeld = false
+	}
+}
+
+func (c *combat) setSelectedTarget(f *fighter, targetID string) {
+	if f.selectedTarget != targetID {
+		f.selectedTarget = targetID
+		f.version++
+	}
+}
+
+func (c *combat) selectPlayerTarget(p *player, f *fighter, targetID string) {
+	if targetID == "" {
+		c.setSelectedTarget(f, "")
+		return
+	}
+	m := c.monsterByID[targetID]
+	if m == nil || m.hp <= 0 || m.state == combatStateDead ||
+		math.Hypot(p.X-m.x, p.Z-m.z) > c.rules.TargetSelectRangeM+1e-9 {
+		c.setSelectedTarget(f, "")
+		return
+	}
+	c.setSelectedTarget(f, targetID)
+}
+
+func (c *combat) validateSelectedTarget(p *player, f *fighter) {
+	if f.selectedTarget == "" {
+		return
+	}
+	m := c.monsterByID[f.selectedTarget]
+	if m == nil || m.hp <= 0 || m.state == combatStateDead ||
+		math.Hypot(p.X-m.x, p.Z-m.z) > c.rules.TargetSelectRangeM+1e-9 {
+		c.setSelectedTarget(f, "")
+	}
+}
+
+func (c *combat) movePlayer(w *instance, p *player, distance float64) {
+	f := p.fighter
+	if f != nil && !f.alive {
+		return
+	}
+	extra := make([]circle, 0, 4)
+	if c != nil {
+		for _, m := range c.monsters {
+			if m.hp <= 0 {
+				continue
+			}
+			rules := c.profile.Monsters[m.template]
+			extra = append(extra, circle{x: m.x, z: m.z, r: rules.Stats.StandoffRadiusM})
+		}
+	}
+	p.X, p.Z = c.nav.resolveStep(p.X, p.Z, p.dx*distance, p.dz*distance, extra)
+	if p.dx != 0 || p.dz != 0 {
+		f := c.ensureFighter(p)
+		f.lastX, f.lastZ = p.dx, p.dz
+	}
+}
+
+func (c *combat) step(w *instance) {
+	c.tick = w.tick
+	players := c.sortedPlayers(w)
+	before := c.monsterFingerprint()
+	c.stepPlayers(w, players)
+	c.stepMonsters(w, active(players))
+	if c.monsterFingerprint() != before {
+		c.mapVersion++
+	}
+}
+
+func (c *combat) monsterFingerprint() uint64 {
+	hash := uint64(1469598103934665603)
+	add := func(value uint64) {
+		hash ^= value
+		hash *= 1099511628211
+	}
+	for _, m := range c.monsters {
+		add(uint64(math.Float64bits(m.x)))
+		add(uint64(math.Float64bits(m.z)))
+		add(uint64(m.hp))
+		add(uint64(m.warning))
+		add(uint64(m.recover))
+		add(uint64(m.respawn))
+		add(uint64(math.Float64bits(m.aimX)))
+		add(uint64(math.Float64bits(m.aimZ)))
+		for index := 0; index < len(m.state); index++ {
+			add(uint64(m.state[index]))
+		}
+		for index := 0; index < len(m.target); index++ {
+			add(uint64(m.target[index]))
+		}
+		add(0xff)
+	}
+	return hash
+}
+
+func (c *combat) stepPlayers(w *instance, players []*player) {
+	for _, p := range players {
+		f := c.ensureFighter(p)
+		if f.denyTicks > 0 {
+			f.denyTicks--
+		}
+		if !f.alive {
+			f.swing = 0
+			f.swingTarget = ""
+			f.attackHeld = false
+			f.attackPending = false
+			if f.respawn > 0 {
+				f.respawn--
+				f.version++
+				if f.respawn == 0 {
+					c.respawnPlayer(p, f)
+				}
+			}
+			continue
+		}
+		if p.connection == nil || p.connection.ctx.Err() != nil {
+			f.swing = 0
+			f.swingTarget = ""
+			c.validateSelectedTarget(p, f)
+			continue
+		}
+		c.validateSelectedTarget(p, f)
+		if f.swing > 0 {
+			f.swing--
+			if f.swing == c.rules.SwingTicks-c.rules.ImpactTicks {
+				c.resolvePlayerSwing(w, p, f)
+			}
+		}
+		if f.attackPending || (f.attackHeld && f.swing == 0) {
+			f.attackPending = false
+			if f.swing == 0 {
+				c.startPlayerSwing(w, p, f)
+			}
+		}
+	}
+}
+
+func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
+	if c.nav.inSafeZone(p.X, p.Z) {
+		if f.denyTicks == 0 {
+			c.emit(eventDenied, p.ID, "", 0, p.X, p.Z, 0, 0)
+			f.denyTicks = 10
+		}
+		return
+	}
+	target := c.monsterByID[f.selectedTarget]
+	if target != nil && (target.hp <= 0 || target.state == combatStateDead) {
+		c.setSelectedTarget(f, "")
+		target = nil
+	}
+	if target == nil {
+		best := math.Inf(1)
+		for _, m := range c.monsters {
+			if m.hp <= 0 {
+				continue
+			}
+			d := math.Hypot(p.X-m.x, p.Z-m.z)
+			if d <= c.rules.AttackRangeM+1e-9 && (d < best-1e-9 || (math.Abs(d-best) <= 1e-9 && (target == nil || m.id < target.id))) {
+				target, best = m, d
+			}
+		}
+	}
+	aimX, aimZ := f.lastX, f.lastZ
+	if math.Hypot(aimX, aimZ) < 1e-6 {
+		aimX, aimZ = 1, 0
+	}
+	targetID := ""
+	if target != nil {
+		aimX, aimZ = target.x-p.X, target.z-p.Z
+		targetID = target.id
+	}
+	length := math.Hypot(aimX, aimZ)
+	if length > 1e-6 {
+		aimX, aimZ = aimX/length, aimZ/length
+	}
+	f.swing = c.rules.SwingTicks
+	f.swingTarget = targetID
+	f.aimX, f.aimZ = aimX, aimZ
+	c.emit(eventSwing, p.ID, targetID, 0, p.X, p.Z, aimX, aimZ)
+}
+
+func (c *combat) resolvePlayerSwing(w *instance, p *player, f *fighter) {
+	m := c.monsterByID[f.swingTarget]
+	if m == nil || m.hp <= 0 || math.Hypot(p.X-m.x, p.Z-m.z) > c.rules.AttackRangeM+0.05 {
+		c.emit(eventMiss, p.ID, f.swingTarget, 0, p.X, p.Z, f.aimX, f.aimZ)
+		return
+	}
+	m.hp = max(0, m.hp-c.rules.AttackDamage)
+	rules := c.profile.Monsters[m.template]
+	c.emit(eventHit, p.ID, m.id, c.rules.AttackDamage, m.x, m.z, 0, 0)
+	if m.hp == 0 {
+		m.state = combatStateDead
+		m.warning, m.recover, m.target = 0, 0, ""
+		m.respawn = rules.Timings.RespawnTicks
+		if f.selectedTarget == m.id {
+			c.setSelectedTarget(f, "")
+		}
+		c.emit(eventDeath, m.id, p.ID, 0, m.x, m.z, 0, 0)
+		return
+	}
+	if m.state == combatStateIdle || m.state == combatStateReturn {
+		m.state = combatStateChase
+		m.target = p.ID
+	}
+}
+
+func (c *combat) hurtPlayer(w *instance, target *player, amount int, source string) {
+	f := target.fighter
+	if f == nil || !f.alive || amount <= 0 {
+		return
+	}
+	f.hp = max(0, f.hp-amount)
+	f.version++
+	c.emit(eventHurt, source, target.ID, amount, target.X, target.Z, 0, 0)
+	if f.hp > 0 {
+		return
+	}
+	f.alive = false
+	f.swing, f.swingTarget = 0, ""
+	c.setSelectedTarget(f, "")
+	f.attackHeld, f.attackPending = false, false
+	f.respawn = c.rules.RespawnTicks
+	f.version++
+	target.dx, target.dz = 0, 0
+	target.lastInputAt = target.lastInputAt.Add(-inputLifetime)
+	c.emit(eventDeath, target.ID, source, 0, target.X, target.Z, 0, 0)
+}
+
+func (c *combat) respawnPlayer(p *player, f *fighter) {
+	p.X, p.Z = c.nav.ReturnXZ[0], c.nav.ReturnXZ[1]
+	f.hp, f.alive, f.respawn = f.maxHP, true, 0
+	f.swing, f.swingTarget = 0, ""
+	c.setSelectedTarget(f, "")
+	f.attackHeld, f.attackPending = false, false
+	f.lastX, f.lastZ = 1, 0
+	f.version++
+	c.emit(eventRespawn, p.ID, "", 0, p.X, p.Z, 0, 0)
+}
+
+func (c *combat) selectMonsterTarget(m *combatMonster, rules monsterRules, players []*player) *player {
+	var best *player
+	bestDistance := math.Inf(1)
+	for _, p := range players {
+		if c.nav.inSafeZone(p.X, p.Z) {
+			continue
+		}
+		d := math.Hypot(p.X-m.x, p.Z-m.z)
+		limit := rules.Stats.AggroRadiusM
+		if m.target != "" && p.ID == m.target {
+			limit = max(limit, rules.Stats.LeashRadiusM)
+		}
+		if d > limit+1e-9 {
+			continue
+		}
+		if d < bestDistance-1e-9 || (math.Abs(d-bestDistance) <= 1e-9 && (best == nil || p.ID < best.ID)) {
+			best, bestDistance = p, d
+		}
+	}
+	return best
+}
+
+func (c *combat) monsterStepAllowed(m *combatMonster, nx, nz float64, rules monsterRules, others []*combatMonster) bool {
+	if !c.nav.canStand(nx, nz, nil) {
+		return false
+	}
+	if math.Hypot(nx-m.homeX, nz-m.homeZ) > rules.Stats.LeashRadiusM+1e-9 {
+		return false
+	}
+	for _, other := range others {
+		if other == m || other.hp <= 0 {
+			continue
+		}
+		otherRules := c.profile.Monsters[other.template]
+		minimum := (rules.Stats.BodyRadiusM + otherRules.Stats.BodyRadiusM) * 0.85
+		if math.Hypot(nx-other.x, nz-other.z) < minimum-1e-9 {
+			return false
+		}
+	}
+	return true
+}
+
+func (c *combat) moveMonster(m *combatMonster, dx, dz float64, rules monsterRules, others []*combatMonster) bool {
+	for _, angle := range []float64{0, 0.55, -0.55, 1.1, -1.1} {
+		cos, sin := math.Cos(angle), math.Sin(angle)
+		mx, mz := dx*cos-dz*sin, dx*sin+dz*cos
+		for _, candidate := range [][2]float64{{m.x + mx, m.z + mz}, {m.x + mx, m.z}, {m.x, m.z + mz}} {
+			if c.monsterStepAllowed(m, candidate[0], candidate[1], rules, others) {
+				if math.Hypot(candidate[0]-m.x, candidate[1]-m.z) < 1e-9 {
+					continue
+				}
+				m.x, m.z = candidate[0], candidate[1]
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (c *combat) returnMonsterHome(m *combatMonster, rules monsterRules) {
+	dx, dz := m.homeX-m.x, m.homeZ-m.z
+	dist := math.Hypot(dx, dz)
+	if dist <= 1e-6 {
+		m.x, m.z = m.homeX, m.homeZ
+		return
+	}
+	step := rules.Stats.MoveSpeedMps * 1.25 * tickPeriod.Seconds()
+	if dist <= step+0.02 {
+		m.x, m.z = m.homeX, m.homeZ
+		m.state = combatStateIdle
+		m.hp = rules.Stats.MaxHP
+		m.target = ""
+		m.warning, m.recover = 0, 0
+		return
+	}
+	// Returning monsters ignore body separation so they never stall on a pack mate.
+	m.x, m.z = c.nav.resolveStep(m.x, m.z, dx/dist*step, dz/dist*step, nil)
+	if math.Hypot(m.x-m.homeX, m.z-m.homeZ) > rules.Stats.LeashRadiusM {
+		m.x, m.z = m.homeX, m.homeZ
+		m.state = combatStateIdle
+		m.hp = rules.Stats.MaxHP
+		m.target = ""
+	}
+}
+
+func (c *combat) stepMonsters(w *instance, players []*player) {
+	for _, m := range c.monsters {
+		rules := c.profile.Monsters[m.template]
+		if m.state == combatStateDead || m.hp <= 0 {
+			if m.respawn > 0 {
+				m.respawn--
+				if m.respawn == 0 {
+					m.x, m.z = m.homeX, m.homeZ
+					m.hp = rules.Stats.MaxHP
+					m.state = combatStateIdle
+					m.warning, m.recover, m.target = 0, 0, ""
+					c.emit(eventRespawn, m.id, "", 0, m.x, m.z, 0, 0)
+				}
+			}
+			continue
+		}
+		switch m.state {
+		case combatStateWindup:
+			m.warning--
+			if m.warning <= 0 {
+				m.warning = 0
+				c.resolveMonsterImpact(w, m, rules, players)
+				m.state = combatStateRecover
+				m.recover = rules.Timings.RecoverTicks
+			}
+			continue
+		case combatStateRecover:
+			m.recover--
+			if m.recover <= 0 {
+				m.recover = 0
+				m.state = combatStateIdle
+				m.target = ""
+			}
+			continue
+		case combatStateReturn:
+			c.returnMonsterHome(m, rules)
+			continue
+		}
+		if math.Hypot(m.x-m.homeX, m.z-m.homeZ) >= rules.Stats.LeashRadiusM {
+			m.state = combatStateReturn
+			m.target = ""
+			c.returnMonsterHome(m, rules)
+			continue
+		}
+		target := c.selectMonsterTarget(m, rules, players)
+		if target == nil {
+			m.target = ""
+			if math.Hypot(m.x-m.homeX, m.z-m.homeZ) > 0.03 {
+				m.state = combatStateReturn
+				c.returnMonsterHome(m, rules)
+			} else {
+				m.state = combatStateIdle
+			}
+			continue
+		}
+		m.target = target.ID
+		m.state = combatStateChase
+		dx, dz := target.X-m.x, target.Z-m.z
+		dist := math.Hypot(dx, dz)
+		if dist <= rules.Stats.AttackRangeM+1e-9 {
+			m.state = combatStateWindup
+			m.warning = rules.Timings.TelegraphTicks
+			if dist > 1e-6 {
+				m.aimX, m.aimZ = dx/dist, dz/dist
+			} else {
+				m.aimX, m.aimZ = 1, 0
+			}
+			c.emit(eventTelegraph, m.id, target.ID, 0, m.x, m.z, m.aimX, m.aimZ)
+			continue
+		}
+		step := rules.Stats.MoveSpeedMps * tickPeriod.Seconds()
+		stopAt := rules.Stats.AttackRangeM * 0.85
+		step = min(step, max(0, dist-stopAt))
+		if step <= 0 {
+			continue
+		}
+		c.moveMonster(m, dx/dist*step, dz/dist*step, rules, c.monsters)
+	}
+}
+
+func (c *combat) resolveMonsterImpact(w *instance, m *combatMonster, rules monsterRules, players []*player) {
+	half := rules.Stats.AttackHalfAngleDeg * math.Pi / 180
+	cosHalf := math.Cos(half)
+	hit := make(map[string]bool)
+	var lockTarget *player
+	for _, p := range players {
+		if p.ID == m.target {
+			lockTarget = p
+		}
+		if !p.fighter.alive || c.nav.inSafeZone(p.X, p.Z) {
+			continue
+		}
+		dx, dz := p.X-m.x, p.Z-m.z
+		dist := math.Hypot(dx, dz)
+		if dist > rules.Stats.AttackRadiusM+1e-9 {
+			continue
+		}
+		along := dx*m.aimX + dz*m.aimZ
+		if dist > 1e-9 && along < dist*cosHalf-1e-9 {
+			continue
+		}
+		hit[p.ID] = true
+		c.hurtPlayer(w, p, rules.Stats.AttackDamage, m.id)
+	}
+	if lockTarget != nil && !hit[lockTarget.ID] && lockTarget.fighter.alive && !c.nav.inSafeZone(lockTarget.X, lockTarget.Z) {
+		c.emit(eventDodge, m.id, lockTarget.ID, 0, lockTarget.X, lockTarget.Z, m.aimX, m.aimZ)
+	}
+}
+
+func (c *combat) snapshot(w *instance, viewer *player, positions []position, baseline bool) *combatSnapshot {
+	f := c.ensureFighter(viewer)
+	visible := make(map[string]bool, len(positions))
+	for _, point := range positions {
+		visible[point.ID] = true
+	}
+	byID := make(map[string]*player, len(w.players))
+	for _, p := range w.players {
+		byID[p.ID] = p
+	}
+	view := &combatSnapshot{Players: make([]combatPlayerState, 0, len(positions))}
+	for _, point := range positions {
+		p := byID[point.ID]
+		if p == nil {
+			continue
+		}
+		pf := c.ensureFighter(p)
+		state := combatPlayerState{
+			ID: p.ID, HP: pf.hp, MaxHP: pf.maxHP, Alive: pf.alive, Target: pf.selectedTarget,
+			Swing: pf.swing, AimX: pf.aimX, AimZ: pf.aimZ, Respawn: pf.respawn,
+		}
+		view.Players = append(view.Players, state)
+	}
+	radius := w.layout.InterestRadiusM
+	for _, m := range c.monsters {
+		if radius > 0 && math.Hypot(m.x-viewer.X, m.z-viewer.Z) > radius {
+			continue
+		}
+		view.Monsters = append(view.Monsters, monsterState{
+			ID: m.id, Template: m.template, X: m.x, Z: m.z, HP: m.hp,
+			MaxHP: c.profile.Monsters[m.template].Stats.MaxHP, State: m.state,
+			Warning: m.warning, AimX: m.aimX, AimZ: m.aimZ, Target: m.target, Respawn: m.respawn,
+		})
+	}
+	if !baseline {
+		for _, e := range c.events {
+			if e.Seq <= f.eventSeq {
+				continue
+			}
+			if radius > 0 && e.Source != viewer.ID && e.Target != viewer.ID &&
+				math.Hypot(e.X-viewer.X, e.Z-viewer.Z) > radius+1 {
+				continue
+			}
+			view.Events = append(view.Events, e)
+		}
+	}
+	f.eventSeq = c.eventSeq
+	return view
+}
+
+func (c *combat) exportPlayerCombat(p *player) *playerCombatState {
+	f := c.ensureFighter(p)
+	return &playerCombatState{
+		HP: f.hp, Alive: f.alive, Respawn: f.respawn, Target: f.selectedTarget,
+	}
+}
+
+func (c *combat) restorePlayerCombat(p *player, saved *playerCombatState) {
+	f := c.ensureFighter(p)
+	f.swing, f.swingTarget = 0, ""
+	f.attackHeld, f.attackPending, f.denyTicks = false, false, 0
+	f.actionSeq, f.ackActionSeq, f.aimX, f.aimZ = 0, 0, 0, 0
+	f.lastX, f.lastZ = 1, 0
+	f.eventSeq = c.eventSeq
+	if saved == nil {
+		f.version = 0
+		return
+	}
+	if saved.Alive && saved.HP > 0 {
+		f.alive = true
+		f.hp = min(max(saved.HP, 1), f.maxHP)
+		f.respawn = 0
+		c.selectPlayerTarget(p, f, saved.Target)
+	} else {
+		f.alive = false
+		f.hp = 0
+		f.respawn = min(max(saved.Respawn, 1), c.rules.RespawnTicks)
+		f.selectedTarget = ""
+	}
+	f.version = 0
+}
+
+func (c *combat) exportMapCombat() *mapCombatState {
+	saved := &mapCombatState{Monsters: make([]monsterState, 0, len(c.monsters))}
+	for _, m := range c.monsters {
+		rules := c.profile.Monsters[m.template]
+		saved.Monsters = append(saved.Monsters, monsterState{
+			ID: m.id, Template: m.template, X: m.x, Z: m.z, HP: m.hp, MaxHP: rules.Stats.MaxHP,
+			State: m.state, Warning: m.warning, Recover: m.recover, AimX: m.aimX, AimZ: m.aimZ,
+			Target: m.target, Respawn: m.respawn,
+		})
+	}
+	return saved
+}
+
+func (c *combat) restoreMapCombat(saved *mapCombatState) {
+	if saved == nil {
+		return
+	}
+	byID := make(map[string]monsterState, len(saved.Monsters))
+	for _, state := range saved.Monsters {
+		byID[state.ID] = state
+	}
+	for _, m := range c.monsters {
+		state, ok := byID[m.id]
+		if !ok || state.Template != m.template {
+			continue
+		}
+		rules := c.profile.Monsters[m.template]
+		if math.IsNaN(state.X) || math.IsInf(state.X, 0) || math.IsNaN(state.Z) || math.IsInf(state.Z, 0) ||
+			!c.nav.canStand(state.X, state.Z, nil) ||
+			math.Hypot(state.X-m.homeX, state.Z-m.homeZ) > rules.Stats.LeashRadiusM+1e-9 {
+			continue
+		}
+		hp := min(max(state.HP, 0), rules.Stats.MaxHP)
+		phase := state.State
+		m.x, m.z = state.X, state.Z
+		m.hp = hp
+		m.warning, m.recover, m.respawn = 0, 0, 0
+		m.aimX, m.aimZ = state.AimX, state.AimZ
+		if math.Hypot(m.aimX, m.aimZ) < 1e-6 {
+			m.aimX, m.aimZ = 1, 0
+		} else {
+			length := math.Hypot(m.aimX, m.aimZ)
+			m.aimX, m.aimZ = m.aimX/length, m.aimZ/length
+		}
+		m.target = state.Target
+		if hp == 0 {
+			m.state = combatStateDead
+			m.respawn = min(max(state.Respawn, 1), rules.Timings.RespawnTicks)
+			m.target = ""
+			continue
+		}
+		switch phase {
+		case combatStateIdle, combatStateChase, combatStateReturn:
+			m.state = phase
+		case combatStateWindup:
+			if state.Warning > 0 {
+				m.state = combatStateWindup
+				m.warning = min(state.Warning, rules.Timings.TelegraphTicks)
+			} else {
+				m.state = combatStateChase
+			}
+		case combatStateRecover:
+			m.state = combatStateRecover
+			m.recover = min(max(state.Recover, 1), rules.Timings.RecoverTicks)
+		default:
+			m.state = combatStateIdle
+		}
+	}
+}

@@ -2,6 +2,7 @@
 /.venv/
 /apps/client/.godot/
 /apps/client/assets/generated/
+/apps/client/assets/combat/
 /apps/client/generated/
 /apps/client/android/
 __pycache__/

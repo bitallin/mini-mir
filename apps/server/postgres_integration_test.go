@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -171,7 +172,10 @@ func TestCreationRetryAfterLostWelcome(t *testing.T) {
 		t.Fatal(err)
 	}
 	version := strings.Repeat("a", 64)
-	world := newWorldEndpoint(ctx, worldConfig{version, mapLayout{Bounds: [2]float64{12, 12}}}, store)
+	world, err := newWorldEndpoint(ctx, worldConfig{version, mapLayout{Bounds: [2]float64{12, 12}}}, store)
+	if err != nil {
+		t.Fatal(err)
+	}
 	server := httptest.NewServer(http.HandlerFunc(world.serve))
 	defer func() {
 		cancel()
@@ -243,6 +247,169 @@ func TestCreationRetryAfterLostWelcome(t *testing.T) {
 		case <-time.After(25 * time.Millisecond):
 		}
 	}
+}
+
+func TestPostgresCombatStateSurvivesRestart(t *testing.T) {
+	url := os.Getenv("MINI_LEGEND_TEST_DATABASE_URL")
+	if url == "" {
+		t.Fatal("MINI_LEGEND_TEST_DATABASE_URL is required")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	const mapID = "map.combat_persistence_test"
+	store, err := openPostgresForMap(ctx, url, mapID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	layout := testCombatLayout([]spawnDef{{ID: "actor.hound", Monster: "monster.hound", X: 8, Z: 0}})
+	layout.MapID = mapID
+	layout.Spawn = [2]float64{6.4, 0}
+	version := strings.Repeat("e", 64)
+	config := worldConfig{version, layout}
+
+	worldCtx1, stopWorld1 := context.WithCancel(ctx)
+	world1, err := newWorldEndpoint(worldCtx1, config, store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server1 := httptest.NewServer(http.HandlerFunc(world1.serve))
+	secret := make([]byte, 32)
+	if _, err := rand.Read(secret); err != nil {
+		t.Fatal(err)
+	}
+	token := hex.EncodeToString(secret)
+	digest := sha256.Sum256([]byte(token))
+
+	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(server1.URL, "http"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.CloseNow()
+	if err := writeMessage(ctx, conn, hello{
+		Type: "hello", Protocol: protocolVersion, ContentVersion: version, CreationToken: token,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var joined welcome
+	if err := readMessage(ctx, conn, &joined); err != nil {
+		t.Fatal(err)
+	}
+	if joined.Baseline.Combat == nil || len(joined.Baseline.Combat.Monsters) != 1 ||
+		joined.Baseline.Combat.Monsters[0].HP != 150 || joined.Baseline.Combat.Players[0].HP != 120 {
+		t.Fatalf("unexpected initial combat baseline: %+v", joined.Baseline.Combat)
+	}
+	target := "actor.hound"
+	if err := writeMessage(ctx, conn, actionMessage{Type: "action", ActionSeq: 1, Action: "target", Target: &target}); err != nil {
+		t.Fatal(err)
+	}
+	held := true
+	if err := writeMessage(ctx, conn, actionMessage{Type: "action", ActionSeq: 2, Action: "attack", Held: &held}); err != nil {
+		t.Fatal(err)
+	}
+	held = false
+	if err := writeMessage(ctx, conn, actionMessage{Type: "action", ActionSeq: 3, Action: "attack", Held: &held}); err != nil {
+		t.Fatal(err)
+	}
+	seenHit, seenHurt := false, false
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) && !(seenHit && seenHurt) {
+		var snap snapshot
+		if err := readMessage(ctx, conn, &snap); err != nil {
+			t.Fatal(err)
+		}
+		if snap.Combat == nil {
+			continue
+		}
+		for _, event := range snap.Combat.Events {
+			if event.Kind == eventHit && event.Source == joined.SelfID && event.Target == "actor.hound" {
+				seenHit = true
+			}
+			if event.Kind == eventHurt && event.Target == joined.SelfID {
+				seenHurt = true
+			}
+		}
+	}
+	if !seenHit || !seenHurt {
+		t.Fatalf("combat did not produce hit and hurt before restart: hit=%v hurt=%v", seenHit, seenHurt)
+	}
+	if err := world1.stop(ctx); err != nil {
+		t.Fatalf("shutdown flush: %v", err)
+	}
+	server1.Close()
+	conn.CloseNow()
+	stopWorld1()
+	<-world1.done
+	<-world1.workerDone
+
+	savedPlayer, err := store.load(ctx, token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if savedPlayer.Combat == nil || !savedPlayer.Combat.Alive || savedPlayer.Combat.HP >= 120 ||
+		savedPlayer.Combat.HP <= 0 || savedPlayer.Combat.Target != "actor.hound" {
+		t.Fatalf("combat fighter state was not checkpointed: %+v", savedPlayer.Combat)
+	}
+	savedMap, err := store.loadMapCombat(ctx)
+	if err != nil || savedMap == nil || len(savedMap.Monsters) != 1 {
+		t.Fatalf("map combat state was not checkpointed: %+v %v", savedMap, err)
+	}
+	savedMonster := savedMap.Monsters[0]
+	if savedMonster.ID != "actor.hound" || savedMonster.HP != 90 {
+		t.Fatalf("monster state was not checkpointed: %+v", savedMonster)
+	}
+	store.Close()
+
+	store2, err := openPostgresForMap(ctx, url, mapID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store2.Close()
+	store = store2
+	worldCtx2, stopWorld2 := context.WithCancel(ctx)
+	defer stopWorld2()
+	world2, err := newWorldEndpoint(worldCtx2, config, store2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server2 := httptest.NewServer(http.HandlerFunc(world2.serve))
+	defer server2.Close()
+	conn2, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(server2.URL, "http"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn2.CloseNow()
+	if err := writeMessage(ctx, conn2, hello{
+		Type: "hello", Protocol: protocolVersion, ContentVersion: version, ResumeToken: token,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var resumed welcome
+	if err := readMessage(ctx, conn2, &resumed); err != nil {
+		t.Fatal(err)
+	}
+	if resumed.Baseline.Combat == nil || len(resumed.Baseline.Combat.Players) != 1 {
+		t.Fatalf("resumed welcome lacks combat baseline: %+v", resumed)
+	}
+	connectedPlayer := resumed.Baseline.Combat.Players[0]
+	if connectedPlayer.ID != savedPlayer.ID || connectedPlayer.HP != savedPlayer.Combat.HP || !connectedPlayer.Alive ||
+		connectedPlayer.Target != savedPlayer.Combat.Target {
+		t.Fatalf("fighter combat state did not survive restart: got %+v want %+v", connectedPlayer, savedPlayer.Combat)
+	}
+	if len(resumed.Baseline.Combat.Monsters) != 1 {
+		t.Fatalf("restored baseline lacks monsters: %+v", resumed.Baseline.Combat)
+	}
+	monster := resumed.Baseline.Combat.Monsters[0]
+	if monster.ID != savedMonster.ID || monster.HP != savedMonster.HP ||
+		math.Abs(monster.X-savedMonster.X) > 1e-9 || math.Abs(monster.Z-savedMonster.Z) > 1e-9 ||
+		(savedMonster.State != combatStateDead && monster.State != savedMonster.State) {
+		t.Fatalf("monster combat state did not survive restart: got %+v want %+v", monster, savedMonster)
+	}
+	if err := world2.stop(ctx); err != nil {
+		t.Fatalf("second shutdown flush: %v", err)
+	}
+	conn2.CloseNow()
+	_, _ = store2.db.ExecContext(ctx, "DELETE FROM characters WHERE realm_id=$1 AND resume_token_hash=$2", testRealm, digest[:])
+	_, _ = store2.db.ExecContext(ctx, "DELETE FROM world_combat_state WHERE realm_id=$1 AND map_id=$2", testRealm, mapID)
 }
 
 func assertStored(t *testing.T, ctx context.Context, store *postgresStore, token string, position position, revision int64) {

@@ -1,0 +1,1155 @@
+extends Node3D
+
+signal change_server_requested
+
+const ACTOR = preload("res://combat/combat_actor.gd")
+const HUD = preload("res://combat/combat_hud.gd")
+const AUDIO = preload("res://combat/combat_audio.gd")
+const FEEDBACK = preload("res://combat/feedback_settings.gd")
+const GROUND_SHADER = preload("res://combat/combat_ground.gdshader")
+const TELEGRAPH_SHADER = preload("res://combat/combat_telegraph.gdshader")
+const SLASH_SHADER = preload("res://combat/combat_slash.gdshader")
+const STYLE_PATH := "res://generated/map_style.json"
+const MINIMAP_PATH := "res://generated/minimap_nightfall_ashroad.png"
+
+const EXCLUDED_SHADOWS := ["Map_Ground", "Map_Paving", "Map_Soil", "Map_WarnGround", "Map_Flame", "Map_Ember"]
+const PLAYER_ANIM := "attack"
+const SPARK_POOL := 28
+const SLASH_LIFE := 0.24
+
+var world: Node
+var connection: Node
+var map_id := ""
+var map_record: Dictionary = {}
+var combat_def: Dictionary = {}
+var layout: Dictionary = {}
+var entries: Dictionary = {}
+var style: Dictionary = {}
+var palette: Dictionary = {}
+
+var low := false
+var camera: Camera3D
+var map_root: Node3D
+var gate_node: Node3D
+var gate_materials: Array[StandardMaterial3D] = []
+var gate_alpha := 1.0
+var _map_materials: Dictionary = {}
+var _asset_materials: Dictionary = {}
+var _shadow_material: StandardMaterial3D
+
+var hud: Control
+var audio: Node
+var _layer: CanvasLayer
+var _configured := false
+var online := false
+var self_id := ""
+var _needs_resync := false
+var _last_event_seq := 0
+var _last_attack_press := 0
+var _focus_id := ""
+var _self_prev: Dictionary = {}
+var _self_hp_prev := -1
+var _combat_active := false
+
+var players: Dictionary = {}
+var monsters: Dictionary = {}
+
+var _camera_offset := Vector3.ZERO
+var _camera_target := Vector3.ZERO
+var _camera_size := 7.0
+var _follow_span := 7.0
+var _crowded_span := 8.2
+var _shake := 0.0
+var _shake_phase := 0.0
+var _gate_position := Vector2.ZERO
+var _azimuth := 0.0
+var _sparks: Array[Dictionary] = []
+var _slashes: Array[Dictionary] = []
+var _fx_counter := 0
+var _spark_mesh: BoxMesh
+var _spark_material: StandardMaterial3D
+var _slash_mesh: QuadMesh
+var _elapsed := 0.0
+var _safe_polygon: Array = []
+var _debug_events: Array[Dictionary] = []
+
+
+func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary,
+		combat: Dictionary, catalog: Dictionary) -> void:
+	world = owner_world
+	connection = link
+	map_id = target_map
+	map_record = record
+	combat_def = combat
+	layout = record.get("layout", {})
+	entries = catalog.get("assets", {})
+	_load_style()
+	_resolve_quality()
+	self_id = String(connection.self_id)
+	online = connection.state == connection.State.ONLINE
+	_build_world()
+	_build_fx()
+	_build_audio_and_hud()
+	connection.snapshot_received.connect(_on_snapshot)
+	connection.state_changed.connect(_on_connection_state)
+	_last_attack_press = hud.attack_press_count
+	if online:
+		_apply_snapshot(true)
+	_configured = true
+
+
+func _load_style() -> void:
+	var text := FileAccess.get_file_as_string(STYLE_PATH)
+	if not text.is_empty():
+		var parsed: Variant = JSON.parse_string(text)
+		if parsed is Dictionary:
+			style = parsed
+			palette = style.get("palette", {})
+	if layout.has("camera"):
+		_follow_span = float(layout["camera"].get("follow_span_m", 7.0))
+		_crowded_span = float(layout["camera"].get("crowded_span_m", 8.2))
+		_azimuth = deg_to_rad(float(layout["camera"].get("azimuth_deg", 35.0)))
+	_find_gate_position()
+
+
+func _find_gate_position() -> void:
+	for landmark in layout.get("landmarks", []):
+		if String(landmark.get("kind", "")) == "gate":
+			var point: Array = landmark.get("position_xz", [-27.0, 20.0])
+			_gate_position = Vector2(float(point[0]), float(point[1]))
+			return
+
+
+func _find_anchor(role: String) -> Array:
+	for anchor in layout.get("anchors", []):
+		if String(anchor.get("role", "")) == role:
+			return anchor.get("position_xz", [0.0, 0.0])
+	return [0.0, 0.0]
+
+
+func _resolve_quality() -> void:
+	var quality := "low" if OS.has_feature("mobile") else "standard"
+	for option in OS.get_cmdline_user_args():
+		if option.begins_with("--quality="):
+			quality = option.trim_prefix("--quality=")
+	low = quality == "low"
+	var viewport := get_viewport()
+	if viewport != null:
+		viewport.msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
+
+
+func _palette_key(key: String) -> String:
+	var result := ""
+	for index in key.length():
+		var character := key.substr(index, 1)
+		if character == character.to_upper() and character != character.to_lower() and index > 0:
+			result += "_"
+		result += character.to_lower()
+	return result
+
+
+func _palette_color(key: String) -> Color:
+	var value := String(palette.get(_palette_key(key), "6c6a70"))
+	if value.begins_with("#"):
+		return Color(value)
+	return Color("#" + value)
+
+
+func _map_material(key: String) -> Material:
+	if _map_materials.has(key):
+		return _map_materials[key]
+	if key == "Ground":
+		var surface := ShaderMaterial.new()
+		surface.shader = GROUND_SHADER
+		surface.set_shader_parameter("earth", _palette_color("earth"))
+		surface.set_shader_parameter("verge", _palette_color("verge"))
+		surface.set_shader_parameter("road", _palette_color("road"))
+		surface.set_shader_parameter("paving", _palette_color("paving"))
+		_map_materials[key] = surface
+		return surface
+	var painted := StandardMaterial3D.new()
+	painted.resource_name = key
+	painted.albedo_color = _palette_color(key)
+	painted.roughness = 0.86
+	if key in ["Cloth", "WarnGround", "Soil"]:
+		painted.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if key == "Brass":
+		painted.metallic = 0.25
+		painted.roughness = 0.45
+	if key in ["Flame", "Ember"]:
+		painted.emission_enabled = true
+		painted.emission = painted.albedo_color
+		painted.emission_energy_multiplier = 0.95 if key == "Flame" else 0.5
+		painted.roughness = 0.3
+		painted.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_map_materials[key] = painted
+	return painted
+
+
+func _prepare_map_scene(node: Node) -> void:
+	for child in node.find_children("*", "MeshInstance3D", true, false):
+		var instance := child as MeshInstance3D
+		if instance.mesh == null:
+			continue
+		for slot in instance.mesh.get_surface_count():
+			var imported := instance.mesh.surface_get_material(slot)
+			var key := "Ground" if String(instance.name) == "Map_Ground" else ""
+			if imported != null and not imported.resource_name.is_empty():
+				key = imported.resource_name
+			instance.set_surface_override_material(slot, _map_material(key))
+		if String(instance.name) in EXCLUDED_SHADOWS or String(instance.name) in ["Map_Flame", "Map_Ember"]:
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _make_lighting() -> void:
+	var environment_node := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("#1d2a2d")
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#dce8ef")
+	environment.ambient_light_energy = 0.42
+	environment_node.environment = environment
+	add_child(environment_node)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-49, -38, 0)
+	sun.light_energy = 0.68
+	sun.light_color = Color("#ffe4c4")
+	sun.shadow_enabled = not low
+	sun.shadow_bias = 0.13
+	sun.shadow_normal_bias = 1.2
+	sun.directional_shadow_max_distance = 70.0
+	add_child(sun)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-28, 150, 0)
+	fill.light_energy = 0.16
+	fill.light_color = Color("#cfe0f0")
+	fill.shadow_enabled = false
+	add_child(fill)
+
+
+func _make_shadow_material() -> StandardMaterial3D:
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	gradient.colors = PackedColorArray([Color("#1d190e88"), Color("#1d190e69"), Color("#1d190e00")])
+	var mask := GradientTexture2D.new()
+	mask.width = 64
+	mask.height = 64
+	mask.gradient = gradient
+	mask.fill = GradientTexture2D.FILL_RADIAL
+	mask.fill_from = Vector2(0.5, 0.5)
+	mask.fill_to = Vector2(1.0, 0.5)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_texture = mask
+	return material
+
+
+func _instance_asset(asset_id: String) -> Node3D:
+	if not entries.has(asset_id):
+		return null
+	var entry: Dictionary = entries[asset_id]
+	var scene := load(String(entry["model"])) as PackedScene
+	if scene == null:
+		return null
+	var node := scene.instantiate() as Node3D
+	ACTOR.prepare_asset_materials(node, _asset_materials, low)
+	return node
+
+
+func _build_world() -> void:
+	_make_lighting()
+	_shadow_material = _make_shadow_material()
+	var scene_path := String(map_record.get("scene", ""))
+	if not scene_path.is_empty() and ResourceLoader.exists(scene_path):
+		var packed := load(scene_path) as PackedScene
+		if packed != null:
+			map_root = packed.instantiate() as Node3D
+			add_child(map_root)
+			_prepare_map_scene(map_root)
+	# The formal gate asset carries the authored half-ring and banners.
+	var gate := _instance_asset("asset.waygate_arch")
+	if gate != null:
+		gate.position = Vector3(_gate_position.x, 0.0, _gate_position.y)
+		gate.rotation_degrees = Vector3(0, -90, 0)
+		add_child(gate)
+		gate_node = gate
+		for child in gate.find_children("*", "MeshInstance3D", true, false):
+			var instance := child as MeshInstance3D
+			for slot in instance.mesh.get_surface_count():
+				var source := instance.get_surface_override_material(slot) as StandardMaterial3D
+				if source == null:
+					continue
+				var copy := source.duplicate() as StandardMaterial3D
+				copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				instance.set_surface_override_material(slot, copy)
+				gate_materials.append(copy)
+	# Map scene renders both LODs; environment asset LODs follow quality above.
+	camera = Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	camera.far = 140.0
+	camera.current = true
+	add_child(camera)
+	var azimuth := _azimuth
+	var pitch := deg_to_rad(float(layout.get("camera", {}).get("pitch_deg", 42.0)))
+	_camera_offset = Vector3(sin(azimuth) * cos(pitch), sin(pitch), cos(azimuth) * cos(pitch)) * 28.0
+	_camera_size = _follow_span
+	var spawn := _find_anchor("spawn")
+	_camera_target = Vector3(float(spawn[0]), 0.55, float(spawn[1]))
+	_apply_camera()
+	_safe_polygon = layout.get("safe_zone", {}).get("polygon_xz", [])
+
+
+func _apply_camera() -> void:
+	if camera == null:
+		return
+	var shake_offset := Vector3.ZERO
+	if _shake > 0.0:
+		shake_offset = Vector3(sin(_shake_phase) * _shake, cos(_shake_phase * 1.7) * _shake * 0.7, 0.0)
+	camera.position = _camera_target + _camera_offset + shake_offset
+	camera.look_at(_camera_target, Vector3.UP)
+	camera.size = _camera_size
+
+
+func _build_fx() -> void:
+	_spark_mesh = BoxMesh.new()
+	_spark_mesh.size = Vector3(0.022, 0.20, 0.026)
+	_spark_material = StandardMaterial3D.new()
+	_spark_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_spark_material.albedo_color = Color("#ffd57a")
+	for index in SPARK_POOL:
+		var spark := MeshInstance3D.new()
+		spark.mesh = _spark_mesh
+		spark.material_override = _spark_material
+		spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		spark.visible = false
+		add_child(spark)
+		_sparks.append({"node": spark, "velocity": Vector3.ZERO, "age": 1.0, "life": 0.2})
+	_slash_mesh = QuadMesh.new()
+	_slash_mesh.size = Vector2(2.0, 2.0)
+
+
+func _build_audio_and_hud() -> void:
+	audio = AUDIO.new()
+	audio.name = "CombatAudio"
+	add_child(audio)
+	if not layout.is_empty():
+		audio.configure_surfaces(layout)
+	_layer = CanvasLayer.new()
+	_layer.layer = 10
+	add_child(_layer)
+	hud = HUD.new()
+	hud.name = "CombatHud"
+	_layer.add_child(hud)
+	hud.configure(layout, String(map_record.get("display_name", "灰烬古道")).split("·")[0].strip_edges(), _load_minimap(), camera)
+	hud.ui_audio = audio
+	hud.select_range_m = float(combat_def.get("player", {}).get("target_select_range_m", 7.5))
+	hud.change_server_available = OS.has_feature("mobile")
+	hud.change_server_requested.connect(func() -> void: change_server_requested.emit())
+	hud.target_requested.connect(_on_target_requested)
+	hud.set_online(online, "正在连接世界…" if not online else "")
+
+
+func _on_target_requested(target_id: String) -> void:
+	if not online or connection == null:
+		return
+	connection.request_target(target_id)
+	if not target_id.is_empty() and monsters.has(target_id):
+		_focus_id = target_id
+	elif target_id.is_empty():
+		_focus_id = ""
+
+
+func _load_minimap() -> Texture2D:
+	if not ResourceLoader.exists(MINIMAP_PATH):
+		return null
+	return load(MINIMAP_PATH) as Texture2D
+
+
+func _on_connection_state() -> void:
+	var state: int = connection.state
+	if state == connection.State.ONLINE:
+		online = true
+		self_id = String(connection.self_id)
+		_needs_resync = true
+		hud.set_online(true)
+		return
+	online = false
+	_needs_resync = false
+	_clear_entities()
+	connection.move_intent = Vector2.ZERO
+	connection.attack_held = false
+	audio.set_combat(false)
+	match state:
+		connection.State.RETRYING:
+			hud.set_online(false, "重新连接中…")
+		connection.State.REJECTED:
+			hud.set_online(false, "无法加入 · %s" % connection.rejection_code)
+		connection.State.CONNECTING, connection.State.JOINING:
+			hud.set_online(false, "正在连接世界…")
+		_:
+			hud.set_online(false, "连接已断开")
+
+
+func _on_snapshot() -> void:
+	if not _configured or not online:
+		return
+	if _needs_resync:
+		_needs_resync = false
+		_last_event_seq = 0
+		_apply_snapshot(true)
+	else:
+		_apply_snapshot(false)
+
+
+func _clear_entities() -> void:
+	for entry in players.values():
+		var actor: Node3D = entry["actor"]
+		if is_instance_valid(actor):
+			actor.queue_free()
+	players.clear()
+	for entry in monsters.values():
+		var actor: Node3D = entry["actor"]
+		if is_instance_valid(actor):
+			actor.queue_free()
+		var indicator: MeshInstance3D = entry["telegraph"]
+		if is_instance_valid(indicator):
+			indicator.queue_free()
+	monsters.clear()
+	_focus_id = ""
+	_self_prev = {}
+	_self_hp_prev = -1
+	hud.set_self_state({}, 18, 60, Vector2.ZERO, Vector2(1, 0), false)
+	var no_monsters: Array[Dictionary] = []
+	var no_remotes: Array[Dictionary] = []
+	hud.set_entities(no_monsters, no_remotes)
+	hud.set_target({}, "")
+	audio.reset_footsteps()
+
+
+func _spawn_player_node(id: String, point: Vector2) -> Dictionary:
+	var actor := ACTOR.new()
+	if not actor.build(entries, "asset.waywatcher", low, _asset_materials,
+			_shadow_material if low else null, Vector2(0.96, 0.82)):
+		actor.queue_free()
+		return {}
+	var weapon := ""
+	for fit in entries["asset.waywatcher"].get("attachments", []):
+		if bool(fit.get("default", false)):
+			weapon = String(fit.get("asset", ""))
+			break
+	if not weapon.is_empty():
+		for fit in entries["asset.waywatcher"].get("attachments", []):
+			if String(fit.get("asset", "")) == weapon:
+				actor.attach_weapon(entries, weapon, fit, low, _asset_materials)
+				break
+	actor.name = "Player_" + id
+	actor.position = Vector3(point.x, 0.0, point.y)
+	var facing: Array = [0.98, 0.2]
+	for anchor in layout.get("anchors", []):
+		if String(anchor.get("role", "")) == "spawn" and anchor.has("facing_xz"):
+			facing = anchor["facing_xz"]
+			break
+	actor.snap_facing(Vector2(float(facing[0]), float(facing[1])))
+	add_child(actor)
+	return {
+		"actor": actor, "state": {}, "prev": {}, "target": point, "display": Vector3(point.x, 0.0, point.y),
+		"facing": Vector2(float(facing[0]), float(facing[1])), "alive": true, "first": true, "prev_display": Vector3(point.x, 0.0, point.y),
+	}
+
+
+func _spawn_monster_node(id: String, state: Dictionary) -> Dictionary:
+	var template := String(state.get("template", ""))
+	var config: Dictionary = combat_def.get("monsters", {}).get(template, {})
+	var asset_id := String(config.get("asset", ""))
+	var actor := ACTOR.new()
+	var footprint := Vector2(1.3, 1.9) if template == "monster.barkkin" else Vector2(1.3, 1.6)
+	if not actor.build(entries, asset_id, low, _asset_materials,
+			_shadow_material if low else null, footprint):
+		actor.queue_free()
+		return {}
+	var point := Vector3(float(state.get("x", 0.0)), 0.0, float(state.get("z", 0.0)))
+	actor.name = "Monster_" + id
+	actor.position = point
+	add_child(actor)
+	var quad := MeshInstance3D.new()
+	quad.mesh = _make_plane_mesh()
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var telegraph_shader := ShaderMaterial.new()
+	telegraph_shader.shader = TELEGRAPH_SHADER
+	var telegraph_data: Dictionary = config.get("telegraph", {})
+	telegraph_shader.set_shader_parameter("radius_m", float(telegraph_data.get("radius_m", 1.6)))
+	telegraph_shader.set_shader_parameter("half_angle_rad", deg_to_rad(float(telegraph_data.get("half_angle_deg", 32.0))))
+	quad.material_override = telegraph_shader
+	quad.position = point + Vector3(0.0, 0.065, 0.0)
+	quad.visible = false
+	add_child(quad)
+	return {
+		"actor": actor, "telegraph": quad, "telegraph_mat": telegraph_shader, "config": config,
+		"template": template, "state": state, "prev": {}, "target": Vector2(point.x, point.z),
+		"display": point, "facing": Vector2.ZERO, "first": true, "prev_display": point,
+		"telegraph_ticks": maxi(1, int(telegraph_data.get("ticks", 12))),
+	}
+
+
+func _make_plane_mesh() -> QuadMesh:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.0, 2.0)
+	return quad
+
+
+func _apply_snapshot(first: bool) -> void:
+	var positions: Dictionary = connection.positions
+	var combat_players: Dictionary = connection.combat_players
+	var monster_states: Dictionary = connection.monsters
+	# Remove actors no longer in the viewer's authoritative subset.
+	for id: String in players.keys():
+		if not positions.has(id) or not combat_players.has(id):
+			var old_actor: Node3D = players[id]["actor"]
+			if is_instance_valid(old_actor):
+				old_actor.queue_free()
+			players.erase(id)
+	for id: String in positions:
+		if not combat_players.has(id):
+			continue
+		if not players.has(id):
+			var created := _spawn_player_node(id, positions[id])
+			if created.is_empty():
+				continue
+			players[id] = created
+		var entry: Dictionary = players[id]
+		entry["prev"] = entry["state"]
+		entry["state"] = combat_players[id]
+		entry["target"] = positions[id]
+		if first or bool(entry["first"]):
+			entry["first"] = false
+			var point: Vector2 = positions[id]
+			entry["display"] = Vector3(point.x, 0.0, point.y)
+			entry["prev_display"] = entry["display"]
+			var actor: Node3D = entry["actor"]
+			actor.position = entry["display"]
+		_update_player_transition(id, entry, first)
+	for id: String in monsters.keys():
+		if not monster_states.has(id):
+			var old_actor: Node3D = monsters[id]["actor"]
+			if is_instance_valid(old_actor):
+				old_actor.queue_free()
+			var old_tele: MeshInstance3D = monsters[id]["telegraph"]
+			if is_instance_valid(old_tele):
+				old_tele.queue_free()
+			monsters.erase(id)
+	for id: String in monster_states:
+		if not monsters.has(id):
+			var created := _spawn_monster_node(id, monster_states[id])
+			if created.is_empty():
+				continue
+			monsters[id] = created
+		var entry: Dictionary = monsters[id]
+		entry["prev"] = entry["state"]
+		entry["state"] = monster_states[id]
+		entry["target"] = Vector2(float(entry["state"].get("x", 0.0)), float(entry["state"].get("z", 0.0)))
+		if first or bool(entry["first"]):
+			entry["first"] = false
+			entry["display"] = Vector3(entry["target"].x, 0.0, entry["target"].y)
+			entry["prev_display"] = entry["display"]
+			var actor: Node3D = entry["actor"]
+			actor.position = entry["display"]
+		_update_monster_transition(entry, first)
+	var self_state: Dictionary = combat_players.get(self_id, {})
+	if self_state.is_empty():
+		return
+	if not first:
+		_update_self_cues(self_state)
+		_handle_events()
+	_self_prev = self_state.duplicate(true)
+	_self_hp_prev = int(self_state.get("hp", 0))
+	var facing_vec := Vector2(float(self_state.get("aim_x", 1.0)), float(self_state.get("aim_z", 0.0)))
+	if players.has(self_id):
+		facing_vec = players[self_id]["facing"]
+	hud.set_self_state(self_state, int(combat_def.get("player", {}).get("swing_ticks", 18)),
+		int(combat_def.get("player", {}).get("respawn_ticks", 60)),
+		_self_world_xz(), facing_vec, _point_in_polygon(_self_world_xz().x, _self_world_xz().y, _safe_polygon))
+
+
+func _update_player_transition(id: String, entry: Dictionary, first: bool) -> void:
+	var state: Dictionary = entry["state"]
+	var prev: Dictionary = entry["prev"]
+	var actor = entry["actor"]
+	var alive: bool = bool(state.get("alive", true))
+	if first or prev.is_empty():
+		entry["alive"] = alive
+		if not alive:
+			actor.play_death()
+		return
+	var was_alive := bool(entry.get("alive", true))
+	var swing := int(state.get("swing", 0))
+	var prev_swing := int(prev.get("swing", 0))
+	if was_alive and not alive:
+		actor.play_death()
+	elif not was_alive and alive:
+		var point: Vector2 = entry["target"]
+		entry["display"] = Vector3(point.x, 0.0, point.y)
+		entry["prev_display"] = entry["display"]
+		actor.position = entry["display"]
+		actor.revive()
+	elif alive and swing > 0 and prev_swing == 0:
+		var aim := Vector2(float(state.get("aim_x", 0.0)), float(state.get("aim_z", 0.0)))
+		if aim.length_squared() > 0.01:
+			entry["facing"] = aim.normalized()
+			actor.snap_facing(entry["facing"])
+		var cycle := maxf(0.1, float(combat_def.get("player", {}).get("swing_ticks", 18)) * 0.05)
+		actor.play_action(PLAYER_ANIM, actor.action_length(PLAYER_ANIM) / cycle)
+	if id == self_id and not alive:
+		_focus_id = ""
+	entry["alive"] = alive
+
+
+func _update_monster_transition(entry: Dictionary, first: bool) -> void:
+	var state: Dictionary = entry["state"]
+	var prev: Dictionary = entry["prev"]
+	var actor = entry["actor"]
+	var monster_state := String(state.get("state", "idle"))
+	var prev_state := String(prev.get("state", "")) if not first and not prev.is_empty() else ""
+	var was_dead := prev_state == "dead"
+	if monster_state == "dead":
+		if prev_state == "":
+			if int(state.get("hp", 0)) <= 0:
+				actor.play_death()
+		elif not was_dead:
+			actor.play_death()
+		return
+	if was_dead:
+		var target: Vector2 = entry["target"]
+		entry["display"] = Vector3(target.x, 0.0, target.y)
+		entry["prev_display"] = entry["display"]
+		actor.position = entry["display"]
+		actor.revive()
+	if monster_state == "windup" and prev_state != "windup":
+		var timing := maxf(0.1, float(entry["telegraph_ticks"]) * 0.05)
+		actor.play_action("attack", actor.action_length("attack") / timing)
+		var aim := Vector2(float(state.get("aim_x", 1.0)), float(state.get("aim_z", 0.0)))
+		if aim.length_squared() > 0.01:
+			entry["facing"] = aim.normalized()
+			actor.snap_facing(entry["facing"])
+
+
+func _update_self_cues(state: Dictionary) -> void:
+	var hp := int(state.get("hp", 0))
+	var alive: bool = bool(state.get("alive", true))
+	if alive and _self_hp_prev > 0 and hp > 0 and _self_hp_prev * 2 > _max_hp_for_self() and hp * 2 <= _max_hp_for_self():
+		audio.play("low_life")
+	if not alive and _self_hp_prev > 0:
+		_shake_camera(0.16)
+
+
+func _max_hp_for_self() -> int:
+	var maximum := int(combat_def.get("player", {}).get("max_hp", 120))
+	return maxi(1, maximum)
+
+
+func _self_world_xz() -> Vector2:
+	if players.has(self_id):
+		var display: Vector3 = players[self_id]["display"]
+		return Vector2(display.x, display.z)
+	var position: Vector2 = connection.positions.get(self_id, Vector2.ZERO)
+	return position
+
+
+func _handle_events() -> void:
+	for event in connection.events:
+		var seq := int(event.get("seq", 0))
+		if seq <= _last_event_seq:
+			continue
+		_last_event_seq = seq
+		_debug_events.append(event)
+		if _debug_events.size() > 64:
+			_debug_events.pop_front()
+		var kind := String(event.get("kind", ""))
+		var source := String(event.get("source", ""))
+		var target := String(event.get("target", ""))
+		var amount := int(event.get("amount", 0))
+		var point := Vector3(float(event.get("x", 0.0)), 0.0, float(event.get("z", 0.0)))
+		var aim := Vector2(float(event.get("aim_x", 0.0)), float(event.get("aim_z", 0.0)))
+		match kind:
+			"swing":
+				_on_swing(source, target, point, aim)
+			"hit":
+				_on_hit(source, target, amount, point)
+			"miss":
+				if source == self_id:
+					var self_display := _actor_world(self_id)
+					hud.add_float(self_display + Vector3.UP * 2.25, "未命中", Color("#e4d9c2"))
+			"denied":
+				if source == self_id:
+					var self_display := _actor_world(self_id)
+					hud.add_float(self_display + Vector3.UP * 2.25, "营地内无法战斗", Color("#f3cd7c"))
+					audio.play("deny")
+			"telegraph":
+				var distance := _actor_world(self_id).distance_to(Vector3(point.x, 0.0, point.z))
+				audio.play("warning", 0.0 if distance < 4.5 else -6.0)
+			"hurt":
+				_on_hurt(target, amount)
+			"dodge":
+				if players.has(target):
+					var display: Vector3 = players[target]["display"]
+					var height: float = players[target]["actor"].height_m
+					hud.add_float(display + Vector3.UP * (height + 0.55), "闪避", Color("#8ee6d1"))
+				if target == self_id:
+					audio.play("dodge")
+			"death":
+				_on_death(source, target)
+			"respawn":
+				_on_respawn(source)
+
+
+func _actor_world(id: String) -> Vector3:
+	if players.has(id):
+		return players[id]["display"]
+	if monsters.has(id):
+		return monsters[id]["display"]
+	return Vector3.ZERO
+
+
+func _on_swing(source: String, target: String, _point: Vector3, aim: Vector2) -> void:
+	if not players.has(source):
+		return
+	if source == self_id and not target.is_empty() and monsters.has(target):
+		_focus_id = target
+	var entry: Dictionary = players[source]
+	var display: Vector3 = entry["display"]
+	var dir := aim
+	if dir.length_squared() < 0.01 and players.has(source):
+		dir = entry.get("facing", Vector2(1, 0))
+	if dir.length_squared() > 0.01:
+		dir = dir.normalized()
+		entry["facing"] = dir
+	else:
+		dir = Vector2(1, 0)
+	_spawn_slash(Vector3(display.x, 0.0, display.z), dir)
+	audio.play("swing", 0.0 if source == self_id else -7.0)
+
+
+func _on_hit(source: String, target: String, amount: int, point: Vector3) -> void:
+	var display := point + Vector3(0.0, 0.0, 0.0)
+	var height := 1.2
+	if monsters.has(target):
+		var entry: Dictionary = monsters[target]
+		display = entry["display"]
+		height = float(entry["actor"].height_m)
+		entry["actor"].kick_recoil(1.0)
+	else:
+		display = _actor_world(target)
+	hud.add_float(display + Vector3.UP * (height + 0.35), "-%d" % amount, Color("#f3cd7c"), true)
+	audio.play("hit")
+	_spawn_sparks(display + Vector3.UP * height * 0.55)
+	if source == self_id and monsters.has(target):
+		_focus_id = target
+
+
+func _on_hurt(target: String, amount: int) -> void:
+	if players.has(target):
+		var display: Vector3 = players[target]["display"]
+		var height: float = players[target]["actor"].height_m
+		if target == self_id:
+			hud.note_hurt()
+			_shake_camera(0.12)
+			audio.play("hurt")
+		else:
+			audio.play("hurt", -5.0)
+		hud.add_float(display + Vector3.UP * (height + 0.5), "-%d" % amount, Color("#ff6f5c"), true)
+
+
+func _on_death(source: String, _target: String) -> void:
+	if monsters.has(source):
+		audio.play("death", -3.0)
+		var display: Vector3 = monsters[source]["display"]
+		hud.add_float(display + Vector3.UP * 1.5, "击倒", Color("#f3cd7c"), true)
+	elif players.has(source):
+		if source == self_id:
+			audio.play("death")
+			_focus_id = ""
+		else:
+			audio.play("death", -4.0)
+
+
+func _on_respawn(source: String) -> void:
+	if source == self_id:
+		audio.play("clear", -4.0)
+		hud.add_banner("重返营地 · 余烬未熄", Color("#f3cd7c"), 1.8)
+		audio.reset_footsteps()
+		_focus_id = ""
+	elif not monsters.has(source) and players.has(source):
+		hud.add_banner("同行者已重返营地", Color("#8ee6d1"), 1.6)
+
+
+func _spawn_slash(position_xz: Vector3, direction: Vector2) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = _slash_mesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = SLASH_SHADER
+	material.set_shader_parameter("age", 0.0)
+	node.material_override = material
+	node.position = Vector3(position_xz.x, 0.085, position_xz.z)
+	node.rotation = Vector3(-PI / 2.0, atan2(direction.x, direction.y), 0.0)
+	var scale_value := 1.95
+	node.scale = Vector3(scale_value, scale_value, scale_value)
+	add_child(node)
+	_slashes.append({"node": node, "material": material, "age": 0.0})
+
+
+func _spawn_sparks(point: Vector3) -> void:
+	var spawned := 0
+	for entry in _sparks:
+		if spawned >= 7:
+			break
+		if float(entry["age"]) < float(entry["life"]):
+			continue
+		_fx_counter += 1
+		var angle := float(_fx_counter) * 2.39996
+		var vertical := 0.4 + float(_fx_counter % 5) * 0.18
+		entry["velocity"] = Vector3(cos(angle) * (1.4 + float(_fx_counter % 3) * 0.3), vertical, sin(angle) * (1.4 + float(_fx_counter % 4) * 0.25))
+		entry["age"] = 0.0
+		entry["life"] = 0.26
+		var node: MeshInstance3D = entry["node"]
+		node.position = point
+		node.rotation = Vector3(0.4 * float(_fx_counter % 5), angle, 0.5 * float(_fx_counter % 3))
+		node.scale = Vector3.ONE
+		node.visible = true
+		spawned += 1
+
+
+func _shake_camera(amount: float) -> void:
+	if not hud.screen_shake:
+		return
+	_shake = minf(0.35, maxf(_shake, amount))
+	_shake_phase = 0.0
+
+
+func _process(delta: float) -> void:
+	if not _configured:
+		return
+	_elapsed += delta
+	_drive_input()
+	_animate_entities(delta)
+	_animate_fx(delta)
+	_update_camera(delta)
+	_update_hud(delta)
+
+
+func _drive_input() -> void:
+	if not online:
+		connection.move_intent = Vector2.ZERO
+		connection.attack_held = false
+		_last_attack_press = hud.attack_press_count
+		return
+	if hud.attack_press_count != _last_attack_press:
+		_last_attack_press = hud.attack_press_count
+		connection.request_attack()
+	var move: Vector2 = hud.move_vector()
+	if move.length_squared() < 0.0001:
+		move = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if move.length_squared() > 1.0:
+		move = move.normalized()
+	var cos_az := cos(_azimuth)
+	var sin_az := sin(_azimuth)
+	var world_move := Vector2(cos_az * move.x + sin_az * move.y, -sin_az * move.x + cos_az * move.y)
+	var self_alive := true
+	if players.has(self_id):
+		self_alive = bool(players[self_id]["state"].get("alive", true))
+	connection.move_intent = world_move if self_alive else Vector2.ZERO
+	connection.attack_held = hud.attack_down and self_alive
+
+
+func _animate_entities(delta: float) -> void:
+	var blend := 1.0 - exp(-18.0 * delta)
+	for id: String in players:
+		var entry: Dictionary = players[id]
+		var actor = entry["actor"]
+		var target_xz: Vector2 = entry["target"]
+		var goal := Vector3(target_xz.x, 0.0, target_xz.y)
+		var display: Vector3 = entry["display"]
+		var previous: Vector3 = entry["prev_display"]
+		if display.distance_to(goal) > 1.5:
+			display = goal
+		else:
+			display = display.lerp(goal, blend)
+		var moved := display.distance_to(previous)
+		entry["prev_display"] = display
+		entry["display"] = display
+		actor.position = display
+		var state: Dictionary = entry["state"]
+		var alive: bool = bool(state.get("alive", true))
+		var swing := int(state.get("swing", 0))
+		if alive and not actor.dead:
+			if swing > 0:
+				var aim := Vector2(float(state.get("aim_x", 0.0)), float(state.get("aim_z", 0.0)))
+				if aim.length_squared() > 0.01:
+					entry["facing"] = aim.normalized()
+					actor.face(entry["facing"], delta, 22.0)
+			else:
+				if moved > 0.004:
+					var velocity := Vector2(display.x - previous.x, display.z - previous.z)
+					if velocity.length_squared() > 1e-8:
+						entry["facing"] = velocity.normalized()
+						actor.face(entry["facing"], delta, 16.0)
+					actor.play_loop("move", 1.0)
+				else:
+					actor.play_loop("idle", 1.0)
+		var offset := 0.0 if id == self_id else -6.0
+		audio.track(id, display, alive, offset)
+	for id: String in monsters:
+		var entry: Dictionary = monsters[id]
+		var actor = entry["actor"]
+		var target_xz: Vector2 = entry["target"]
+		var goal := Vector3(target_xz.x, 0.0, target_xz.y)
+		var display: Vector3 = entry["display"]
+		var previous: Vector3 = entry["prev_display"]
+		if display.distance_to(goal) > 1.5:
+			display = goal
+		else:
+			display = display.lerp(goal, blend)
+		var moved := display.distance_to(previous)
+		entry["prev_display"] = display
+		entry["display"] = display
+		actor.position = display
+		var state: Dictionary = entry["state"]
+		var monster_state := String(state.get("state", "idle"))
+		if monster_state != "dead" and not actor.dead:
+			if monster_state == "windup":
+				var aim := Vector2(float(state.get("aim_x", 1.0)), float(state.get("aim_z", 0.0)))
+				if aim.length_squared() > 0.01:
+					entry["facing"] = aim.normalized()
+					actor.face(entry["facing"], delta, 18.0)
+			elif moved > 0.003:
+				var velocity := Vector2(display.x - previous.x, display.z - previous.z)
+				if velocity.length_squared() > 1e-8:
+					entry["facing"] = velocity.normalized()
+					actor.face(entry["facing"], delta, 12.0)
+				actor.play_loop("move", 1.15)
+			else:
+				actor.play_loop("idle", 1.0)
+		var indicator: MeshInstance3D = entry["telegraph"]
+		var warning := int(state.get("warning", 0))
+		var show: bool = monster_state == "windup" and warning > 0 and not bool(actor.dead)
+		indicator.visible = show
+		if show:
+			var total := float(entry["telegraph_ticks"])
+			var progress := 1.0 - clampf(float(warning) / total, 0.0, 1.0)
+			var material: ShaderMaterial = entry["telegraph_mat"]
+			material.set_shader_parameter("progress", progress)
+			material.set_shader_parameter("opacity", 1.0)
+			var aim := Vector2(float(state.get("aim_x", 1.0)), float(state.get("aim_z", 0.0)))
+			if aim.length_squared() < 1e-6:
+				aim = Vector2(1, 0)
+			indicator.position = Vector3(display.x, 0.065, display.z)
+			indicator.rotation = Vector3(-PI / 2.0, atan2(aim.x, aim.y), 0.0)
+			var radius := float(entry["config"].get("telegraph", {}).get("radius_m", 1.6))
+			indicator.scale = Vector3(radius, radius, radius)
+
+
+func _animate_fx(delta: float) -> void:
+	for entry in _sparks:
+		var age := float(entry["age"]) + delta
+		entry["age"] = age
+		var node: MeshInstance3D = entry["node"]
+		if age >= float(entry["life"]):
+			if node.visible:
+				node.visible = false
+			continue
+		var velocity: Vector3 = entry["velocity"]
+		velocity.y -= 4.5 * delta
+		entry["velocity"] = velocity
+		node.position += velocity * delta
+		node.scale = Vector3.ONE * maxf(0.05, 1.0 - age / float(entry["life"]))
+	var kept: Array[Dictionary] = []
+	for entry in _slashes:
+		var age := float(entry["age"]) + delta / SLASH_LIFE
+		entry["age"] = age
+		var node: MeshInstance3D = entry["node"]
+		if age >= 1.0:
+			if is_instance_valid(node):
+				node.queue_free()
+			continue
+		var material: ShaderMaterial = entry["material"]
+		material.set_shader_parameter("age", age)
+		kept.append(entry)
+	_slashes = kept
+	if audio != null and _self_prev.size() > 0:
+		var active := false
+		for entry in monsters.values():
+			var state: Dictionary = entry["state"]
+			var kind := String(state.get("state", "idle"))
+			if int(state.get("hp", 0)) > 0 and kind in ["chase", "windup", "recover", "return"]:
+				active = true
+				break
+		if int(_self_prev.get("swing", 0)) > 0:
+			active = true
+		if active != _combat_active:
+			_combat_active = active
+			audio.set_combat(active)
+
+
+func _update_camera(delta: float) -> void:
+	if camera == null:
+		return
+	_shake = maxf(0.0, _shake - delta * 1.5)
+	_shake_phase += delta * 55.0
+	var self_display := _actor_world(self_id)
+	var goal := Vector3(self_display.x, 0.55, self_display.z)
+	_camera_target = _camera_target.lerp(goal, 1.0 - exp(-10.0 * delta))
+	var want_size := _follow_span
+	if not layout.is_empty():
+		var nearby_others := 0
+		for id: String in players:
+			if id != self_id and Vector3(players[id]["display"].x, 0.0, players[id]["display"].z).distance_to(self_display) < 5.0:
+				nearby_others += 1
+		if nearby_others > 0:
+			want_size = _crowded_span
+	_camera_size = lerpf(_camera_size, want_size, 1.0 - exp(-4.0 * delta))
+	_apply_camera()
+	_update_gate_cutaway(delta)
+
+
+func _update_gate_cutaway(delta: float) -> void:
+	if gate_node == null or gate_materials.is_empty():
+		return
+	var self_display := _actor_world(self_id)
+	var relative := _gate_position - Vector2(self_display.x, self_display.z)
+	var to_camera := Vector2(sin(_azimuth), cos(_azimuth))
+	var screen_right := Vector2(cos(_azimuth), -sin(_azimuth))
+	var depth := relative.dot(to_camera)
+	var lateral := absf(relative.dot(screen_right))
+	var occluded := depth > -0.2 and depth < 4.4 and lateral < 1.9 + maxf(depth, 0.0) * 0.16
+	var target_alpha := 0.22 if occluded else 1.0
+	if absf(target_alpha - gate_alpha) < 0.01:
+		return
+	gate_alpha = move_toward(gate_alpha, target_alpha, delta * 6.0)
+	var faded := gate_alpha < 0.999
+	for material in gate_materials:
+		var tint := material.albedo_color
+		tint.a = gate_alpha
+		material.albedo_color = tint
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if faded else BaseMaterial3D.TRANSPARENCY_DISABLED
+	if gate_node != null:
+		for child in gate_node.find_children("*", "MeshInstance3D", true, false):
+			var instance := child as MeshInstance3D
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if faded else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func _update_hud(_delta: float) -> void:
+	var self_display := _actor_world(self_id)
+	var facing := Vector2(1, 0)
+	if players.has(self_id):
+		facing = players[self_id].get("facing", facing)
+	var self_state: Dictionary = connection.combat_players.get(self_id, {})
+	var self_xz := Vector2(self_display.x, self_display.z)
+	if not self_state.is_empty():
+		hud.set_self_state(self_state, int(combat_def.get("player", {}).get("swing_ticks", 18)),
+			int(combat_def.get("player", {}).get("respawn_ticks", 60)),
+			self_xz, facing, _point_in_polygon(self_xz.x, self_xz.y, _safe_polygon))
+	var views: Array[Dictionary] = []
+	var nearest_id := ""
+	var nearest_distance := INF
+	for id: String in monsters:
+		var entry: Dictionary = monsters[id]
+		var state: Dictionary = entry["state"]
+		var display: Vector3 = entry["display"]
+		var distance := Vector2(display.x - self_display.x, display.z - self_display.z).length()
+		if int(state.get("hp", 0)) > 0:
+			var config: Dictionary = entry["config"]
+			var view := {
+				"id": id, "name": String(config.get("display_name", "魔物")),
+				"hp": int(state.get("hp", 0)), "max_hp": int(state.get("max_hp", 1)),
+				"world_pos": display, "height_m": float(entry["actor"].height_m),
+				"warning": int(state.get("warning", 0)), "telegraph_ticks": int(entry["telegraph_ticks"]),
+				"state": String(state.get("state", "idle")),
+			}
+			views.append(view)
+			if distance <= 7.5 and distance < nearest_distance:
+				nearest_distance = distance
+				nearest_id = id
+	var selected := ""
+	if not self_state.is_empty() and bool(self_state.get("alive", true)):
+		selected = String(self_state.get("target", ""))
+	var focus := ""
+	if not selected.is_empty() and monsters.has(selected) and int(monsters[selected]["state"].get("hp", 0)) > 0:
+		focus = selected
+	else:
+		focus = _focus_id
+		if not monsters.has(focus) or int(monsters[focus]["state"].get("hp", 0)) <= 0 \
+				or Vector2(monsters[focus]["display"].x - self_display.x, monsters[focus]["display"].z - self_display.z).length() > 9.5:
+			focus = nearest_id
+	_focus_id = focus
+	var target_view: Dictionary = {}
+	var focus_id := ""
+	if not focus.is_empty() and monsters.has(focus):
+		var state: Dictionary = monsters[focus]["state"]
+		var display: Vector3 = monsters[focus]["display"]
+		var config: Dictionary = monsters[focus]["config"]
+		focus_id = focus
+		target_view = {
+			"name": String(config.get("display_name", "魔物")),
+			"hp": int(state.get("hp", 0)), "max_hp": int(state.get("max_hp", 1)),
+			"distance": Vector2(display.x - self_display.x, display.z - self_display.z).length(),
+			"warning": int(state.get("warning", 0)),
+			"selected": selected == focus,
+		}
+	elif not views.is_empty() and players.has(self_id):
+		# Prefer the nearest visible monster even before the HUD focus range.
+		pass
+	hud.set_entities(views, _remote_views())
+	hud.set_target(target_view, focus_id)
+
+
+func _remote_views() -> Array[Dictionary]:
+	var remotes: Array[Dictionary] = []
+	for id: String in players:
+		if id == self_id:
+			continue
+		var entry: Dictionary = players[id]
+		var state: Dictionary = entry["state"]
+		remotes.append({
+			"id": id, "name": "同行者 " + id,
+			"hp": int(state.get("hp", 0)), "max_hp": int(state.get("max_hp", 1)),
+			"world_pos": entry["display"], "height_m": float(entry["actor"].height_m),
+		})
+	return remotes
+
+
+func actor_position(id: String) -> Vector3:
+	if players.has(id):
+		return players[id]["display"]
+	if monsters.has(id):
+		return monsters[id]["display"]
+	return Vector3.INF
+
+
+func monster_display(id: String) -> Vector3:
+	if monsters.has(id):
+		return monsters[id]["display"]
+	return Vector3.INF
+
+
+func active_events() -> Array[Dictionary]:
+	return _debug_events
+
+
+static func _point_in_polygon(x: float, z: float, polygon: Array) -> bool:
+	var inside := false
+	var count := polygon.size()
+	if count < 3:
+		return false
+	for index in count:
+		var a: Array = polygon[index]
+		var b: Array = polygon[(index + 1) % count]
+		var ax := float(a[0])
+		var az := float(a[1])
+		var bx := float(b[0])
+		var bz := float(b[1])
+		if (az > z) != (bz > z):
+			var cross := ax + (z - az) * (bx - ax) / (bz - az)
+			if x < cross:
+				inside = not inside
+	return inside

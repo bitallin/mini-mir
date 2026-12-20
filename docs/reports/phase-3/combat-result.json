@@ -1,0 +1,1431 @@
+{
+  "result": "pass",
+  "environment": {
+    "timestamp_utc": "2026-12-19T22:27:27+00:00",
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "python": "3.11.15",
+    "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+    "kernel": "3.10.0-1160.95.1.el7.x86_64",
+    "machine": "x86_64",
+    "cpu_model": "AMD EPYC 7542 32-Core Processor",
+    "cpu_count": 128,
+    "display": ":99",
+    "renderer": "gl_compatibility",
+    "audio_driver": "Dummy",
+    "resolution": "960x540",
+    "project": "/data/nlp/ligen/mini-legend/apps/client"
+  },
+  "scenarios": {
+    "hud": {
+      "result": "pass",
+      "cases": [
+        {
+          "viewport": "960x540",
+          "notch": "none",
+          "result": "pass"
+        },
+        {
+          "viewport": "960x540",
+          "notch": "--notch-left",
+          "result": "pass"
+        },
+        {
+          "viewport": "960x540",
+          "notch": "--notch-right",
+          "result": "pass"
+        },
+        {
+          "viewport": "1170x540",
+          "notch": "none",
+          "result": "pass"
+        },
+        {
+          "viewport": "1170x540",
+          "notch": "--notch-left",
+          "result": "pass"
+        },
+        {
+          "viewport": "1170x540",
+          "notch": "--notch-right",
+          "result": "pass"
+        },
+        {
+          "viewport": "1200x540",
+          "notch": "none",
+          "result": "pass"
+        },
+        {
+          "viewport": "1200x540",
+          "notch": "--notch-left",
+          "result": "pass"
+        },
+        {
+          "viewport": "1200x540",
+          "notch": "--notch-right",
+          "result": "pass"
+        }
+      ],
+      "seconds": 6.73
+    },
+    "solo": {
+      "result": "pass",
+      "notes": {
+        "first_effective_attack": {
+          "amount": 60,
+          "press_to_hit_ms": 267,
+          "press_to_swing_ms": 69,
+          "server_ticks_swing_to_hit": 4,
+          "swing_to_hit_ms": 198,
+          "target": "actor.wilds_first.2"
+        },
+        "telegraph": {
+          "dodge": true,
+          "dodge_audio": true,
+          "dodge_latency_ms": 600,
+          "event_tick": 116,
+          "indicator_visible": true,
+          "warning_ticks_observed": 12
+        },
+        "kill": {
+          "death_audio": true,
+          "hits_landed": 3,
+          "hold_to_death_ms": 2067,
+          "hp_after_kill": 92,
+          "monster": "actor.wilds_first.1",
+          "music_duck_after_death": true,
+          "slash_seen": true,
+          "swings_started": 3
+        },
+        "death": {
+          "death_audio": true,
+          "hud_alive": false,
+          "hud_respawn_ticks": 60,
+          "hurt_audio": true,
+          "hurt_events": 7,
+          "wait_to_death_ms": 8716
+        },
+        "respawn": {
+          "banner_seen": true,
+          "clear_audio": true,
+          "death_to_respawn_ms": 3000,
+          "hp": 120,
+          "position": [
+            -32.0,
+            20.5
+          ]
+        },
+        "denial_latency_ms": 83,
+        "tap_single_swing": true,
+        "audio_cues": [
+          "deny",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "warning",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "dodge",
+          "step_stone",
+          "step_stone",
+          "warning",
+          "swing",
+          "step_stone",
+          "hit",
+          "step_stone",
+          "dodge",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "warning",
+          "step_stone",
+          "swing",
+          "hit",
+          "hurt",
+          "swing",
+          "hit",
+          "warning",
+          "swing",
+          "hurt",
+          "hit",
+          "death",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "warning",
+          "step_stone",
+          "hurt",
+          "warning",
+          "hurt",
+          "warning",
+          "low_life",
+          "hurt",
+          "warning",
+          "hurt",
+          "warning",
+          "hurt",
+          "warning",
+          "hurt",
+          "warning",
+          "hurt",
+          "death",
+          "clear"
+        ]
+      },
+      "client": {
+        "exit_code": 0,
+        "peak_rss_kib": 150796,
+        "log": "client.log",
+        "output": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n\nPASS combat smoke mode=solo role=a\n"
+      },
+      "server": {
+        "metrics": {
+          "tick": {
+            "count": 494,
+            "window": 494,
+            "overruns": 0,
+            "p50_ms": 0.026,
+            "p95_ms": 0.082,
+            "p99_ms": 0.109,
+            "max_ms": 0.158
+          },
+          "sessions": 0,
+          "command_queue": 0
+        },
+        "process": {
+          "vmhwm_kib": 10548,
+          "vmrss_kib": 10548
+        }
+      },
+      "raw": {
+        "errors": [],
+        "mode": "solo",
+        "notes": {
+          "audio_history": [
+            "deny",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "warning",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "dodge",
+            "step_stone",
+            "step_stone",
+            "warning",
+            "swing",
+            "step_stone",
+            "hit",
+            "step_stone",
+            "dodge",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "warning",
+            "step_stone",
+            "swing",
+            "hit",
+            "hurt",
+            "swing",
+            "hit",
+            "warning",
+            "swing",
+            "hurt",
+            "hit",
+            "death",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "warning",
+            "step_stone",
+            "hurt",
+            "warning",
+            "hurt",
+            "warning",
+            "low_life",
+            "hurt",
+            "warning",
+            "hurt",
+            "warning",
+            "hurt",
+            "warning",
+            "hurt",
+            "warning",
+            "hurt",
+            "death",
+            "clear"
+          ],
+          "death": {
+            "death_audio": true,
+            "hud_alive": false,
+            "hud_respawn_ticks": 60,
+            "hurt_audio": true,
+            "hurt_events": 7,
+            "wait_to_death_ms": 8716
+          },
+          "denial_latency_ms": 83,
+          "first_effective_attack": {
+            "amount": 60,
+            "press_to_hit_ms": 267,
+            "press_to_swing_ms": 69,
+            "server_ticks_swing_to_hit": 4,
+            "swing_to_hit_ms": 198,
+            "target": "actor.wilds_first.2"
+          },
+          "instance_id": "NDT2A5NTDXKNSVSFVJLDEPTAMG",
+          "kill": {
+            "death_audio": true,
+            "hits_landed": 3,
+            "hold_to_death_ms": 2067,
+            "hp_after_kill": 92,
+            "monster": "actor.wilds_first.1",
+            "music_duck_after_death": true,
+            "slash_seen": true,
+            "swings_started": 3
+          },
+          "low_life_before_death": true,
+          "map_id": "map.nightfall_ashroad",
+          "respawn": {
+            "banner_seen": true,
+            "clear_audio": true,
+            "death_to_respawn_ms": 3000,
+            "hp": 120,
+            "position": [
+              -32.0,
+              20.5
+            ]
+          },
+          "self_id": "1",
+          "spawn": [
+            -31.5,
+            19.5
+          ],
+          "tap_single_swing": true,
+          "telegraph": {
+            "dodge": true,
+            "dodge_audio": true,
+            "dodge_latency_ms": 600,
+            "event_tick": 116,
+            "indicator_visible": true,
+            "warning_ticks_observed": 12
+          }
+        },
+        "quality": "standard",
+        "result": "pass",
+        "role": "a"
+      },
+      "seconds": 24.75
+    },
+    "duo": {
+      "result": "pass",
+      "comparison": {
+        "player_ids": {
+          "a": "2",
+          "b": "1"
+        },
+        "same_death_event": true,
+        "death_seq": 12,
+        "monster_id": "actor.wilds_first.1",
+        "hit_sources_equal": true,
+        "first_effective_attack_ms": {
+          "a": 268,
+          "b": 268
+        },
+        "hp_after_kill": {
+          "a": 92,
+          "b": 92
+        }
+      },
+      "notes": {
+        "a": {
+          "audio_cues": [
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "warning",
+            "step_stone",
+            "swing",
+            "swing",
+            "step_stone",
+            "hit",
+            "hit",
+            "hurt",
+            "hurt",
+            "warning",
+            "swing",
+            "swing",
+            "hit",
+            "death",
+            "hit",
+            "hurt",
+            "hurt"
+          ],
+          "both_players_hit": true,
+          "first_effective_attack": {
+            "press_to_hit_ms": 268
+          },
+          "hit_sources": [
+            "1",
+            "2"
+          ],
+          "instance_id": "2NJWHDOODYN4GH3YJVY53DEB6G",
+          "kill": {
+            "death_seq": 12,
+            "death_source": "actor.wilds_first.1",
+            "death_target": "1",
+            "monster_id": "actor.wilds_first.1"
+          },
+          "map_id": "map.nightfall_ashroad",
+          "other_id": "1",
+          "self_alive": true,
+          "self_hp": 92,
+          "self_id": "2",
+          "teammate_actor_seen": true,
+          "teammate_remote_view": 1
+        },
+        "b": {
+          "audio_cues": [
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "step_stone",
+            "warning",
+            "step_stone",
+            "swing",
+            "swing",
+            "step_stone",
+            "hit",
+            "hit",
+            "hurt",
+            "hurt",
+            "warning",
+            "swing",
+            "swing",
+            "hit",
+            "death",
+            "hit",
+            "hurt",
+            "hurt"
+          ],
+          "both_players_hit": true,
+          "first_effective_attack": {
+            "press_to_hit_ms": 268
+          },
+          "hit_sources": [
+            "1",
+            "2"
+          ],
+          "instance_id": "2NJWHDOODYN4GH3YJVY53DEB6G",
+          "kill": {
+            "death_seq": 12,
+            "death_source": "actor.wilds_first.1",
+            "death_target": "1",
+            "monster_id": "actor.wilds_first.1"
+          },
+          "map_id": "map.nightfall_ashroad",
+          "other_id": "2",
+          "self_alive": true,
+          "self_hp": 92,
+          "self_id": "1",
+          "teammate_actor_seen": true,
+          "teammate_remote_view": 1
+        }
+      },
+      "clients": {
+        "a": {
+          "exit_code": 0,
+          "peak_rss_kib": 138580,
+          "log": "a.log"
+        },
+        "b": {
+          "exit_code": 0,
+          "peak_rss_kib": 137720,
+          "log": "b.log"
+        }
+      },
+      "server": {
+        "metrics": {
+          "tick": {
+            "count": 147,
+            "window": 147,
+            "overruns": 0,
+            "p50_ms": 0.028,
+            "p95_ms": 0.077,
+            "p99_ms": 0.11,
+            "max_ms": 5.883
+          },
+          "sessions": 0,
+          "command_queue": 0
+        },
+        "process": {
+          "vmhwm_kib": 10368,
+          "vmrss_kib": 10368
+        }
+      },
+      "raw": {
+        "a": {
+          "errors": [],
+          "mode": "duo",
+          "notes": {
+            "audio_cues": [
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "warning",
+              "step_stone",
+              "swing",
+              "swing",
+              "step_stone",
+              "hit",
+              "hit",
+              "hurt",
+              "hurt",
+              "warning",
+              "swing",
+              "swing",
+              "hit",
+              "death",
+              "hit",
+              "hurt",
+              "hurt"
+            ],
+            "both_players_hit": true,
+            "first_effective_attack": {
+              "press_to_hit_ms": 268
+            },
+            "hit_sources": [
+              "1",
+              "2"
+            ],
+            "instance_id": "2NJWHDOODYN4GH3YJVY53DEB6G",
+            "kill": {
+              "death_seq": 12,
+              "death_source": "actor.wilds_first.1",
+              "death_target": "1",
+              "monster_id": "actor.wilds_first.1"
+            },
+            "map_id": "map.nightfall_ashroad",
+            "other_id": "1",
+            "self_alive": true,
+            "self_hp": 92,
+            "self_id": "2",
+            "teammate_actor_seen": true,
+            "teammate_remote_view": 1
+          },
+          "quality": "standard",
+          "result": "pass",
+          "role": "a"
+        },
+        "b": {
+          "errors": [],
+          "mode": "duo",
+          "notes": {
+            "audio_cues": [
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "step_stone",
+              "warning",
+              "step_stone",
+              "swing",
+              "swing",
+              "step_stone",
+              "hit",
+              "hit",
+              "hurt",
+              "hurt",
+              "warning",
+              "swing",
+              "swing",
+              "hit",
+              "death",
+              "hit",
+              "hurt",
+              "hurt"
+            ],
+            "both_players_hit": true,
+            "first_effective_attack": {
+              "press_to_hit_ms": 268
+            },
+            "hit_sources": [
+              "1",
+              "2"
+            ],
+            "instance_id": "2NJWHDOODYN4GH3YJVY53DEB6G",
+            "kill": {
+              "death_seq": 12,
+              "death_source": "actor.wilds_first.1",
+              "death_target": "1",
+              "monster_id": "actor.wilds_first.1"
+            },
+            "map_id": "map.nightfall_ashroad",
+            "other_id": "2",
+            "self_alive": true,
+            "self_hp": 92,
+            "self_id": "1",
+            "teammate_actor_seen": true,
+            "teammate_remote_view": 1
+          },
+          "quality": "standard",
+          "result": "pass",
+          "role": "b"
+        }
+      },
+      "seconds": 7.37
+    },
+    "target": {
+      "result": "pass",
+      "notes": {
+        "auto_target": "actor.wilds_first.1",
+        "selected_target": "actor.wilds_first.2",
+        "selection_latency_ms": 117,
+        "selection_visible": true,
+        "swing_target": "actor.wilds_first.2",
+        "manual_hit": true,
+        "release_cleared": true,
+        "death_cleared": true,
+        "kill_hold_ms": 1584
+      },
+      "client": {
+        "exit_code": 0,
+        "peak_rss_kib": 137992,
+        "log": "client.log",
+        "output": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n\nPASS combat smoke mode=target role=a\n"
+      },
+      "server": {
+        "metrics": {
+          "tick": {
+            "count": 175,
+            "window": 175,
+            "overruns": 0,
+            "p50_ms": 0.023,
+            "p95_ms": 0.084,
+            "p99_ms": 0.101,
+            "max_ms": 0.105
+          },
+          "sessions": 0,
+          "command_queue": 0
+        },
+        "process": {
+          "vmhwm_kib": 9832,
+          "vmrss_kib": 9832
+        }
+      },
+      "raw": {
+        "errors": [],
+        "mode": "target",
+        "notes": {
+          "auto_target": "actor.wilds_first.1",
+          "death_cleared": true,
+          "hit_target": "actor.wilds_first.2",
+          "instance_id": "ZT5FHUERLIKJ6AXDPJTB57QBPB",
+          "kill_hold_ms": 1584,
+          "manual_hit": true,
+          "map_id": "map.nightfall_ashroad",
+          "melee_ready": true,
+          "release_cleared": true,
+          "selected_target": "actor.wilds_first.2",
+          "selection_latency_ms": 117,
+          "selection_visible": true,
+          "self_id": "1",
+          "swing_target": "actor.wilds_first.2"
+        },
+        "quality": "standard",
+        "result": "pass",
+        "role": "a"
+      },
+      "seconds": 8.8
+    },
+    "reconnect": {
+      "result": "pass",
+      "before": {
+        "actors": 3,
+        "generation": 1,
+        "hp": 120,
+        "monsters": 3,
+        "position": [
+          -11.9819641113281,
+          19.2981662750244
+        ]
+      },
+      "after": {
+        "ack_action_seq": 2,
+        "actors": 3,
+        "generation": 2,
+        "hp": 120,
+        "hud_has_self": true,
+        "hud_online": true,
+        "instance_same": true,
+        "monsters": 3,
+        "position": [
+          -11.9819641113281,
+          19.2981662750244
+        ],
+        "swing_after_resume": true
+      },
+      "proxy_cut": {
+        "cut_wall_ms": 1797719301558,
+        "resume_hold_ms": 750
+      },
+      "client": {
+        "exit_code": 0,
+        "peak_rss_kib": 150844,
+        "log": "client.log"
+      },
+      "server": {
+        "metrics": {
+          "tick": {
+            "count": 149,
+            "window": 149,
+            "overruns": 0,
+            "p50_ms": 0.02,
+            "p95_ms": 0.078,
+            "p99_ms": 0.108,
+            "max_ms": 0.11
+          },
+          "sessions": 0,
+          "command_queue": 0
+        },
+        "process": {
+          "vmhwm_kib": 9428,
+          "vmrss_kib": 9428
+        }
+      },
+      "raw": {
+        "errors": [],
+        "mode": "reconnect",
+        "notes": {
+          "after": {
+            "ack_action_seq": 2,
+            "actors": 3,
+            "generation": 2,
+            "hp": 120,
+            "hud_has_self": true,
+            "hud_online": true,
+            "instance_same": true,
+            "monsters": 3,
+            "position": [
+              -11.9819641113281,
+              19.2981662750244
+            ],
+            "swing_after_resume": true
+          },
+          "before": {
+            "actors": 3,
+            "generation": 1,
+            "hp": 120,
+            "monsters": 3,
+            "position": [
+              -11.9819641113281,
+              19.2981662750244
+            ]
+          },
+          "instance_id": "F3VKDW4WIZJSQWVZBCO5DAYZVL",
+          "map_id": "map.nightfall_ashroad",
+          "self_id": "1"
+        },
+        "quality": "standard",
+        "result": "pass",
+        "role": "a"
+      },
+      "seconds": 7.52
+    },
+    "visual": {
+      "result": "pass",
+      "standard": {
+        "result": "pass",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "images": [
+          {
+            "name": "01_camp_spawn",
+            "bytes": 269025,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "02_gate_arch",
+            "bytes": 415216,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "03_telegraph",
+            "bytes": 499481,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "03b_target_lock",
+            "bytes": 499201,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "04_slash",
+            "bytes": 487455,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "04_first_hit",
+            "bytes": 495835,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "05_defeat",
+            "bytes": 486846,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "06_death_overlay",
+            "bytes": 350624,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "07_respawn_banner",
+            "bytes": 266954,
+            "size": [
+              960,
+              540
+            ]
+          }
+        ],
+        "frame_time": {
+          "avg_ms": 49.6,
+          "count": 345,
+          "max_ms": 150.0,
+          "p50_ms": 46.44,
+          "p95_ms": 66.67
+        },
+        "memory": {
+          "peak_static_bytes": 91934819,
+          "static_bytes": 89273510,
+          "static_max_monitor": 91934819.0,
+          "static_monitor": 89273510.0
+        },
+        "draw_calls": 106,
+        "primitives": 99857,
+        "objects": 249,
+        "telegraph_visible": true,
+        "target_lock": true,
+        "audio_cues": [
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "warning",
+          "hurt",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "warning",
+          "tap",
+          "step_stone",
+          "cancel",
+          "hurt",
+          "swing",
+          "hit",
+          "warning",
+          "swing",
+          "hit",
+          "hurt",
+          "swing",
+          "warning",
+          "hit",
+          "death",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "warning",
+          "hurt",
+          "warning",
+          "low_life",
+          "hurt",
+          "warning",
+          "hurt",
+          "warning",
+          "hurt",
+          "warning",
+          "hurt",
+          "warning",
+          "hurt",
+          "death",
+          "clear"
+        ],
+        "client": {
+          "exit_code": 0,
+          "peak_rss_kib": 1029224,
+          "log": "client.log",
+          "output": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n/lib/x86_64-linux-gnu/libX11.so.6: undefined symbol: XSetIOErrorExitHandler\n/lib/x86_64-linux-gnu/libxkbcommon.so.0: undefined symbol: xkb_utf32_to_keysym\n/lib/x86_64-linux-gnu/libxkbcommon.so.0: undefined symbol: xkb_keymap_key_get_mods_for_level\nWARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.\n     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)\nOpenGL API 4.5 (Core Profile) Mesa 21.2.6 - Compatibility - Using Device: Mesa/X.org - llvmpipe (LLVM 12.0.0, 256 bits)\n\nPASS combat smoke mode=visual role=a\n"
+        },
+        "server": {
+          "metrics": {
+            "tick": {
+              "count": 538,
+              "window": 538,
+              "overruns": 0,
+              "p50_ms": 0.021,
+              "p95_ms": 0.078,
+              "p99_ms": 0.123,
+              "max_ms": 0.166
+            },
+            "sessions": 0,
+            "command_queue": 0
+          },
+          "process": {
+            "vmhwm_kib": 10600,
+            "vmrss_kib": 10600
+          }
+        }
+      },
+      "low": {
+        "result": "pass",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "images": [
+          {
+            "name": "01_camp_spawn",
+            "bytes": 202609,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "02_gate_arch",
+            "bytes": 318954,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "03_telegraph",
+            "bytes": 428061,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "03b_target_lock",
+            "bytes": 435997,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "04_slash",
+            "bytes": 442944,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "04_first_hit",
+            "bytes": 425882,
+            "size": [
+              960,
+              540
+            ]
+          },
+          {
+            "name": "05_defeat",
+            "bytes": 432296,
+            "size": [
+              960,
+              540
+            ]
+          }
+        ],
+        "frame_time": {
+          "avg_ms": 21.91,
+          "count": 165,
+          "max_ms": 150.0,
+          "p50_ms": 17.37,
+          "p95_ms": 25.54
+        },
+        "memory": {
+          "peak_static_bytes": 91692105,
+          "static_bytes": 89322280,
+          "static_max_monitor": 91692105.0,
+          "static_monitor": 89322280.0
+        },
+        "draw_calls": 91,
+        "primitives": 41177,
+        "objects": 257,
+        "telegraph_visible": true,
+        "target_lock": true,
+        "audio_cues": [
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "step_stone",
+          "warning",
+          "dodge",
+          "step_stone",
+          "tap",
+          "warning",
+          "cancel",
+          "swing",
+          "hurt",
+          "hit",
+          "warning",
+          "swing",
+          "hit",
+          "hurt",
+          "swing",
+          "hit",
+          "death",
+          "warning"
+        ],
+        "client": {
+          "exit_code": 0,
+          "peak_rss_kib": 1012536,
+          "log": "client.log",
+          "output": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\n/lib/x86_64-linux-gnu/libX11.so.6: undefined symbol: XSetIOErrorExitHandler\n/lib/x86_64-linux-gnu/libxkbcommon.so.0: undefined symbol: xkb_utf32_to_keysym\n/lib/x86_64-linux-gnu/libxkbcommon.so.0: undefined symbol: xkb_keymap_key_get_mods_for_level\nWARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.\n     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)\nOpenGL API 4.5 (Core Profile) Mesa 21.2.6 - Compatibility - Using Device: Mesa/X.org - llvmpipe (LLVM 12.0.0, 256 bits)\n\nPASS combat smoke mode=visual role=a\n"
+        },
+        "server": {
+          "metrics": {
+            "tick": {
+              "count": 250,
+              "window": 250,
+              "overruns": 0,
+              "p50_ms": 0.025,
+              "p95_ms": 0.071,
+              "p99_ms": 0.113,
+              "max_ms": 0.146
+            },
+            "sessions": 0,
+            "command_queue": 0
+          },
+          "process": {
+            "vmhwm_kib": 9736,
+            "vmrss_kib": 9736
+          }
+        }
+      },
+      "seconds": 39.51
+    }
+  }
+}

@@ -26,7 +26,7 @@ MAP_SCHEMA := shared/schemas/map.schema.json
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset map-scene nightfall-assets phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview
+.PHONY: check doctor asset map-scene nightfall-assets phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check
 check: doctor content-test phase2-asset-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -87,7 +87,13 @@ content: asset phase2-assets map-scene
 	cp "$(ASSET_REPORT)" "$(OUT)/content-manifests/"
 	cp "$(OUT)/phase2-assets/manifests/"*.json "$(OUT)/content-manifests/"
 	"$(PYTHON_BIN)" tools/content_pipeline/build_maps.py "$(MAP_SCHEMA)" content/maps "$(OUT)/content-manifests" "$(ASSET_DIR)" \
-		"$(CLIENT)/generated/maps.json" "$(OUT)/server-content/maps.json"
+		"$(CLIENT)/generated/maps.json" "$(OUT)/server-content/maps.json" \
+		--combat content/combat --monsters content/monsters
+	"$(PYTHON_BIN)" tools/content_pipeline/minimap.py "$(CLIENT)/generated/maps.json" map.nightfall_ashroad \
+		"$(CLIENT)/generated/minimap_nightfall_ashroad.png"
+	cp production/art/maps/nightfall_ashroad.json "$(CLIENT)/generated/map_style.json"
+	"$(PYTHON_BIN)" tools/content_pipeline/sync_runtime.py --repo-root . \
+		--target "$(CLIENT)/assets/combat/audio" --manifest "$(CLIENT)/generated/combat_audio.json"
 
 content-test:
 	"$(PYTHON_BIN)" -m unittest discover -s tools/content_pipeline
@@ -131,8 +137,9 @@ server-build:
 	mkdir -p "$(OUT)/bin"
 	cd apps/server && CGO_ENABLED=0 GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(SERVER)" .
 
+MAP_ID ?= map.nightfall_ashroad
 server-run: content server-build
-	"$(SERVER)" -addr "$(SERVER_ADDR)" -content "$(SERVER_CONTENT)"
+	"$(SERVER)" -addr "$(SERVER_ADDR)" -content "$(SERVER_CONTENT)" -map "$(MAP_ID)"
 
 multiplayer-check: client-import server-build
 	"$(PYTHON_BIN)" tools/multiplayer/check.py --godot "$(GODOT_BIN)" --project "$(CLIENT)" \
@@ -303,3 +310,15 @@ classes-check: hud-check
 .PHONY: phase2-check
 phase2-check:
 	tools/development/phase2-check.sh
+
+# Phase 3 authoritative combat slice: Go world + real Godot clients.
+COMBAT_ARGS ?=
+combat-check: client-import server-build
+	mkdir -p "$(abspath $(OUT))/combat"
+	xvfb-run -a -s '-screen 0 1280x720x24' "$(PYTHON_BIN)" tools/combat/check.py \
+		--godot "$(GODOT_BIN)" --project "$(CLIENT)" --server "$(SERVER)" --content "$(SERVER_CONTENT)" \
+		--output "$(abspath $(OUT))/combat" $(COMBAT_ARGS)
+
+# Phase 3 local gate (no physical device): see docs/reports/PHASE_3_COMBAT.md.
+phase3-check:
+	tools/development/phase3-check.sh

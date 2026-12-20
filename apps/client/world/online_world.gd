@@ -2,6 +2,8 @@ class_name OnlineWorld
 extends Node3D
 
 const BUNDLE := "res://generated/maps.json"
+const ASSETS := "res://generated/assets.json"
+const STAGE := preload("res://combat/combat_stage.gd")
 const PLAYER_HEIGHT := 1.4
 
 @export var endpoint_override: String = ""
@@ -14,6 +16,10 @@ const PLAYER_HEIGHT := 1.4
 @onready var change_server: Button = %ChangeServer
 
 var _avatars: Dictionary[String, Node3D] = {}
+var _bundle: Dictionary = {}
+var _stage: Node3D
+var _stage_map_id := ""
+var _assets_catalog: Dictionary = {}
 
 
 func _ready() -> void:
@@ -31,11 +37,17 @@ func _ready() -> void:
 	var bundle: Variant = JSON.parse_string(FileAccess.get_file_as_string(BUNDLE))
 	var version := ""
 	if bundle is Dictionary:
+		_bundle = bundle
 		version = str(bundle.get("content_version", ""))
+	var assets: Variant = JSON.parse_string(FileAccess.get_file_as_string(ASSETS))
+	if assets is Dictionary:
+		_assets_catalog = assets
 	connection.start(url, version)
 
 
 func _process(delta: float) -> void:
+	if _stage != null:
+		return
 	var keyboard := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	connection.move_intent = touch_move.direction if touch_move.direction != Vector2.ZERO else keyboard
 	var blend := 1.0 - exp(-18.0 * delta)
@@ -46,12 +58,22 @@ func _process(delta: float) -> void:
 
 
 func avatar_position(id: String) -> Vector3:
+	if _stage != null:
+		return _stage.actor_position(id)
 	if _avatars.has(id):
 		return _avatars[id].position
 	return Vector3.INF
 
 
+func combat_stage() -> Node3D:
+	return _stage
+
+
 func _update_status() -> void:
+	if _stage != null:
+		return
+	if connection.state == WorldConnection.State.ONLINE and _activate_formal_stage():
+		return
 	match connection.state:
 		WorldConnection.State.ONLINE:
 			var bounds := connection.bounds
@@ -65,7 +87,52 @@ func _update_status() -> void:
 			status.text = "Reconnecting…" if connection.generation > 0 else "Connecting…"
 
 
+func _activate_formal_stage() -> bool:
+	var map_id := connection.map_id
+	if map_id.is_empty() or map_id == _stage_map_id:
+		return _stage != null
+	var maps: Dictionary = _bundle.get("maps", {})
+	var combat_profiles: Dictionary = _bundle.get("combat", {})
+	if not maps.has(map_id) or not combat_profiles.has(map_id):
+		return false
+	var record: Dictionary = maps[map_id]
+	if String(record.get("scene", "")).is_empty():
+		return false
+	if _stage != null:
+		_stage.queue_free()
+		_stage = null
+	_clear_players()
+	_hide_legacy_world()
+	_stage = STAGE.new()
+	_stage.name = "CombatStage"
+	_stage_map_id = map_id
+	add_child(_stage)
+	_stage.setup(self, connection, map_id, record, combat_profiles[map_id], _assets_catalog)
+	_stage.change_server_requested.connect(_return_to_server)
+	return true
+
+
+func _hide_legacy_world() -> void:
+	ground.visible = false
+	camera.current = false
+	var legacy_hud := get_node_or_null("HUD") as CanvasLayer
+	if legacy_hud != null:
+		legacy_hud.visible = false
+	var environment := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if environment != null:
+		environment.environment = null
+	var light := get_node_or_null("Light") as Light3D
+	if light != null:
+		light.visible = false
+
+
+func _return_to_server() -> void:
+	get_tree().change_scene_to_file("res://bootstrap/mobile_entry.tscn")
+
+
 func _sync_players() -> void:
+	if _stage != null:
+		return
 	for id: String in _avatars.keys():
 		if not connection.positions.has(id):
 			_avatars[id].queue_free()

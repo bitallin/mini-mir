@@ -25,6 +25,7 @@ func main() {
 func run() error {
 	addr := flag.String("addr", "127.0.0.1:8080", "HTTP listen address")
 	content := flag.String("content", "", "compiled server map bundle for the local world")
+	mapID := flag.String("map", testMap, "map ID from the compiled content bundle")
 	flag.Parse()
 
 	listener, err := net.Listen("tcp", *addr)
@@ -55,13 +56,13 @@ func run() error {
 		if !listener.Addr().(*net.TCPAddr).IP.IsLoopback() {
 			return errors.New("the test world must listen on a loopback address")
 		}
-		config, err := loadWorldConfig(*content)
+		config, err := loadWorldConfigForMap(*content, *mapID)
 		if err != nil {
 			return err
 		}
 		if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
 			startup, stop := context.WithTimeout(ctx, 5*time.Second)
-			store, err = openPostgres(startup, databaseURL)
+			store, err = openPostgresForMap(startup, databaseURL, config.Layout.mapID())
 			stop()
 			if err != nil {
 				return fmt.Errorf("start persistent world: %w", err)
@@ -72,7 +73,10 @@ func run() error {
 		} else {
 			log.Print("local in-memory world enabled")
 		}
-		world = newWorldEndpoint(ctx, config, store)
+		world, err = newWorldEndpoint(ctx, config, store)
+		if err != nil {
+			return fmt.Errorf("start world: %w", err)
+		}
 		mux.HandleFunc("GET /world", world.serve)
 		mux.HandleFunc("GET /metrics", world.metrics)
 	}

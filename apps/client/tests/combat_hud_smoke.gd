@@ -1,0 +1,381 @@
+extends SceneTree
+
+const HUD := preload("res://combat/combat_hud.gd")
+const MAPS := "res://generated/maps.json"
+const MINIMAP := "res://generated/minimap_nightfall_ashroad.png"
+const MAP_ID := "map.nightfall_ashroad"
+
+var hud: Control
+var canvas: CanvasLayer
+var size := Vector2(960, 540)
+var notch := "none"
+var errors: Array[String] = []
+
+
+func _initialize() -> void:
+	await process_frame
+	for option in OS.get_cmdline_user_args():
+		if option.begins_with("--hud-size="):
+			var parts := option.trim_prefix("--hud-size=").split("x")
+			if parts.size() == 2:
+				size = Vector2(float(parts[0]), float(parts[1]))
+		elif option == "--notch-left":
+			notch = "left"
+		elif option == "--notch-right":
+			notch = "right"
+	var bundle: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MAPS))
+	var record: Dictionary = bundle["maps"][MAP_ID]
+	canvas = CanvasLayer.new()
+	root.add_child(canvas)
+	hud = HUD.new()
+	canvas.add_child(hud)
+	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	hud.size = size
+	hud.notch_left = notch == "left"
+	hud.notch_right = notch == "right"
+	hud.configure(record["layout"], "灰烬古道", load(MINIMAP) as Texture2D, _make_camera())
+	await process_frame
+	_check_layout()
+	await _check_interaction()
+	await _check_targeting()
+	await _check_visual_states()
+	if errors.is_empty():
+		print("PASS combat HUD %dx%d notch=%s" % [int(size.x), int(size.y), notch])
+		quit(0)
+	else:
+		for message in errors:
+			push_error(message)
+		quit(1)
+
+
+func _make_camera() -> Camera3D:
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	camera.size = 7.0
+	camera.position = Vector3(-30.0, 20.0, 35.0)
+	root.add_child(camera)
+	camera.look_at(Vector3(-30.0, 0.5, 19.0), Vector3.UP)
+	camera.current = true
+	return camera
+
+
+func _fail(message: String) -> void:
+	errors.append(message)
+
+
+func _rect_inside(inner: Rect2, outer: Rect2) -> bool:
+	return outer.grow(0.5).encloses(inner)
+
+
+func _overlaps(a: Rect2, b: Rect2) -> bool:
+	return a.grow(-1.0).intersects(b.grow(-1.0))
+
+
+func _check_layout() -> void:
+	var rects: Dictionary = hud.layout_rects()
+	var area: Rect2 = rects["area"]
+	var expected := Rect2(Vector2.ZERO, size)
+	if notch == "left":
+		expected = Rect2(Vector2(44, 0), Vector2(size.x - 44, size.y))
+	elif notch == "right":
+		expected = Rect2(Vector2.ZERO, Vector2(size.x - 44, size.y))
+	if not area.is_equal_approx(expected):
+		_fail("safe area %s differs from expected %s" % [area, expected])
+	var identity: Rect2 = rects["identity"]
+	var target: Rect2 = rects["target"]
+	var minimap: Rect2 = rects["minimap"]
+	var stick: Rect2 = rects["stick"]
+	var attack: Rect2 = rects["attack"]
+	var hint: Rect2 = rects["hint"]
+	var change: Rect2 = rects["change_server"]
+	var named := {
+		"identity": identity, "target": target, "minimap": minimap,
+		"stick": stick, "attack": attack, "hint": hint, "change_server": change,
+	}
+	for name: String in named:
+		var rect: Rect2 = named[name]
+		if not _rect_inside(rect, area):
+			_fail("%s %s leaves safe area %s" % [name, rect, area])
+	for pair in [["identity", "target"], ["target", "minimap"], ["stick", "attack"], ["identity", "hint"], ["minimap", "change_server"]]:
+		if _overlaps(named[pair[0]], named[pair[1]]):
+			_fail("%s overlaps %s" % [pair[0], pair[1]])
+	if identity.position.y > area.position.y + 20.0 or minimap.position.y > area.position.y + 20.0:
+		_fail("top cards do not respect top margin")
+	if absf(area.end.x - attack.end.x - 16.0) > 1.0 or absf(area.end.y - attack.end.y - 16.0) > 1.0:
+		_fail("attack button drifts away from the bottom-right safe corner")
+	if absf(stick.position.x - area.position.x - 16.0) > 1.0 or absf(area.end.y - stick.end.y - 16.0) > 1.0:
+		_fail("joystick drifts away from the bottom-left safe corner")
+	if hint.end.y > stick.position.y:
+		_fail("hint overlaps the joystick column")
+	if target.get_center().x < area.get_center().x - 1.0 or target.get_center().x > area.get_center().x + 1.0:
+		_fail("target card is not centered in the safe area")
+	if absf(change.end.x - minimap.end.x) > 1.0:
+		_fail("change-server control is not right-aligned under the minimap")
+
+
+func _push_touch(index: int, pressed: bool, point: Vector2) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.pressed = pressed
+	event.position = point
+	root.push_input(event, true)
+
+
+func _push_drag(index: int, point: Vector2) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = point
+	root.push_input(event, true)
+
+
+func _check_interaction() -> void:
+	var rects: Dictionary = hud.layout_rects()
+	var stick: Vector2 = rects["stick_center"]
+	var attack: Vector2 = rects["attack_center"]
+	if hud.move_vector() != Vector2.ZERO or hud.attack_down:
+		_fail("HUD accepts input while offline")
+	_push_touch(1, true, attack)
+	await process_frame
+	if hud.attack_down:
+		_fail("attack button responds while offline")
+	_push_touch(1, false, attack)
+	hud.set_online(true)
+	hud.set_self_state({
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+	}, 18, 60, Vector2(-20, 20), Vector2(1, 0), false)
+	await process_frame
+	# Joystick holds an independent finger and clamps beyond its radius.
+	_push_touch(2, true, stick)
+	_push_drag(2, stick + Vector2(40, 0))
+	await process_frame
+	if hud.move_vector().x < 0.99 or absf(hud.move_vector().y) > 0.01:
+		_fail("joystick drag did not map to a unit right vector: %s" % hud.move_vector())
+	_push_drag(2, stick + Vector2(300, 0))
+	await process_frame
+	if hud.move_vector().length() > 1.001 or hud.move_vector().x < 0.99:
+		_fail("joystick does not clamp to the unit circle")
+	# Attack tap latches a press and drag-away cancels the hold.
+	_push_touch(3, true, attack)
+	await process_frame
+	if not hud.attack_down or hud.attack_press_count != 1:
+		_fail("attack press did not register exactly once")
+	_push_drag(3, attack + Vector2(-100, 0))
+	await process_frame
+	if hud.attack_down:
+		_fail("dragging off the attack button did not cancel the hold")
+	_push_touch(3, false, attack + Vector2(-100, 0))
+	# Releasing the attack finger must not reset the joystick finger.
+	if hud.move_vector().x < 0.99:
+		_fail("attack release disturbed the joystick finger")
+	_push_touch(2, false, stick)
+	await process_frame
+	if hud.move_vector() != Vector2.ZERO:
+		_fail("joystick release did not zero movement")
+	# Space mirrors the attack hold and clears on release.
+	var key := InputEventKey.new()
+	key.keycode = KEY_SPACE
+	key.pressed = true
+	root.push_input(key, true)
+	await process_frame
+	if not hud.attack_down or hud.attack_press_count != 2:
+		_fail("space press did not register an attack")
+	var release := InputEventKey.new()
+	release.keycode = KEY_SPACE
+	release.pressed = false
+	root.push_input(release, true)
+	await process_frame
+	if hud.attack_down:
+		_fail("space release did not stop attacking")
+	# Changing servers is only clickable when the platform enables it.
+	hud.change_server_available = true
+	var changed := [false]
+	hud.change_server_requested.connect(func() -> void: changed[0] = true)
+	var change_rect: Rect2 = rects["change_server"]
+	_push_touch(4, true, change_rect.get_center())
+	_push_touch(4, false, change_rect.get_center())
+	await process_frame
+	if not changed[0]:
+		_fail("change-server control did not emit its signal")
+	hud.change_server_available = false
+	# Death cancels attack and joystick input even if a finger remains down.
+	hud.set_self_state({
+		"id": "self", "hp": 0, "max_hp": 120, "alive": false, "swing": 0, "respawn": 42,
+	}, 18, 60, Vector2(-20, 20), Vector2(1, 0), false)
+	await process_frame
+	if hud.attack_down:
+		_fail("death left the attack button held")
+	if hud.move_vector() != Vector2.ZERO:
+		_fail("death left the joystick active")
+	_push_touch(5, true, attack)
+	await process_frame
+	if hud.attack_down:
+		_fail("dead player can press attack")
+	_push_touch(5, false, attack)
+	# Reconnect reset leaves fresh state and blocks stale input.
+	hud.set_online(false, "重新连接中…")
+	await process_frame
+	if hud.attack_down or hud.move_vector() != Vector2.ZERO or hud.online:
+		_fail("offline transition did not reset HUD inputs")
+	if hud.status_text != "重新连接中…":
+		_fail("offline status text was not retained")
+
+
+func _check_targeting() -> void:
+	var requested: Array[String] = []
+	var on_target := func(target_id: String) -> void:
+		requested.append(target_id)
+	hud.target_requested.connect(on_target)
+	hud.set_online(true)
+	hud.set_self_state({
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+	}, 18, 60, Vector2(-30.0, 19.0), Vector2(1, 0), false)
+	var monsters: Array[Dictionary] = [
+		{
+			"id": "monster.near", "name": "灰烬猎犬", "hp": 120, "max_hp": 150,
+			"world_pos": Vector3(-28.5, 0, 19.0), "height_m": 1.5, "warning": 0,
+			"telegraph_ticks": 12, "state": "chase",
+		},
+		{
+			"id": "monster.far", "name": "灰烬猎犬", "hp": 150, "max_hp": 150,
+			"world_pos": Vector3(-28.0, 0, 20.5), "height_m": 1.5, "warning": 0,
+			"telegraph_ticks": 12, "state": "idle",
+		},
+		{
+			"id": "monster.out", "name": "蚀骨守林兽", "hp": 300, "max_hp": 300,
+			"world_pos": Vector3(-20.0, 0, 19.0), "height_m": 1.9, "warning": 0,
+			"telegraph_ticks": 18, "state": "idle",
+		},
+	]
+	var remotes: Array[Dictionary] = []
+	hud.set_entities(monsters, remotes)
+	hud.set_target({
+		"name": "灰烬猎犬", "hp": 120, "max_hp": 150, "distance": 1.5, "warning": 0, "selected": false,
+	}, "monster.near")
+	await process_frame
+	var near_point: Vector2 = hud.call("_project", Vector3(-28.5, 0.8, 19.0))
+	var out_point: Vector2 = hud.call("_project", Vector3(-20.0, 0.8, 19.0))
+	if near_point == Vector2.INF:
+		_fail("camera did not project the near monster")
+		hud.target_requested.disconnect(on_target)
+		return
+	if hud.monster_at(near_point) != "monster.near":
+		_fail("monster hit test missed the near monster body: %s" % str(hud.monster_at(near_point)))
+	if hud.monster_at(out_point) != "":
+		_fail("monster outside the selection range was hit-testable")
+	_push_touch(31, true, near_point)
+	_push_touch(31, false, near_point)
+	await process_frame
+	if requested.size() != 1 or requested[0] != "monster.near":
+		_fail("tapping a monster did not request target selection: %s" % [requested])
+	requested.clear()
+	hud.set_target({
+		"name": "灰烬猎犬", "hp": 120, "max_hp": 150, "distance": 1.5, "warning": 0, "selected": true,
+	}, "monster.near")
+	await process_frame
+	var target_rect: Rect2 = hud.layout_rects()["target"]
+	_push_touch(32, true, target_rect.get_center())
+	_push_touch(32, false, target_rect.get_center())
+	await process_frame
+	if requested.size() != 1 or requested[0] != "":
+		_fail("tapping the locked target card did not release the target: %s" % [requested])
+	requested.clear()
+	_push_touch(33, true, near_point)
+	_push_touch(33, false, near_point)
+	await process_frame
+	if requested.size() != 1 or requested[0] != "":
+		_fail("tapping the locked monster did not toggle the target off: %s" % [requested])
+	requested.clear()
+	hud.set_target({
+		"name": "灰烬猎犬", "hp": 120, "max_hp": 150, "distance": 1.5, "warning": 0, "selected": false,
+	}, "monster.near")
+	await process_frame
+	var tab := InputEventKey.new()
+	tab.keycode = KEY_TAB
+	tab.pressed = true
+	root.push_input(tab, true)
+	await process_frame
+	if requested.size() != 1 or requested[0] != "monster.far":
+		_fail("Tab did not cycle to the next in-range monster: %s" % [requested])
+	requested.clear()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = near_point
+	root.push_input(click, true)
+	await process_frame
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	release.position = near_point
+	root.push_input(release, true)
+	await process_frame
+	if requested.size() != 1 or requested[0] != "monster.near":
+		_fail("mouse click on a monster did not request target selection: %s" % [requested])
+	hud.target_requested.disconnect(on_target)
+	hud.set_target({}, "")
+	var no_monsters: Array[Dictionary] = []
+	hud.set_entities(no_monsters, remotes)
+
+
+func _check_visual_states() -> void:
+	hud.set_online(true)
+	hud.set_self_state({
+		"id": "self", "hp": 42, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+	}, 18, 60, Vector2(-4, 18), Vector2(0.7, 0.7), false)
+	await process_frame
+	var vignette: ShaderMaterial = hud.get("_vignette_material")
+	if vignette == null:
+		_fail("single-pass vignette material is missing")
+	else:
+		if float(vignette.get_shader_parameter("low_life")) < 0.2:
+			_fail("vignette did not follow low-life health")
+		hud.reduce_flash = true
+		hud.note_hurt()
+		await process_frame
+		if float(vignette.get_shader_parameter("reduce_flash")) != 1.0:
+			_fail("vignette did not follow reduce_flash")
+		if float(vignette.get_shader_parameter("hurt")) < 0.5:
+			_fail("vignette did not follow hurt feedback")
+		hud.reduce_flash = false
+		hud.clear_transients()
+	hud.set_self_state({
+		"id": "self", "hp": 42, "max_hp": 120, "alive": true, "swing": 9, "respawn": 0,
+	}, 18, 60, Vector2(-4, 18), Vector2(0.7, 0.7), false)
+	var monsters: Array[Dictionary] = [
+		{
+			"id": "actor.wilds_fork.0", "name": "灰烬猎犬", "hp": 90, "max_hp": 150,
+			"world_pos": Vector3(-2.5, 0, 17.0), "height_m": 1.5, "warning": 6,
+			"telegraph_ticks": 12, "state": "windup",
+		},
+		{
+			"id": "actor.wilds_fork.3", "name": "蚀骨守林兽", "hp": 300, "max_hp": 300,
+			"world_pos": Vector3(-1.0, 0, 19.0), "height_m": 1.95, "warning": 0,
+			"telegraph_ticks": 18, "state": "chase",
+		},
+	]
+	var remotes: Array[Dictionary] = [{
+		"id": "2", "name": "同行者 2", "hp": 120, "max_hp": 120,
+		"world_pos": Vector3(-5.0, 0, 16.0), "height_m": 1.66,
+	}]
+	hud.set_entities(monsters, remotes)
+	hud.set_target({
+		"name": "灰烬猎犬", "hp": 90, "max_hp": 150, "distance": 2.1, "warning": 6,
+	}, "actor.wilds_fork.0")
+	hud.note_hurt()
+	hud.add_float(Vector3(-4, 0, 18) + Vector3.UP * 2.0, "-60", Color("#f3cd7c"), true)
+	hud.add_banner("重返营地 · 余烬未熄", Color("#f3cd7c"), 1.8)
+	hud.clear_transients()
+	hud.queue_redraw()
+	await process_frame
+	await process_frame
+	# Death overlay path.
+	hud.set_self_state({
+		"id": "self", "hp": 0, "max_hp": 120, "alive": false, "swing": 0, "respawn": 30,
+	}, 18, 60, Vector2(-4, 18), Vector2(0.7, 0.7), false)
+	hud.queue_redraw()
+	await process_frame
+	# Offline overlay path.
+	hud.set_online(false, "重新连接中…")
+	hud.queue_redraw()
+	await process_frame

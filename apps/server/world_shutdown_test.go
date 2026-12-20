@@ -36,7 +36,7 @@ func TestShutdownFlushesMovementAfterPendingWrite(t *testing.T) {
 	peer := newTestPeer(t)
 	p := &player{position: position{ID: "one", X: 1}, saved: position{ID: "one"}, connection: peer}
 	state.players["token"] = p
-	state.scheduleCheckpoints(time.Now())
+	state.scheduleCheckpoints(time.Now(), false)
 	first := <-started
 	p.X = 2 // Movement while the first write is still blocked.
 	go w.run(state)

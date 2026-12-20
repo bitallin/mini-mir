@@ -13,7 +13,7 @@
 1. 复建调试包：`make android-debug`（需要 JDK 17、Android SDK 36、Build Tools 36.1.0、Godot Android 模板）。记录产物字节、SHA-256、`aapt dump badging` 与签名结果；与现有 `build/android/mini-legend-debug.apk`（80,136,718 字节，2026-12-10 静态基线）对照。
 2. 设备安装：`adb install -r build/android/mini-legend-debug.apk`，冷启动计时；确认横屏、`INTERNET` 权限、入口与 provider authority 无冲突。
 3. 首次进入技术连接页：输入可从手机访问的 `ws://<主机局域网 IP>:8080/world`（`127.0.0.1` 指向手机自身）；模拟 `adb reverse tcp:8080 tcp:8080` 可作为回环对照。
-4. 进入地图：WASD/虚拟摇杆移动、双指同时移动、松手/取消/切后台恢复、返回连接页改地址；确认 12 × 12 m 边界与双客户端互见。
+4. 进入地图：WASD/虚拟摇杆移动、双指同时移动、松手/取消/切后台恢复、返回连接页改地址；在正式地图 `map.nightfall_ashroad` 确认营地/断门/可行走边界与双客户端互见（旧 12 × 12 m 测试图用于兼容回归）。
 5. 竖屏锁定、横屏传感器方向、刘海/挖孔安全区：核对状态文字与“更换服务器”按钮不落入遮挡区；记录实际 `safe_area` 与窗口尺寸。
 
 ## B. 触控与界面（2.5）

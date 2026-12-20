@@ -206,7 +206,10 @@ func TestWorldCatchesUpAfterBlockedCheckpoint(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	version := strings.Repeat("b", 64)
-	world := newWorldEndpoint(ctx, worldConfig{version, mapLayout{Bounds: [2]float64{12, 12}}}, store)
+	world, err := newWorldEndpoint(ctx, worldConfig{version, mapLayout{Bounds: [2]float64{12, 12}}}, store)
+	if err != nil {
+		t.Fatal(err)
+	}
 	server := httptest.NewServer(http.HandlerFunc(world.serve))
 	t.Cleanup(func() {
 		cancel()

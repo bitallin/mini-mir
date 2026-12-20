@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.barkkin",
+  "display_name": "蚀骨守林兽",
+  "asset": "asset.barkkin",
+  "stats": {
+    "max_hp": 300,
+    "attack_damage": 26,
+    "move_speed_mps": 1.55,
+    "aggro_radius_m": 4.2,
+    "leash_radius_m": 6.8,
+    "attack_range_m": 1.9,
+    "attack_radius_m": 2.15,
+    "attack_half_angle_deg": 36.0,
+    "body_radius_m": 1.02,
+    "standoff_radius_m": 1.6
+  },
+  "timings": {
+    "telegraph_ticks": 18,
+    "recover_ticks": 20,
+    "respawn_ticks": 300
+  }
+}

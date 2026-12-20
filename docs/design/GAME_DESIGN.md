@@ -1,6 +1,6 @@
 # 游戏设计
 
-版本 0.3 · 2026-12-13 · [产品基线](../product/PRODUCT_VISION.md) · [阶段计划](../ROADMAP.md)
+版本 0.4 · 2026-12-19 · [产品基线](../product/PRODUCT_VISION.md) · [阶段计划](../ROADMAP.md)
 
 玩家从边境营地进入危险逐渐加深的野外。方向输入与普攻就能开始狩猎，观察敌人的动作可避开重击。经验和装备改善下一场战斗表现，高价值目标让同服玩家有理由组队挑战或参与争夺。
 
@@ -21,7 +21,7 @@
 
 | Feature | Status | Scope | Summary | Docs |
 | --- | --- | --- | --- | --- |
-| Combat | designed | 首个核心循环 | 移动、选敌、普攻和可读的敌方预警 | [规则](features/combat/design.md) |
+| Combat | implemented | 首个核心循环 | Phase 3 正式切片：移动、自动/手动锁定目标普攻、可读预警与闪避、受击/倒地/营地复活、跨进程战斗检查点 | [规则](features/combat/design.md) · [实现评审](../reports/PHASE_3_COMBAT.md) |
 | Rewards | designed | 首个核心循环 | 经验、专属掉落、拾取、一槽换装 | [规则](features/rewards/design.md) |
 | Shared world | idea | 早期技术验证与首个在线切片 | 同服可见、组队与 BOSS 协作逐步演进 | [联网设计](../architecture/NETWORK_ARCHITECTURE.md) |
 | Exploration | idea | 阶段扩展 | 营地、野外、BOSS 入口、传送与大陆门槛 | [地图设计](WORLD_DESIGN.md) |
@@ -43,3 +43,5 @@
 0.2 细化 Phase 2 战斗、奖励与成长的视觉表达。场景与 HUD 规则见 [UI 规范](UI_UX_DESIGN.md)，正式战斗和奖励在既定阶段接入。
 
 0.3 更新产品定位与[美术方向](ART_DIRECTION.md)，沿用既有战斗和奖励规则。
+
+0.4 记录 Phase 3 战斗切片落地：单职业近战、安全区、锁链回巢、营地复活、自动最近目标与点击/Tab 手动锁定、双人共享怪物、战斗检查点跨进程恢复进入正式联机世界；数值与真机/人因调参留待产品体验评审。实现与证据见 [Phase 3 评审](../reports/PHASE_3_COMBAT.md)。

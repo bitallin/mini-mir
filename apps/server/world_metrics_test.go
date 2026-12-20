@@ -67,10 +67,13 @@ func TestCheckpointMetrics(t *testing.T) {
 
 func TestMetricsEndpoint(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	world := newWorldEndpoint(ctx, worldConfig{
+	world, err := newWorldEndpoint(ctx, worldConfig{
 		ContentVersion: strings.Repeat("0", 64),
 		Layout:         mapLayout{Bounds: [2]float64{12, 12}},
 	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() {
 		cancel()
 		select {

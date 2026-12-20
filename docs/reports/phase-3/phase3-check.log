@@ -1,0 +1,218 @@
+Phase 3 local gate: 2026-12-19T22:26:17Z
+make[1]: Entering directory '/data/nlp/ligen/mini-legend'
+"blender" --background --factory-startup --python-exit-code 1 --python production/generators/beacon.py -- \
+	production/art/fixtures/beacon.json "apps/client/assets/generated/phase0_beacon.glb" "build/assets/phase0_beacon.json"
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+22:26:18 | INFO: Starting glTF 2.0 export
+22:26:18 | INFO: Extracting primitive: SM_Phase0Beacon
+22:26:18 | INFO: Primitives created: 3
+22:26:18 | INFO: Finished glTF 2.0 export in 0.010860443115234375 s
+
+{"bytes": 8288, "materials": 3, "size_m": [0.84, 0.84, 1.4], "triangles": 108}
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+".venv/bin/python" tools/asset_pipeline/build.py --blender "blender" --out "build/phase2-assets" --client "apps/client"
+generated 36 textures in 10629 ms
+generated asset.ash_hound in 1629 ms
+generated asset.barkkin in 1722 ms
+generated asset.crown_lord in 1644 ms
+generated asset.crown_moonspine in 972 ms
+generated asset.feedback_pickup in 1006 ms
+generated asset.lost_moonspine in 938 ms
+generated asset.moss_iron_spear in 898 ms
+generated asset.waygate_arch in 959 ms
+generated asset.waywatcher in 1884 ms
+PASS Phase 2 assets: 9 assets, content c7a70e5885b6, textures 10629 ms, generate 11655 ms, validate 392 ms
+mkdir -p "apps/client/assets/generated/maps" "build/phase2-map"
+"blender" --background --factory-startup --python-exit-code 1 --python production/generators/map_scene.py -- \
+	content/maps/nightfall_ashroad.json production/art/maps/nightfall_ashroad.json \
+	"apps/client/assets/generated/maps/nightfall_ashroad.glb" "build/phase2-map/scene-report.json"
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+22:26:42 | INFO: Starting glTF 2.0 export
+22:26:42 | INFO: Extracting primitive: Map_Brass
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_Cloth
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_Ember
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_Flame
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_Ground
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_Moss
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_OrchardLeaf
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_Paving
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_Pine
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_PineTip
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_Rock
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_RockLight
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_Root
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_Soil
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_Stone
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_StoneLight
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_WarnGround
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Extracting primitive: Map_Wood
+22:26:42 | INFO: Primitives created: 1
+22:26:42 | INFO: Finished glTF 2.0 export in 0.07317781448364258 s
+
+PASS map scene scene.nightfall_ashroad: 35620 triangles, 18 materials, 1453344 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+mkdir -p "build/content-manifests"
+rm -f "build/content-manifests/"*.json
+cp "build/assets/phase0_beacon.json" "build/content-manifests/"
+cp "build/phase2-assets/manifests/"*.json "build/content-manifests/"
+".venv/bin/python" tools/content_pipeline/build_maps.py "shared/schemas/map.schema.json" content/maps "build/content-manifests" "apps/client/assets/generated" \
+	"apps/client/generated/maps.json" "build/server-content/maps.json" \
+	--combat content/combat --monsters content/monsters
+Compiled 2 map(s), version 65f1d664354c8796a6b8ceaab1344317bcaeb69e6d6e0578c23079d27b29efe8
+".venv/bin/python" tools/content_pipeline/minimap.py "apps/client/generated/maps.json" map.nightfall_ashroad \
+	"apps/client/generated/minimap_nightfall_ashroad.png"
+Wrote minimap map.nightfall_ashroad (11714 bytes) to apps/client/generated/minimap_nightfall_ashroad.png
+cp production/art/maps/nightfall_ashroad.json "apps/client/generated/map_style.json"
+".venv/bin/python" tools/content_pipeline/sync_runtime.py --repo-root . \
+	--target "apps/client/assets/combat/audio" --manifest "apps/client/generated/combat_audio.json"
+Synced 18 runtime audio clips to apps/client/assets/combat/audio
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --import
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (30 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | ambience_gate.wav[39m[0m
+[   3% ] [90m[1m_update_scan_actions[22m | music_nightfall.wav[39m[0m
+[   6% ] [90m[1m_update_scan_actions[22m | sfx_clear.wav[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | sfx_death.wav[39m[0m
+[  12% ] [90m[1m_update_scan_actions[22m | sfx_deny.wav[39m[0m
+[  16% ] [90m[1m_update_scan_actions[22m | sfx_dodge.wav[39m[0m
+[  19% ] [90m[1m_update_scan_actions[22m | sfx_hit.wav[39m[0m
+[  22% ] [90m[1m_update_scan_actions[22m | sfx_hurt.wav[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | sfx_low_life.wav[39m[0m
+[  29% ] [90m[1m_update_scan_actions[22m | sfx_step_grass_1.wav[39m[0m
+[  32% ] [90m[1m_update_scan_actions[22m | sfx_step_grass_2.wav[39m[0m
+[  35% ] [90m[1m_update_scan_actions[22m | sfx_step_stone_1.wav[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | sfx_step_stone_2.wav[39m[0m
+[  41% ] [90m[1m_update_scan_actions[22m | sfx_swing.wav[39m[0m
+[  45% ] [90m[1m_update_scan_actions[22m | sfx_warning.wav[39m[0m
+[  48% ] [90m[1m_update_scan_actions[22m | ui_cancel.wav[39m[0m
+[  51% ] [90m[1m_update_scan_actions[22m | ui_ready.wav[39m[0m
+[  54% ] [90m[1m_update_scan_actions[22m | ui_tap.wav[39m[0m
+[  58% ] [90m[1m_update_scan_actions[22m | nightfall_ashroad.glb[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | ash_hound.glb[39m[0m
+[  64% ] [90m[1m_update_scan_actions[22m | barkkin.glb[39m[0m
+[  67% ] [90m[1m_update_scan_actions[22m | crown_lord.glb[39m[0m
+[  70% ] [90m[1m_update_scan_actions[22m | crown_moonspine.glb[39m[0m
+[  74% ] [90m[1m_update_scan_actions[22m | feedback_pickup.glb[39m[0m
+[  77% ] [90m[1m_update_scan_actions[22m | lost_moonspine.glb[39m[0m
+[  80% ] [90m[1m_update_scan_actions[22m | moss_iron_spear.glb[39m[0m
+[  83% ] [90m[1m_update_scan_actions[22m | phase0_beacon.glb[39m[0m
+[  87% ] [90m[1m_update_scan_actions[22m | waygate_arch.glb[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | waywatcher.glb[39m[0m
+[  93% ] [90m[1m_update_scan_actions[22m | minimap_nightfall_ashroad.png[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --script res://tests/phase0_smoke.gd
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+PASS Phase 0 client import, asset binding, dimensions, camera and collision
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --script res://tests/assets_smoke.gd
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+PASS Phase 2.2/2.3 client asset catalog, imported models, rigs, actions and sockets
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --script res://tests/maps_smoke.gd
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+PASS Phase 2.4 client map bundle keeps fixture, scene binding and server field separation
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --script res://tests/touch_move_smoke.gd
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+PASS touch movement, cancellation and safe-area mapping
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --script res://tests/mobile_entry_smoke.gd
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+PASS mobile entry validation, connection and return
+tools/development/godot-check.sh "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --headless --path "apps/client" --quit-after 3
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3581)
+
+".venv/bin/python" -m unittest discover -s tools/content_pipeline
+.................................
+----------------------------------------------------------------------
+Ran 33 tests in 25.775s
+
+OK
+mkdir -p "build/bin"
+cd apps/server && CGO_ENABLED=0 GOTOOLCHAIN=go1.27.5 "go" build -trimpath -o "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server" .
+cd apps/server && GOTOOLCHAIN=go1.27.5 "go" test -race ./...
+ok  	mini-legend/server	(cached)
+ok  	mini-legend/server/cmd/nightfall	(cached)
+?   	mini-legend/server/cmd/worldload	[no test files]
+cd apps/server && GOTOOLCHAIN=go1.27.5 "go" vet ./...
+".venv/bin/python" tools/multiplayer/check.py --godot "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --project "apps/client" \
+	--server "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server" --content "/data/nlp/ligen/mini-legend/build/server-content/maps.json" --output "build/multiplayer" 
+PASS two Godot clients: disconnect observed in 122 ms, resume observed in 304 ms
+/data/nlp/ligen/mini-legend/build/multiplayer/1797719242682315246-59439/result.json
+mkdir -p "/data/nlp/ligen/mini-legend/build/combat"
+xvfb-run -a -s '-screen 0 1280x720x24' ".venv/bin/python" tools/combat/check.py \
+	--godot "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --project "apps/client" --server "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server" --content "/data/nlp/ligen/mini-legend/build/server-content/maps.json" \
+	--output "/data/nlp/ligen/mini-legend/build/combat" 
+[combat-check] hud ...
+[combat-check] hud PASS (6.73s) cases=9
+[combat-check] solo ...
+[combat-check] solo PASS (24.75s) first_hit=267ms respawn=3000ms
+[combat-check] duo ...
+[combat-check] duo PASS (7.37s) death_seq=12
+[combat-check] target ...
+[combat-check] target PASS (8.8s) select=117ms
+[combat-check] reconnect ...
+[combat-check] reconnect PASS (7.52s)
+[combat-check] visual ...
+[combat-check] visual PASS (39.51s) standard:p95=66.67ms, low:p95=25.54ms
+PASS Phase 3 combat check: /data/nlp/ligen/mini-legend/build/combat/result.json
+make[1]: Leaving directory '/data/nlp/ligen/mini-legend'

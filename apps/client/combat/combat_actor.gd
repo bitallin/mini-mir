@@ -1,0 +1,192 @@
+extends Node3D
+
+# One articulated actor in the shared world: formal GLB, optional bone socket
+# attachment, imported animations and lightweight procedural hit recoil.
+
+var asset_id := ""
+var model: Node3D
+var anim: AnimationPlayer
+var height_m := 1.6
+var current_action := ""
+var current_speed := 1.0
+var dead := false
+var recoil := 0.0
+var action_lengths: Dictionary = {}
+
+
+func build(entries: Dictionary, asset: String, low: bool, material_cache: Dictionary,
+		shadow_material: Material = null, shadow_footprint := Vector2(0.95, 0.85)) -> bool:
+	asset_id = asset
+	if not entries.has(asset):
+		push_error("Combat asset is missing from catalog: " + asset)
+		return false
+	var entry: Dictionary = entries[asset]
+	height_m = float(entry.get("bounds_m", {}).get("max", [0, 1.6, 0])[1])
+	action_lengths = entry.get("action_lengths_s", {})
+	var scene := load(String(entry["model"])) as PackedScene
+	if scene == null:
+		push_error("Combat asset did not load: " + String(entry["model"]))
+		return false
+	model = scene.instantiate() as Node3D
+	prepare_asset_materials(model, material_cache, low)
+	add_child(model)
+	var players := model.find_children("*", "AnimationPlayer", true, false)
+	if not players.is_empty():
+		anim = players[0] as AnimationPlayer
+		if anim != null:
+			anim.playback_default_blend_time = 0.08
+			for name in ["idle", "move"]:
+				if anim.has_animation(name):
+					anim.get_animation(name).loop_mode = Animation.LOOP_LINEAR
+			for name in ["attack", "hit", "death", "interact"]:
+				if anim.has_animation(name):
+					anim.get_animation(name).loop_mode = Animation.LOOP_NONE
+	if low and shadow_material != null:
+		add_contact_shadow(self, Vector3(0, 0.025, 0), shadow_footprint, shadow_material)
+	return true
+
+
+func attach_weapon(entries: Dictionary, weapon_asset: String, fit: Dictionary, low: bool,
+		material_cache: Dictionary) -> void:
+	if model == null or not entries.has(weapon_asset):
+		return
+	var skeletons := model.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return
+	var skeleton := skeletons[0] as Skeleton3D
+	var scene := load(String(entries[weapon_asset]["model"])) as PackedScene
+	if skeleton == null or scene == null:
+		return
+	var weapon := scene.instantiate() as Node3D
+	prepare_asset_materials(weapon, material_cache, low)
+	var attachment := BoneAttachment3D.new()
+	skeleton.add_child(attachment)
+	attachment.bone_name = String(fit.get("socket", "weapon_r"))
+	attachment.add_child(weapon)
+	var position_m: Array = fit.get("position_m", [0, 0, 0])
+	var rotation_deg: Array = fit.get("rotation_deg", [0, 0, 0])
+	var scale_values: Array = fit.get("scale", [1, 1, 1])
+	var basis := Basis.from_euler(Vector3(deg_to_rad(float(rotation_deg[0])),
+		deg_to_rad(float(rotation_deg[1])), deg_to_rad(float(rotation_deg[2]))))
+	basis = basis.scaled(Vector3(float(scale_values[0]), float(scale_values[1]), float(scale_values[2])))
+	weapon.transform = Transform3D(basis, Vector3(float(position_m[0]), float(position_m[1]), float(position_m[2])))
+
+
+static func prepare_asset_materials(node: Node, cache: Dictionary, low: bool) -> void:
+	for child in node.find_children("*", "MeshInstance3D", true, false):
+		var instance := child as MeshInstance3D
+		var is_lod1 := String(instance.name).ends_with("_LOD1")
+		instance.visible = is_lod1 if low else not is_lod1
+		if instance.mesh == null:
+			continue
+		for slot in instance.mesh.get_surface_count():
+			var imported := instance.mesh.surface_get_material(slot) as StandardMaterial3D
+			if imported == null:
+				continue
+			var key := imported.resource_name
+			if cache.has(key):
+				instance.set_surface_override_material(slot, cache[key])
+				continue
+			var painted := imported.duplicate() as StandardMaterial3D
+			painted.vertex_color_use_as_albedo = true
+			painted.cull_mode = BaseMaterial3D.CULL_BACK
+			cache[key] = painted
+			instance.set_surface_override_material(slot, painted)
+
+
+static func add_contact_shadow(parent: Node3D, center: Vector3, footprint: Vector2, material: Material) -> void:
+	var decal := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = footprint
+	decal.mesh = quad
+	decal.material_override = material
+	decal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	decal.position = center
+	decal.rotation.x = -PI / 2.0
+	parent.add_child(decal)
+
+
+func action_length(action: String) -> float:
+	return maxf(0.1, float(action_lengths.get(action, 0.8)))
+
+
+func has_action(action: String) -> bool:
+	return anim != null and anim.has_animation(action)
+
+
+func play_loop(action: String, speed_scale := 1.0) -> void:
+	if anim == null or dead:
+		return
+	if not anim.has_animation(action):
+		return
+	if current_action == action and anim.is_playing():
+		anim.speed_scale = speed_scale
+		return
+	current_action = action
+	current_speed = speed_scale
+	anim.play(action)
+	anim.speed_scale = speed_scale
+
+
+func play_action(action: String, speed_scale := 1.0, restart := true) -> void:
+	if anim == null or dead:
+		return
+	if not anim.has_animation(action):
+		return
+	if not restart and current_action == action and anim.is_playing():
+		return
+	current_action = action
+	current_speed = speed_scale
+	anim.play(action)
+	anim.seek(0.0, true)
+	anim.speed_scale = speed_scale
+
+
+func play_death() -> void:
+	if dead:
+		return
+	dead = true
+	recoil = 0.0
+	current_action = ""
+	if anim != null and anim.has_animation("death"):
+		anim.play("death")
+		anim.seek(0.0, true)
+		anim.speed_scale = 1.0
+		current_action = "death"
+
+
+func revive() -> void:
+	dead = false
+	recoil = 0.0
+	current_action = ""
+	if model != null:
+		model.rotation = Vector3.ZERO
+		model.position = Vector3.ZERO
+	play_loop("idle")
+
+
+func kick_recoil(amount := 1.0) -> void:
+	recoil = maxf(recoil, amount)
+
+
+func snap_facing(direction: Vector2) -> void:
+	if direction.length_squared() > 1e-6:
+		rotation.y = atan2(-direction.x, -direction.y)
+
+
+func face(direction: Vector2, delta: float, rate := 16.0) -> void:
+	if direction.length_squared() > 1e-6:
+		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.y), 1.0 - exp(-rate * delta))
+
+
+func _process(delta: float) -> void:
+	if recoil <= 0.0:
+		return
+	recoil = move_toward(recoil, 0.0, delta * 5.5)
+	if model != null:
+		var blend := 1.0 - exp(-delta * 18.0)
+		model.rotation.x = lerpf(model.rotation.x, -0.10 * recoil, blend)
+		model.position.z = lerpf(model.position.z, 0.055 * recoil, blend)
+		if recoil <= 0.001:
+			model.rotation.x = 0.0
+			model.position.z = 0.0

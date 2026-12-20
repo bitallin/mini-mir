@@ -43,7 +43,7 @@ type worldEndpoint struct {
 	workerDone     chan struct{}
 }
 
-func newWorldEndpoint(ctx context.Context, config worldConfig, store *postgresStore) *worldEndpoint {
+func newWorldEndpoint(ctx context.Context, config worldConfig, store *postgresStore) (*worldEndpoint, error) {
 	world := &worldEndpoint{
 		ctx: ctx, contentVersion: config.ContentVersion, stats: newTickStats(),
 		commands: make(chan func(*instance), 128), connections: make(chan struct{}, 64), store: store, layout: config.Layout,
@@ -51,6 +51,13 @@ func newWorldEndpoint(ctx context.Context, config worldConfig, store *postgresSt
 	}
 	state := newInstance(config.Layout)
 	if store != nil {
+		saved, err := store.loadMapCombat(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("load map combat state: %w", err)
+		}
+		if state.combat != nil {
+			state.combat.restoreMapCombat(saved)
+		}
 		world.writes = make(chan checkpoint, 128)
 		world.results = make(chan checkpointResult, 128)
 		world.checkpoints = newCheckpointMetrics()
@@ -61,7 +68,7 @@ func newWorldEndpoint(ctx context.Context, config worldConfig, store *postgresSt
 		close(world.workerDone)
 	}
 	go world.run(state)
-	return world
+	return world, nil
 }
 
 func (h *worldEndpoint) run(state *instance) {
@@ -110,13 +117,14 @@ func (h *worldEndpoint) flushCheckpoints(state *instance) error {
 		}
 	}
 	for {
-		state.scheduleCheckpoints(time.Now())
+		state.scheduleCheckpoints(time.Now(), true)
 		pending := false
 		for _, p := range state.players {
 			if p.saveFailed {
 				return fmt.Errorf("checkpoint failed for character %s", p.ID)
 			}
-			if state.writes != nil && (p.pendingSave || p.position != p.saved) {
+			if state.writes != nil && (p.pendingSave || p.position != p.saved ||
+				state.combatDirty(p) || state.mapCombatDirty()) {
 				pending = true
 			}
 		}
@@ -223,6 +231,14 @@ type move struct {
 	DZ       *float64 `json:"dz"`
 }
 
+type actionMessage struct {
+	Type      string  `json:"type"`
+	ActionSeq uint64  `json:"action_seq"`
+	Action    string  `json:"action"`
+	Held      *bool   `json:"held,omitempty"`
+	Target    *string `json:"target,omitempty"`
+}
+
 type joinResult struct {
 	welcome welcome
 	code    string
@@ -260,7 +276,7 @@ func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
 	if writeMessage(ctx, conn, reply) != nil {
 		return
 	}
-	go h.readMoves(conn, p, reply.ResumeToken)
+	go h.readInputs(conn, p, reply.ResumeToken)
 	for {
 		select {
 		case <-ctx.Done():
@@ -352,15 +368,14 @@ func (h *worldEndpoint) join(conn *websocket.Conn, p *peer) (welcome, string) {
 	}
 }
 
-func (h *worldEndpoint) readMoves(conn *websocket.Conn, p *peer, token string) {
+func (h *worldEndpoint) readInputs(conn *websocket.Conn, p *peer, token string) {
 	defer p.cancel()
 	windowStart, count := time.Now(), 0
 	for {
 		readCtx, cancel := context.WithTimeout(p.ctx, readTimeout)
-		var request move
-		err := readMessage(readCtx, conn, &request)
+		kind, data, err := conn.Read(readCtx)
 		cancel()
-		if err != nil || !validMove(request) {
+		if err != nil || kind != websocket.MessageText || len(data) > 1024 {
 			return
 		}
 		now := time.Now()
@@ -371,16 +386,65 @@ func (h *worldEndpoint) readMoves(conn *websocket.Conn, p *peer, token string) {
 		if count > 40 {
 			return
 		}
-
-		select {
-		case <-p.ctx.Done():
+		var head struct {
+			Type string `json:"type"`
+		}
+		if json.Unmarshal(data, &head) != nil {
 			return
-		case h.commands <- func(state *instance) {
-			state.applyInput(token, p, request.InputSeq, *request.DX, *request.DZ, now)
-		}:
+		}
+		switch head.Type {
+		case "move":
+			var request move
+			if decodeStrict(data, &request) != nil || !validMove(request) {
+				return
+			}
+			select {
+			case <-p.ctx.Done():
+				return
+			case h.commands <- func(state *instance) {
+				state.applyInput(token, p, request.InputSeq, *request.DX, *request.DZ, now)
+			}:
+			default:
+				return
+			}
+		case "action":
+			var request actionMessage
+			if decodeStrict(data, &request) != nil || !validAction(request) {
+				return
+			}
+			held, target := false, ""
+			if request.Held != nil {
+				held = *request.Held
+			}
+			if request.Target != nil {
+				target = *request.Target
+			}
+			select {
+			case <-p.ctx.Done():
+				return
+			case h.commands <- func(state *instance) {
+				state.applyAction(token, p, request.ActionSeq, request.Action, held, target)
+			}:
+			default:
+				return
+			}
 		default:
 			return
 		}
+	}
+}
+
+func validAction(a actionMessage) bool {
+	if a.Type != "action" || a.ActionSeq == 0 {
+		return false
+	}
+	switch a.Action {
+	case "attack":
+		return a.Held != nil && a.Target == nil
+	case "target":
+		return a.Held == nil && a.Target != nil && len(*a.Target) <= 64
+	default:
+		return false
 	}
 }
 
@@ -397,6 +461,10 @@ func readMessage(ctx context.Context, conn *websocket.Conn, out any) error {
 	if kind != websocket.MessageText {
 		return errors.New("expected JSON text")
 	}
+	return decodeStrict(data, out)
+}
+
+func decodeStrict(data []byte, out any) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(out); err != nil {

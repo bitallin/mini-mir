@@ -1,6 +1,6 @@
 # 架构决策
 
-2026-12-10 · Phase 0 基线。选型由明确的小地图、少量初期玩家、移动端覆盖、单体部署与自动化验收需求推导。设备、传输容量与运维预算按下表触发复审。
+2026-12-10 · Phase 0 基线。选型由明确的小地图、少量初期玩家、移动端覆盖、单体部署与自动化验收需求推导。设备、传输容量与运维预算按下表触发复审。2026-12-19 按 Phase 3 战斗切片补充 ADR-006（不改变 ADR-001 至 ADR-005 的既有选型）。
 
 | ADR | 决定与理由 | 备选方案与复审条件 |
 | --- | --- | --- |
@@ -9,3 +9,4 @@
 | ADR-003 · 接入与实时消息 | HTTPS 接入、WSS + 版本化 JSON 实时协议作为 Phase 1 首选。原生 Godot WebSocketPeer 和 Go 库减少传输入门成本，便于记录数据量和重放命令。经济命令的操作键独立于传输连接。 | ENet 的不可靠状态通道在快照频率上升、弱网队首阻塞持续时有价值，需额外评估移动网络连通性、认证、加密及负载运维。按联网验收量化决策。序列化或带宽成为瓶颈时评估二进制编码。 [联网验收](../architecture/NETWORK_ARCHITECTURE.md) · [RFC 6455](https://www.rfc-editor.org/rfc/rfc6455) |
 | ADR-004 · 持久化与部署 | PostgreSQL **16** 在支持期内，初始验证 **16.16**。事务、约束、备份和 WAL 有成熟工具。单游戏进程与同版本数据库作为起始 Linux 部署单元，数据库保持私网。 | SQLite 适合作为独立开发试验，采用 PostgreSQL 保持开发与区服数据一致性。按指标反馈决定是否拆区服进程，出现真实跨服交付再评估消息中间件。 [版本策略](https://www.postgresql.org/support/versioning/) · [WAL 与时间点恢复](https://www.postgresql.org/docs/16/continuous-archiving.html) |
 | ADR-005 · 资产与内容管线 | Blender **4.5.17 LTS** + Blender Python + GLB，Godot 负责导入、装配与预览。生成代码和源参数进入仓库，生产产物可复现。JSON Schema 和显式白名单拆分客户端/服务端视图。MCP 服务交互预览，日志与验收脚本使用无头 CLI。 | FBX 保留给个别 DCC 交换场景，Godot 运行资源统一验证 GLB。表格、批量资产、几何压缩在具体作者或体积成本出现后接入。 [Blender CLI](https://docs.blender.org/manual/en/4.5/advanced/command_line/arguments.html) · [Godot 3D 导入](https://docs.godotengine.org/en/4.7/tutorials/assets_pipeline/importing_3d_scenes/index.html) · [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html) |
+| ADR-006 · 战斗切片结算与内容边界 | 2026-12-19。战斗作为 Go 地图实例内的同步规则模块（`combat.go`/`navigation.go`）与移动共用单写入者 20 Hz Tick 和同一条 WebSocket；快照在 `combat` 子视图内附带观察者裁剪的玩家战斗状态（含锁定目标）、怪物列表与按游标增量事件，`action` 只传按住意图、锁定目标 ID 与连接内序号；战斗内容以顶层 `combat.<map_id>` 编译并保持旧 `maps.<id>` 服务端三字段不变。玩家战斗状态与地图怪物状态随角色检查点在同一 PostgreSQL 事务、所有权和修订保护下持久化（Schema v2），空世界不推进战斗以保留恢复状态。 | 独立战斗服务或独立事件通道会增加会话归属、一致性及断线重放复杂度，当前单图低并发无需；客户端本地预测命中/受击会削弱安全区与权威判定，暂不做。若 10 Hz 快照下战斗事件延迟或带宽成为瓶颈，再按协议/压测数据评估拆分 `event` 通道、增量基线或不可靠传输；奖励/经验/掉落与经济事务仍留给 Phase 4 及之后。 [Phase 3 计划](../production/PHASE_3_PLAN.md) · [协议](../architecture/NETWORK_ARCHITECTURE.md) |

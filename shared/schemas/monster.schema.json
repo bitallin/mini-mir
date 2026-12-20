@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Monster definition v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "display_name",
+    "asset",
+    "stats",
+    "timings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^monster\\.[a-z][a-z0-9_]{0,63}(?![\\s\\S])"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "\\S"
+    },
+    "asset": {
+      "type": "string",
+      "pattern": "^asset\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_hp",
+        "attack_damage",
+        "move_speed_mps",
+        "aggro_radius_m",
+        "leash_radius_m",
+        "attack_range_m",
+        "attack_radius_m",
+        "attack_half_angle_deg",
+        "body_radius_m",
+        "standoff_radius_m"
+      ],
+      "properties": {
+        "max_hp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "attack_damage": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "move_speed_mps": {
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 6.0
+        },
+        "aggro_radius_m": {
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 12.0
+        },
+        "leash_radius_m": {
+          "type": "number",
+          "minimum": 2.0,
+          "maximum": 20.0
+        },
+        "attack_range_m": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 6.0
+        },
+        "attack_radius_m": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 6.0
+        },
+        "attack_half_angle_deg": {
+          "type": "number",
+          "minimum": 15,
+          "maximum": 60
+        },
+        "body_radius_m": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 1.5
+        },
+        "standoff_radius_m": {
+          "type": "number",
+          "minimum": 0.4,
+          "maximum": 3.0
+        }
+      }
+    },
+    "timings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "telegraph_ticks",
+        "recover_ticks",
+        "respawn_ticks"
+      ],
+      "properties": {
+        "telegraph_ticks": {
+          "type": "integer",
+          "minimum": 6,
+          "maximum": 60
+        },
+        "recover_ticks": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 120
+        },
+        "respawn_ticks": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 1200
+        }
+      }
+    }
+  }
+}

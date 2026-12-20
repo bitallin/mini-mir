@@ -504,7 +504,201 @@ def validate_layout(path, record, manifests, asset_dir):
     return assets
 
 
-def compile_maps(schema_path, source, manifest_path, asset_dir):
+def walkable_clear(layout, x, z, margin=0.0):
+    for area in layout["walkable_areas"]:
+        if "polygon_xz" in area:
+            polygon = area["polygon_xz"]
+            if point_in_polygon(x, z, polygon) and polygon_distance(x, z, polygon) >= margin:
+                return True
+        elif polyline_distance(x, z, area["points_xz"]) <= area["width_m"] * 0.5 - margin:
+            return True
+    return False
+
+
+def validate_monster_schema(record, schema, path):
+    try:
+        schema.validate(record)
+    except ValidationError as exc:
+        raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
+
+
+def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_dir, maps):
+    if monster_dir is None or combat_dir is None:
+        raise ValueError("combat and monster sources must be provided together")
+    monster_schema = Draft202012Validator(read_json(schema_dir / "monster.schema.json"))
+    combat_schema = Draft202012Validator(read_json(schema_dir / "combat.schema.json"))
+    Draft202012Validator.check_schema(monster_schema.schema)
+    Draft202012Validator.check_schema(combat_schema.schema)
+
+    monsters = {}
+    for path in sorted(Path(monster_dir).glob("*.json")):
+        record = read_json(path)
+        validate_monster_schema(record, monster_schema, path)
+        if record["id"] != "monster." + path.stem:
+            raise ValueError(f"{path}: id {record['id']!r} must match file name")
+        if record["id"] in monsters:
+            raise ValueError(f"{path}: duplicate monster ID {record['id']}")
+        resolve_asset(record["asset"], manifests, asset_dir)
+        stats = record["stats"]
+        if stats["leash_radius_m"] <= stats["aggro_radius_m"]:
+            raise ValueError(f"{path}: stats: leash_radius_m must exceed aggro_radius_m")
+        if stats["attack_radius_m"] < stats["attack_range_m"]:
+            raise ValueError(f"{path}: stats: attack_radius_m must reach attack_range_m")
+        if stats["attack_range_m"] <= stats["body_radius_m"]:
+            raise ValueError(f"{path}: stats: attack_range_m must exceed body_radius_m")
+        if stats["standoff_radius_m"] < stats["body_radius_m"]:
+            raise ValueError(f"{path}: stats: standoff_radius_m must reach body_radius_m")
+        if stats["standoff_radius_m"] > stats["attack_range_m"]:
+            raise ValueError(f"{path}: stats: standoff_radius_m must not exceed attack_range_m")
+        monsters[record["id"]] = record
+    if not monsters:
+        raise ValueError(f"{monster_dir}: no monster definitions")
+
+    client_profiles = {}
+    server_profiles = {}
+    for path in sorted(Path(combat_dir).glob("*.json")):
+        record = read_json(path)
+        try:
+            combat_schema.validate(record)
+        except ValidationError as exc:
+            raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
+        if record["id"] != "combat." + path.stem:
+            raise ValueError(f"{path}: id {record['id']!r} must match file name")
+        map_id = record["map"]
+        if map_id not in maps:
+            raise ValueError(f"{path}: unknown map {map_id}")
+        if map_id in server_profiles:
+            raise ValueError(f"{path}: duplicate combat profile for {map_id}")
+        source_map = maps[map_id]
+        layout = source_map.get("layout")
+        if not layout:
+            raise ValueError(f"{path}: map {map_id} has no layout")
+        player = record["player"]
+        if player["impact_ticks"] >= player["swing_ticks"]:
+            raise ValueError(f"{path}: player.impact_ticks must be less than swing_ticks")
+        if player["attack_range_m"] <= layout["character_radius_m"]:
+            raise ValueError(f"{path}: player.attack_range_m must exceed character_radius_m")
+        if player["target_select_range_m"] < player["attack_range_m"]:
+            raise ValueError(f"{path}: player.target_select_range_m must reach attack_range_m")
+
+        asset_to_monster = {}
+        for asset_id, monster_id in record["monster_assets"].items():
+            resolve_asset(asset_id, manifests, asset_dir)
+            if monster_id not in monsters:
+                raise ValueError(f"{path}: monster_assets[{asset_id}] references unknown {monster_id}")
+            if monsters[monster_id]["asset"] != asset_id:
+                raise ValueError(f"{path}: monster_assets[{asset_id}] points to {monster_id} with asset {monsters[monster_id]['asset']}")
+            if player["attack_range_m"] <= monsters[monster_id]["stats"]["standoff_radius_m"]:
+                raise ValueError(f"{path}: player.attack_range_m must exceed {monster_id} standoff_radius_m")
+            asset_to_monster[asset_id] = monster_id
+
+        encounter_slots = [slot for slot in layout["slots"] if slot["kind"] == "encounter"]
+        if not encounter_slots:
+            raise ValueError(f"{path}: map {map_id} has no encounter slots")
+        spawns = []
+        for slot in encounter_slots:
+            cx, cz = slot["position_xz"]
+            radius = slot["group_radius_m"]
+            index = 0
+            for entry in slot["roster"]:
+                asset_id = entry["asset"]
+                if asset_id not in asset_to_monster:
+                    raise ValueError(f"{path}: {slot['id']} roster asset {asset_id} has no monster mapping")
+                monster_id = asset_to_monster[asset_id]
+                for _ in range(entry["count"]):
+                    defn = monsters[monster_id]
+                    angle = index * 2.39996 + cx * 0.7 + cz * 0.3
+                    preferred = (cx + math.cos(angle) * radius * 0.62, cz + math.sin(angle) * radius * 0.62)
+                    steps = int(radius / 0.25)
+                    candidates = []
+                    for ix in range(-steps, steps + 1):
+                        for iz in range(-steps, steps + 1):
+                            x, z = round(cx + ix * 0.25, 3), round(cz + iz * 0.25, 3)
+                            if math.hypot(x - cx, z - cz) > radius + 1e-9:
+                                continue
+                            if not walkable_clear(layout, x, z, layout["character_radius_m"]):
+                                continue
+                            if any(blocker_distance(x, z, blocker) <= layout["character_radius_m"] + 0.2
+                                   for blocker in layout["blockers"]):
+                                continue
+                            if any(math.hypot(x - spawn["x"], z - spawn["z"]) <
+                                   max(0.8, 0.9 * (defn["stats"]["body_radius_m"] + monsters[spawn["monster"]]["stats"]["body_radius_m"]))
+                                   for spawn in spawns):
+                                continue
+                            candidates.append((math.hypot(x - preferred[0], z - preferred[1]),
+                                               math.hypot(x - cx, z - cz), x, z))
+                    if not candidates:
+                        raise ValueError(f"{path}: layout: {slot['id']} cannot place {monster_id} on free walkable ground")
+                    candidates.sort()
+                    _, _, x, z = candidates[0]
+                    spawns.append({
+                        "id": f"actor.{slot['id'].removeprefix('slot.')}.{index}",
+                        "monster": monster_id,
+                        "slot": slot["id"],
+                        "x": x,
+                        "z": z,
+                    })
+                    index += 1
+
+        return_anchor = next(anchor for anchor in layout["anchors"] if anchor["role"] == "return")
+        navigation = {
+            "character_radius_m": layout["character_radius_m"],
+            "return_xz": return_anchor["position_xz"],
+            "safe_zone": layout["safe_zone"]["polygon_xz"],
+            "walkable_areas": [
+                {"kind": "polygon", "points_xz": area["polygon_xz"]} if "polygon_xz" in area else
+                {"kind": "corridor", "points_xz": area["points_xz"], "width_m": area["width_m"]}
+                for area in layout["walkable_areas"]
+            ],
+            "blockers": [
+                {"kind": "circle", "center_xz": blocker["center_xz"], "radius_m": blocker["radius_m"]}
+                if blocker["kind"] == "circle" else
+                {"kind": "box", "center_xz": blocker["center_xz"], "size_xz": blocker["size_xz"]}
+                for blocker in layout["blockers"]
+            ],
+        }
+        used_monsters = sorted(set(record["monster_assets"].values()))
+        client_profiles[map_id] = {
+            "id": record["id"],
+            "player": {
+                "max_hp": player["max_hp"],
+                "target_select_range_m": player["target_select_range_m"],
+                "swing_ticks": player["swing_ticks"],
+                "respawn_ticks": player["respawn_ticks"],
+            },
+            "monsters": {
+                monster_id: {
+                    "display_name": monsters[monster_id]["display_name"],
+                    "asset": monsters[monster_id]["asset"],
+                    "telegraph": {
+                        "ticks": monsters[monster_id]["timings"]["telegraph_ticks"],
+                        "radius_m": monsters[monster_id]["stats"]["attack_radius_m"],
+                        "half_angle_deg": monsters[monster_id]["stats"]["attack_half_angle_deg"],
+                    },
+                }
+                for monster_id in used_monsters
+            },
+        }
+        server_profiles[map_id] = {
+            "id": record["id"],
+            "navigation": navigation,
+            "player": player,
+            "monsters": {
+                monster_id: {
+                    "display_name": monsters[monster_id]["display_name"],
+                    "stats": monsters[monster_id]["stats"],
+                    "timings": monsters[monster_id]["timings"],
+                }
+                for monster_id in used_monsters
+            },
+            "spawns": spawns,
+        }
+    if not server_profiles:
+        raise ValueError(f"{combat_dir}: no combat profiles")
+    return client_profiles, server_profiles
+
+
+def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None, monster_dir=None):
     schema = read_json(schema_path)
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
@@ -514,6 +708,7 @@ def compile_maps(schema_path, source, manifest_path, asset_dir):
     asset_digests = {}
     client_maps = {}
     server_maps = {}
+    source_records = {}
     for path in sorted(Path(source).glob("*.json")):
         record = read_json(path)
         try:
@@ -547,6 +742,7 @@ def compile_maps(schema_path, source, manifest_path, asset_dir):
             client_view["scene"] = f"res://assets/generated/{relative}"
             client_view["scene_sha256"] = digest
         client_maps[key] = client_view
+        source_records[key] = record
         # Server view is a strict whitelist of the boundary Go already owns.
         server_maps[key] = {
             "bounds_m": record["bounds_m"],
@@ -556,14 +752,28 @@ def compile_maps(schema_path, source, manifest_path, asset_dir):
     if not server_maps:
         raise ValueError(f"{source}: no map definitions")
 
-    version = hashlib.sha256(json_bytes({
+    combat_client = {}
+    combat_server = {}
+    if combat_dir is not None or monster_dir is not None:
+        combat_client, combat_server = load_combat_content(
+            Path(schema_path).parent, monster_dir, combat_dir, manifests, asset_dir, source_records)
+
+    fingerprint = {
         "schema_version": 1,
         "client": client_maps,
         "server": server_maps,
         "assets": asset_digests,
-    })).hexdigest()
-    header = {"schema_version": 1, "content_version": version}
-    return {**header, "maps": client_maps}, {**header, "maps": server_maps}
+    }
+    if combat_client or combat_server:
+        fingerprint["combat_client"] = combat_client
+        fingerprint["combat_server"] = combat_server
+    version = hashlib.sha256(json_bytes(fingerprint)).hexdigest()
+    client = {"schema_version": 1, "content_version": version, "maps": client_maps}
+    server = {"schema_version": 1, "content_version": version, "maps": server_maps}
+    if combat_client:
+        client["combat"] = combat_client
+        server["combat"] = combat_server
+    return client, server
 
 
 def main():
@@ -574,10 +784,13 @@ def main():
     parser.add_argument("asset_dir", type=Path)
     parser.add_argument("client_output", type=Path)
     parser.add_argument("server_output", type=Path)
+    parser.add_argument("--combat", type=Path, help="authoritative combat profile directory")
+    parser.add_argument("--monsters", type=Path, help="monster definition directory")
     args = parser.parse_args()
 
     try:
-        client, server = compile_maps(args.schema, args.source, args.manifest, args.asset_dir)
+        client, server = compile_maps(args.schema, args.source, args.manifest, args.asset_dir,
+                                      combat_dir=args.combat, monster_dir=args.monsters)
         write_bundle(args.client_output, client)
         write_bundle(args.server_output, server)
     except (KeyError, OSError, ValueError, SchemaError) as exc:

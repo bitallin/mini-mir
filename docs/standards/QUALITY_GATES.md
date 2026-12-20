@@ -33,3 +33,13 @@
 2026-12-19 收口口径：[Phase 2 阶段评审](../reports/PHASE_2_REVIEW.md)汇总无手机条件下的本地门禁 `make phase2-check`、2.2–2.4 资产/地图样板证据与风险台账。[设备/人工验收清单](../reports/PHASE_2_DEVICE_CHECKLIST.md)给出真机与人工评审步骤。桌面软件渲染、Xvfb、模拟安全区、静态 APK 检查、桌面 RSS 与回环负载只作模拟实测或工程证据，不替代真机实测与人工签收；真机安装/帧时/热衰减/听感、iOS、人工美术/声画/地图评审、渲染预算和托管 CI 保持**未验证/待签收**，作为阶段放行与 Phase 3 入口条件，不记为已通过。
 
 采集固定相机、灯光、分辨率、画质档、渲染器、资产/内容指纹与冻结时间线。保留 PNG 及固定帧率录像，动作证据含事件时间码、输入序列和音频。单独在正常入口记录登录、移动、互见、离线和重连；用同视野确认仅出现有真实能力支持的 HUD。真实设备留设备名、OS、显示/刷新设置、读字与拇指操作录像。产品评审记录评审人、日期、版本、决议和待复评项。通过测试、模拟输入或软件渲染只为各自范围提供证据。
+
+## Phase 3 战斗切片证据与签收
+
+| 关口 | 可重复证据 | 边界与人工签收 |
+| --- | --- | --- |
+| 内容与规则 | `make content-test`（33 项，含战斗 Schema/编译/落点/`target_select_range_m`/`standoff_radius_m` 关系与运行时音频篡改/缺失负例）；`make server-check`（Go 竞态规则/协议/导航/确定性 + vet，`combat_test.go` 14 项含手动选敌与状态导出恢复） | 规则数据来自 `content/monsters` 与 `content/combat`；数值与冷却为首轮手调，不含 5 位首次体验者或人工评审 |
+| 正常入口循环 | `make combat-check`：真实 Go 世界 + Godot 客户端经 `online_world.tscn` 与 HUD 触摸/键盘驱动；单人安全区拒绝/走位/预警闪避/首击/点按单次/按住击杀/倒地/复活；手动点击选敌/目标卡解除/击杀清锁；双人共享击杀事件；TCP 切断 750 ms 续接；原始 JSON/日志/指标在 `build/combat/` 与 `docs/reports/phase-3/` | 无头回环验证逻辑与合成输入；不能替代真实移动网络/WSS 与设备触控 |
+| 持久化与重启 | `POSTGRES_IMAGE=postgres:16 make persistence-check`：Schema v2 迁移、幂等/冲突/未来版本拒绝、真实 Go 子进程 SIGKILL 恢复玩家与地图战斗状态、双客户端位置恢复、数据库暂停/所有权丢失与服务退出；日志 `build/ci/persistence-check.log` | 不覆盖网络分区外的大脑分裂裁决或自动拉起；数据库仍由外部进程管理器重启 |
+| HUD 与视觉 | 9 组尺寸×刘海布局/输入/暗角偏好/怪物命中测试/目标卡与 Tab 检查；Xvfb + llvmpipe 960×540 两档各一次 PNG（9/7 张含 `03b_target_lock`）与帧时/图元/draw calls/静态内存/峰值 RSS；`combat-check` 断言标准 ≤160 draw calls/200k 图元、低档 ≤100/120k（实测 106/91、99,857/41,177） | 软件渲染截图只证明内容/状态/可读性相对趋势，不代表真机 FPS/发热/内存；人工美术/声画/体验签收按设备清单在发布环境采集 |
+| 本地门禁 | `make phase3-check`（`client-check`、`content-test`、`server-check`、旧 `multiplayer-check`、`combat-check`）与 `make persistence-check`，日志 `build/ci/phase3-check.log`、`build/ci/persistence-check.log` | 无设备条件下工程完成；真机、人工体验与产品放行作为外部采集项记录，不因本地门禁通过改写为人工签收 |

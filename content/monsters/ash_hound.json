@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.ash_hound",
+  "display_name": "灰烬猎犬",
+  "asset": "asset.ash_hound",
+  "stats": {
+    "max_hp": 150,
+    "attack_damage": 14,
+    "move_speed_mps": 2.25,
+    "aggro_radius_m": 4.2,
+    "leash_radius_m": 6.5,
+    "attack_range_m": 1.6,
+    "attack_radius_m": 1.9,
+    "attack_half_angle_deg": 32.0,
+    "body_radius_m": 0.86,
+    "standoff_radius_m": 1.45
+  },
+  "timings": {
+    "telegraph_ticks": 12,
+    "recover_ticks": 14,
+    "respawn_ticks": 200
+  }
+}

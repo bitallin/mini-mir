@@ -114,9 +114,12 @@ func TestInterestRadiusFiltersVisiblePlayers(t *testing.T) {
 func TestInterestVisibilityOverWebSocket(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	version := strings.Repeat("a", 64)
-	world := newWorldEndpoint(ctx, worldConfig{version, mapLayout{
+	world, err := newWorldEndpoint(ctx, worldConfig{version, mapLayout{
 		Bounds: [2]float64{12, 12}, InterestRadiusM: 4,
 	}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	server := httptest.NewServer(http.HandlerFunc(world.serve))
 	url := "ws" + strings.TrimPrefix(server.URL, "http")
 	dial := func() (*websocket.Conn, welcome) {
@@ -313,7 +316,10 @@ func TestWorldHandshakeRejectsVersionMismatch(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	version := strings.Repeat("a", 64)
-	world := newWorldEndpoint(ctx, worldConfig{version, mapLayout{Bounds: [2]float64{12, 12}}}, nil)
+	world, err := newWorldEndpoint(ctx, worldConfig{version, mapLayout{Bounds: [2]float64{12, 12}}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	server := httptest.NewServer(http.HandlerFunc(world.serve))
 	defer server.Close()
 	url := "ws" + strings.TrimPrefix(server.URL, "http")
