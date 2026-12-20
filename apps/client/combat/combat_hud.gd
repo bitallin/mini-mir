@@ -237,6 +237,8 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 	self_max_hp = maxi(1, int(state.get("max_hp", 1)))
 	var was_alive := self_alive
 	self_alive = bool(state.get("alive", self_hp > 0))
+	if not self_alive and _bag != null and _bag.is_open():
+		_bag.close_panel(false)
 	self_swing = int(state.get("swing", 0))
 	self_respawn = int(state.get("respawn", 0))
 	self_world_xz = world_xz

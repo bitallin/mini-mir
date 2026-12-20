@@ -32,7 +32,7 @@
 2. 拾取：`action:"pickup",drop_id,request_id` 入队；`growth.step` 每 Tick 至多启动一个请求。已有领取记录：同 `drop_id` 重发原 `pickup` 确认，不同则 `denied.request_conflict`；玩家已有待处理请求：同键忽略、异键 `denied.busy`。校验顺序为存活 → 掉落存在 → 1.8 m 距离 → 归属 → 行囊容量 → 物品存在，失败发 `denied` 并附原因。成功预留后若为内存模式立即确认；持久化模式等待检查点提交回调 `confirmPickup` 或失败回调 `rollbackPickup`。
 3. 装备/丢弃：`action:"equip"`/`"discard"` 携带行囊实例 ID；装备校验持有并广播 `equip`，已穿戴同件为幂等无操作；丢弃拒绝初始武器（`protected`）、已穿戴（`equipped`）与未持有（`not_owned`），成功后广播 `discard` 并移除实例。
 4. 快照与事件：`combat.players[]` 与位置玩家一一对应，每人带 `growth:{level,xp,xp_next,attack,equipped,bag:[{id,item}]}`；`combat.drops[]` 仅包含观察者 8 m 兴趣半径内 `{id,item,x,z,owner?}`；事件新增 `xp/loot/pickup/equip/discard/levelup`，字段扩展 `item/drop/request/reason/level`，`denied` 仅对当事人可见。
-5. 客户端：`world_connection.gd` 严格校验成长/掉落字段并在重连后以新 `action_seq` 重发同一 `request_id`，收到匹配 `request` 的 `pickup`/`denied` 或 8 秒超时清理待确认状态。`combat_stage.gd` 按事件驱动音频、横幅、浮字与环；掉落节点先播放光柱（稀有 1.35 s/普通 0.75 s）再显示悬浮武器与品质环，全部关闭投影以控制绘制。`combat_hud.gd` 在行囊打开时隐藏战斗 HUD 并拦截移动/攻击输入；拾取优先选择范围内归属自己的最近掉落，否则回退到归属他人的掉落（由服务端拒绝并反馈）。
+5. 客户端：`world_connection.gd` 严格校验成长/掉落字段并在重连后以新 `action_seq` 重发同一 `request_id`，收到匹配 `request` 的 `pickup`/`denied` 或 8 秒超时清理待确认状态。`combat_stage.gd` 按事件驱动音频、横幅、浮字与环；掉落节点先播放光柱（稀有 1.35 s/普通 0.75 s）再显示悬浮武器与品质环，全部关闭投影以控制绘制。`combat_hud.gd` 在行囊打开时隐藏战斗 HUD 并拦截移动/攻击输入，玩家倒地或离线时自动关闭行囊面板；拾取优先选择范围内归属自己的最近掉落，否则回退到归属他人的掉落（由服务端拒绝并反馈）。
 
 ## Deviations from design
 

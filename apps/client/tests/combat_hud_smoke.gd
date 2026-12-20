@@ -501,6 +501,23 @@ func _check_growth_interaction() -> void:
 	]:
 		if UI.denial_text(pair[0]) != pair[1]:
 			_fail("denial copy mismatch for %s: %s" % [pair[0], UI.denial_text(pair[0])])
+	# Death while the bag is open closes the modal so the death overlay is visible.
+	_key(KEY_B)
+	await process_frame
+	if not hud.bag_open():
+		_fail("B did not reopen the bag before the death check")
+		return
+	var dead_state := _growth_state("starter", 60, [starter])
+	dead_state["hp"] = 0
+	dead_state["alive"] = false
+	dead_state["respawn"] = 60
+	hud.set_self_state(dead_state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	if hud.bag_open():
+		_fail("death while the bag was open did not close the bag")
+		return
+	hud.set_self_state(_growth_state("starter", 60, [starter]), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
 	# Losing the connection closes the bag and clears drops/growth.
 	_key(KEY_B)
 	await process_frame

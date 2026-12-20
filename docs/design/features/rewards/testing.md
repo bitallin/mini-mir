@@ -15,7 +15,7 @@
 - [x] 真实网络确认丢失重试：代理转发 `pickup` 后抑制服务端确认 0.45 s 并切断连接，客户端保留待确认请求与 `request_id`，重连后重发并收到匹配确认，行囊仅一件、不重复播放拾取音效。 *(客户端 `growth_retry` + `tools/growth/check.py` `PickupCutProxy`)*
 - [x] 跨进程恢复：PostgreSQL Schema v3 迁移与恢复校验；真实 Go 子进程 SIGKILL 后恢复等级/经验/行囊/已穿戴/首次掉落标记/地面掉落/下一掉落序号，重试原请求键返回原确认且不重复发放。 *(Go `TestPostgresWorldRestoresGrowthAndDropsAfterRestart`、`TestPostgresGrowthSchemaVersion`、`TestGrowthProcessRestartRestoresProgressAndIdempotentPickup`、`TestProgressAndMapStateRestoreValidation`；`POSTGRES_IMAGE=postgres:16 make persistence-check`)*
 - [x] 内容与协议：`item`/`growth` Schema 与编译负例、双视图分离、指纹纳入成长视图；`action` 严格字段组合与非法 ID 拒绝；客户端拒绝畸形 `growth`/`drops`/事件并清理状态。 *(`test_growth_content.py`、`TestGrowthProfileValidationAndBundleLoading`、`TestActionValidationForGrowthActions`、HUD 烟测)*
-- [x] HUD 布局：960×540、1170×540、1200×540 × 无/左/右内缩 9 组中身份区、行囊按钮、拾取按钮、小地图、摇杆与普攻不重叠且不出安全区；触摸/键盘打开关闭行囊，触摸选择槽位、装备请求、两步丢弃确认与离线清理。 *(`make growth-check` › hud)*
+- [x] HUD 布局：960×540、1170×540、1200×540 × 无/左/右内缩 9 组中身份区、行囊按钮、拾取按钮、小地图、摇杆与普攻不重叠且不出安全区；触摸/键盘打开关闭行囊，触摸选择槽位、装备请求、两步丢弃确认、倒地自动关闭行囊与离线清理。 *(`make growth-check` › hud)*
 - [x] 视觉与性能预算：两档 960×540 截图包含光柱、行囊比较、换装后世界与升级；标准 ≤180 draw calls/200k 图元，低档 ≤130/120k；Phase 3 战斗回归预算保持通过。 *(`make growth-check` › visual，`make combat-check`)*
 - [ ] 5 位首次体验者在 2 分钟内拾取一件装备，4/5 能在换装后解释可观测差异。 *(本地无真人受试者；正常入口自动回环与换装伤害/击杀击数差异仅作为工程基线)*
 - [ ] 真机触控/帧时/发热与真实移动网络/WSS。 *(本地以 Xvfb/llvmpipe、安全区模拟、合成触摸事件与本地回环替代)*
