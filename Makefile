@@ -6,8 +6,11 @@ RENDERER ?= gl_compatibility
 OUT ?= build
 SERVER_ADDR ?= 127.0.0.1:8080
 WORLD_URL ?= ws://127.0.0.1:8080/world
+SERVER_ARGS ?=
+REALM_SERVER_URL ?= http://127.0.0.1:8080
 MULTIPLAYER_ARGS ?=
 PERSISTENCE_ARGS ?=
+REALM_ARGS ?=
 WEAK_NETWORK_ARGS ?=
 WORLD_LOAD_ARGS ?=
 WORLD_LOAD_POSTGRES_ARGS ?=
@@ -26,7 +29,7 @@ MAP_SCHEMA := shared/schemas/map.schema.json
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset map-scene nightfall-assets phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check
+.PHONY: check doctor asset map-scene nightfall-assets phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check worldload-build
 check: doctor content-test phase2-asset-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -109,6 +112,7 @@ client-check: client-import
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/touch_move_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/mobile_entry_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/world_connection_smoke.gd
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/realm_entry_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --quit-after 3
 
 client-run: client-import
@@ -116,6 +120,9 @@ client-run: client-import
 
 client-online: client-import
 	"$(GODOT_BIN)" --path "$(CLIENT)" res://world/online_world.tscn -- --world-url "$(WORLD_URL)"
+
+client-realm: client-import
+	"$(GODOT_BIN)" --path "$(CLIENT)" res://bootstrap/realm_entry.tscn -- --server-url "$(REALM_SERVER_URL)"
 
 android-export-test:
 	"$(PYTHON_BIN)" -m unittest discover -s tools/development -p 'test_android_debug_export.py'
@@ -141,7 +148,7 @@ server-build:
 
 MAP_ID ?= map.nightfall_ashroad
 server-run: content server-build
-	"$(SERVER)" -addr "$(SERVER_ADDR)" -content "$(SERVER_CONTENT)" -map "$(MAP_ID)"
+	"$(SERVER)" -addr "$(SERVER_ADDR)" -content "$(SERVER_CONTENT)" -map "$(MAP_ID)" $(SERVER_ARGS)
 
 multiplayer-check: client-import server-build
 	"$(PYTHON_BIN)" tools/multiplayer/check.py --godot "$(GODOT_BIN)" --project "$(CLIENT)" \
@@ -164,6 +171,18 @@ world-load: content server-build
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" run ./cmd/worldload \
 		-server "$(SERVER)" -content "$(SERVER_CONTENT)" \
 		-output "$(abspath $(OUT))/world-load/world-load.json" $(WORLD_LOAD_ARGS)
+
+worldload-build:
+	mkdir -p "$(OUT)/bin"
+	cd apps/server && CGO_ENABLED=0 GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(WORLDLOAD)" ./cmd/worldload
+
+realm-check: client-import server-build worldload-build
+	xvfb-run -a -s '-screen 0 1280x800x24' "$(PYTHON_BIN)" tools/realm/check.py \
+		--godot "$(GODOT_BIN)" --project "$(CLIENT)" --server "$(SERVER)" --content "$(SERVER_CONTENT)" \
+		--worldload "$(WORLDLOAD)" --output "$(abspath $(OUT))/realm" $(REALM_ARGS)
+
+phase5-check:
+	tools/development/phase5-check.sh
 
 world-load-postgres: content server-build
 	mkdir -p "$(abspath $(OUT))/bin"

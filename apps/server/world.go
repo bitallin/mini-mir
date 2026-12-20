@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	protocolVersion  = 1
+	protocolVersion  = 2
 	testRealm        = "realm.local"
 	testMap          = "map.phase0_fixture"
 	tickPeriod       = 50 * time.Millisecond
@@ -113,9 +113,10 @@ func loadWorldConfigForMap(path, mapID string) (worldConfig, error) {
 }
 
 type position struct {
-	ID string  `json:"id"`
-	X  float64 `json:"x"`
-	Z  float64 `json:"z"`
+	ID   string  `json:"id"`
+	Name string  `json:"name,omitempty"`
+	X    float64 `json:"x"`
+	Z    float64 `json:"z"`
 }
 
 type snapshot struct {
@@ -136,25 +137,29 @@ type savedPosition struct {
 }
 
 type welcome struct {
-	Type        string     `json:"type"`
-	Protocol    int        `json:"protocol"`
-	RealmID     string     `json:"realm_id"`
-	MapID       string     `json:"map_id"`
-	Bounds      [2]float64 `json:"bounds_m"`
-	SelfID      string     `json:"self_id"`
-	Generation  uint64     `json:"generation"`
-	ResumeToken string     `json:"resume_token"`
-	Baseline    snapshot   `json:"baseline"`
+	Type          string     `json:"type"`
+	Protocol      int        `json:"protocol"`
+	RealmID       string     `json:"realm_id"`
+	MapID         string     `json:"map_id"`
+	Bounds        [2]float64 `json:"bounds_m"`
+	SelfID        string     `json:"self_id"`
+	CharacterName string     `json:"character_name,omitempty"`
+	InstanceSlot  int        `json:"instance_slot"`
+	Generation    uint64     `json:"generation"`
+	ResumeToken   string     `json:"resume_token,omitempty"`
+	Baseline      snapshot   `json:"baseline"`
 }
 
 type peer struct {
-	ctx    context.Context
-	cancel context.CancelFunc
-	state  chan snapshot
+	ctx        context.Context
+	cancel     context.CancelFunc
+	state      chan snapshot
+	combatView map[string]string
 }
 
 type player struct {
 	position
+	hubKey             string
 	connection         *peer
 	generation         uint64
 	dx, dz             float64
@@ -174,8 +179,11 @@ type player struct {
 
 type instance struct {
 	id               string
+	realmID          string
 	mapID            string
 	layout           mapLayout
+	hub              *realmHub
+	slot             int
 	combat           *combat
 	growth           *growth
 	tick             uint64
@@ -189,6 +197,42 @@ type instance struct {
 	pendingPickup    *activePickup
 }
 
+func (w *instance) notePlayerAdded(p *player) {
+	if w.hub == nil || p == nil {
+		return
+	}
+	if p.hubKey == "" {
+		p.hubKey = p.ID
+	}
+	w.hub.playerAdded(w.slot, p.hubKey)
+}
+
+func (w *instance) notePlayerRemoved(p *player) {
+	if w.hub == nil || p == nil {
+		return
+	}
+	if p.hubKey == "" {
+		p.hubKey = p.ID
+	}
+	w.hub.playerRemoved(w.slot, p.hubKey)
+}
+
+func (w *instance) realmLabel() string {
+	if w.realmID != "" {
+		return w.realmID
+	}
+	return testRealm
+}
+
+func (w *instance) attachWelcome(current *player, token string) welcome {
+	return welcome{
+		Type: "welcome", Protocol: protocolVersion, RealmID: w.realmLabel(), MapID: w.mapID,
+		Bounds: w.layout.Bounds, SelfID: current.ID, CharacterName: current.Name,
+		InstanceSlot: w.slot, Generation: current.generation, ResumeToken: token,
+		Baseline: w.snapshotFor(current),
+	}
+}
+
 func (w *instance) attachStored(p *peer, token string, record storedPlayer, now time.Time) (welcome, string) {
 	w.prune(now)
 	current := w.players[token]
@@ -196,7 +240,10 @@ func (w *instance) attachStored(p *peer, token string, record storedPlayer, now 
 		if len(w.players) >= maxWorldSessions {
 			return welcome{}, "world_full"
 		}
-		current = &player{position: record.position, saved: record.position, revision: record.revision}
+		current = &player{position: record.position, saved: record.position, revision: record.revision, hubKey: "legacy:" + record.ID}
+		if current.Name == "" {
+			current.Name = record.Name
+		}
 		if w.growth != nil {
 			if err := w.growth.restoreProgress(current, record.Progress); err != nil {
 				return welcome{}, "invalid_saved_state"
@@ -206,6 +253,7 @@ func (w *instance) attachStored(p *peer, token string, record storedPlayer, now 
 			w.combat.restorePlayerCombat(current, record.Combat)
 		}
 		w.players[token] = current
+		w.notePlayerAdded(current)
 	}
 	if current.saveFailed {
 		return welcome{}, "storage_conflict"
@@ -220,15 +268,59 @@ func (w *instance) attachStored(p *peer, token string, record storedPlayer, now 
 	if w.combat != nil {
 		w.combat.resetFighterForConnection(current)
 	}
-	return welcome{
-		Type: "welcome", Protocol: protocolVersion, RealmID: testRealm, MapID: w.mapID,
-		Bounds: w.layout.Bounds, SelfID: current.ID, Generation: current.generation, ResumeToken: token,
-		Baseline: w.snapshotFor(current),
-	}, ""
+	return w.attachWelcome(current, token), ""
+}
+
+// attachTicket binds an account-owned character to this map instance. The key
+// is derived from the character ID so reconnect tickets in the same slot reuse
+// the in-memory session and generation; fresh instances reload from PostgreSQL.
+func (w *instance) attachTicket(p *peer, key string, info ticketInfo, record storedPlayer, now time.Time) (welcome, string) {
+	w.prune(now)
+	current := w.players[key]
+	if current == nil {
+		if len(w.players) >= maxWorldSessions {
+			return welcome{}, "world_full"
+		}
+		record.ID = info.CharacterID
+		if record.Name == "" {
+			record.Name = info.CharacterName
+		}
+		current = &player{position: record.position, saved: record.position, revision: record.revision, hubKey: info.CharacterID}
+		current.Name = record.Name
+		if w.growth != nil {
+			if err := w.growth.restoreProgress(current, record.Progress); err != nil {
+				return welcome{}, "invalid_saved_state"
+			}
+		}
+		if w.combat != nil {
+			w.combat.restorePlayerCombat(current, record.Combat)
+		}
+		w.players[key] = current
+		w.notePlayerAdded(current)
+	} else if current.Name == "" {
+		current.Name = record.Name
+		if current.Name == "" {
+			current.Name = info.CharacterName
+		}
+	}
+	if current.saveFailed {
+		return welcome{}, "storage_conflict"
+	}
+	if current.connection != nil {
+		return welcome{}, "session_active"
+	}
+	current.connection = p
+	current.generation++
+	current.dx, current.dz, current.inputSeq = 0, 0, 0
+	current.lastInputAt, current.expiresAt = time.Time{}, time.Time{}
+	if w.combat != nil {
+		w.combat.resetFighterForConnection(current)
+	}
+	return w.attachWelcome(current, ""), ""
 }
 
 func newInstance(layout mapLayout) *instance {
-	w := &instance{id: rand.Text(), mapID: layout.mapID(), layout: layout, players: make(map[string]*player)}
+	w := &instance{id: rand.Text(), realmID: testRealm, mapID: layout.mapID(), layout: layout, players: make(map[string]*player)}
 	if layout.Combat != nil {
 		w.combat = newCombat(layout.Combat)
 		if layout.Growth != nil {
@@ -277,11 +369,7 @@ func (w *instance) attachWithCreation(p *peer, token string, createIfMissing boo
 		w.combat.resetFighterForConnection(current)
 	}
 
-	return welcome{
-		Type: "welcome", Protocol: protocolVersion, RealmID: testRealm, MapID: w.mapID,
-		Bounds: w.layout.Bounds, SelfID: current.ID, Generation: current.generation, ResumeToken: token,
-		Baseline: w.snapshotFor(current),
-	}, ""
+	return w.attachWelcome(current, token), ""
 }
 
 func (w *instance) applyInput(token string, source *peer, seq uint64, dx, dz float64, now time.Time) {
@@ -310,6 +398,7 @@ func (w *instance) prune(now time.Time) {
 			(w.writes == nil || (!p.pendingSave && !p.saveFailed && p.position == p.saved &&
 				!w.combatDirty(p) && !w.mapCombatDirty() && !w.mapGrowthDirty() && w.pendingPickup == nil)) {
 			delete(w.players, token)
+			w.notePlayerRemoved(p)
 		}
 	}
 }
@@ -355,11 +444,8 @@ func (w *instance) step(now time.Time) {
 			// drops confirmations or feedback while the socket is busy.
 			select {
 			case previous := <-p.connection.state:
-				if previous.Combat != nil && next.Combat != nil && len(previous.Combat.Events) > 0 {
-					events := make([]combatEvent, 0, len(previous.Combat.Events)+len(next.Combat.Events))
-					events = append(events, previous.Combat.Events...)
-					events = append(events, next.Combat.Events...)
-					next.Combat.Events = events
+				if previous.Combat != nil && next.Combat != nil {
+					mergeCombatDelta(previous.Combat, next.Combat, next.Players)
 				}
 			default:
 			}

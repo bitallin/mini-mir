@@ -10,6 +10,7 @@ func _initialize() -> void:
 	_check_valid_snapshot()
 	_check_malformed_growth()
 	_check_malformed_drops_and_events()
+	_check_sparse_combat_delta()
 	_check_legacy_snapshot()
 	if errors.is_empty():
 		print("PASS world connection validation")
@@ -166,6 +167,67 @@ func _check_malformed_drops_and_events() -> void:
 			_fail("malformed snapshot accepted: " + String(entry["label"]))
 		elif link.server_tick != 1 or link.drops.size() != 1 or link.events.size() != 1:
 			_fail("malformed snapshot mutated state: " + String(entry["label"]))
+	link.free()
+
+
+func _check_sparse_combat_delta() -> void:
+	var link = _new_link()
+	var baseline := _snapshot(1)
+	baseline["players"].append({"id": "2", "x": 3.0, "z": 4.0})
+	baseline["combat"]["players"].append({
+		"id": "2", "hp": 120, "max_hp": 120, "alive": true, "target": "",
+		"growth": {"level": 1, "item": "item.moss_iron_spear"},
+	})
+	if not bool(link.call("_accept_snapshot", baseline, 0)):
+		_fail("two-player baseline was rejected")
+		link.free()
+		return
+	if link.combat_players.size() != 2:
+		_fail("baseline did not keep both player states")
+	# Unchanged combat entries may be omitted while positions continue to move.
+	var quiet := _snapshot(2)
+	quiet["players"].append({"id": "2", "x": 3.5, "z": 4.0})
+	quiet["combat"]["players"] = []
+	quiet["combat"]["drops"] = []
+	quiet["combat"]["events"] = []
+	if not bool(link.call("_accept_snapshot", quiet, 0)):
+		_fail("sparse combat snapshot was rejected")
+	elif link.combat_players.size() != 2 or not link.combat_players["2"].has("growth"):
+		_fail("sparse snapshot did not preserve existing combat state")
+	elif String(link.combat_players["1"]["growth"]["equipped"]) != "starter":
+		_fail("sparse snapshot lost self growth")
+	# A changed remote entry merges over its previous state.
+	var hurt := _snapshot(3)
+	hurt["players"].append({"id": "2", "x": 3.5, "z": 4.0})
+	hurt["combat"]["players"] = [{
+		"id": "2", "hp": 75, "max_hp": 120, "alive": true, "target": "",
+		"growth": {"level": 1, "item": "item.moss_iron_spear"},
+	}]
+	hurt["combat"]["drops"] = []
+	hurt["combat"]["events"] = []
+	if not bool(link.call("_accept_snapshot", hurt, 0)):
+		_fail("remote combat update was rejected")
+	elif int(link.combat_players["2"]["hp"]) != 75 or not link.combat_players.has("1"):
+		_fail("sparse remote update was not merged")
+	# Leaving interest removes the cached remote state.
+	var alone := _snapshot(4)
+	alone["combat"]["players"] = []
+	alone["combat"]["drops"] = []
+	alone["combat"]["events"] = []
+	if not bool(link.call("_accept_snapshot", alone, 0)):
+		_fail("snapshot after peer left interest was rejected")
+	elif link.combat_players.size() != 1 or link.combat_players.has("2"):
+		_fail("peer that left interest kept a stale combat state")
+	# A newly visible peer without an entry cannot be reconstructed.
+	var newcomer := _snapshot(5)
+	newcomer["players"].append({"id": "3", "x": 5.0, "z": 6.0})
+	newcomer["combat"]["players"] = []
+	newcomer["combat"]["drops"] = []
+	newcomer["combat"]["events"] = []
+	if bool(link.call("_accept_snapshot", newcomer, 0)):
+		_fail("new visible player without combat state was accepted")
+	elif link.server_tick != 4:
+		_fail("rejected sparse newcomer mutated state")
 	link.free()
 
 

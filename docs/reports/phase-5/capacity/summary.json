@@ -1,0 +1,168 @@
+{
+  "result": "pass",
+  "sessions": 64,
+  "slots": {
+    "0": 24,
+    "1": 24,
+    "2": 16
+  },
+  "snapshots": {
+    "bytes": {
+      "p50": 1041,
+      "p95": 1446,
+      "max": 1991
+    },
+    "downstream_kib_s": {
+      "p50": 10.42,
+      "p95": 11.23,
+      "max": 11.41
+    },
+    "interval_ms": {
+      "p50": 99.99,
+      "p95": 104.98,
+      "p99": 106.51,
+      "max": 108.87
+    },
+    "players_per_sample": {
+      "max": 14,
+      "mean": 7.52,
+      "min": 1
+    },
+    "received": 9600,
+    "slots": {
+      "0": {
+        "bytes": {
+          "p50": 1069,
+          "p95": 1470,
+          "max": 1991
+        },
+        "downstream_kib_s": {
+          "p50": 10.86,
+          "p95": 10.86,
+          "max": 10.86
+        },
+        "players_per_sample": {
+          "p50": 8,
+          "p95": 12,
+          "max": 14
+        },
+        "received": 3600
+      },
+      "1": {
+        "bytes": {
+          "p50": 1069,
+          "p95": 1464,
+          "max": 1866
+        },
+        "downstream_kib_s": {
+          "p50": 10.68,
+          "p95": 10.68,
+          "max": 10.68
+        },
+        "players_per_sample": {
+          "p50": 8,
+          "p95": 11,
+          "max": 14
+        },
+        "received": 3600
+      },
+      "2": {
+        "bytes": {
+          "p50": 917,
+          "p95": 1239,
+          "max": 1746
+        },
+        "downstream_kib_s": {
+          "p50": 7.24,
+          "p95": 7.24,
+          "max": 7.24
+        },
+        "players_per_sample": {
+          "p50": 7,
+          "p95": 9,
+          "max": 11
+        },
+        "received": 2400
+      }
+    },
+    "spread": {
+      "0": {
+        "at_spawn_samples": 37,
+        "distance_from_spawn_m": {
+          "p50": 8.33,
+          "p95": 9.31,
+          "max": 10.19
+        },
+        "sample_count": 24
+      },
+      "1": {
+        "at_spawn_samples": 40,
+        "distance_from_spawn_m": {
+          "p50": 8.4,
+          "p95": 9.45,
+          "max": 9.97
+        },
+        "sample_count": 24
+      },
+      "2": {
+        "at_spawn_samples": 32,
+        "distance_from_spawn_m": {
+          "p50": 8.46,
+          "p95": 9.3,
+          "max": 9.3
+        },
+        "sample_count": 16
+      }
+    },
+    "total_bytes": 9931150
+  },
+  "tick": {
+    "count": 2142,
+    "max_ms": 13.299,
+    "overruns": 0,
+    "p50_ms": 0.202,
+    "p95_ms": 7.938,
+    "p99_ms": 9.458,
+    "window": 2142
+  },
+  "checkpoints": {
+    "completed": 1418,
+    "failed": 0,
+    "pending": 0,
+    "pending_peak": 9,
+    "queue_length": 0,
+    "queue_wait_ms": {
+      "count": 1418,
+      "max_ms": 11.44,
+      "p50_ms": 0.12,
+      "p95_ms": 4.75,
+      "p99_ms": 7.701,
+      "window": 1418
+    },
+    "queued": 1418,
+    "retries": 0,
+    "save_ms": {
+      "count": 1418,
+      "max_ms": 12.085,
+      "p50_ms": 2.455,
+      "p95_ms": 5.129,
+      "p99_ms": 6.769,
+      "window": 1418
+    },
+    "total_ms": {
+      "count": 1418,
+      "max_ms": 14.061,
+      "p50_ms": 2.785,
+      "p95_ms": 7.771,
+      "p99_ms": 10.255,
+      "window": 1418
+    }
+  },
+  "peak_rss_kib": 28412,
+  "cpu_seconds_measure": 9.22,
+  "characters_before": 3,
+  "characters_after": 67,
+  "checkpoint_rows": 1487,
+  "ownership_slots": 3,
+  "stdout": "PASS world load 64 sessions: tick p95 7.938 ms, peak RSS 28412 KiB, 9600 snapshots; /data/nlp/ligen/mini-legend/build/realm/capacity/realm-load-64.json"
+}

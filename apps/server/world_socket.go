@@ -28,6 +28,10 @@ const (
 type worldEndpoint struct {
 	ctx            context.Context
 	contentVersion string
+	realmID        string
+	mapID          string
+	slot           int
+	hub            *realmHub
 	commands       chan func(*instance)
 	connections    chan struct{}
 	store          *postgresStore
@@ -44,12 +48,26 @@ type worldEndpoint struct {
 }
 
 func newWorldEndpoint(ctx context.Context, config worldConfig, store *postgresStore) (*worldEndpoint, error) {
+	return newWorldEndpointWithHub(ctx, config, store, nil, testRealm, 0)
+}
+
+func newWorldEndpointWithHub(ctx context.Context, config worldConfig, store *postgresStore, hub *realmHub, realmID string, slot int) (*worldEndpoint, error) {
+	if store != nil {
+		realmID = store.realmID
+		slot = store.slot
+	}
+	if realmID == "" {
+		realmID = testRealm
+	}
 	world := &worldEndpoint{
-		ctx: ctx, contentVersion: config.ContentVersion, stats: newTickStats(),
+		ctx: ctx, contentVersion: config.ContentVersion, realmID: realmID, mapID: config.Layout.mapID(), slot: slot, hub: hub, stats: newTickStats(),
 		commands: make(chan func(*instance), 128), connections: make(chan struct{}, 64), store: store, layout: config.Layout,
 		shutdown: make(chan chan error), done: make(chan struct{}), workerDone: make(chan struct{}),
 	}
 	state := newInstance(config.Layout)
+	state.realmID = realmID
+	state.slot = slot
+	state.hub = hub
 	if store != nil {
 		saved, err := store.loadMapCombat(ctx)
 		if err != nil {
@@ -105,15 +123,18 @@ func (h *worldEndpoint) run(state *instance) {
 	}
 }
 
-func (h *worldEndpoint) metrics(w http.ResponseWriter, r *http.Request) {
+func (h *worldEndpoint) metricsSnapshot() worldMetrics {
 	payload := worldMetrics{
 		Tick: h.stats.summary(), Sessions: h.sessions.Load(), CommandQueue: len(h.commands),
 	}
 	if h.checkpoints != nil {
 		payload.Checkpoints = h.checkpoints.summary(len(h.writes))
 	}
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(payload)
+	return payload
+}
+
+func (h *worldEndpoint) metrics(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, h.metricsSnapshot())
 }
 
 // flushCheckpoints freezes the world and catches up positions changed during an
@@ -230,6 +251,7 @@ type hello struct {
 	Type           string `json:"type"`
 	Protocol       int    `json:"protocol"`
 	ContentVersion string `json:"content_version"`
+	Ticket         string `json:"ticket,omitempty"`
 	ResumeToken    string `json:"resume_token,omitempty"`
 	CreationToken  string `json:"creation_token,omitempty"`
 }
@@ -255,6 +277,7 @@ type actionMessage struct {
 type joinResult struct {
 	welcome welcome
 	code    string
+	key     string
 }
 
 func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
@@ -275,7 +298,7 @@ func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(h.ctx)
 	defer cancel()
 	p := &peer{ctx: ctx, cancel: cancel, state: make(chan snapshot, 1)}
-	reply, code := h.join(conn, p)
+	reply, code, sessionKey := h.join(conn, p)
 	if code != "" {
 		if writeMessage(ctx, conn, map[string]string{"type": "rejected", "code": code}) == nil {
 			status := websocket.StatusPolicyViolation
@@ -289,7 +312,7 @@ func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
 	if writeMessage(ctx, conn, reply) != nil {
 		return
 	}
-	go h.readInputs(conn, p, reply.ResumeToken)
+	go h.readInputs(conn, p, sessionKey)
 	for {
 		select {
 		case <-ctx.Done():
@@ -302,25 +325,76 @@ func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *worldEndpoint) join(conn *websocket.Conn, p *peer) (welcome, string) {
+func (h *worldEndpoint) join(conn *websocket.Conn, p *peer) (welcome, string, string) {
 	ctx, cancel := context.WithTimeout(p.ctx, handshakeTimeout)
 	defer cancel()
 	var request hello
 	if readMessage(ctx, conn, &request) != nil || request.Type != "hello" {
-		return welcome{}, "invalid_hello"
+		return welcome{}, "invalid_hello", ""
 	}
 	if request.Protocol != protocolVersion {
-		return welcome{}, "protocol_mismatch"
+		return welcome{}, "protocol_mismatch", ""
 	}
 	if request.ContentVersion != h.contentVersion {
-		return welcome{}, "content_mismatch"
+		return welcome{}, "content_mismatch", ""
+	}
+
+	if request.Ticket != "" {
+		if request.ResumeToken != "" || request.CreationToken != "" || !validToken(request.Ticket) {
+			return welcome{}, "invalid_hello", ""
+		}
+		if h.store == nil {
+			return welcome{}, "accounts_unavailable", ""
+		}
+		ticket, err := h.store.worldTicket(ctx, tokenDigest(request.Ticket), h.realmID, h.mapID, h.slot)
+		if errors.Is(err, errTicketInvalid) {
+			return welcome{}, "ticket_invalid", ""
+		}
+		if err != nil {
+			log.Printf("world join ticket store unavailable: %v", err)
+			return welcome{}, "storage_unavailable", ""
+		}
+		record, err := h.store.loadCharacterByID(ctx, h.realmID, h.mapID, ticket.CharacterID)
+		if errors.Is(err, errCharacterAbsent) {
+			return welcome{}, "ticket_invalid", ""
+		}
+		if err != nil {
+			log.Printf("world join character store unavailable: %v", err)
+			return welcome{}, "storage_unavailable", ""
+		}
+		layout := h.layout
+		if math.IsNaN(record.X) || math.IsNaN(record.Z) || math.Abs(record.X) > layout.Bounds[0]/2 ||
+			math.Abs(record.Z) > layout.Bounds[1]/2 {
+			return welcome{}, "invalid_saved_position", ""
+		}
+		sessionKey := "account:" + ticket.CharacterID
+		result := make(chan joinResult, 1)
+		command := func(state *instance) {
+			if ctx.Err() == nil {
+				reply, code := state.attachTicket(p, sessionKey, ticket, record, time.Now())
+				result <- joinResult{reply, code, sessionKey}
+			}
+		}
+		select {
+		case h.commands <- command:
+		case <-ctx.Done():
+			return welcome{}, "world_timeout", ""
+		default:
+			return welcome{}, "world_busy", ""
+		}
+		select {
+		case outcome := <-result:
+			return outcome.welcome, outcome.code, outcome.key
+		case <-ctx.Done():
+			return welcome{}, "world_timeout", ""
+		}
 	}
 
 	creating := request.ResumeToken == ""
 	if request.CreationToken != "" {
 		key, err := hex.DecodeString(request.CreationToken)
 		if !creating || err != nil || len(key) != 32 {
-			return welcome{}, "invalid_hello"
+			return welcome{}, "invalid_hello", ""
 		}
 		request.ResumeToken = request.CreationToken
 	}
@@ -338,19 +412,19 @@ func (h *worldEndpoint) join(conn *websocket.Conn, p *peer) (welcome, string) {
 			record, err = h.store.load(ctx, request.ResumeToken)
 		}
 		if errors.Is(err, errExpiredSession) {
-			return welcome{}, "resume_expired"
+			return welcome{}, "resume_expired", ""
 		}
 		if errors.Is(err, errWorldFenced) {
-			return welcome{}, "storage_conflict"
+			return welcome{}, "storage_conflict", ""
 		}
 		if err != nil {
 			log.Printf("world join database unavailable: %v", err)
-			return welcome{}, "storage_unavailable"
+			return welcome{}, "storage_unavailable", ""
 		}
 		layout := h.layout
 		if math.IsNaN(record.X) || math.IsNaN(record.Z) || math.Abs(record.X) > layout.Bounds[0]/2 ||
 			math.Abs(record.Z) > layout.Bounds[1]/2 {
-			return welcome{}, "invalid_saved_position"
+			return welcome{}, "invalid_saved_position", ""
 		}
 	}
 	result := make(chan joinResult, 1)
@@ -363,21 +437,25 @@ func (h *worldEndpoint) join(conn *websocket.Conn, p *peer) (welcome, string) {
 			} else {
 				reply, code = state.attachWithCreation(p, request.ResumeToken, creating, time.Now())
 			}
-			result <- joinResult{reply, code}
+			key := reply.ResumeToken
+			if key == "" {
+				key = request.ResumeToken
+			}
+			result <- joinResult{reply, code, key}
 		}
 	}
 	select {
 	case h.commands <- command:
 	case <-ctx.Done():
-		return welcome{}, "world_timeout"
+		return welcome{}, "world_timeout", ""
 	default:
-		return welcome{}, "world_busy"
+		return welcome{}, "world_busy", ""
 	}
 	select {
 	case outcome := <-result:
-		return outcome.welcome, outcome.code
+		return outcome.welcome, outcome.code, outcome.key
 	case <-ctx.Done():
-		return welcome{}, "world_timeout"
+		return welcome{}, "world_timeout", ""
 	}
 }
 

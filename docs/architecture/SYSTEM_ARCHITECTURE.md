@@ -44,3 +44,5 @@ Phase 4 在同一实例内增加 `growth.go` 成长规则模块：`combat.go` �
 - 管理入口使用最小权限及操作审计。会话票据、凭证和个人标识按用途最少化。日志保留请求、区服、实例、Tick 与内容版本关联，指标包含阶段耗时、队列水位、慢客户端、持久化冲突及恢复结果。
 
 [联网协议与状态同步](NETWORK_ARCHITECTURE.md) · [区服与跨服](REALM_ARCHITECTURE.md) · [技术决策](../decisions/README.md)
+
+Phase 5 在同服在线方向落地账号与多槽位边界：`accounts.go`/`accounts_postgres.go` 提供注册/登录/会话/角色/区服目录和 30 s 世界票据 HTTP API，`realm.go` 的单进程 `realmHub` 管理 1–8 个地图槽位并按 24 人/图顺序填充，`main.go` 为每槽位打开独立 PostgreSQL 存储与咨询锁；`migrations/004_accounts.sql` 将 Schema 升至 v4，新增账号/会话/票据表并把 `instance_slot` 纳入所有权、战斗与掉落主键。世界协议升至 2：票据 `hello`、角色名、本人完整成长/他人公开摘要与基线后稀疏玩家战斗增量（合并快照时保留未送达事件和玩家更新）。Godot 新增 `RealmEntry` 账号/角色入口、`AccountClient` 与钱包式票据刷新/自动重连；角色名进入 HUD 与世界视图。`make realm-check` 以真实 PostgreSQL、Go 进程、Godot 客户端与 64 会话（3 槽位）验证 API、重连恢复、容量、带宽和视觉。详细边界见[Phase 5 计划](../production/PHASE_5_PLAN.md)、[ADR-008](../decisions/README.md)与[评审](../reports/PHASE_5_ONLINE.md)。

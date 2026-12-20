@@ -365,6 +365,7 @@ func _build_audio_and_hud() -> void:
 	_layer.add_child(hud)
 	hud.configure(layout, String(map_record.get("display_name", "灰烬古道")).split("·")[0].strip_edges(), _load_minimap(), camera)
 	hud.configure_growth(growth_def)
+	hud.set_self_name(str(connection.player_names.get(self_id, "守夜人")))
 	hud.ui_audio = audio
 	hud.select_range_m = float(combat_def.get("player", {}).get("target_select_range_m", 7.5))
 	hud.change_server_available = OS.has_feature("mobile")
@@ -427,6 +428,8 @@ func _on_connection_state() -> void:
 	match state:
 		connection.State.RETRYING:
 			hud.set_online(false, "重新连接中…")
+		connection.State.WAITING_TICKET:
+			hud.set_online(false, "正在验证账号…")
 		connection.State.REJECTED:
 			hud.set_online(false, "无法加入 · %s" % connection.rejection_code)
 		connection.State.CONNECTING, connection.State.JOINING:
@@ -693,13 +696,14 @@ func _sync_player_weapon(entry: Dictionary) -> void:
 	var growth: Variant = state.get("growth", {})
 	if not growth is Dictionary:
 		return
-	var equipped := String(growth.get("equipped", ""))
-	var bag: Array = growth.get("bag", [])
-	var item_id := ""
-	for owned in bag:
-		if owned is Dictionary and String(owned.get("id", "")) == equipped:
-			item_id = String(owned.get("item", ""))
-			break
+	var item_id := String(growth.get("item", ""))
+	if item_id.is_empty():
+		var equipped := String(growth.get("equipped", ""))
+		var bag: Array = growth.get("bag", [])
+		for owned in bag:
+			if owned is Dictionary and String(owned.get("id", "")) == equipped:
+				item_id = String(owned.get("item", ""))
+				break
 	if item_id.is_empty():
 		return
 	var definition := _item_def(item_id)
@@ -1526,8 +1530,11 @@ func _remote_views() -> Array[Dictionary]:
 			continue
 		var entry: Dictionary = players[id]
 		var state: Dictionary = entry["state"]
+		var display_name := String(connection.player_names.get(id, ""))
+		if display_name.is_empty():
+			display_name = "同行者 " + id
 		remotes.append({
-			"id": id, "name": "同行者 " + id,
+			"id": id, "name": display_name,
 			"hp": int(state.get("hp", 0)), "max_hp": int(state.get("max_hp", 1)),
 			"world_pos": entry["display"], "height_m": float(entry["actor"].height_m),
 		})

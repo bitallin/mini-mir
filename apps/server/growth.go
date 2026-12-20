@@ -118,6 +118,11 @@ type playerGrowthState struct {
 	Bag      []ownedItemState `json:"bag"`
 }
 
+type playerGrowthBrief struct {
+	Level int    `json:"level"`
+	Item  string `json:"item"`
+}
+
 type dropView struct {
 	ID    string  `json:"id"`
 	Item  string  `json:"item"`
@@ -296,6 +301,17 @@ func (g *growth) playerSnapshot(p *player) *playerGrowthState {
 		Level: progress.level, XP: progress.xp, XPNext: g.xpNext(progress.level),
 		Attack: g.attack(p), Equipped: progress.equipped, Bag: bag,
 	}
+}
+
+// playerBrief carries the public exterior another player needs (level and the
+// equipped weapon) without exposing their bag or experience.
+func (g *growth) playerBrief(p *player) *playerGrowthBrief {
+	progress := g.ensureProgress(p)
+	item := g.profile.Player.StarterItem
+	if equipped, ok := g.itemForInstance(progress, progress.equipped); ok {
+		item = equipped.ID
+	}
+	return &playerGrowthBrief{Level: progress.level, Item: item}
 }
 
 func (g *growth) snapshotDrops(w *instance, viewer *player) []dropView {

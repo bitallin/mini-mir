@@ -328,7 +328,7 @@ func TestWorldHandshakeRejectsVersionMismatch(t *testing.T) {
 		name, code, content string
 		protocol            int
 	}{
-		{"protocol", "protocol_mismatch", version, 2},
+		{"protocol", "protocol_mismatch", version, protocolVersion + 1},
 		{"content", "content_mismatch", strings.Repeat("b", 64), protocolVersion},
 	}
 	for _, tc := range cases {

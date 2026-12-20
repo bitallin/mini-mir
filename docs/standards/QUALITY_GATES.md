@@ -53,3 +53,13 @@
 | 原子拾取与持久化 | `POSTGRES_IMAGE=postgres:16 make persistence-check`：Schema v3 迁移；`pickup_claims` 原子/幂等/所有权围栏/唯一约束；事务失败回滚进度/掉落/领取记录；真实 Go 子进程 SIGKILL 后恢复等级/经验/行囊/已穿戴/地面掉落，重试原请求键只确认一次；日志 `build/ci/persistence-check.log` | 不覆盖多实例地图或跨区服经济；领取记录有界 16 条；数据库仍由外部进程管理器重启 |
 | HUD 与视觉/性能 | 9 组 HUD 布局与行囊打开/输入拦截/槽位/两步丢弃/拒绝文案矩阵；Xvfb + llvmpipe 960×540 两档各 4 张 PNG（光柱、行囊比较、换装世界、升级）与帧时/图元/draw calls/静态内存/峰值 RSS；`growth-check` 断言标准峰值 ≤180 draw calls/200k 图元、低档 ≤130/120k，Phase 3 战斗预算（≤160/200k、≤100/120k）保持通过 | 软件渲染截图只证明内容/状态/可读性相对趋势，不代表真机 FPS/发热/内存；人工美术/声画/体验签收按设备清单在发布环境采集 |
 | 本地门禁 | `make phase4-check`（`client-check`、`content-test`、`server-check`、`multiplayer-check`、`combat-check`、`growth-check`、`persistence-check`），日志 `build/ci/phase4-check.log` | 无设备条件下工程完成；真机、5 位首次体验者、人工签收与产品放行作为外部采集项记录，不因本地门禁通过改写为人工签收 |
+
+## Phase 5 同服在线切片证据与签收
+
+| 关口 | 可重复证据 | 边界与人工签收 |
+| --- | --- | --- |
+| 账号、角色与票据规则 | `make server-check`（Go 竞态 + vet；`accounts_test.go` 覆盖用户名/密码/角色名校验、PBKDF2/SHA-256 摘要、UUID、hub 顺序填充/预留释放/过期/在线固定、票据/成长摘要与稀疏快照合并）；`make persistence-check`（Schema v4 迁移、账号/会话/票据持久化、跨账号 404、角色上限/重名、过期票据、会话撤销、`session_active`、SIGKILL 后同一角色恢复位置/等级/攻击/行囊/装备、清理旧路径回归） | 凭证为本地技术验证；不含设备绑定、找回密码、验证码、封禁审计或公网 TLS 认证 |
+| 正常入口与重连 | `make realm-check`：一次性 PostgreSQL 16.16 + 真实 Go 进程（`-instances 3`）+ 两个 Godot 客户端经 `RealmEntry` 注册/建角/进入、互见角色名、移动与检查点；服务端 SIGKILL 后客户端自动取新票据恢复同一角色、实例重建与检查点位置（双端恢复 434 ms）；终止一个客户端进程后重新登录选择同一角色，恢复 ID/角色名/位置/成长，另一客户端再次看到该角色名；`api` 场景验证目录、注册/登录/重复/错误密码、角色列表/重名/无效名/跨账号、票据签发/过期、退出撤销与维护区服 `503 realm_closed` | 合成输入与回环；不能替代真机触控/软键盘、真实移动网络/WSS 与人工视觉/体验评审 |
+| 多槽位容量与带宽 | `make realm-check` 的 `capacity` 场景：`worldload -accounts -sessions 64 -instances 3 -map map.nightfall_ashroad -pattern loop`，64 账号经 API 注册/建角/取票进入，槽位 24/24/16（无拒绝/无溢出）；合并 Tick p50/p95/p99 0.202/7.938/9.458 ms（0 超时，最大 13.299 ms）；快照 p50/p95 1,041/1,446 B、下行 p95 11.23 KiB/s（预算 ≤20）；检查点 1,418 完成/0 失败/0 重试，保存 p95 5.129 ms、总耗时 p95 7.771 ms；峰值 RSS 28,412 KiB；干净 SIGTERM 后 3 槽位所有权、1,487 检查点行与 64 新角色落库 | 128 核容器内单进程回环、环线移动、无真实战斗/跨机数据库；不能替代真实负载、热衰减或设备实测 |
+| 客户端入口与呈现 | `client-check` 含 `realm_entry_smoke.gd`（URL 校验、登录/注册输入校验、离线错误、卡片不越界）与 `world_connection_smoke.gd`（稀疏战斗增量合并/移除/新可见拒绝、畸形 growth/drops/events、legacy 无战斗基线）；`realm-check visual` 在 Xvfb 960×540、Compatibility/llvmpipe 抓取登录与角色选择两张 PNG；`combat-check`/`growth-check` 回归 HUD/舞台/成长 | 软件渲染与静态截图只证明布局、配色与状态可读性，不替代手机小屏/刘海/软键盘与人工美术评审 |
+| 全量本地回归 | `make phase5-check`：`client-check`、36 项内容/测试、`server-check`、`multiplayer-check`、`combat-check`、`growth-check`、`persistence-check`、`realm-check`，日志 `build/ci/phase5-check.log` | 无设备条件下工程完成；真机、真实网络/数据库运营、人工美术/体验与产品放行按外部清单采集，不因本地门禁通过改写为人工签收 |

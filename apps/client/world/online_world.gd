@@ -4,9 +4,11 @@ extends Node3D
 const BUNDLE := "res://generated/maps.json"
 const ASSETS := "res://generated/assets.json"
 const STAGE := preload("res://combat/combat_stage.gd")
+const ACCOUNT := preload("res://networking/account_client.gd")
 const PLAYER_HEIGHT := 1.4
 
 @export var endpoint_override: String = ""
+var account_join: Dictionary = {}
 
 @onready var connection: WorldConnection = %WorldConnection
 @onready var ground: MeshInstance3D = %Ground
@@ -20,6 +22,10 @@ var _bundle: Dictionary = {}
 var _stage: Node3D
 var _stage_map_id := ""
 var _assets_catalog: Dictionary = {}
+var _account_mode := false
+var _account_client: AccountClient
+var _ticket_busy := false
+var _ticket_character_id := ""
 
 
 func _ready() -> void:
@@ -42,7 +48,22 @@ func _ready() -> void:
 	var assets: Variant = JSON.parse_string(FileAccess.get_file_as_string(ASSETS))
 	if assets is Dictionary:
 		_assets_catalog = assets
-	connection.start(url, version)
+	if not account_join.is_empty():
+		_account_mode = true
+		_account_client = ACCOUNT.new()
+		_account_client.name = "AccountClient"
+		add_child(_account_client)
+		var base_url := str(account_join.get("base_url", ""))
+		_account_client.configure(base_url)
+		_account_client.session_token = str(account_join.get("session_token", ""))
+		var character: Variant = account_join.get("character", {})
+		if character is Dictionary:
+			_ticket_character_id = str(character.get("id", ""))
+			change_server.visible = true
+		connection.ticket_required.connect(_on_ticket_required)
+		connection.start_with_ticket(_account_client.ws_base_url(), version)
+	else:
+		connection.start(url, version)
 
 
 func _process(delta: float) -> void:
@@ -110,6 +131,8 @@ func _activate_formal_stage() -> bool:
 	add_child(_stage)
 	_stage.setup(self, connection, map_id, record, combat_profiles[map_id], _assets_catalog,
 		growth_profiles.get(map_id, {}))
+	_stage.hud.change_server_available = OS.has_feature("mobile") or _account_mode
+	_stage.hud.change_server_label = "返回角色" if _account_mode else "更换线路"
 	_stage.change_server_requested.connect(_return_to_server)
 	return true
 
@@ -128,7 +151,36 @@ func _hide_legacy_world() -> void:
 		light.visible = false
 
 
+func _on_ticket_required() -> void:
+	if _account_client == null or _ticket_character_id.is_empty():
+		connection.reject_with("missing_character")
+		return
+	if _ticket_busy:
+		return
+	_ticket_busy = true
+	var result := await _account_client.enter_character(_ticket_character_id)
+	_ticket_busy = false
+	if bool(result.get("ok", false)):
+		var data: Dictionary = result.get("data", {})
+		connection.provide_ticket(str(data.get("ticket", "")), str(data.get("ws_path", "")),
+			int(data.get("expires_in_s", 30)))
+		return
+	var code := str(result.get("code", "network_error"))
+	if code in ["network_error", "realm_full", "storage_unavailable", "storage_conflict", "realm_unavailable"]:
+		connection.ticket_failed()
+	else:
+		connection.reject_with(code)
+
+
 func _return_to_server() -> void:
+	if _account_mode:
+		RealmEntry.pending_return = {
+			"base_url": _account_client.api_base if _account_client != null else "",
+			"session_token": _account_client.session_token if _account_client != null else "",
+			"username": str(account_join.get("username", "")),
+		}
+		get_tree().change_scene_to_file("res://bootstrap/realm_entry.tscn")
+		return
 	get_tree().change_scene_to_file("res://bootstrap/mobile_entry.tscn")
 
 
@@ -176,7 +228,10 @@ func _spawn_avatar(id: String, point: Vector2) -> Node3D:
 	avatar.add_child(mesh)
 
 	var badge := Label3D.new()
-	badge.text = "You · %s" % id if own_player else "Player %s" % id
+	var display_name: String = str(connection.player_names.get(id, ""))
+	if display_name.is_empty():
+		display_name = ("You · %s" % id) if own_player else ("Player %s" % id)
+	badge.text = display_name
 	badge.position.y = PLAYER_HEIGHT + 0.22
 	badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	badge.font_size = 42

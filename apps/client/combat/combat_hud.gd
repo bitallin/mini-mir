@@ -54,6 +54,7 @@ var status_text := "连接中…"
 var has_self := false
 var has_map := false
 var self_id := ""
+var self_name := "守夜人"
 var self_hp := 0
 var self_max_hp := 1
 var self_alive := true
@@ -92,6 +93,7 @@ var pending_drop_id := ""
 var attack_down := false
 var attack_press_count := 0
 var change_server_available := false
+var change_server_label := "更换线路"
 var _change_server_rect := Rect2()
 var _bag_button_rect := Rect2()
 var _pickup_rect := Rect2()
@@ -193,6 +195,12 @@ func configure_growth(growth_def: Dictionary) -> void:
 	if _bag != null:
 		_bag.configure(growth_items, bag_capacity)
 	queue_redraw()
+
+
+func set_self_name(value: String) -> void:
+	if not value.is_empty():
+		self_name = value
+		queue_redraw()
 
 
 func set_online(value: bool, text := "") -> void:
@@ -1030,7 +1038,7 @@ func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 		status = "灰烬古道 · 野外警戒"
 		status_tint = GOLD
 	# Text runs are grouped by font size/weight to keep 2D batching tight.
-	_text(15, Vector2(x, top + 21.0), "守夜人", PAPER, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	_text(15, Vector2(x, top + 21.0), self_name, PAPER, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	if has_growth:
 		_text(11, Vector2(x, top + 20.0), "Lv.%d" % self_level, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, width, true)
 		if has_self:
@@ -1215,7 +1223,7 @@ func _draw_attack(center: Vector2) -> void:
 
 func _draw_change_server(rect: Rect2) -> void:
 	_plate(rect, Color("#141a1de6"), _src_color(BRASS, 0.8), 6, 1)
-	_text(10, Vector2(rect.position.x, rect.position.y + 19.0), "更换线路", PAPER,
+	_text(10, Vector2(rect.position.x, rect.position.y + 19.0), change_server_label, PAPER,
 		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
 
 

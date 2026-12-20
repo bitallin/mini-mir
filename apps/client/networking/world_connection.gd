@@ -3,13 +3,15 @@ extends Node
 
 signal state_changed
 signal snapshot_received
+signal ticket_required
 
-enum State {STOPPED, CONNECTING, JOINING, ONLINE, RETRYING, REJECTED}
+enum State {STOPPED, CONNECTING, JOINING, ONLINE, RETRYING, REJECTED, WAITING_TICKET}
 
-const PROTOCOL := 1
+const PROTOCOL := 2
 const INPUT_INTERVAL_MS := 100
 const ACTION_INTERVAL_MS := 100
 const MONSTER_STATES := ["idle", "chase", "windup", "recover", "return", "dead"]
+const BRIEF_GROWTH_KEYS := ["level", "item"]
 const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "dodge", "death", "respawn",
 	"xp", "loot", "pickup", "equip", "discard", "levelup"]
 const HANDSHAKE_LIMIT_MS := 3500
@@ -20,13 +22,17 @@ const PICKUP_TIMEOUT_MS := 8000
 var state: State = State.STOPPED
 var rejection_code: String = ""
 var self_id: String = ""
+var character_name: String = ""
+var realm_id: String = ""
 var instance_id: String = ""
+var instance_slot: int = 0
 var generation: int = 0
 var bounds: Vector2 = Vector2.ZERO
 var server_tick: int = -1
 var ack_input_seq: int = 0
 var checkpoint: Dictionary = {}
 var positions: Dictionary[String, Vector2] = {}
+var player_names: Dictionary[String, String] = {}
 var combat_players: Dictionary[String, Dictionary] = {}
 var monsters: Dictionary[String, Dictionary] = {}
 var drops: Dictionary[String, Dictionary] = {}
@@ -38,6 +44,7 @@ var ack_action_seq: int = 0
 var move_intent: Vector2 = Vector2.ZERO
 var attack_held := false
 var pickup_pending: bool = false
+var ticket_mode: bool = false
 
 var _socket: WebSocketPeer
 var _url: String
@@ -60,6 +67,10 @@ var _pickup_sent := false
 var _pickup_deadline := 0
 var _deadline: int
 var _retry_at: int
+var _ticket: String = ""
+var _ticket_url: String = ""
+var _ticket_deadline: int = 0
+var _ticket_waiting: bool = false
 
 
 func start(url: String, content_version: String) -> void:
@@ -75,10 +86,71 @@ func start(url: String, content_version: String) -> void:
 	_connect(Time.get_ticks_msec())
 
 
+func start_with_ticket(base_url: String, content_version: String) -> void:
+	if content_version.is_empty():
+		_reject("missing_content")
+		return
+	if base_url.is_empty():
+		_reject("invalid_server_url")
+		return
+	_url = base_url
+	_content_version = content_version
+	ticket_mode = true
+	_ticket = ""
+	_ticket_url = ""
+	_ticket_deadline = 0
+	_set_state(State.CONNECTING)
+	_request_ticket()
+
+
+func provide_ticket(ticket: String, ws_path: String, expires_in_s: int) -> void:
+	if not ticket_mode:
+		return
+	if ticket.is_empty() or ws_path.is_empty():
+		ticket_failed()
+		return
+	_ticket = ticket
+	_ticket_url = _url.trim_suffix("/") + (ws_path if ws_path.begins_with("/") else "/" + ws_path)
+	_ticket_deadline = Time.get_ticks_msec() + maxi(1, expires_in_s) * 1000 - 1500
+	_ticket_waiting = false
+	_connect(Time.get_ticks_msec())
+
+
+func ticket_failed() -> void:
+	if not ticket_mode:
+		return
+	_ticket_waiting = false
+	_socket = null
+	_clear_state()
+	_retry_at = Time.get_ticks_msec() + RECONNECT_INTERVAL_MS
+	_set_state(State.RETRYING)
+
+
+func reject_with(code: String) -> void:
+	_reject(code)
+
+
+func _request_ticket() -> void:
+	if not ticket_mode or _ticket_waiting:
+		return
+	_ticket = ""
+	_ticket_url = ""
+	_ticket_waiting = true
+	_socket = null
+	_clear_state()
+	_set_state(State.WAITING_TICKET)
+	ticket_required.emit()
+
+
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
+	if state == State.WAITING_TICKET:
+		return
 	if state == State.RETRYING and now >= _retry_at:
-		_connect(now)
+		if ticket_mode and (_ticket.is_empty() or now >= _ticket_deadline):
+			_request_ticket()
+		else:
+			_connect(now)
 	if _socket == null:
 		return
 
@@ -90,7 +162,9 @@ func _process(_delta: float) -> void:
 			"protocol": PROTOCOL,
 			"content_version": _content_version,
 		}
-		if not _resume_token.is_empty():
+		if ticket_mode:
+			request["ticket"] = _ticket
+		elif not _resume_token.is_empty():
 			request["resume_token"] = _resume_token
 		else:
 			request["creation_token"] = _creation_token
@@ -127,7 +201,8 @@ func _process(_delta: float) -> void:
 
 func _connect(now: int) -> void:
 	_socket = WebSocketPeer.new()
-	if _socket.connect_to_url(_url) != OK:
+	var target := _ticket_url if ticket_mode else _url
+	if target.is_empty() or _socket.connect_to_url(target) != OK:
 		_retry(now)
 		return
 	_deadline = now + HANDSHAKE_LIMIT_MS
@@ -145,7 +220,12 @@ func _handle_message(message: Dictionary, now: int) -> void:
 	var kind: String = message.get("type", "")
 	if state == State.JOINING and kind == "rejected":
 		var code := str(message.get("code", "join_rejected"))
-		if code in ["session_active", "world_busy", "world_timeout", "world_full", "storage_unavailable"]:
+		if code == "ticket_invalid" and ticket_mode:
+			_ticket = ""
+			_ticket_url = ""
+			_ticket_waiting = false
+			_retry(now)
+		elif code in ["session_active", "world_busy", "world_timeout", "world_full", "storage_unavailable"]:
 			_retry(now)
 		else:
 			_reject(code)
@@ -160,11 +240,18 @@ func _handle_message(message: Dictionary, now: int) -> void:
 		generation = int(message.get("generation", 0))
 		instance_id = str(baseline.get("instance_id", ""))
 		var token := str(message.get("resume_token", ""))
-		if self_id.is_empty() or instance_id.is_empty() or token.is_empty() or generation < 1:
+		if self_id.is_empty() or instance_id.is_empty() or generation < 1:
 			_reject("invalid_welcome")
 			return
+		if not ticket_mode and token.is_empty():
+			_reject("invalid_welcome")
+			return
+		character_name = str(message.get("character_name", ""))
+		realm_id = str(message.get("realm_id", ""))
+		instance_slot = int(message.get("instance_slot", 0))
 		bounds = Vector2(float(extent[0]), float(extent[1]))
-		_resume_token = token
+		if not ticket_mode:
+			_resume_token = token
 		map_id = str(message.get("map_id", ""))
 		_input_seq = 0
 		_action_seq = 0
@@ -312,6 +399,7 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 		return false
 	var players: Array = packet.get("players", [])
 	var updated: Dictionary[String, Vector2] = {}
+	var names: Dictionary[String, String] = {}
 	for entry: Dictionary in players:
 		var id: String = entry.get("id", "")
 		if id.is_empty() or updated.has(id):
@@ -320,25 +408,37 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 		var z := float(entry.get("z", NAN))
 		if not is_finite(x) or not is_finite(z):
 			return false
+		var name_value: Variant = entry.get("name", "")
+		if not name_value is String or String(name_value).length() > 64:
+			return false
+		if not String(name_value).is_empty():
+			names[id] = String(name_value)
 		updated[id] = Vector2(x, z)
 	if not updated.has(self_id):
 		return false
 	var parsed_players: Dictionary[String, Dictionary] = {}
+	if has_combat:
+		for id: String in updated:
+			if combat_players.has(id):
+				parsed_players[id] = combat_players[id]
 	var parsed_monsters: Dictionary[String, Dictionary] = {}
 	var parsed_drops: Dictionary[String, Dictionary] = {}
 	var parsed_events: Array[Dictionary] = []
 	var parsed_growth := false
 	if packet.has("combat"):
 		var combat_result := _accept_combat(packet.get("combat"), updated, parsed_players, parsed_monsters,
-			parsed_drops, parsed_events)
+			parsed_drops, parsed_events, has_growth)
 		if combat_result < 0:
 			return false
 		parsed_growth = combat_result == 1
 	elif has_combat:
 		return false
+	if packet.has("combat") and parsed_players.size() != updated.size():
+		return false
 	if has_growth and packet.has("combat") and not parsed_growth:
 		return false
 	positions = updated
+	player_names = names
 	combat_players = parsed_players
 	monsters = parsed_monsters
 	drops = parsed_drops
@@ -359,21 +459,23 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 
 func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Dictionary[String, Dictionary],
 		parsed_monsters: Dictionary[String, Dictionary], parsed_drops: Dictionary[String, Dictionary],
-		parsed_events: Array[Dictionary]) -> int:
+		parsed_events: Array[Dictionary], prior_has_growth: bool) -> int:
 	if not raw is Dictionary:
 		return -1
 	var combat: Dictionary = raw
 	var raw_players: Variant = combat.get("players")
-	if not raw_players is Array or (raw_players as Array).size() != positions.size():
+	if not raw_players is Array or (raw_players as Array).size() > positions.size():
 		return -1
 	var growth_mode := -1
+	var seen_updates: Dictionary[String, bool] = {}
 	for entry: Variant in raw_players:
 		if not entry is Dictionary:
 			return -1
 		var record: Dictionary = entry
 		var id := str(record.get("id", ""))
-		if id.is_empty() or not positions.has(id) or parsed_players.has(id):
+		if id.is_empty() or not positions.has(id) or seen_updates.has(id):
 			return -1
+		seen_updates[id] = true
 		var maximum := int(record.get("max_hp", 0))
 		var hp := int(record.get("hp", -1))
 		var target_value: Variant = record.get("target", "")
@@ -398,7 +500,11 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 		elif growth_mode != (1 if has_growth_field else 0):
 			return -1
 		if has_growth_field:
-			var parsed_growth := _accept_growth(record.get("growth"))
+			var parsed_growth: Dictionary
+			if id == self_id:
+				parsed_growth = _accept_growth(record.get("growth"))
+			else:
+				parsed_growth = _accept_growth_brief(record.get("growth"))
 			if parsed_growth.is_empty():
 				return -1
 			player_state["growth"] = parsed_growth
@@ -446,7 +552,12 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 		if not is_finite(x) or not is_finite(z) or not owner_value is String or String(owner_value).length() > 64:
 			return -1
 		parsed_drops[id] = {"id": id, "item": item, "x": x, "z": z, "owner": String(owner_value)}
-	if growth_mode != 1 and not parsed_drops.is_empty():
+	var effective_growth := prior_has_growth
+	if growth_mode != -1:
+		if prior_has_growth and growth_mode == 0:
+			return -1
+		effective_growth = growth_mode == 1
+	if not effective_growth and not parsed_drops.is_empty():
 		return -1
 	var raw_events: Variant = combat.get("events", [])
 	if not raw_events is Array:
@@ -474,7 +585,7 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			if String(parsed[key]).length() > 64:
 				return -1
 		parsed_events.append(parsed)
-	return 1 if growth_mode == 1 else 0
+	return 1 if effective_growth else 0
 
 
 func _accept_growth(raw: Variant) -> Dictionary:
@@ -515,6 +626,20 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		"equipped": equipped, "bag": bag,
 	}
 
+func _accept_growth_brief(raw: Variant) -> Dictionary:
+	if not raw is Dictionary:
+		return {}
+	var growth: Dictionary = raw
+	var level := int(growth.get("level", 0))
+	var item_value: Variant = growth.get("item", "")
+	if level < 1 or level > 1000 or not item_value is String:
+		return {}
+	var item := String(item_value)
+	if item.is_empty() or item.length() > 64:
+		return {}
+	return {"level": level, "item": item}
+
+
 func _retry(now: int) -> void:
 	_socket = null
 	_clear_state()
@@ -524,6 +649,7 @@ func _retry(now: int) -> void:
 
 func _reject(code: String) -> void:
 	_socket = null
+	_ticket_waiting = false
 	_clear_state()
 	_clear_pickup()
 	_pending_equip = ""
@@ -534,6 +660,7 @@ func _reject(code: String) -> void:
 
 func _clear_state() -> void:
 	positions.clear()
+	player_names.clear()
 	combat_players.clear()
 	monsters.clear()
 	drops.clear()

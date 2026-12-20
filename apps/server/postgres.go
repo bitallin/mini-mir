@@ -27,7 +27,10 @@ var combatSchema string
 //go:embed migrations/003_growth.sql
 var growthSchema string
 
-const databaseSchemaVersion = 3
+//go:embed migrations/004_accounts.sql
+var accountsSchema string
+
+const databaseSchemaVersion = 4
 
 var (
 	errExpiredSession = errors.New("unknown resume token")
@@ -40,6 +43,7 @@ var (
 type storedPlayer struct {
 	position
 	revision int64
+	Name     string
 	Combat   *playerCombatState
 	Progress *playerProgressState
 }
@@ -73,10 +77,12 @@ type checkpointResult struct {
 }
 
 type postgresStore struct {
-	db    *sql.DB
-	lock  *sql.Conn
-	epoch int64
-	mapID string
+	db      *sql.DB
+	lock    *sql.Conn
+	epoch   int64
+	realmID string
+	mapID   string
+	slot    int
 }
 
 func openPostgres(ctx context.Context, url string) (*postgresStore, error) {
@@ -84,11 +90,21 @@ func openPostgres(ctx context.Context, url string) (*postgresStore, error) {
 }
 
 func openPostgresForMap(ctx context.Context, url, mapID string) (*postgresStore, error) {
+	return openPostgresForMapSlot(ctx, url, testRealm, mapID, 0)
+}
+
+func openPostgresForMapSlot(ctx context.Context, url, realmID, mapID string, slot int) (*postgresStore, error) {
+	if realmID == "" {
+		realmID = testRealm
+	}
+	if slot < 0 {
+		return nil, fmt.Errorf("invalid instance slot %d", slot)
+	}
 	db, err := sql.Open("pgx", url)
 	if err != nil {
 		return nil, err
 	}
-	store := &postgresStore{db: db, mapID: mapID}
+	store := &postgresStore{db: db, realmID: realmID, mapID: mapID, slot: slot}
 	ok := false
 	defer func() {
 		if !ok {
@@ -107,7 +123,7 @@ func openPostgresForMap(ctx context.Context, url, mapID string) (*postgresStore,
 	var acquired bool
 	if err := store.lock.QueryRowContext(ctx,
 		"SELECT pg_try_advisory_lock(hashtextextended($1, 0))",
-		"mini-legend:"+testRealm+":"+mapID).Scan(&acquired); err != nil {
+		store.lockName()).Scan(&acquired); err != nil {
 		return nil, fmt.Errorf("acquire world lock: %w", err)
 	}
 	if !acquired {
@@ -116,10 +132,10 @@ func openPostgresForMap(ctx context.Context, url, mapID string) (*postgresStore,
 	if err := store.migrate(ctx); err != nil {
 		return nil, fmt.Errorf("migrate PostgreSQL: %w", err)
 	}
-	if err := db.QueryRowContext(ctx, `INSERT INTO world_ownership(realm_id, map_id, epoch)
-		VALUES ($1, $2, 1)
-		ON CONFLICT (realm_id, map_id) DO UPDATE SET epoch = world_ownership.epoch + 1
-		RETURNING epoch`, testRealm, mapID).Scan(&store.epoch); err != nil {
+	if err := db.QueryRowContext(ctx, `INSERT INTO world_ownership(realm_id, map_id, instance_slot, epoch)
+		VALUES ($1, $2, $3, 1)
+		ON CONFLICT (realm_id, map_id, instance_slot) DO UPDATE SET epoch = world_ownership.epoch + 1
+		RETURNING epoch`, realmID, mapID, slot).Scan(&store.epoch); err != nil {
 		return nil, fmt.Errorf("establish world ownership: %w", err)
 	}
 	ok = true
@@ -129,11 +145,15 @@ func openPostgresForMap(ctx context.Context, url, mapID string) (*postgresStore,
 func (s *postgresStore) Close() {
 	if s.lock != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-		_, _ = s.lock.ExecContext(ctx, "SELECT pg_advisory_unlock(hashtextextended($1, 0))", "mini-legend:"+testRealm+":"+s.mapID)
+		_, _ = s.lock.ExecContext(ctx, "SELECT pg_advisory_unlock(hashtextextended($1, 0))", s.lockName())
 		cancel()
 		s.lock.Close()
 	}
 	s.db.Close()
+}
+
+func (s *postgresStore) lockName() string {
+	return fmt.Sprintf("mini-legend:%s:%s:%d", s.realmID, s.mapID, s.slot)
 }
 
 func (s *postgresStore) migrate(ctx context.Context) error {
@@ -159,7 +179,7 @@ func (s *postgresStore) migrate(ctx context.Context) error {
 	migrations := []struct {
 		version int
 		schema  string
-	}{{1, initialSchema}, {2, combatSchema}, {3, growthSchema}}
+	}{{1, initialSchema}, {2, combatSchema}, {3, growthSchema}, {4, accountsSchema}}
 	for _, migration := range migrations {
 		if latest >= migration.version {
 			continue
@@ -192,12 +212,12 @@ func (s *postgresStore) create(ctx context.Context, token string, spawn position
 		VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (resume_token_hash) DO NOTHING
 		RETURNING character_id, position_x, position_z, revision`,
-		testRealm, spawn.ID, digest[:], s.mapID, spawn.X, spawn.Z).
+		s.realmID, spawn.ID, digest[:], s.mapID, spawn.X, spawn.Z).
 		Scan(&result.ID, &result.X, &result.Z, &result.revision)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = tx.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision
 			FROM characters WHERE realm_id = $1 AND map_id = $2 AND resume_token_hash = $3`,
-			testRealm, s.mapID, digest[:]).Scan(&result.ID, &result.X, &result.Z, &result.revision)
+			s.realmID, s.mapID, digest[:]).Scan(&result.ID, &result.X, &result.Z, &result.revision)
 	}
 	if err != nil {
 		return storedPlayer{}, err
@@ -214,24 +234,15 @@ func (s *postgresStore) load(ctx context.Context, token string) (storedPlayer, e
 	var rawCombat, rawProgress []byte
 	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state
 		FROM characters WHERE realm_id = $1 AND map_id = $2 AND resume_token_hash = $3`,
-		testRealm, s.mapID, digest[:]).Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress)
+		s.realmID, s.mapID, digest[:]).Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedPlayer{}, errExpiredSession
 	}
 	if err != nil {
 		return storedPlayer{}, err
 	}
-	var combat playerCombatState
-	if present, err := decodeJSONColumn(rawCombat, &combat); err != nil {
-		return storedPlayer{}, fmt.Errorf("decode player combat state: %w", err)
-	} else if present {
-		player.Combat = &combat
-	}
-	var progress playerProgressState
-	if present, err := decodeJSONColumn(rawProgress, &progress); err != nil {
-		return storedPlayer{}, fmt.Errorf("decode player progress state: %w", err)
-	} else if present {
-		player.Progress = &progress
+	if err := decodeStoredPlayerState(&player, rawCombat, rawProgress); err != nil {
+		return storedPlayer{}, err
 	}
 	return player, nil
 }
@@ -239,7 +250,7 @@ func (s *postgresStore) load(ctx context.Context, token string) (storedPlayer, e
 func (s *postgresStore) loadMapDrops(ctx context.Context) (*mapGrowthState, error) {
 	var raw []byte
 	err := s.db.QueryRowContext(ctx, `SELECT state FROM world_drop_state
-		WHERE realm_id = $1 AND map_id = $2`, testRealm, s.mapID).Scan(&raw)
+		WHERE realm_id = $1 AND map_id = $2 AND instance_slot = $3`, s.realmID, s.mapID, s.slot).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -260,7 +271,7 @@ func (s *postgresStore) loadMapDrops(ctx context.Context) (*mapGrowthState, erro
 func (s *postgresStore) loadMapCombat(ctx context.Context) (*mapCombatState, error) {
 	var raw []byte
 	err := s.db.QueryRowContext(ctx, `SELECT state FROM world_combat_state
-		WHERE realm_id = $1 AND map_id = $2`, testRealm, s.mapID).Scan(&raw)
+		WHERE realm_id = $1 AND map_id = $2 AND instance_slot = $3`, s.realmID, s.mapID, s.slot).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -335,7 +346,7 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 	var current int64
 	if err := tx.QueryRowContext(ctx, `SELECT revision FROM characters
 		WHERE realm_id = $1 AND character_id = $2 FOR UPDATE`,
-		testRealm, point.characterID).Scan(&current); err != nil {
+		s.realmID, point.characterID).Scan(&current); err != nil {
 		return 0, err
 	}
 
@@ -345,7 +356,7 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 	err = tx.QueryRowContext(ctx, `SELECT expected_revision, position_x, position_z, committed_revision,
 		(combat_state IS NOT DISTINCT FROM $4::jsonb), (progress_state IS NOT DISTINCT FROM $5::jsonb)
 		FROM position_checkpoints WHERE realm_id = $1 AND character_id = $2 AND operation_id = $3`,
-		testRealm, point.characterID, point.operationID, combatArg, progressArg).
+		s.realmID, point.characterID, point.operationID, combatArg, progressArg).
 		Scan(&expected, &x, &z, &committed, &sameCombat, &sameProgress)
 	if err == nil {
 		if expected != point.expectedRevision || x != point.position.X || z != point.position.Z ||
@@ -365,7 +376,7 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 		if _, err := tx.ExecContext(ctx, `INSERT INTO pickup_claims
 			(realm_id, map_id, character_id, request_id, drop_id, item_id, committed_revision)
 			VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-			testRealm, s.mapID, point.characterID, point.pickup.RequestID, point.pickup.DropID,
+			s.realmID, s.mapID, point.characterID, point.pickup.RequestID, point.pickup.DropID,
 			point.pickup.Item, committed); err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -378,30 +389,30 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 		SET position_x = $3, position_z = $4, combat_state = $5::jsonb, progress_state = $6::jsonb,
 		    revision = $7, updated_at = now()
 		WHERE realm_id = $1 AND character_id = $2`,
-		testRealm, point.characterID, point.position.X, point.position.Z, combatArg, progressArg, committed); err != nil {
+		s.realmID, point.characterID, point.position.X, point.position.Z, combatArg, progressArg, committed); err != nil {
 		return 0, err
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO position_checkpoints
 		(realm_id, character_id, operation_id, expected_revision, position_x, position_z, committed_revision,
 		 combat_state, progress_state)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)`,
-		testRealm, point.characterID, point.operationID, point.expectedRevision,
+		s.realmID, point.characterID, point.operationID, point.expectedRevision,
 		point.position.X, point.position.Z, committed, combatArg, progressArg); err != nil {
 		return 0, err
 	}
 	if mapArg != nil {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO world_combat_state(realm_id, map_id, state, updated_at)
-			VALUES ($1, $2, $3::jsonb, now())
-			ON CONFLICT (realm_id, map_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()`,
-			testRealm, s.mapID, mapArg); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO world_combat_state(realm_id, map_id, instance_slot, state, updated_at)
+			VALUES ($1, $2, $3, $4::jsonb, now())
+			ON CONFLICT (realm_id, map_id, instance_slot) DO UPDATE SET state = EXCLUDED.state, updated_at = now()`,
+			s.realmID, s.mapID, s.slot, mapArg); err != nil {
 			return 0, err
 		}
 	}
 	if dropsArg != nil {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO world_drop_state(realm_id, map_id, state, updated_at)
-			VALUES ($1, $2, $3::jsonb, now())
-			ON CONFLICT (realm_id, map_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()`,
-			testRealm, s.mapID, dropsArg); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO world_drop_state(realm_id, map_id, instance_slot, state, updated_at)
+			VALUES ($1, $2, $3, $4::jsonb, now())
+			ON CONFLICT (realm_id, map_id, instance_slot) DO UPDATE SET state = EXCLUDED.state, updated_at = now()`,
+			s.realmID, s.mapID, s.slot, dropsArg); err != nil {
 			return 0, err
 		}
 	}
@@ -414,7 +425,7 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 func (s *postgresStore) checkOwnership(ctx context.Context, tx *sql.Tx) error {
 	var epoch int64
 	if err := tx.QueryRowContext(ctx, `SELECT epoch FROM world_ownership
-		WHERE realm_id = $1 AND map_id = $2 FOR SHARE`, testRealm, s.mapID).Scan(&epoch); err != nil {
+		WHERE realm_id = $1 AND map_id = $2 AND instance_slot = $3 FOR SHARE`, s.realmID, s.mapID, s.slot).Scan(&epoch); err != nil {
 		return err
 	}
 	if epoch != s.epoch {

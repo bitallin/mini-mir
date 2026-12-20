@@ -79,6 +79,28 @@ type harnessClient struct {
 	peer    *peer
 	latest  snapshot
 	pending []combatEvent
+	combat  map[string]combatPlayerState
+}
+
+func (c *harnessClient) applyCombat(state snapshot) {
+	if state.Combat == nil {
+		return
+	}
+	if c.combat == nil {
+		c.combat = map[string]combatPlayerState{}
+	}
+	for _, player := range state.Combat.Players {
+		c.combat[player.ID] = player
+	}
+	visible := make(map[string]bool, len(state.Players))
+	for _, point := range state.Players {
+		visible[point.ID] = true
+	}
+	for id := range c.combat {
+		if !visible[id] {
+			delete(c.combat, id)
+		}
+	}
 }
 
 func newCombatHarness(t *testing.T, spawns []spawnDef) *combatHarness {
@@ -93,7 +115,9 @@ func (h *combatHarness) join() (string, *peer, welcome) {
 	if code != "" {
 		h.t.Fatal(code)
 	}
-	h.clients = append(h.clients, &harnessClient{token: joined.ResumeToken, peer: p, latest: joined.Baseline})
+	client := &harnessClient{token: joined.ResumeToken, peer: p, latest: joined.Baseline}
+	client.applyCombat(joined.Baseline)
+	h.clients = append(h.clients, client)
 	return joined.ResumeToken, p, joined
 }
 
@@ -111,6 +135,7 @@ func (h *combatHarness) resume(token string) *harnessClient {
 		}
 	}
 	client := &harnessClient{token: token, peer: p, latest: joined.Baseline}
+	client.applyCombat(joined.Baseline)
 	h.clients = append(kept, client)
 	return client
 }
@@ -137,6 +162,7 @@ func (h *combatHarness) step(n int) {
 				select {
 				case state := <-client.peer.state:
 					client.latest = state
+					client.applyCombat(state)
 					if state.Combat != nil {
 						client.pending = append(client.pending, state.Combat.Events...)
 					}
@@ -158,6 +184,12 @@ func (h *combatHarness) snap(token string) snapshot {
 			if state.Combat != nil {
 				combat := *state.Combat
 				combat.Events = client.pending
+				combat.Players = make([]combatPlayerState, 0, len(state.Players))
+				for _, point := range state.Players {
+					if player, ok := client.combat[point.ID]; ok {
+						combat.Players = append(combat.Players, player)
+					}
+				}
 				client.pending = nil
 				state.Combat = &combat
 			}

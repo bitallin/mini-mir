@@ -2,7 +2,9 @@
 
 Phase 1 的本地地图通过 `GET /world` 升级到 WebSocket。Godot 使用 WebSocketPeer，Go 使用 `github.com/coder/websocket` 1.8.15。协议使用带版本的 JSON 文本帧。本地进程监听回环地址，远程接入计划通过 HTTPS 认证和区服目录签发世界票据，再使用 WSS 连接。 [Godot WebSocketPeer](https://docs.godotengine.org/en/4.7/classes/class_websocketpeer.html) · [Coder WebSocket 1.8.15](https://github.com/coder/websocket/releases/tag/v1.8.15)
 
-## 本地验证协议
+## 本地验证协议（Phase 1–4 基线）
+
+Phase 5 起当前协议版本为 **2**，账号票据、角色名与稀疏战斗增量见下节；下表保留 Phase 1–4 的基线行为说明（其中 `protocol: 1` 为历史值，legacy 匿名令牌路径仍兼容）。
 
 | 消息 | 已实现行为 |
 | --- | --- |
@@ -42,6 +44,19 @@ PostgreSQL 保存角色 ID 和续接令牌 SHA-256 摘要，并在同一检查�
 - 拾取语义：同一 `request_id` 已提交时重发原 `pickup` 确认而不重复入包；该请求仍在途未提交时同键重试不提前确认，仅在提交后发一次；同键不同 `drop_id` 返回 `denied.reason=request_conflict`；玩家已有在途拾取时不同请求返回 `busy`。校验失败返回 `too_far`/`not_owner`/`bag_full`/`drop_gone`/`dead`；装备/丢弃失败返回 `not_owned`/`protected`/`equipped`/`dead`。`pickup` 事件只在 PostgreSQL 事务提交后发出（内存模式在预留成功同 Tick 发出）；提交失败或该角色更早在途检查点终态失败均回滚预留并恢复掉落；客户端以 `request` 匹配并清除待确认状态，8 秒无响应自动清理。
 - 客户端严格校验成长与掉落：`level 1–1000`、`xp/xp_next ≥ 0`、`attack ≥ 1`、`xp_next=0` 时 `xp=0`、未满级时 `xp<xp_next`、`equipped` 必须属于 `bag`、`bag` 1–64 项且每项 ID/物品非空不重复（长度 ≤64）、同一快照所有玩家要么都带 `growth` 要么都不带；玩家 `alive` 必须为布尔且与 `hp>0` 一致；`drops` 仅在有成长字段时允许，ID/物品非空且 ID 唯一、坐标有限、`owner` 为 ≤64 字符字符串；事件 `kind` 必须属于 15 种已知类型，`item/drop/request/reason` 长度 ≤64；非法基线或快照拒绝连接/断开。单连接快照被覆盖时保留未送达事件。
 - 已知边界：经济操作仅支持当前单地图单角色；`pickup` 确认与 `equip`/`discard` 结果仍随 10 Hz 快照事件下发，无独立经济回执查询接口（领取记录只保留最近 16 条）；快照合并保留未送达事件，但跨进程重启或断线重连仍以新基线恢复进度与掉落，不重放旧事件。
+
+## Phase 5 同服在线协议（2026-12-20）
+
+账号归属与多实例路由仍复用同一条 WebSocket 与版本化 JSON，不新增实时消息类型：
+
+- **HTTP 接入与票据**：`GET /api/v1/realms`、`POST /api/v1/accounts`、`POST /api/v1/auth/login`、`POST /api/v1/auth/logout`、`GET/POST /api/v1/characters`、`POST /api/v1/characters/{id}/enter`。除注册/登录/目录外需要 `Authorization: Bearer <session>`；错误体统一为 `{"error":{"code","message"}}`。`enter` 在区服 `open`、归属有效、容量可用时签发 30 s 世界票据并返回 `ticket`、`expires_at`、`expires_in_s`、`realm_id`、`map_id`、`instance_slot`、`ws_path:"/world?slot=N"` 与 `character` 摘要；维护区服返回 `503 realm_closed`，容量满返回 `503 realm_full`，跨账号角色返回 `404 character_not_found`。
+- **`hello`（协议 2）**：`ticket` 与 `creation_token`/`resume_token` 互斥；票据模式提交服务端签发的短期票据明文，服务端按 SHA-256 校验区服/地图/槽位/过期时间并加载账号角色；legacy 匿名创建/续接仍用于旧地图与回归。协议或内容版本不匹配、票据无效/过期分别返回 `protocol_mismatch`/`content_mismatch`/`ticket_invalid`；同一角色已有活跃连接返回 `session_active`。
+- **`welcome`（协议 2）**：增加可选 `character_name`、`instance_slot`；票据模式不返回 `resume_token`（为空省略），`realm_id` 来自服务端配置，`baseline` 为该连接首帧完整快照（含全部可见玩家状态、兴趣内怪物/掉落、本人完整成长，不含事件）。
+- **快照与增量**：`players[]` 位置条目增加可选 `name`；`combat.players[]` 在基线和玩家首次进入观察者视野时给出完整战斗状态，本人 `growth` 为完整成长对象，其他玩家只给公开摘要 `{"level":1,"item":"..."}`；后续常规快照只携带新建或状态指纹变化的玩家条目（`combat.players` 可为空数组），客户端按当前可见位置合并并移除离开视野玩家。`monsters`/`drops` 仍为当前兴趣范围完整列表；`events` 仍为观察者游标后的增量事件。连接待发快照被新快照覆盖时，服务端把旧快照的玩家增量与事件合并进新快照（同 ID 取新值，已离开视野的旧增量不合并），保证合并省流不丢反馈或战斗状态。
+- **槽位与指标**：`/world?slot=N` 选择同一区服进程内的地图槽位；`/metrics` 返回合并后的 Tick 分位数、检查点队列/保存/总耗时与 `instances[]` 每槽位会话数/Tick/检查点。服务器以 `-instances`、`-realm-id`、`-realm-name`、`-realm-status` 配置区服和槽位数。
+- **客户端行为**：`WorldConnection` 以 `WAITING_TICKET`/`ticket_required` 请求票据；`OnlineWorld` 调 `enter_character` 刷新 30 s 票据并注入 `provide_ticket`，过期/拒绝时重签，`session_active`/容量/时延错误自动重试，客户端重启后重新登录同一账号角色恢复位置、等级、行囊与装备。
+- **持久化 Schema v4**：`accounts`/`account_sessions`/`world_tickets` 保存哈希凭证/会话/票据；`characters` 增加 `account_id`、`name`、`name_key`、`created_at` 与区服内名称唯一索引；`world_ownership`/`world_combat_state`/`world_drop_state` 主键加入 `instance_slot`。检查点事务、所有权代次与修订号规则不变。
+- **边界**：票据是可复用短期承载令牌，数据库只存哈希；尚未接入 WSS 强制/设备绑定/票据轮换速率限制、跨区服或独立认证服务。增量快照依赖当前连接内的基线缓存，重连/重启通过新基线恢复，不重放旧事件；不支持客户端确认序列或事件重放游标跨连接延续。
 
 ## 后续协议与演进
 

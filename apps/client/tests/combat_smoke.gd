@@ -1271,6 +1271,10 @@ func _fight_nearest(timeout_ms: int, from_index: int) -> Dictionary:
 	_hold_attack()
 	_stick_begin()
 	var death: Dictionary = {}
+	var dodge_sign := 1.0
+	var sidestep_until := 0
+	var progress_check := Time.get_ticks_msec() + 250
+	var check_position := _self_pos()
 	while Time.get_ticks_msec() < deadline:
 		await process_frame
 		death = _monster_death_event(from_index)
@@ -1289,12 +1293,30 @@ func _fight_nearest(timeout_ms: int, from_index: int) -> Dictionary:
 		var threat := _self_threat(12)
 		var guard := 2.8 if cautious else 2.2
 		var retreating := not threat.is_empty() and float(threat["distance"]) < guard
+		var now := Time.get_ticks_msec()
 		if retreating:
-			_stick_to_world(threat["dir"])
+			if now >= progress_check:
+				if position.distance_to(check_position) < 0.15:
+					dodge_sign = -dodge_sign
+					sidestep_until = now + 350
+				check_position = position
+				progress_check = now + 250
+			var away: Vector2 = threat["dir"]
+			if now < sidestep_until:
+				# Slide out of a cone when retreating straight runs into terrain.
+				_stick_to_world(away.rotated(PI * 0.5 * dodge_sign))
+			else:
+				_stick_to_world(away)
 		elif float(nearest["distance"]) > 1.62:
+			check_position = position
+			progress_check = now + 250
+			sidestep_until = 0
 			_stick_to_world(target - position)
 		else:
 			_stick_neutral()
+			check_position = position
+			progress_check = now + 250
+			sidestep_until = 0
 		if not retreating and float(nearest["distance"]) <= 1.85:
 			_hold_attack()
 		else:
@@ -1319,6 +1341,11 @@ func _fight_nearest(timeout_ms: int, from_index: int) -> Dictionary:
 func _walk_to_drop(drop_id: String, stop_distance: float, timeout_ms: int) -> String:
 	var deadline := Time.get_ticks_msec() + timeout_ms
 	_stick_begin()
+	var best_distance := INF
+	var progress_check := Time.get_ticks_msec() + 500
+	var sidestep := Vector2.ZERO
+	var sidestep_until := 0
+	var sidestep_attempt := 0
 	while Time.get_ticks_msec() < deadline:
 		await process_frame
 		if not _self_alive():
@@ -1331,7 +1358,8 @@ func _walk_to_drop(drop_id: String, stop_distance: float, timeout_ms: int) -> St
 		var position := _self_pos()
 		var target := Vector2(float(drop.get("x", 0.0)), float(drop.get("z", 0.0)))
 		var diff := target - position
-		if diff.length() <= stop_distance:
+		var distance := diff.length()
+		if distance <= stop_distance:
 			_stick_end()
 			# Let the authoritative position and HUD projection settle before the
 			# caller taps the drop badge (the pickup range stays server-checked).
@@ -1341,7 +1369,22 @@ func _walk_to_drop(drop_id: String, stop_distance: float, timeout_ms: int) -> St
 				await process_frame
 			await process_frame
 			return "arrived"
-		_stick_to_world(diff)
+		var now := Time.get_ticks_msec()
+		if now >= progress_check:
+			if distance < best_distance - 0.1:
+				best_distance = distance
+			else:
+				sidestep_attempt += 1
+				var side := diff.normalized().rotated(PI * 0.5)
+				if sidestep_attempt % 2 == 0:
+					side = -side
+				sidestep = side
+				sidestep_until = now + 450
+			progress_check = now + 500
+		if now < sidestep_until:
+			_stick_to_world(sidestep)
+		else:
+			_stick_to_world(diff)
 	_stick_end()
 	return "timeout"
 

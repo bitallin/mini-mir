@@ -1,0 +1,518 @@
+{
+  "result": "pass",
+  "environment": {
+    "timestamp_utc": "2026-12-20T20:49:53+00:00",
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "python": "3.11.15",
+    "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+    "kernel": "3.10.0-1160.95.1.el7.x86_64",
+    "cpu_count": 128,
+    "server_instances": 3
+  },
+  "scenarios": {
+    "api": {
+      "result": "pass",
+      "realm": {
+        "capacity_sessions": 72,
+        "content_version": "4f2662500921e3c825e12eae5b7cd7c864612a8bbc5c14bb109ff1daad06296e",
+        "display_name": "夜色边境",
+        "id": "realm.local",
+        "map_id": "map.nightfall_ashroad",
+        "map_instances": 3,
+        "max_players_per_map": 24,
+        "players_online": 0,
+        "status": "open"
+      },
+      "account_id": "43399732-8a3b-45f8-9eb4-b8cc290aed20",
+      "character_id": "c5c9a6f5-1e13-4c24-a5d6-0cd5621c3850",
+      "ticket_slot": 0,
+      "ws_path": "/world?slot=0",
+      "maintenance_enter": "realm_closed",
+      "seconds": 0.79
+    },
+    "online": {
+      "result": "pass",
+      "accounts": {
+        "a": "hero_a_984353",
+        "b": "hero_b_984353"
+      },
+      "characters": {
+        "a": "行者甲",
+        "b": "行者乙"
+      },
+      "slots": {
+        "a": 0,
+        "b": 0
+      },
+      "joined": {
+        "a": {
+          "character_name": "行者甲",
+          "checkpoint": {
+            "revision": 0.0,
+            "x": -31.5,
+            "z": 19.5
+          },
+          "generation": 1,
+          "growth": {
+            "attack": 60,
+            "bag": [
+              {
+                "id": "starter",
+                "item": "item.moss_iron_spear"
+              }
+            ],
+            "equipped": "starter",
+            "level": 1,
+            "xp": 0,
+            "xp_next": 100
+          },
+          "hud_self_name": "行者甲",
+          "instance_id": "S2D7Z35AHBNEUP4WBLUPCRJUME",
+          "instance_slot": 0,
+          "peers": [],
+          "player_name": "行者甲",
+          "position": [
+            -31.5,
+            19.5
+          ],
+          "role": "a",
+          "self_id": "8c1250b1-47a2-4efc-b01a-41bb6b7f239d"
+        },
+        "b": {
+          "character_name": "行者乙",
+          "checkpoint": {
+            "revision": 0.0,
+            "x": -30.6,
+            "z": 19.5
+          },
+          "generation": 1,
+          "growth": {
+            "attack": 60,
+            "bag": [
+              {
+                "id": "starter",
+                "item": "item.moss_iron_spear"
+              }
+            ],
+            "equipped": "starter",
+            "level": 1,
+            "xp": 0,
+            "xp_next": 100
+          },
+          "hud_self_name": "行者乙",
+          "instance_id": "S2D7Z35AHBNEUP4WBLUPCRJUME",
+          "instance_slot": 0,
+          "peers": [
+            {
+              "id": "8c1250b1-47a2-4efc-b01a-41bb6b7f239d",
+              "name": "行者甲",
+              "position": [
+                -31.5,
+                19.5
+              ]
+            }
+          ],
+          "player_name": "行者乙",
+          "position": [
+            -30.6000003814697,
+            19.5
+          ],
+          "role": "b",
+          "self_id": "8af466bb-df8f-46a2-841a-6652f96cf13d"
+        }
+      },
+      "moved": {
+        "a": {
+          "character_name": "行者甲",
+          "checkpoint": {
+            "revision": 2.0,
+            "x": -30.5170175496592,
+            "z": 18.8117082723713
+          },
+          "generation": 1,
+          "growth": {
+            "attack": 60,
+            "bag": [
+              {
+                "id": "starter",
+                "item": "item.moss_iron_spear"
+              }
+            ],
+            "equipped": "starter",
+            "level": 1,
+            "xp": 0,
+            "xp_next": 100
+          },
+          "hud_self_name": "行者甲",
+          "instance_id": "S2D7Z35AHBNEUP4WBLUPCRJUME",
+          "instance_slot": 0,
+          "peers": [
+            {
+              "id": "8af466bb-df8f-46a2-841a-6652f96cf13d",
+              "name": "行者乙",
+              "position": [
+                -29.4531879425049,
+                18.6969928741455
+              ]
+            }
+          ],
+          "player_name": "行者甲",
+          "position": [
+            -30.517017364502,
+            18.8117084503174
+          ],
+          "role": "a",
+          "self_id": "8c1250b1-47a2-4efc-b01a-41bb6b7f239d"
+        },
+        "b": {
+          "character_name": "行者乙",
+          "checkpoint": {
+            "revision": 2.0,
+            "x": -29.289356732879,
+            "z": 18.5822776964951
+          },
+          "generation": 1,
+          "growth": {
+            "attack": 60,
+            "bag": [
+              {
+                "id": "starter",
+                "item": "item.moss_iron_spear"
+              }
+            ],
+            "equipped": "starter",
+            "level": 1,
+            "xp": 0,
+            "xp_next": 100
+          },
+          "hud_self_name": "行者乙",
+          "instance_id": "S2D7Z35AHBNEUP4WBLUPCRJUME",
+          "instance_slot": 0,
+          "peers": [
+            {
+              "id": "8c1250b1-47a2-4efc-b01a-41bb6b7f239d",
+              "name": "行者甲",
+              "position": [
+                -30.517017364502,
+                18.8117084503174
+              ]
+            }
+          ],
+          "player_name": "行者乙",
+          "position": [
+            -29.2893562316895,
+            18.5822772979736
+          ],
+          "role": "b",
+          "self_id": "8af466bb-df8f-46a2-841a-6652f96cf13d"
+        }
+      },
+      "restored": {
+        "a": {
+          "character_name": "行者甲",
+          "checkpoint": {
+            "revision": 2.0,
+            "x": -30.5170175496592,
+            "z": 18.8117082723713
+          },
+          "generation": 1,
+          "growth": {
+            "attack": 60,
+            "bag": [
+              {
+                "id": "starter",
+                "item": "item.moss_iron_spear"
+              }
+            ],
+            "equipped": "starter",
+            "level": 1,
+            "xp": 0,
+            "xp_next": 100
+          },
+          "hud_self_name": "行者甲",
+          "instance_id": "F7PZFMAVA5CVDB2IZ5LOOALGSM",
+          "instance_slot": 0,
+          "peers": [],
+          "player_name": "行者甲",
+          "position": [
+            -30.517017364502,
+            18.8117084503174
+          ],
+          "role": "a",
+          "self_id": "8c1250b1-47a2-4efc-b01a-41bb6b7f239d"
+        },
+        "b": {
+          "character_name": "行者乙",
+          "checkpoint": {
+            "revision": 2.0,
+            "x": -29.289356732879,
+            "z": 18.5822776964951
+          },
+          "generation": 1,
+          "growth": {
+            "attack": 60,
+            "bag": [
+              {
+                "id": "starter",
+                "item": "item.moss_iron_spear"
+              }
+            ],
+            "equipped": "starter",
+            "level": 1,
+            "xp": 0,
+            "xp_next": 100
+          },
+          "hud_self_name": "行者乙",
+          "instance_id": "F7PZFMAVA5CVDB2IZ5LOOALGSM",
+          "instance_slot": 0,
+          "peers": [
+            {
+              "id": "8c1250b1-47a2-4efc-b01a-41bb6b7f239d",
+              "name": "行者甲",
+              "position": [
+                -30.517017364502,
+                18.8117084503174
+              ]
+            }
+          ],
+          "player_name": "行者乙",
+          "position": [
+            -29.2893562316895,
+            18.5822772979736
+          ],
+          "role": "b",
+          "self_id": "8af466bb-df8f-46a2-841a-6652f96cf13d"
+        }
+      },
+      "resumed": {
+        "character_name": "行者甲",
+        "checkpoint": {
+          "revision": 3.0,
+          "x": -30.5170175496592,
+          "z": 18.8117082723713
+        },
+        "generation": 2,
+        "growth": {
+          "attack": 60,
+          "bag": [
+            {
+              "id": "starter",
+              "item": "item.moss_iron_spear"
+            }
+          ],
+          "equipped": "starter",
+          "level": 1,
+          "xp": 0,
+          "xp_next": 100
+        },
+        "hud_self_name": "行者甲",
+        "instance_id": "F7PZFMAVA5CVDB2IZ5LOOALGSM",
+        "instance_slot": 0,
+        "peers": [
+          {
+            "id": "8af466bb-df8f-46a2-841a-6652f96cf13d",
+            "name": "行者乙",
+            "position": [
+              -29.2893562316895,
+              18.5822772979736
+            ]
+          }
+        ],
+        "player_name": "行者甲",
+        "position": [
+          -30.517017364502,
+          18.8117084503174
+        ],
+        "role": "a2",
+        "self_id": "8c1250b1-47a2-4efc-b01a-41bb6b7f239d"
+      },
+      "restart_to_both_restored_ms": 434,
+      "seconds": 4.23
+    },
+    "capacity": {
+      "result": "pass",
+      "sessions": 64,
+      "slots": {
+        "0": 24,
+        "1": 24,
+        "2": 16
+      },
+      "snapshots": {
+        "bytes": {
+          "p50": 1041,
+          "p95": 1446,
+          "max": 1991
+        },
+        "downstream_kib_s": {
+          "p50": 10.42,
+          "p95": 11.23,
+          "max": 11.41
+        },
+        "interval_ms": {
+          "p50": 99.99,
+          "p95": 104.98,
+          "p99": 106.51,
+          "max": 108.87
+        },
+        "players_per_sample": {
+          "max": 14,
+          "mean": 7.52,
+          "min": 1
+        },
+        "received": 9600,
+        "slots": {
+          "0": {
+            "bytes": {
+              "p50": 1069,
+              "p95": 1470,
+              "max": 1991
+            },
+            "downstream_kib_s": {
+              "p50": 10.86,
+              "p95": 10.86,
+              "max": 10.86
+            },
+            "players_per_sample": {
+              "p50": 8,
+              "p95": 12,
+              "max": 14
+            },
+            "received": 3600
+          },
+          "1": {
+            "bytes": {
+              "p50": 1069,
+              "p95": 1464,
+              "max": 1866
+            },
+            "downstream_kib_s": {
+              "p50": 10.68,
+              "p95": 10.68,
+              "max": 10.68
+            },
+            "players_per_sample": {
+              "p50": 8,
+              "p95": 11,
+              "max": 14
+            },
+            "received": 3600
+          },
+          "2": {
+            "bytes": {
+              "p50": 917,
+              "p95": 1239,
+              "max": 1746
+            },
+            "downstream_kib_s": {
+              "p50": 7.24,
+              "p95": 7.24,
+              "max": 7.24
+            },
+            "players_per_sample": {
+              "p50": 7,
+              "p95": 9,
+              "max": 11
+            },
+            "received": 2400
+          }
+        },
+        "spread": {
+          "0": {
+            "at_spawn_samples": 37,
+            "distance_from_spawn_m": {
+              "p50": 8.33,
+              "p95": 9.31,
+              "max": 10.19
+            },
+            "sample_count": 24
+          },
+          "1": {
+            "at_spawn_samples": 40,
+            "distance_from_spawn_m": {
+              "p50": 8.4,
+              "p95": 9.45,
+              "max": 9.97
+            },
+            "sample_count": 24
+          },
+          "2": {
+            "at_spawn_samples": 32,
+            "distance_from_spawn_m": {
+              "p50": 8.46,
+              "p95": 9.3,
+              "max": 9.3
+            },
+            "sample_count": 16
+          }
+        },
+        "total_bytes": 9931150
+      },
+      "tick": {
+        "count": 2142,
+        "max_ms": 13.299,
+        "overruns": 0,
+        "p50_ms": 0.202,
+        "p95_ms": 7.938,
+        "p99_ms": 9.458,
+        "window": 2142
+      },
+      "checkpoints": {
+        "completed": 1418,
+        "failed": 0,
+        "pending": 0,
+        "pending_peak": 9,
+        "queue_length": 0,
+        "queue_wait_ms": {
+          "count": 1418,
+          "max_ms": 11.44,
+          "p50_ms": 0.12,
+          "p95_ms": 4.75,
+          "p99_ms": 7.701,
+          "window": 1418
+        },
+        "queued": 1418,
+        "retries": 0,
+        "save_ms": {
+          "count": 1418,
+          "max_ms": 12.085,
+          "p50_ms": 2.455,
+          "p95_ms": 5.129,
+          "p99_ms": 6.769,
+          "window": 1418
+        },
+        "total_ms": {
+          "count": 1418,
+          "max_ms": 14.061,
+          "p50_ms": 2.785,
+          "p95_ms": 7.771,
+          "p99_ms": 10.255,
+          "window": 1418
+        }
+      },
+      "peak_rss_kib": 28412,
+      "cpu_seconds_measure": 9.22,
+      "characters_before": 3,
+      "characters_after": 67,
+      "checkpoint_rows": 1487,
+      "ownership_slots": 3,
+      "stdout": "PASS world load 64 sessions: tick p95 7.938 ms, peak RSS 28412 KiB, 9600 snapshots; /data/nlp/ligen/mini-legend/build/realm/capacity/realm-load-64.json",
+      "seconds": 36.59
+    },
+    "visual": {
+      "result": "pass",
+      "shots": [
+        "01_realm_login.png",
+        "02_realm_characters.png"
+      ],
+      "client": {
+        "exit_code": 0,
+        "log": "client-visual.log"
+      },
+      "notes": {
+        "shot_01_realm_login": "/data/nlp/ligen/mini-legend/build/realm/visual/shots/01_realm_login.png",
+        "shot_02_realm_characters": "/data/nlp/ligen/mini-legend/build/realm/visual/shots/02_realm_characters.png"
+      },
+      "seconds": 2.53
+    }
+  }
+}

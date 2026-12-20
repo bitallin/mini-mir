@@ -77,7 +77,12 @@ func (r *durationRing) observe(duration time.Duration) {
 func (r *durationRing) summaryLocked() latencySummary {
 	window := min(int(r.total), len(r.samples))
 	recent := append([]time.Duration(nil), r.samples[:window]...)
+	return summarizeLatency(recent, r.total)
+}
+
+func summarizeLatency(recent []time.Duration, total uint64) latencySummary {
 	sort.Slice(recent, func(i, j int) bool { return recent[i] < recent[j] })
+	window := len(recent)
 	millis := func(d time.Duration) float64 {
 		return math.Round(float64(d)/float64(time.Microsecond)) / 1000
 	}
@@ -94,9 +99,14 @@ func (r *durationRing) summaryLocked() latencySummary {
 		longest = recent[window-1]
 	}
 	return latencySummary{
-		Count: r.total, Window: window,
+		Count: total, Window: window,
 		P50Ms: percentile(50), P95Ms: percentile(95), P99Ms: percentile(99), MaxMs: millis(longest),
 	}
+}
+
+func (r *durationRing) copyLocked() ([]time.Duration, uint64) {
+	window := min(int(r.total), len(r.samples))
+	return append([]time.Duration(nil), r.samples[:window]...), r.total
 }
 
 type checkpointSummary struct {
@@ -208,13 +218,66 @@ func (m *checkpointMetrics) summary(queueLength int) *checkpointSummary {
 	}
 }
 
+type checkpointRaw struct {
+	queued, completed, failed, retries    uint64
+	pending, pendingPeak                  int
+	queueWait, save, total                []time.Duration
+	queueWaitTotal, saveTotal, totalTotal uint64
+}
+
+func (m *checkpointMetrics) raw() checkpointRaw {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	raw := checkpointRaw{
+		queued: m.queued, completed: m.completed, failed: m.failed, retries: m.retries,
+		pending: len(m.started), pendingPeak: m.pendingPeak,
+	}
+	raw.queueWait, raw.queueWaitTotal = m.queueWait.copyLocked()
+	raw.save, raw.saveTotal = m.save.copyLocked()
+	raw.total, raw.totalTotal = m.total.copyLocked()
+	return raw
+}
+
+func mergeCheckpointSummaries(metrics []*checkpointMetrics, queueLength int) *checkpointSummary {
+	if len(metrics) == 0 {
+		return nil
+	}
+	merged := &checkpointSummary{QueueLength: queueLength}
+	var queueWait, save, total []time.Duration
+	var queueWaitTotal, saveTotal, totalTotal uint64
+	for _, metric := range metrics {
+		raw := metric.raw()
+		merged.Queued += raw.queued
+		merged.Completed += raw.completed
+		merged.Failed += raw.failed
+		merged.Retries += raw.retries
+		merged.Pending += raw.pending
+		merged.PendingPeak += raw.pendingPeak
+		queueWait = append(queueWait, raw.queueWait...)
+		save = append(save, raw.save...)
+		total = append(total, raw.total...)
+		queueWaitTotal += raw.queueWaitTotal
+		saveTotal += raw.saveTotal
+		totalTotal += raw.totalTotal
+	}
+	merged.QueueWaitMs = summarizeLatency(queueWait, queueWaitTotal)
+	merged.SaveMs = summarizeLatency(save, saveTotal)
+	merged.TotalMs = summarizeLatency(total, totalTotal)
+	return merged
+}
+
 func (s *tickStats) summary() tickSummary {
 	s.mu.Lock()
 	window := min(int(s.total), len(s.samples))
 	recent := append([]time.Duration(nil), s.samples[:window]...)
 	total, overruns := s.total, s.overruns
 	s.mu.Unlock()
+	return summarizeTick(recent, total, overruns)
+}
+
+func summarizeTick(recent []time.Duration, total, overruns uint64) tickSummary {
 	sort.Slice(recent, func(i, j int) bool { return recent[i] < recent[j] })
+	window := len(recent)
 	millis := func(d time.Duration) float64 {
 		return math.Round(float64(d)/float64(time.Microsecond)) / 1000
 	}
@@ -234,4 +297,26 @@ func (s *tickStats) summary() tickSummary {
 		Count: total, Window: window, Overruns: overruns,
 		P50Ms: percentile(50), P95Ms: percentile(95), P99Ms: percentile(99), MaxMs: millis(longest),
 	}
+}
+
+func (s *tickStats) copySamples() ([]time.Duration, uint64, uint64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	window := min(int(s.total), len(s.samples))
+	return append([]time.Duration(nil), s.samples[:window]...), s.total, s.overruns
+}
+
+func mergeTickSummaries(stats []*tickStats) tickSummary {
+	var samples []time.Duration
+	var total, overruns uint64
+	for _, stat := range stats {
+		part, count, over := stat.copySamples()
+		samples = append(samples, part...)
+		total += count
+		overruns += over
+	}
+	if len(samples) > tickSampleLimit {
+		samples = samples[len(samples)-tickSampleLimit:]
+	}
+	return summarizeTick(samples, total, overruns)
 }

@@ -26,7 +26,21 @@ func run() error {
 	addr := flag.String("addr", "127.0.0.1:8080", "HTTP listen address")
 	content := flag.String("content", "", "compiled server map bundle for the local world")
 	mapID := flag.String("map", testMap, "map ID from the compiled content bundle")
+	instances := flag.Int("instances", 1, "map instances (slots) hosted by this realm process")
+	realmID := flag.String("realm-id", testRealm, "realm identifier")
+	realmName := flag.String("realm-name", "夜色边境", "realm display name")
+	realmStatus := flag.String("realm-status", realmStatusOpen, "realm status: open or maintenance")
 	flag.Parse()
+
+	if *instances < 1 || *instances > 8 {
+		return fmt.Errorf("instances must be from 1 to 8")
+	}
+	if *realmStatus != realmStatusOpen && *realmStatus != realmStatusMaintenance {
+		return fmt.Errorf("realm-status must be open or maintenance")
+	}
+	if *realmID == "" || len(*realmID) > 64 {
+		return fmt.Errorf("invalid realm id")
+	}
 
 	listener, err := net.Listen("tcp", *addr)
 	if err != nil {
@@ -36,19 +50,19 @@ func run() error {
 
 	mux := routes()
 	ctx, cancel := context.WithCancel(context.Background())
-	var store *postgresStore
-	var world *worldEndpoint
-	var lockDone chan struct{}
+	var stores []*postgresStore
+	var worlds []*worldEndpoint
+	var lockDone []chan struct{}
 	defer func() {
 		cancel()
-		if world != nil {
+		for _, world := range worlds {
 			<-world.done
 			<-world.workerDone
 		}
-		if lockDone != nil {
-			<-lockDone
+		for _, done := range lockDone {
+			<-done
 		}
-		if store != nil {
+		for _, store := range stores {
 			store.Close()
 		}
 	}()
@@ -61,24 +75,51 @@ func run() error {
 			return err
 		}
 		if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
-			startup, stop := context.WithTimeout(ctx, 5*time.Second)
-			store, err = openPostgresForMap(startup, databaseURL, config.Layout.mapID())
-			stop()
-			if err != nil {
-				return fmt.Errorf("start persistent world: %w", err)
+			for slot := 0; slot < *instances; slot++ {
+				startup, stop := context.WithTimeout(ctx, 5*time.Second)
+				store, err := openPostgresForMapSlot(startup, databaseURL, *realmID, config.Layout.mapID(), slot)
+				stop()
+				if err != nil {
+					return fmt.Errorf("start persistent world slot %d: %w", slot, err)
+				}
+				stores = append(stores, store)
 			}
-			lockDone = make(chan struct{})
-			go func() { defer close(lockDone); store.watchLock(ctx, cancel) }()
-			log.Print("PostgreSQL character persistence enabled")
+			for _, store := range stores {
+				done := make(chan struct{})
+				lockDone = append(lockDone, done)
+				go func(s *postgresStore, signal chan struct{}) {
+					defer close(signal)
+					s.watchLock(ctx, cancel)
+				}(store, done)
+			}
+			log.Printf("PostgreSQL character persistence enabled (%d map instances)", *instances)
 		} else {
 			log.Print("local in-memory world enabled")
 		}
-		world, err = newWorldEndpoint(ctx, config, store)
-		if err != nil {
-			return fmt.Errorf("start world: %w", err)
+		hub := newRealmHub(nil)
+		for slot := 0; slot < *instances; slot++ {
+			var store *postgresStore
+			if slot < len(stores) {
+				store = stores[slot]
+			}
+			world, err := newWorldEndpointWithHub(ctx, config, store, hub, *realmID, slot)
+			if err != nil {
+				return fmt.Errorf("start world: %w", err)
+			}
+			hub.addEndpoint(world)
+			worlds = append(worlds, world)
 		}
-		mux.HandleFunc("GET /world", world.serve)
-		mux.HandleFunc("GET /metrics", world.metrics)
+		mux.HandleFunc("GET /world", hub.serveWorld)
+		mux.HandleFunc("GET /metrics", hub.metricsHandler)
+		var apiStore *postgresStore
+		if len(stores) > 0 {
+			apiStore = stores[0]
+		}
+		registerAccountAPI(mux, &accountAPI{
+			realmID: *realmID, realmName: *realmName, realmStatus: *realmStatus,
+			mapID: config.Layout.mapID(), contentVersion: config.ContentVersion,
+			layout: config.Layout, hub: hub, store: apiStore,
+		})
 	}
 	server := &http.Server{
 		Handler:           mux,
@@ -106,12 +147,17 @@ func run() error {
 		// Stop accepting requests first. Hijacked WebSockets are cancelled by the
 		// world when it freezes, before the final checkpoints are scheduled.
 		server.Close()
-		if world != nil {
+		if len(worlds) > 0 {
 			shutdownCtx, stop := context.WithTimeout(context.Background(), 10*time.Second)
-			err := world.stop(shutdownCtx)
+			var shutdownErr error
+			for _, world := range worlds {
+				if err := world.stop(shutdownCtx); err != nil && shutdownErr == nil {
+					shutdownErr = fmt.Errorf("world shutdown could not save all positions: %w", err)
+				}
+			}
 			stop()
-			if err != nil {
-				return fmt.Errorf("world shutdown could not save all positions: %w", err)
+			if shutdownErr != nil {
+				return shutdownErr
 			}
 		}
 		if ctx.Err() != nil {

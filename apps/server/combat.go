@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"math"
 	"sort"
@@ -86,7 +88,73 @@ type combatPlayerState struct {
 	AimX    float64            `json:"aim_x,omitempty"`
 	AimZ    float64            `json:"aim_z,omitempty"`
 	Respawn int                `json:"respawn,omitempty"`
-	Growth  *playerGrowthState `json:"growth,omitempty"`
+	Growth  *playerGrowthState `json:"-"`
+	Brief   *playerGrowthBrief `json:"-"`
+}
+
+type combatPlayerWire struct {
+	ID      string          `json:"id"`
+	HP      int             `json:"hp"`
+	MaxHP   int             `json:"max_hp"`
+	Alive   bool            `json:"alive"`
+	Target  string          `json:"target,omitempty"`
+	Swing   int             `json:"swing,omitempty"`
+	AimX    float64         `json:"aim_x,omitempty"`
+	AimZ    float64         `json:"aim_z,omitempty"`
+	Respawn int             `json:"respawn,omitempty"`
+	Growth  json.RawMessage `json:"growth,omitempty"`
+}
+
+// MarshalJSON emits the full growth object only for the viewer (stored in
+// Growth) and a compact public page (Brief) for everyone else.
+func (s combatPlayerState) MarshalJSON() ([]byte, error) {
+	wire := combatPlayerWire{
+		ID: s.ID, HP: s.HP, MaxHP: s.MaxHP, Alive: s.Alive, Target: s.Target,
+		Swing: s.Swing, AimX: s.AimX, AimZ: s.AimZ, Respawn: s.Respawn,
+	}
+	switch {
+	case s.Growth != nil:
+		raw, err := json.Marshal(s.Growth)
+		if err != nil {
+			return nil, err
+		}
+		wire.Growth = raw
+	case s.Brief != nil:
+		raw, err := json.Marshal(s.Brief)
+		if err != nil {
+			return nil, err
+		}
+		wire.Growth = raw
+	}
+	return json.Marshal(wire)
+}
+
+func (s *combatPlayerState) UnmarshalJSON(data []byte) error {
+	var wire combatPlayerWire
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	s.ID, s.HP, s.MaxHP, s.Alive = wire.ID, wire.HP, wire.MaxHP, wire.Alive
+	s.Target, s.Swing, s.AimX, s.AimZ, s.Respawn = wire.Target, wire.Swing, wire.AimX, wire.AimZ, wire.Respawn
+	s.Growth, s.Brief = nil, nil
+	raw := bytes.TrimSpace(wire.Growth)
+	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
+		return nil
+	}
+	if bytes.Contains(raw, []byte(`"bag"`)) {
+		var growth playerGrowthState
+		if err := json.Unmarshal(raw, &growth); err != nil {
+			return err
+		}
+		s.Growth = &growth
+		return nil
+	}
+	var brief playerGrowthBrief
+	if err := json.Unmarshal(raw, &brief); err != nil {
+		return err
+	}
+	s.Brief = &brief
+	return nil
 }
 
 // playerCombatState is the durable part of a fighter; transient swing and
@@ -830,7 +898,15 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 	for _, p := range w.players {
 		byID[p.ID] = p
 	}
+	var cache map[string]string
+	if viewer.connection != nil {
+		if viewer.connection.combatView == nil {
+			viewer.connection.combatView = make(map[string]string)
+		}
+		cache = viewer.connection.combatView
+	}
 	view := &combatSnapshot{Players: make([]combatPlayerState, 0, len(positions))}
+	seen := make(map[string]bool, len(positions))
 	for _, point := range positions {
 		p := byID[point.ID]
 		if p == nil {
@@ -842,9 +918,34 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 			Swing: pf.swing, AimX: pf.aimX, AimZ: pf.aimZ, Respawn: pf.respawn,
 		}
 		if c.growth != nil {
-			state.Growth = c.growth.playerSnapshot(p)
+			if p.ID == viewer.ID {
+				state.Growth = c.growth.playerSnapshot(p)
+			} else {
+				state.Brief = c.growth.playerBrief(p)
+			}
 		}
-		view.Players = append(view.Players, state)
+		seen[p.ID] = true
+		if cache == nil {
+			view.Players = append(view.Players, state)
+			continue
+		}
+		fingerprint, err := json.Marshal(state)
+		if err != nil {
+			view.Players = append(view.Players, state)
+			continue
+		}
+		previous, known := cache[p.ID]
+		if baseline || !known || previous != string(fingerprint) {
+			view.Players = append(view.Players, state)
+			cache[p.ID] = string(fingerprint)
+		}
+	}
+	if cache != nil {
+		for id := range cache {
+			if !seen[id] {
+				delete(cache, id)
+			}
+		}
 	}
 	radius := w.layout.InterestRadiusM
 	for _, m := range c.monsters {
@@ -877,6 +978,40 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 	}
 	f.eventSeq = c.eventSeq
 	return view
+}
+
+// mergeCombatDelta folds changed combat entries from an undelivered snapshot
+// into its replacement so coalescing does not drop state updates. Players still
+// visible keep their prior changed entries; the newer snapshot wins on conflict.
+func mergeCombatDelta(previous, next *combatSnapshot, visible []position) {
+	if previous == nil || next == nil {
+		return
+	}
+	if len(previous.Events) > 0 {
+		events := make([]combatEvent, 0, len(previous.Events)+len(next.Events))
+		events = append(events, previous.Events...)
+		events = append(events, next.Events...)
+		next.Events = events
+	}
+	if len(previous.Players) == 0 {
+		return
+	}
+	present := make(map[string]bool, len(visible))
+	for _, point := range visible {
+		present[point.ID] = true
+	}
+	updated := make(map[string]bool, len(next.Players))
+	for _, state := range next.Players {
+		updated[state.ID] = true
+	}
+	merged := make([]combatPlayerState, 0, len(previous.Players)+len(next.Players))
+	for _, state := range previous.Players {
+		if present[state.ID] && !updated[state.ID] {
+			merged = append(merged, state)
+		}
+	}
+	merged = append(merged, next.Players...)
+	next.Players = merged
 }
 
 func (c *combat) exportPlayerCombat(p *player) *playerCombatState {
