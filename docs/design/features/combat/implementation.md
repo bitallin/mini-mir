@@ -43,7 +43,7 @@
 
 ## Performance
 
-- HUD 暗角/低血/受伤反馈改为单次全屏 canvas shader（`combat_vignette.gdshader`），面板文字去掉多余描边，摇杆/普攻/标题栏合并绘制命令，非聚焦且未蓄力怪物只在需要时绘制血条；Xvfb/llvmpipe 960×540 实测标准档 draw calls 106、低档 88；加入手动锁定环后最终门禁标准 106 / 低档 91，均低于 160/100 上限，视觉门禁继续断言标准/低档 draw calls 与图元上限。软件渲染帧时只作趋势证据。
+- HUD 暗角/低血/受伤反馈改为单次全屏 canvas shader（`combat_vignette.gdshader`），面板文字去掉多余描边，摇杆/普攻/标题栏合并绘制命令，非聚焦且未蓄力怪物只在需要时绘制血条；Xvfb/llvmpipe 960×540 实测标准档 draw calls 106、低档 88；加入手动锁定环后最终门禁标准 106 / 低档 91，均低于 160/100 上限，视觉门禁继续断言标准/低档 draw calls 与图元上限。命中/拾取/升级火花池改为单个 `MultiMeshInstance3D` 绘制；软件渲染帧时只作趋势证据。
 - 怪物 `body_radius_m` 为 0.86/1.02 用于出生点间距；实际贴身防重叠由 `standoff_radius_m`（1.45/1.6）与猎犬攻击触发距离 1.6 m 承担；三犬同时接敌时中心间距与扇形同屏可读，锁定环与目标血条保持独立。若继续增大 `body_radius_m` 仍受 `slot.wilds_fork` 放置校验约束。
 
 ## Known limits

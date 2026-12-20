@@ -1272,36 +1272,55 @@ func _draw_bag_button(rect: Rect2) -> void:
 
 func _draw_floaters(area: Rect2) -> void:
 	var allowed := area.grow(120.0)
+	var banner_rects := _banner_rects(area)
 	for entry in floaters:
 		var progress := clampf(float(entry["age"]) / float(entry["duration"]), 0.0, 1.0)
 		var point := _project(entry["world_pos"])
 		if point == Vector2.INF or not allowed.has_point(point):
 			continue
 		point.y -= 30.0 * progress
+		var font_size := 20 if bool(entry["big"]) else 16
+		point = _avoid_banners(point, font_size, banner_rects)
 		var alpha := 1.0 - smoothstep(0.62, 1.0, progress)
 		var tint: Color = entry["color"]
 		tint.a = alpha
-		var font_size := 20 if bool(entry["big"]) else 16
 		_text(font_size, point + Vector2(-90, 0), String(entry["text"]), tint,
 			HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 4)
+
+
+func _banner_rects(area: Rect2) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	var width := 300.0
+	var height := 38.0
+	var y := area.position.y + 76.0
+	for _entry in _banners:
+		rects.append(Rect2(area.get_center().x - width * 0.5, y, width, height))
+		y += height + 6.0
+	return rects
+
+
+static func _avoid_banners(point: Vector2, font_size: int, banner_rects: Array[Rect2]) -> Vector2:
+	for banner in banner_rects:
+		var text_rect := Rect2(point.x - 90.0, point.y - float(font_size), 180.0, float(font_size) + 6.0)
+		if text_rect.intersects(banner.grow(4.0)):
+			point.y = banner.end.y + float(font_size) + 8.0
+	return point
 
 
 func _draw_banners(area: Rect2) -> void:
 	if _banners.is_empty():
 		return
-	var width := 300.0
-	var height := 38.0
-	var y := area.position.y + 76.0
-	for entry in _banners:
+	var rects := _banner_rects(area)
+	for index in range(_banners.size()):
+		var entry: Dictionary = _banners[index]
+		var rect := rects[index]
 		var progress := clampf(float(entry["age"]) / float(entry["duration"]), 0.0, 1.0)
 		var alpha := 1.0 - smoothstep(0.72, 1.0, progress)
-		var rect := Rect2(area.get_center().x - width * 0.5, y, width, height)
 		_plate(rect, Color(0.055, 0.07, 0.08, 0.88 * alpha), _src_color(GOLD, 0.75 * alpha), 8, 1)
 		var tint: Color = entry["color"]
 		tint.a = alpha
 		_text(14, Vector2(rect.position.x, rect.position.y + 24.0), String(entry["text"]), tint,
-			HORIZONTAL_ALIGNMENT_CENTER, width, true)
-		y += height + 6.0
+			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true)
 
 
 func _draw_death(area: Rect2) -> void:

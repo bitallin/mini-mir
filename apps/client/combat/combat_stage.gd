@@ -76,6 +76,7 @@ var _slashes: Array[Dictionary] = []
 var _fx_counter := 0
 var _spark_mesh: BoxMesh
 var _spark_material: StandardMaterial3D
+var _spark_multimesh: MultiMesh
 var _slash_mesh: QuadMesh
 var _elapsed := 0.0
 var _safe_polygon: Array = []
@@ -328,14 +329,22 @@ func _build_fx() -> void:
 	_spark_material = StandardMaterial3D.new()
 	_spark_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_spark_material.albedo_color = Color("#ffd57a")
+	_spark_multimesh = MultiMesh.new()
+	_spark_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	_spark_multimesh.mesh = _spark_mesh
+	_spark_multimesh.instance_count = SPARK_POOL
+	_spark_multimesh.visible_instance_count = 0
+	var spark_node := MultiMeshInstance3D.new()
+	spark_node.multimesh = _spark_multimesh
+	spark_node.material_override = _spark_material
+	spark_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	spark_node.custom_aabb = AABB(Vector3(-120, -10, -120), Vector3(240, 40, 240))
+	add_child(spark_node)
 	for index in SPARK_POOL:
-		var spark := MeshInstance3D.new()
-		spark.mesh = _spark_mesh
-		spark.material_override = _spark_material
-		spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		spark.visible = false
-		add_child(spark)
-		_sparks.append({"node": spark, "velocity": Vector3.ZERO, "age": 1.0, "life": 0.2})
+		_sparks.append({
+			"active": false, "position": Vector3.ZERO, "rotation": Vector3.ZERO,
+			"velocity": Vector3.ZERO, "age": 1.0, "life": 0.2, "scale": 0.0,
+		})
 	_slash_mesh = QuadMesh.new()
 	_slash_mesh.size = Vector2(2.0, 2.0)
 	_ring_mesh = QuadMesh.new()
@@ -1156,7 +1165,7 @@ func _spawn_sparks(point: Vector3) -> void:
 	for entry in _sparks:
 		if spawned >= 7:
 			break
-		if float(entry["age"]) < float(entry["life"]):
+		if bool(entry["active"]):
 			continue
 		_fx_counter += 1
 		var angle := float(_fx_counter) * 2.39996
@@ -1164,11 +1173,10 @@ func _spawn_sparks(point: Vector3) -> void:
 		entry["velocity"] = Vector3(cos(angle) * (1.4 + float(_fx_counter % 3) * 0.3), vertical, sin(angle) * (1.4 + float(_fx_counter % 4) * 0.25))
 		entry["age"] = 0.0
 		entry["life"] = 0.26
-		var node: MeshInstance3D = entry["node"]
-		node.position = point
-		node.rotation = Vector3(0.4 * float(_fx_counter % 5), angle, 0.5 * float(_fx_counter % 3))
-		node.scale = Vector3.ONE
-		node.visible = true
+		entry["position"] = point
+		entry["rotation"] = Vector3(0.4 * float(_fx_counter % 5), angle, 0.5 * float(_fx_counter % 3))
+		entry["scale"] = 1.0
+		entry["active"] = true
 		spawned += 1
 
 
@@ -1308,19 +1316,29 @@ func _animate_entities(delta: float) -> void:
 
 
 func _animate_fx(delta: float) -> void:
+	var visible_sparks := 0
 	for entry in _sparks:
+		if not bool(entry["active"]):
+			continue
 		var age := float(entry["age"]) + delta
 		entry["age"] = age
-		var node: MeshInstance3D = entry["node"]
 		if age >= float(entry["life"]):
-			if node.visible:
-				node.visible = false
+			entry["active"] = false
 			continue
 		var velocity: Vector3 = entry["velocity"]
 		velocity.y -= 4.5 * delta
 		entry["velocity"] = velocity
-		node.position += velocity * delta
-		node.scale = Vector3.ONE * maxf(0.05, 1.0 - age / float(entry["life"]))
+		var position: Vector3 = entry["position"] + velocity * delta
+		entry["position"] = position
+		var scale_value := maxf(0.05, 1.0 - age / float(entry["life"]))
+		entry["scale"] = scale_value
+		if _spark_multimesh != null:
+			var rotation: Vector3 = entry["rotation"]
+			var basis := Basis.from_euler(rotation).scaled(Vector3.ONE * scale_value)
+			_spark_multimesh.set_instance_transform(visible_sparks, Transform3D(basis, position))
+		visible_sparks += 1
+	if _spark_multimesh != null:
+		_spark_multimesh.visible_instance_count = visible_sparks
 	var kept: Array[Dictionary] = []
 	for entry in _slashes:
 		var age := float(entry["age"]) + delta / SLASH_LIFE

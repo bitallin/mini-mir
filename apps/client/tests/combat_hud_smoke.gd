@@ -501,6 +501,24 @@ func _check_growth_interaction() -> void:
 	]:
 		if UI.denial_text(pair[0]) != pair[1]:
 			_fail("denial copy mismatch for %s: %s" % [pair[0], UI.denial_text(pair[0])])
+	# Floating combat text shifts below an active banner instead of hiding behind it.
+	hud.clear_transients()
+	hud.add_banner("月脉回响 · 稀有掉落", Color("#82cdff"), 1.8)
+	var area: Rect2 = hud.layout_rects()["area"]
+	var banner_rects: Array[Rect2] = hud.call("_banner_rects", area)
+	if banner_rects.size() != 1:
+		_fail("banner rect helper did not return the active banner")
+	else:
+		var banner: Rect2 = banner_rects[0]
+		var covered := Vector2(area.get_center().x, banner.position.y + 20.0)
+		var shifted: Vector2 = hud.call("_avoid_banners", covered, 16, banner_rects)
+		if shifted.y < banner.end.y + 16.0:
+			_fail("float under the banner was not shifted below it")
+		var clear_point := Vector2(area.get_center().x, banner.end.y + 70.0)
+		var unchanged: Vector2 = hud.call("_avoid_banners", clear_point, 16, banner_rects)
+		if not unchanged.is_equal_approx(clear_point):
+			_fail("float clear of the banner was moved")
+	hud.clear_transients()
 	# Death while the bag is open closes the modal so the death overlay is visible.
 	_key(KEY_B)
 	await process_frame

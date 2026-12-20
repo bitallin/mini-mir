@@ -1,72 +1,72 @@
-Phase 4 local gate: 2026-12-20T12:19:25Z
+Phase 4 local gate: 2026-12-20T13:10:21Z
 make[1]: Entering directory '/data/nlp/ligen/mini-legend'
 "blender" --background --factory-startup --python-exit-code 1 --python production/generators/beacon.py -- \
 	production/art/fixtures/beacon.json "apps/client/assets/generated/phase0_beacon.glb" "build/assets/phase0_beacon.json"
 INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
-12:19:26 | INFO: Starting glTF 2.0 export
-12:19:26 | INFO: Extracting primitive: SM_Phase0Beacon
-12:19:26 | INFO: Primitives created: 3
-12:19:26 | INFO: Finished glTF 2.0 export in 0.02729487419128418 s
+13:10:21 | INFO: Starting glTF 2.0 export
+13:10:21 | INFO: Extracting primitive: SM_Phase0Beacon
+13:10:21 | INFO: Primitives created: 3
+13:10:21 | INFO: Finished glTF 2.0 export in 0.011470794677734375 s
 
 {"bytes": 8288, "materials": 3, "size_m": [0.84, 0.84, 1.4], "triangles": 108}
 Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
 
 Blender quit
 ".venv/bin/python" tools/asset_pipeline/build.py --blender "blender" --out "build/phase2-assets" --client "apps/client"
-generated 36 textures in 10713 ms
-generated asset.ash_hound in 1831 ms
-generated asset.barkkin in 1585 ms
-generated asset.crown_lord in 1660 ms
-generated asset.crown_moonspine in 849 ms
-generated asset.feedback_pickup in 822 ms
-generated asset.lost_moonspine in 878 ms
-generated asset.moss_iron_spear in 1037 ms
-generated asset.waygate_arch in 986 ms
-generated asset.waywatcher in 2001 ms
-PASS Phase 2 assets: 9 assets, content c7a70e5885b6, textures 10713 ms, generate 11651 ms, validate 390 ms
+generated 36 textures in 11669 ms
+generated asset.ash_hound in 2013 ms
+generated asset.barkkin in 1702 ms
+generated asset.crown_lord in 1613 ms
+generated asset.crown_moonspine in 972 ms
+generated asset.feedback_pickup in 1140 ms
+generated asset.lost_moonspine in 982 ms
+generated asset.moss_iron_spear in 960 ms
+generated asset.waygate_arch in 941 ms
+generated asset.waywatcher in 1954 ms
+PASS Phase 2 assets: 9 assets, content c7a70e5885b6, textures 11669 ms, generate 12278 ms, validate 388 ms
 mkdir -p "apps/client/assets/generated/maps" "build/phase2-map"
 "blender" --background --factory-startup --python-exit-code 1 --python production/generators/map_scene.py -- \
 	content/maps/nightfall_ashroad.json production/art/maps/nightfall_ashroad.json \
 	"apps/client/assets/generated/maps/nightfall_ashroad.glb" "build/phase2-map/scene-report.json"
 INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
-12:19:50 | INFO: Starting glTF 2.0 export
-12:19:50 | INFO: Extracting primitive: Map_Brass
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_Cloth
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_Ember
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_Flame
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_Ground
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_Moss
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_OrchardLeaf
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_Paving
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_Pine
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_PineTip
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_Rock
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_RockLight
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_Root
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_Soil
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_Stone
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_StoneLight
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_WarnGround
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Extracting primitive: Map_Wood
-12:19:50 | INFO: Primitives created: 1
-12:19:50 | INFO: Finished glTF 2.0 export in 0.07207822799682617 s
+13:10:47 | INFO: Starting glTF 2.0 export
+13:10:47 | INFO: Extracting primitive: Map_Brass
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_Cloth
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_Ember
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_Flame
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_Ground
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_Moss
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_OrchardLeaf
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_Paving
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_Pine
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_PineTip
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_Rock
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_RockLight
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_Root
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_Soil
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_Stone
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_StoneLight
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_WarnGround
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Extracting primitive: Map_Wood
+13:10:47 | INFO: Primitives created: 1
+13:10:47 | INFO: Finished glTF 2.0 export in 0.07297730445861816 s
 
 PASS map scene scene.nightfall_ashroad: 35620 triangles, 18 materials, 1453344 bytes
 Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
@@ -102,11 +102,6 @@ Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this w
 [  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
 [  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
 [92m[ DONE ][39m [1mfirst_scan_filesystem[22m
-[0m
-[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (2 steps)[39m[0m
-[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  33% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[92m[ DONE ][39m [1mupdate_scripts_classes[22m
 [0m
 [   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (33 steps)[39m[0m
 [   0% ] [90m[1m_update_scan_actions[22m | ambience_gate.wav[39m[0m
@@ -193,7 +188,7 @@ Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this w
 ".venv/bin/python" -m unittest discover -s tools/content_pipeline
 ....................................
 ----------------------------------------------------------------------
-Ran 36 tests in 39.739s
+Ran 36 tests in 40.519s
 
 OK
 mkdir -p "build/bin"
@@ -205,46 +200,46 @@ ok  	mini-legend/server/cmd/nightfall	(cached)
 cd apps/server && GOTOOLCHAIN=go1.27.5 "go" vet ./...
 ".venv/bin/python" tools/multiplayer/check.py --godot "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --project "apps/client" \
 	--server "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server" --content "/data/nlp/ligen/mini-legend/build/server-content/maps.json" --output "build/multiplayer" 
-PASS two Godot clients: disconnect observed in 82 ms, resume observed in 407 ms
-/data/nlp/ligen/mini-legend/build/multiplayer/1797769246298391816-40488/result.json
+PASS two Godot clients: disconnect observed in 41 ms, resume observed in 388 ms
+/data/nlp/ligen/mini-legend/build/multiplayer/1797772303693983793-4475/result.json
 mkdir -p "/data/nlp/ligen/mini-legend/build/combat"
 xvfb-run -a -s '-screen 0 1280x720x24' ".venv/bin/python" tools/combat/check.py \
 	--godot "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --project "apps/client" --server "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server" --content "/data/nlp/ligen/mini-legend/build/server-content/maps.json" \
 	--output "/data/nlp/ligen/mini-legend/build/combat" 
 [combat-check] hud ...
-[combat-check] hud PASS (9.76s) cases=9
+[combat-check] hud PASS (10.0s) cases=9
 [combat-check] solo ...
-[combat-check] solo PASS (25.07s) first_hit=267ms respawn=3000ms
+[combat-check] solo PASS (24.41s) first_hit=267ms respawn=3000ms
 [combat-check] duo ...
-[combat-check] duo PASS (7.7s) death_seq=15
+[combat-check] duo PASS (7.77s) death_seq=13
 [combat-check] target ...
-[combat-check] target PASS (10.49s) select=117ms
+[combat-check] target PASS (10.37s) select=117ms
 [combat-check] reconnect ...
-[combat-check] reconnect PASS (7.6s)
+[combat-check] reconnect PASS (7.75s)
 [combat-check] visual ...
-[combat-check] visual PASS (39.35s) standard:p95=92.71ms, low:p95=38.7ms
+[combat-check] visual PASS (38.42s) standard:p95=58.06ms, low:p95=37.21ms
 PASS Phase 3 combat check: /data/nlp/ligen/mini-legend/build/combat/result.json
 mkdir -p "/data/nlp/ligen/mini-legend/build/growth"
 xvfb-run -a -s '-screen 0 1280x720x24' ".venv/bin/python" tools/growth/check.py \
 	--godot "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --project "apps/client" --server "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server" --content "/data/nlp/ligen/mini-legend/build/server-content/maps.json" \
 	--output "/data/nlp/ligen/mini-legend/build/growth" 
 [growth-check] hud ...
-[growth-check] hud PASS (10.29s) cases=9
+[growth-check] hud PASS (10.01s) cases=9
 [growth-check] solo ...
-[growth-check] solo PASS (23.99s) pickup=51ms hit=60->80 level=2
+[growth-check] solo PASS (23.91s) pickup=51ms hit=60->80 level=2
 [growth-check] duo ...
 [growth-check] duo PASS (7.95s) drop=drop.1 owner=1
 [growth-check] retry ...
-[growth-check] retry PASS (17.62s) req=34eb035f cut=450ms
+[growth-check] retry PASS (18.47s) req=a2f2ffbb cut=451ms
 [growth-check] visual ...
-[growth-check] visual PASS (94.13s) standard:peak_draw=153/p95=69.57ms, low:peak_draw=125/p95=28.61ms
+[growth-check] visual PASS (68.97s) standard:peak_draw=144/p95=68.64ms, low:peak_draw=101/p95=29.76ms
 PASS Phase 4 growth check: /data/nlp/ligen/mini-legend/build/growth/result.json
 ".venv/bin/python" tools/development/persistence-check.py --go "go" --python "/data/nlp/ligen/mini-legend/.venv/bin/python" \
 	--godot "/tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64" --project "apps/client" --server "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server" --content "/data/nlp/ligen/mini-legend/build/server-content/maps.json" \
 	--output "build/persistence" 
 Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
 === RUN   TestCombatProcessRestartRestoresCombatState
---- PASS: TestCombatProcessRestartRestoresCombatState (0.89s)
+--- PASS: TestCombatProcessRestartRestoresCombatState (0.90s)
 === RUN   TestPlayerAttackLifecycleKillsAndRespawnsMonster
 --- PASS: TestPlayerAttackLifecycleKillsAndRespawnsMonster (0.00s)
 === RUN   TestAttackOutOfRangeIsMissAndSafeZoneDenies
@@ -276,7 +271,7 @@ Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
 === RUN   TestPostgresPickupClaimIsAtomicIdempotentAndFenced
 --- PASS: TestPostgresPickupClaimIsAtomicIdempotentAndFenced (0.21s)
 === RUN   TestPostgresWorldRestoresGrowthAndDropsAfterRestart
---- PASS: TestPostgresWorldRestoresGrowthAndDropsAfterRestart (5.36s)
+--- PASS: TestPostgresWorldRestoresGrowthAndDropsAfterRestart (5.37s)
 === RUN   TestPostgresGrowthSchemaVersion
 --- PASS: TestPostgresGrowthSchemaVersion (0.09s)
 === RUN   TestGrowthProcessRestartRestoresProgressAndIdempotentPickup
@@ -284,15 +279,15 @@ Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
 === RUN   TestKillRewardsXPFirstDropAndPickupEquipFlow
 --- PASS: TestKillRewardsXPFirstDropAndPickupEquipFlow (0.01s)
 === RUN   TestPickupDenialsOwnershipBagFullEquipAndDiscard
---- PASS: TestPickupDenialsOwnershipBagFullEquipAndDiscard (0.03s)
+--- PASS: TestPickupDenialsOwnershipBagFullEquipAndDiscard (0.02s)
 === RUN   TestPickupDeadAndBusyDenials
 --- PASS: TestPickupDeadAndBusyDenials (0.01s)
 === RUN   TestOwnershipExpiryAndDropCap
---- PASS: TestOwnershipExpiryAndDropCap (0.04s)
+--- PASS: TestOwnershipExpiryAndDropCap (0.03s)
 === RUN   TestLevelUpAttributesAndMaxLevel
---- PASS: TestLevelUpAttributesAndMaxLevel (0.03s)
+--- PASS: TestLevelUpAttributesAndMaxLevel (0.02s)
 === RUN   TestPickupCheckpointIsAtomicConfirmedAfterCommitAndRollsBack
---- PASS: TestPickupCheckpointIsAtomicConfirmedAfterCommitAndRollsBack (0.02s)
+--- PASS: TestPickupCheckpointIsAtomicConfirmedAfterCommitAndRollsBack (0.01s)
 === RUN   TestProgressAndMapStateRestoreValidation
 --- PASS: TestProgressAndMapStateRestoreValidation (0.00s)
 === RUN   TestGrowthProfileValidationAndBundleLoading
@@ -308,16 +303,16 @@ Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
 === RUN   TestLoadWorldConfigRejectsInvalidSampleBoundary
 --- PASS: TestLoadWorldConfigRejectsInvalidSampleBoundary (0.00s)
 === RUN   TestPostgresCheckpointsAndRecovery
---- PASS: TestPostgresCheckpointsAndRecovery (0.24s)
+--- PASS: TestPostgresCheckpointsAndRecovery (0.21s)
 === RUN   TestCreationRetryAfterLostWelcome
---- PASS: TestCreationRetryAfterLostWelcome (0.11s)
+--- PASS: TestCreationRetryAfterLostWelcome (0.13s)
 === RUN   TestPostgresCombatStateSurvivesRestart
---- PASS: TestPostgresCombatStateSurvivesRestart (0.88s)
+--- PASS: TestPostgresCombatStateSurvivesRestart (0.87s)
 === RUN   TestFutureSchemaIsRejected
---- PASS: TestFutureSchemaIsRejected (0.07s)
+--- PASS: TestFutureSchemaIsRejected (0.08s)
 === RUN   TestSignalShutdownPersistsBlockedMovement
     shutdown_integration_test.go:145: SIGTERM waited for row lock; saved (0.4, 2.0), revision 2
---- PASS: TestSignalShutdownPersistsBlockedMovement (0.56s)
+--- PASS: TestSignalShutdownPersistsBlockedMovement (0.57s)
 === RUN   TestTickStatsSummary
 --- PASS: TestTickStatsSummary (0.00s)
 === RUN   TestTickStatsRingKeepsLatest
@@ -329,21 +324,21 @@ Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
 === RUN   TestShutdownFlushesMovementAfterPendingWrite
 --- PASS: TestShutdownFlushesMovementAfterPendingWrite (0.00s)
 === RUN   TestShutdownReportsStorageConflict
-2026/12/20 12:25:21 checkpoint refused for character one: stale checkpoint revision
+2026/12/20 13:15:53 checkpoint refused for character one: stale checkpoint revision
 --- PASS: TestShutdownReportsStorageConflict (0.00s)
 === RUN   TestShutdownDeadline
 --- PASS: TestShutdownDeadline (0.05s)
 === RUN   TestCheckpointWorkerRetriesBlockedWrite
-2026/12/20 12:25:24 checkpoint retry for character 5UC4Z7XFQ4SAL5CCYJTHMFMEN4: timeout: context deadline exceeded
-    world_socket_integration_test.go:163: blocked write and queued second player recovered in 2.263s
---- PASS: TestCheckpointWorkerRetriesBlockedWrite (2.33s)
+2026/12/20 13:15:55 checkpoint retry for character FAKAFUJS54VGR4NGDETNWLGXFR: timeout: context deadline exceeded
+    world_socket_integration_test.go:163: blocked write and queued second player recovered in 2.264s
+--- PASS: TestCheckpointWorkerRetriesBlockedWrite (2.35s)
 === RUN   TestCheckpointWorkerRetriesAfterCommitResponseLost
-2026/12/20 12:25:24 checkpoint retry for character R3354DYDLAOY733YCABQJLDIXE: unexpected EOF
---- PASS: TestCheckpointWorkerRetriesAfterCommitResponseLost (0.33s)
+2026/12/20 13:15:55 checkpoint retry for character DZCCDICDBCZKLPQEE3L2Y6QEM6: unexpected EOF
+--- PASS: TestCheckpointWorkerRetriesAfterCommitResponseLost (0.34s)
 === RUN   TestWorldCatchesUpAfterBlockedCheckpoint
-2026/12/20 12:25:26 checkpoint retry for character 2K3BCLMGHPDIBK2DKRWF3Z5ZBY: timeout: context deadline exceeded
-    world_socket_integration_test.go:297: world kept moving for 2.962s with blocked writes; saved latest position {ID:2K3BCLMGHPDIBK2DKRWF3Z5ZBY X:6 Z:2} at revision 2
---- PASS: TestWorldCatchesUpAfterBlockedCheckpoint (3.10s)
+2026/12/20 13:15:58 checkpoint retry for character NFWFARZIVHOOPKT5E67UBAZE3I: timeout: context deadline exceeded
+    world_socket_integration_test.go:297: world kept moving for 2.961s with blocked writes; saved latest position {ID:NFWFARZIVHOOPKT5E67UBAZE3I X:6 Z:2} at revision 2
+--- PASS: TestWorldCatchesUpAfterBlockedCheckpoint (3.09s)
 === RUN   TestInstanceMovementAndInputExpiry
 --- PASS: TestInstanceMovementAndInputExpiry (0.00s)
 === RUN   TestInterestRadiusFiltersVisiblePlayers
@@ -359,9 +354,9 @@ Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
 === RUN   TestWorldHandshakeRejectsVersionMismatch/content
 --- PASS: TestWorldHandshakeRejectsVersionMismatch (0.01s)
     --- PASS: TestWorldHandshakeRejectsVersionMismatch/protocol (0.00s)
-    --- PASS: TestWorldHandshakeRejectsVersionMismatch/content (0.00s)
+    --- PASS: TestWorldHandshakeRejectsVersionMismatch/content (0.01s)
 PASS
-ok  	mini-legend/server	21.672s
+ok  	mini-legend/server	21.666s
 === RUN   TestAffixTables
 --- PASS: TestAffixTables (0.00s)
 === RUN   TestAffixCombat
@@ -393,7 +388,7 @@ ok  	mini-legend/server	21.672s
 === RUN   TestDuoOwnership
 --- PASS: TestDuoOwnership (0.00s)
 === RUN   TestDuoSnapshot
---- PASS: TestDuoSnapshot (0.00s)
+--- PASS: TestDuoSnapshot (0.01s)
 === RUN   TestMovement
 --- PASS: TestMovement (0.00s)
 === RUN   TestTelegraph
@@ -468,11 +463,11 @@ ok  	mini-legend/server	21.672s
 === RUN   TestTieAndExhaustedDrops
 --- PASS: TestTieAndExhaustedDrops (0.00s)
 PASS
-ok  	mini-legend/server/cmd/nightfall	2.586s
+ok  	mini-legend/server/cmd/nightfall	2.598s
 ?   	mini-legend/server/cmd/worldload	[no test files]
-PASS two clients restored the last committed position after SIGKILL in 516 ms
-/data/nlp/ligen/mini-legend/build/persistence/1797769530899271660-47612/result.json
-PASS two clients restored the last committed position after database pause and ownership loss in 2923 ms
-/data/nlp/ligen/mini-legend/build/persistence/1797769534519173555-47979/result.json
+PASS two clients restored the last committed position after SIGKILL in 418 ms
+/data/nlp/ligen/mini-legend/build/persistence/1797772562153767214-11024/result.json
+PASS two clients restored the last committed position after database pause and ownership loss in 3203 ms
+/data/nlp/ligen/mini-legend/build/persistence/1797772565548237405-11377/result.json
 PASS server exits with failure when PostgreSQL ownership connection is terminated
 make[1]: Leaving directory '/data/nlp/ligen/mini-legend'
