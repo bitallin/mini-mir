@@ -12,7 +12,7 @@
 | 编译与运行时资源 | [build_maps.py](../../tools/content_pipeline/build_maps.py)、[sync_runtime.py](../../tools/content_pipeline/sync_runtime.py)、[test_growth_content.py](../../tools/content_pipeline/test_growth_content.py) | 校验 Schema/引用/关系/权重并输出公开与服务端 `growth` 双视图；运行时音频白名单新增 `sfx.loot`/`sfx.pickup`/`sfx.levelup`（清单共 21 条、757,674 B） |
 | 服务端 | [growth.go](../../apps/server/growth.go)、[growth_test.go](../../apps/server/growth_test.go)、[growth_integration_test.go](../../apps/server/growth_integration_test.go)、`migrations/003_growth.sql`，以及 [combat.go](../../apps/server/combat.go)、[world.go](../../apps/server/world.go)、[world_socket.go](../../apps/server/world_socket.go)、[postgres.go](../../apps/server/postgres.go) | 同一 20 Hz 单写入者 Tick 结算击杀奖励/升级/掉落/归属/装备/丢弃；拾取实例串行预留与检查点事务；`pickup_claims` 唯一领取约束与有界 16 条领取记录；Schema v3 进度/掉落持久化与恢复 |
 | 客户端 | [combat_stage.gd](../../apps/client/combat/combat_stage.gd)、[combat_hud.gd](../../apps/client/combat/combat_hud.gd)、[combat_bag.gd](../../apps/client/combat/combat_bag.gd)、[combat_ui.gd](../../apps/client/combat/combat_ui.gd)、[combat_actor.gd](../../apps/client/combat/combat_actor.gd)、[combat_audio.gd](../../apps/client/combat/combat_audio.gd)、[combat_ring.gdshader](../../apps/client/combat/combat_ring.gdshader)、`combat/icons/*.svg`、[world_connection.gd](../../apps/client/networking/world_connection.gd)、[online_world.gd](../../apps/client/world/online_world.gd) | 掉落光柱→悬浮武器/品质环揭示、拾取/升级环、武器模型切换、HUD 身份区（等级/经验条/攻击/武器）、掉落品质印/拾取按钮/行囊按钮、行囊模态面板（比较/穿戴/两步丢弃）、稳定 `request_id` 重试与严格快照校验 |
-| 测试与门禁 | [combat_smoke.gd](../../apps/client/tests/combat_smoke.gd)、[combat_hud_smoke.gd](../../apps/client/tests/combat_hud_smoke.gd)、[check.py](../../tools/growth/check.py)、[phase4-check.sh](../../tools/development/phase4-check.sh)、`make growth-check`/`make phase4-check` | 真实 Go 进程 + Godot 正常入口驱动（成长/双人/代理重试/两档视觉）；HUD 9 组布局与行囊输入；日志、JSON 回执、指标、峰值 RSS 与 PNG 证据；PostgreSQL 16 原子领取与 SIGKILL 重启 |
+| 测试与门禁 | [combat_smoke.gd](../../apps/client/tests/combat_smoke.gd)、[combat_hud_smoke.gd](../../apps/client/tests/combat_hud_smoke.gd)、[world_connection_smoke.gd](../../apps/client/tests/world_connection_smoke.gd)、[check.py](../../tools/growth/check.py)、[phase4-check.sh](../../tools/development/phase4-check.sh)、`make growth-check`/`make phase4-check` | 真实 Go 进程 + Godot 正常入口驱动（成长/双人/代理重试/两档视觉）；HUD 9 组布局与行囊输入；协议负例校验；日志、JSON 回执、指标、峰值 RSS 与 PNG 证据；PostgreSQL 16 原子领取与 SIGKILL 重启 |
 
 编译结果（2026-12-20）：内容版本 `4f2662500921e3c825e12eae5b7cd7c864612a8bbc5c14bb109ff1daad06296e`；`growth.ashroad_slice` 客户端视图仅含 `id`、两件物品公开字段、`pickup_range_m: 1.8` 与 `bag_capacity: 6`；服务端视图含完整玩家/掉落规则；`map.nightfall_ashroad` 服务端地图视图保持三字段不变。
 
@@ -40,26 +40,26 @@ make growth-check GROWTH_ARGS=--no-visual
 | --- | --- | --- |
 | 内容管线单测 | **36 项通过**（`Ran 36 tests ... OK`）：既有内容/地图/小地图/战斗、2 项运行时音频同步、3 项成长内容（双视图公开字段/确定性/版本变化、非法引用与关系负例、配对依赖） | 门禁日志 |
 | Go 规则/协议/成长 | **通过**：`go test -race ./...`（`mini-legend/server`、`cmd/nightfall`；本轮门禁缓存命中，新增测试已以 `-count=1` 独立执行）与 `go vet ./...` 无输出；`growth_test.go` 10 项覆盖击杀经验/首次掉落/拾取/换装、拒绝路径（`too_far`/`not_owner`/`drop_gone`/`bag_full`/`protected`/`equipped`/`not_owned`/`request_conflict`/`busy`/`dead`）、归属到期与地面上限、升级与满级、原子检查点确认/回滚、状态恢复校验、配置/动作校验；`combat_test.go` 14 项保持通过 | 门禁日志 |
-| 客户端导入与既有烟测 | **通过**：资产 9 件、地图夹具/正式地图、触控移动、移动入口；`client-import` 重建内容并导入无错误 | 门禁日志 |
-| 旧地图双客户端回归 | **通过**：切断后 41 ms 观察到离线、恢复后 388 ms 观察到续接 | 门禁日志 |
-| Phase 3 战斗回归 | **通过**：HUD 9/9、单人首击 267 ms / 复活 3,000 ms、双人 `death_seq=13`、手动选敌确认 117 ms、重连、视觉两档截图；标准档 draw calls 103 / 99,886 图元（P95 58.06 ms），低档 98 / 42,632 图元（P95 37.21 ms），仍在 ≤160/200k 与 ≤100/120k 预算内 | `build/combat/result.json`、门禁日志 |
-| 成长 HUD | **9/9 通过**：960×540、1170×540、1200×540 × 无/左/右内缩；身份区/行囊按钮/拾取按钮/小地图/摇杆/普攻不重叠且不出安全区；触摸/键盘打开关闭行囊、输入拦截、槽位选择、装备请求、两步丢弃确认、倒地自动关闭行囊、浮字避让活动横幅、拒绝文案矩阵与离线清理 | `build/growth/result.json` `scenarios.hud` |
+| 客户端导入与既有烟测 | **通过**：资产 9 件、地图夹具/正式地图、触控移动、移动入口与 `world_connection_smoke.gd` 协议负例（畸形 `growth`/`drops`/事件拒绝且不改写状态）；`client-import` 重建内容并导入无错误 | 门禁日志 |
+| 旧地图双客户端回归 | **通过**：切断后 81 ms 观察到离线、恢复后 389 ms 观察到续接 | 门禁日志 |
+| Phase 3 战斗回归 | **通过**：HUD 9/9、单人首击 267 ms / 复活 3,000 ms、双人 `death_seq=12`、手动选敌确认 116 ms、重连、视觉两档截图；标准档 draw calls 103 / 99,974 图元（P95 85.03 ms），低档 98 / 42,632 图元（P95 32.27 ms），仍在 ≤160/200k 与 ≤100/120k 预算内 | `build/combat/result.json`、门禁日志 |
+| 成长 HUD | **9/9 通过**：960×540、1170×540、1200×540 × 无/左/右内缩；身份区/行囊按钮/拾取按钮/小地图/摇杆/普攻不重叠且不出安全区；触摸/键盘打开关闭行囊、输入拦截、槽位选择、装备请求、两步丢弃确认与快照切换重置、倒地自动关闭行囊与不发送拾取、固定攻击控件优先于重叠掉落徽记、浮字避让活动横幅与重叠浮字错开、拒绝文案矩阵与离线清理 | `build/growth/result.json` `scenarios.hud` |
 | 成长端到端 | **全部通过**：单人首掉/光柱/超距/拾取/换装/丢弃保护/升级；双人归属与争夺；代理切断确认丢失重试；两档 960×540 视觉与绘制预算 | `build/growth/result.json`、[growth-result.json](phase-4/growth-result.json) |
 | PostgreSQL 16 原子领取与持久化 | **通过**：Schema v3 迁移；`pickup_claims` 原子/幂等/围栏与回滚；真实 Go 子进程 SIGKILL 后恢复成长与掉落并幂等重试；既有位置/战斗恢复回归 | [persistence-check.log](phase-4/persistence-check.log) |
-| 本地门禁 | `make phase4-check` 退出码 0，日志 473 行、130 条 `PASS`，2026-12-20T13:10:21Z→13:16:12Z 约 5 分 51 秒 | [phase4-check.log](phase-4/phase4-check.log) |
+| 本地门禁 | `make phase4-check` 退出码 0，日志 485 行、131 条 `PASS`，2026-12-20T13:55:49Z→14:01:55Z 约 6 分 06 秒 | [phase4-check.log](phase-4/phase4-check.log) |
 
 `POSTGRES_IMAGE=postgres:16 make persistence-check` 验证结果摘要：
 
 ```text
 Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
---- PASS: TestPostgresPickupClaimIsAtomicIdempotentAndFenced (0.21s)
---- PASS: TestPostgresWorldRestoresGrowthAndDropsAfterRestart (5.37s)
---- PASS: TestPostgresGrowthSchemaVersion (0.09s)
---- PASS: TestGrowthProcessRestartRestoresProgressAndIdempotentPickup (2.44s)
---- PASS: TestCombatProcessRestartRestoresCombatState (0.90s)
---- PASS: TestPostgresCombatStateSurvivesRestart (0.87s)
-PASS two clients restored the last committed position after SIGKILL in 418 ms
-PASS two clients restored the last committed position after database pause and ownership loss in 3203 ms
+--- PASS: TestPostgresPickupClaimIsAtomicIdempotentAndFenced (0.20s)
+--- PASS: TestPostgresWorldRestoresGrowthAndDropsAfterRestart (5.36s)
+--- PASS: TestPostgresGrowthSchemaVersion (0.10s)
+--- PASS: TestGrowthProcessRestartRestoresProgressAndIdempotentPickup (2.45s)
+--- PASS: TestCombatProcessRestartRestoresCombatState (0.89s)
+--- PASS: TestPostgresCombatStateSurvivesRestart (0.86s)
+PASS two clients restored the last committed position after SIGKILL in 518 ms
+PASS two clients restored the last committed position after database pause and ownership loss in 2898 ms
 PASS server exits with failure when PostgreSQL ownership connection is terminated
 ```
 
@@ -74,11 +74,11 @@ PASS server exits with failure when PostgreSQL ownership connection is terminate
 | 初始状态 | Lv.1，经验 0/100，攻击 60，行囊 `[starter]`，穿戴 `starter`（苔铁叶矛），角色武器资产 `asset.moss_iron_spear` |
 | 首次击杀与掉落 | 击杀 `wilds_first` 第一只灰烬猎犬，死亡与 `loot` 事件同快照到达（0 ms）；掉落 `drop.1` 为稀有 `item.lost_moonspine`，归属击杀者；舞台生成掉落节点与光柱（140 ms 时 `beam.visible=true`），HUD 显示范围内掉落标记、稀有横幅“月脉回响 · 稀有掉落”与 `loot` 音效 |
 | 超距拒绝 | 在范围外点击掉落标记 → 服务端 `denied.reason=too_far`（68 ms），掉落保留，浮字“距离过远”与 `deny` 音效，行囊不变 |
-| 拾取 | 走近后点击掉落标记 → `pickup` 确认 51 ms，请求键 `2fc0b77e…`，事件携带 `drop.1`/`item.lost_moonspine`；掉落从地面快照与舞台移除，行囊变为 `[starter, drop.1]`（确认事件 1 次），浮字“获得 · 失落月脊”、`pickup` 音效、拾取收束环与火花 |
-| 行囊与穿戴 | 按 B/点行囊按钮打开模态面板，打开期间移动输入被拦截（`move_blocked=true`）；选择槽位 1 并点“穿戴”，`equip` 确认 52 ms，`attack` 60→80，`equipped=drop.1`，角色武器资产切为 `asset.lost_moonspine`，HUD 武器名“失落月脊”，浮字“已穿戴 · 失落月脊”与 `ready` 音效 |
+| 拾取 | 走近后点击掉落标记 → `pickup` 确认 51 ms，请求键 `a4d025b8…`，事件携带 `drop.1`/`item.lost_moonspine`；掉落从地面快照与舞台移除，行囊变为 `[starter, drop.1]`（确认事件 1 次），浮字“获得 · 失落月脊”、`pickup` 音效、拾取收束环与火花 |
+| 行囊与穿戴 | 按 B/点行囊按钮打开模态面板，打开期间移动输入被拦截（`move_blocked=true`）；选择槽位 1 并点“穿戴”，`equip` 确认 53 ms，`attack` 60→80，`equipped=drop.1`，角色武器资产切为 `asset.lost_moonspine`，HUD 武器名“失落月脊”，浮字“已穿戴 · 失落月脊”与 `ready` 音效 |
 | 丢弃保护 | 丢弃初始武器返回 `protected`、丢弃已穿戴返回 `equipped`、装备/丢弃未持有实例返回 `not_owned`，对应浮字“初始武器无法丢弃”“已穿戴武器无法丢弃”“未持有该武器”均出现，行囊与穿戴不变 |
-| 清场与升级 | 清剿首组 3 只猎犬（击杀耗时 4,924 / 1,667 / 4,499 ms）；待第 4 只重生后持稀有武器命中 80（基础 60），击杀后收到 `levelup`，从第 4 场战斗开始到事件到达 2,984 ms；达到 Lv.2、生命 140/140（回满）、攻击 88、经验 0/140；出现横幅“等级提升 · Lv.2”、浮字“升级！Lv.2”、上行环、`levelup` 音效；最终行囊 `[starter, drop.1]`，穿戴 `drop.1` |
-| 资源与日志 | 客户端退出码 0、峰值 RSS 211,996 KiB；服务端 477 Tick，P50/P95/P99 0.026/0.085/0.113 ms（最大 0.431 ms），0 超时，峰值 RSS 11,604 KiB；音频历史包含 `loot`/`pickup`/`ready`/`deny`/`levelup`，无脚本错误 |
+| 清场与升级 | 清剿首组 3 只猎犬（击杀耗时 4,014 / 4,366 / 3,600 ms）；待第 4 只重生后持稀有武器命中 80（基础 60），击杀后收到 `levelup`，从第 4 场战斗开始到事件到达 2,068 ms；达到 Lv.2、生命 140/140（回满）、攻击 88、经验 0/140；出现横幅“等级提升 · Lv.2”、浮字“升级！Lv.2”、上行环、`levelup` 音效；最终行囊 `[starter, drop.1]`，穿戴 `drop.1` |
+| 资源与日志 | 客户端退出码 0、峰值 RSS 194,716 KiB；服务端 452 Tick，P50/P95/P99 0.028/0.079/0.121 ms（最大 1.352 ms），0 超时，峰值 RSS 11,620 KiB；音频历史包含 `loot`/`pickup`/`ready`/`deny`/`levelup`，无脚本错误 |
 
 换装前后同目标对比：苔铁叶矛命中 60、失落月脊命中 80；按怪物生命（猎犬 150、守林兽 300）对应击杀击数由 3→2、5→4（Go 规则用例覆盖）。第 4 只猎犬击杀后经验 25×4=100 触发升级，符合“4–6 场普通战斗到首次升级”的设计假设。
 
@@ -94,11 +94,11 @@ PASS server exits with failure when PostgreSQL ownership connection is terminate
 
 | 项 | 实测 |
 | --- | --- |
-| 归属 | 本轮击杀者为 a（ID `1`），双方快照一致看到 `drop.1` 且 `owner=1`；击杀事件序号均为 11（此前轮次也曾由 b 击杀，归属跟随实际击杀者） |
-| 非归属者尝试 | b 点按掉落标记 → `not_owner`，掉落保留，浮字“归属他人” |
-| 归属者拾取 | a 拾取成功，行囊 `[starter, drop.1]`，浮字“获得 · 失落月脊”；b 行囊保持 `[starter]` |
-| 归属者拾取后重试 | b 再请求同一掉落 → `drop_gone`，浮字“已被拾取”，不产生第二件物品 |
-| 资源 | 客户端峰值 RSS 212,264 / 192,124 KiB；服务端 158 Tick，P95 0.122 ms（最大 0.189 ms），0 超时，峰值 RSS 10,536 KiB |
+| 归属 | 本轮击杀者为 b（ID `2`），双方快照一致看到 `drop.1` 且 `owner=2`；击杀事件序号均为 28（此前轮次也曾由 a 击杀，归属跟随实际击杀者） |
+| 非归属者尝试 | a 点按掉落标记 → `not_owner`，掉落保留，浮字“归属他人” |
+| 归属者拾取 | b 拾取成功，行囊 `[starter, drop.1]`，浮字“获得 · 失落月脊”；a 行囊保持 `[starter]` |
+| 归属者拾取后重试 | a 再请求同一掉落 → `drop_gone`，浮字“已被拾取”，不产生第二件物品 |
+| 资源 | 客户端峰值 RSS 192,636 / 211,872 KiB；服务端 199 Tick，P95 0.121 ms（最大 0.222 ms），0 超时，峰值 RSS 10,816 KiB |
 
 ### 确认丢失与幂等重试（真实 TCP 代理）
 
@@ -107,19 +107,19 @@ PASS server exits with failure when PostgreSQL ownership connection is terminate
 | 阶段 | 实测 |
 | --- | --- |
 | 代理动作 | 转发到切断 451 ms，切断到恢复 351 ms；仅切断一次，避免重连重发被再次切断 |
-| 离线期间 | 客户端保留待确认拾取与请求键 `a2f2ffbb…`（`pending_while_offline=true`、`request_kept_across_cut=true`），输入与攻击被离线状态拦截 |
-| 自动续接与重发 | 连接代次 1→2；以新 `action_seq` 重发同一 `request_id`；服务端从领取记录重发原 `pickup` 确认（`confirmation_request` 与原请求键一致，恢复后确认计数 1，`pickup_event_tick=360`），掉落已在服务端移除 |
+| 离线期间 | 客户端保留待确认拾取与请求键 `c145dd30…`（`pending_while_offline=true`、`request_kept_across_cut=true`），输入与攻击被离线状态拦截 |
+| 自动续接与重发 | 连接代次 1→2；以新 `action_seq` 重发同一 `request_id`；服务端从领取记录重发原 `pickup` 确认（`confirmation_request` 与原请求键一致，恢复后确认计数 1，`pickup_event_tick=362`），掉落已在服务端移除 |
 | 结果一致性 | 行囊恰为 `[starter, drop.1]`、地面掉落数 0、`pickup_pending_after=false`；客户端识别重复确认显示“行囊已确认 · 失落月脊”并播放 `tap`，未重复播放 `pickup` 音效或拾取环（`duplicate_confirmation=true`、`pickup_cue_absent=true`） |
-| 资源 | 客户端峰值 RSS 212,828 KiB；服务端 368 Tick，P95 0.065 ms（最大 0.150 ms），0 超时，峰值 RSS 10,780 KiB |
+| 资源 | 客户端峰值 RSS 192,436 KiB；服务端 370 Tick，P95 0.066 ms（最大 0.114 ms），0 超时，峰值 RSS 12,424 KiB |
 
 ### 原子拾取与跨进程成长持久化（PostgreSQL 16）
 
 - **Schema v3**：`003_growth.sql` 为 `characters` 与 `position_checkpoints` 增加 `progress_state JSONB`，新增 `world_drop_state(realm_id, map_id, state JSONB, updated_at)` 与 `pickup_claims(realm_id, map_id, character_id, request_id, drop_id, item_id, committed_revision, created_at)`，主键 `(realm_id, character_id, request_id)`、唯一 `(realm_id, map_id, drop_id)`、外键指向角色。
-- **原子领取**（`TestPostgresPickupClaimIsAtomicIdempotentAndFenced`，0.21 s）：一次检查点写入角色进度（XP 25、行囊 2 件、领取记录 `req-1`）、清空地面掉落并插入 `pickup_claims`，修订号 1；相同操作重放返回原修订号；同操作不同进度判为 `errOperationReuse`；同请求键换 `drop.2` 被领取键拒绝；另一角色领取同一 `drop.1` 被掉落唯一约束拒绝且其角色/修订不变；缺少操作 ID 的失败事务整体回滚（进度仍 XP 25/行囊 2 件、无 `req-fail` 行、`next_drop` 不变）；世界重放 `req-1` 收到原 `pickup` 确认且行囊保持 2 件。
-- **重启恢复**（`TestPostgresWorldRestoresGrowthAndDropsAfterRestart`，5.37 s）：真实世界端点经 WebSocket 击杀、拾取并再次击杀留下地面掉落 `groundDrop`，停止后确认数据库进度 XP 50/行囊 2 件/领取记录与地图掉落；关闭并重建存储与世界端点后恢复基线，进度/穿戴/行囊与地面掉落（`groundDrop`）与停止前一致，重放原请求键只返回一次确认且行囊不增加第三件。
-- **真实子进程 SIGKILL**（`TestGrowthProcessRestartRestoresProgressAndIdempotentPickup`，2.44 s）：启动真实 `mini-legend-server` 二进制，击杀并拾取，轮询确认 PostgreSQL 中 `progress_state` 与 `pickup_claims` 已提交（行囊 2 件、XP 25、领取行 1），直接 SIGKILL（退出码 -1）；新进程以同一数据库与内容启动，恢复基线 XP 25、行囊 2 件（第二件 ID 为原 `dropID`）、穿戴 `starter`、地面掉落为空；以原请求键重试收到一次 `pickup` 确认，行囊未重复增加。
-- **Schema 版本与校验**：`TestPostgresGrowthSchemaVersion`（0.09 s）核对迁移版本 3 与 `world_drop_state`/`pickup_claims` 两表存在；`TestProgressAndMapStateRestoreValidation` 覆盖非法等级/经验/行囊/重复实例/缺失初始武器/非法装备/超长领取记录/越界或安全区掉落/归属 Tick 等恢复拒绝；`TestGrowthProfileValidationAndBundleLoading`、`TestLoadWorldConfigReadsGrowthProfile` 与 `TestActionValidationForGrowthActions` 覆盖配置与严格动作字段。
-- **既有持久化回归**：`make persistence-check` 同时通过位置/战斗恢复（双客户端 SIGKILL 418 ms、数据库暂停/所有权丢失 3,203 ms、所有权连接终止失败退出、`TestCombatProcessRestartRestoresCombatState` 0.90 s、`TestPostgresCombatStateSurvivesRestart` 0.87 s）。
+- **原子领取**（`TestPostgresPickupClaimIsAtomicIdempotentAndFenced`，0.20 s）：一次检查点写入角色进度（XP 25、行囊 2 件、领取记录 `req-1`）、清空地面掉落并插入 `pickup_claims`，修订号 1；相同操作重放返回原修订号；同操作不同进度判为 `errOperationReuse`；同请求键换 `drop.2` 被领取键拒绝；另一角色领取同一 `drop.1` 被掉落唯一约束拒绝且其角色/修订不变；缺少操作 ID 的失败事务整体回滚（进度仍 XP 25/行囊 2 件、无 `req-fail` 行、`next_drop` 不变）；世界重放 `req-1` 收到原 `pickup` 确认且行囊保持 2 件。
+- **重启恢复**（`TestPostgresWorldRestoresGrowthAndDropsAfterRestart`，5.36 s）：真实世界端点经 WebSocket 击杀、拾取并再次击杀留下地面掉落 `groundDrop`，停止后确认数据库进度 XP 50/行囊 2 件/领取记录与地图掉落；关闭并重建存储与世界端点后恢复基线，进度/穿戴/行囊与地面掉落（`groundDrop`）与停止前一致，重放原请求键只返回一次确认且行囊不增加第三件。
+- **真实子进程 SIGKILL**（`TestGrowthProcessRestartRestoresProgressAndIdempotentPickup`，2.45 s）：启动真实 `mini-legend-server` 二进制，击杀并拾取，轮询确认 PostgreSQL 中 `progress_state` 与 `pickup_claims` 已提交（行囊 2 件、XP 25、领取行 1），直接 SIGKILL（退出码 -1）；新进程以同一数据库与内容启动，恢复基线 XP 25、行囊 2 件（第二件 ID 为原 `dropID`）、穿戴 `starter`、地面掉落为空；以原请求键重试收到一次 `pickup` 确认，行囊未重复增加。
+- **Schema 版本与校验**：`TestPostgresGrowthSchemaVersion`（0.10 s）核对迁移版本 3 与 `world_drop_state`/`pickup_claims` 两表存在；`TestProgressAndMapStateRestoreValidation` 覆盖非法等级/经验/行囊/重复实例/缺失初始武器/非法装备/超长领取记录/越界或安全区掉落/归属 Tick 等恢复拒绝；`TestGrowthProfileValidationAndBundleLoading`、`TestLoadWorldConfigReadsGrowthProfile` 与 `TestActionValidationForGrowthActions` 覆盖配置与严格动作字段。
+- **既有持久化回归**：`make persistence-check` 同时通过位置/战斗恢复（双客户端 SIGKILL 518 ms、数据库暂停/所有权丢失 2,898 ms、所有权连接终止失败退出、`TestCombatProcessRestartRestoresCombatState` 0.89 s、`TestPostgresCombatStateSurvivesRestart` 0.86 s）。
 
 ## 视觉证据与画质
 
@@ -134,24 +134,24 @@ PASS server exits with failure when PostgreSQL ownership connection is terminate
 
 画面观察记录（供评审复核）：
 
-- 01 画面在首杀后 140 ms 捕获：标准档与低档均可见稀有横幅“月脉回响 · 稀有掉落”、避让到横幅下方的 `+25 经验` 浮字、HUD 范围内掉落标记（品质印 + 深色底牌“失落月脊 · F 拾取”）、右下拾取按钮“拾取 · 失落月脊”、`-60 击倒` 浮字与地面月脉光柱/光屑；光柱与掉落标记位于怪物尸体/猎犬群附近，光柱底部与邻近怪物名牌仍有局部遮挡，深色底牌、品质印形状/文字与横幅承担主要可读性。
+- 01 画面在首杀后 140 ms 捕获：两档均可见稀有横幅“月脉回响 · 稀有掉落”与避让到横幅下方的 `+25 经验` 浮字、`-60 击倒` 浮字与地面月脉光柱/光屑；低档玩家在范围内，显示“失落月脊 · F 拾取”与右下“拾取 · 失落月脊”按钮；标准档玩家距掉落 2.9 m，标签显示“失落月脊 · 2.9 m”且拾取按钮隐藏。光柱与掉落标记位于怪物尸体/猎犬群附近，光柱底部与邻近怪物名牌仍有局部遮挡，深色底牌、品质印形状/文字与横幅承担主要可读性。
 - 02 画面中行囊模态面板居中，背景战斗 HUD 隐藏并压暗；标题“行囊 · 武器 2/6”与“Lv.1 · 攻击 60”、六格槽位（穿戴标记、稀有品质印与图标）、详情卡“稀有 · 失落月脊 / 攻击 +20 · 月脉开环 / 攻击 +20（60 → 80）”及“穿戴”“丢弃”按钮层级清晰；空槽位不绘制多余文字。
 - 03 画面中角色已切换为金色失落月脊模型，HUD 武器行显示“攻击 80 · 失落月脊”，世界浮字“已穿戴 · 失落月脊”，行囊按钮角标 2；关闭行囊后战斗 HUD 恢复。
-- 04 画面中 Lv.2、生命 140/140、经验 0/140、攻击 88 · 失落月脊同步更新；升级横幅“等级提升 · Lv.2”、金色上行环、浮字“升级！Lv.2”与 `levelup` 音效触发；同一快照的 `xp` 事件抑制“+25 经验”浮字，避免与升级浮字重叠；本帧无额外掉落标签遮挡，画面聚焦升级反馈。
+- 04 画面中 Lv.2、生命 140/140、经验 0/140、攻击 88 · 失落月脊同步更新；升级横幅“等级提升 · Lv.2”、金色上行环、浮字“升级！Lv.2”与 `levelup` 音效触发；同一快照的 `xp` 事件抑制“+25 经验”浮字，避免与升级浮字重叠；`击倒`/`-80` 与升级浮字错开，本帧无额外掉落标签遮挡，画面聚焦升级反馈。
 
 | 指标（两档各一次，960×540 软件光栅） | 标准档 | 低档 |
 | --- | --- | --- |
-| 帧时 P50 / P95 / 最大（ms） | 52.78 / 68.64 / 147.97 | 25.37 / 29.76 / 147.31 |
-| 采样帧数 | 541 | 858 |
-| Draw calls（结束帧 / 峰值） | 143 / **144** | 97 / **101** |
-| 可见图元（结束帧 / 峰值） | 123,248 / **123,812** | 42,238 / **42,828** |
-| 渲染对象（结束帧 / 峰值） | 348 / 352 | 302 / 308 |
-| 客户端峰值 RSS（KiB） | 1,030,544 | 1,013,072 |
-| Godot 静态内存峰值（B） | 135,967,032 | 135,931,744 |
+| 帧时 P50 / P95 / 最大（ms） | 47.75 / 64.62 / 150.00 | 25.00 / 27.25 / 149.03 |
+| 采样帧数 | 882 | 1,012 |
+| Draw calls（结束帧 / 峰值） | 143 / **144** | 98 / **100** |
+| 可见图元（结束帧 / 峰值） | 123,456 / **123,612** | 42,300 / **42,832** |
+| 渲染对象（结束帧 / 峰值） | 348 / 348 | 302 / 307 |
+| 客户端峰值 RSS（KiB） | 1,030,452 | 1,015,092 |
+| Godot 静态内存峰值（B） | 136,192,201 | 135,956,811 |
 | 客户端退出日志 | 0 退出、无 `SCRIPT ERROR`/`ERROR:` | 同左 |
-| 服务端 Tick P95（ms）/ 峰值 RSS（KiB） | 0.116 / 11,972 | 0.078 / 11,492 |
+| 服务端 Tick P95（ms）/ 峰值 RSS（KiB） | 0.098 / 11,612 | 0.111 / 11,536 |
 
-两档预算：`tools/growth/check.py` 断言标准档峰值 ≤180 draw calls、≤200k 图元，低档峰值 ≤130 draw calls、≤120k 图元；实测峰值 144/101 calls 与 123,812/42,828 图元均在预算内（图元与 draw calls 峰值出现在光柱/多怪/升级环同屏阶段，较 Phase 3 战斗基线 103/98 calls 留出余量；低档峰值距 130 上限余 29 calls）。命中/拾取/升级火花池改为单个 `MultiMeshInstance3D`（28 个实例一次绘制）后，低档峰值由 125 降至 101 calls、标准由 153 降至 144 calls；活动横幅显示时世界浮字自动下移避让。低档关闭实时阴影与 MSAA、使用 LOD1 与接触影，图元约为标准档 35%。软件光栅帧时在不同轮次波动明显，仅作同环境正确性与趋势证据，不代表手机表现。
+两档预算：`tools/growth/check.py` 断言标准档峰值 ≤180 draw calls、≤200k 图元，低档峰值 ≤130 draw calls、≤120k 图元；实测峰值 144/100 calls 与 123,612/42,832 图元均在预算内（图元与 draw calls 峰值出现在光柱/多怪/升级环同屏阶段，较 Phase 3 战斗基线 103/98 calls 留出余量；低档峰值距 130 上限余 30 calls）。命中/拾取/升级火花池改为单个 `MultiMeshInstance3D`（28 个实例一次绘制）后，低档峰值由 125 降至约 100 calls、标准由 153 降至 144 calls；活动横幅显示时世界浮字自动下移避让，重叠浮字向上错开并在横幅阻挡时向下错开。低档关闭实时阴影与 MSAA、使用 LOD1 与接触影，图元约为标准档 35%。软件光栅帧时在不同轮次波动明显，仅作同环境正确性与趋势证据，不代表手机表现。
 
 ## 架构与工程取舍
 

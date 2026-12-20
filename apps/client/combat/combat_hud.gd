@@ -543,10 +543,6 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 		return true
 	if _can_select() and _tap_target_card(point, layout_rects()):
 		return true
-	var drop_id := drop_at(point)
-	if not drop_id.is_empty():
-		_request_pickup(drop_id)
-		return true
 	if _can_attack() and point.distance_to(attack_center()) <= ATTACK_RADIUS * 1.15:
 		if is_touch:
 			_attack_finger = index
@@ -563,6 +559,10 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 				_mouse_stick = true
 			_update_stick(point)
 			return true
+	var drop_id := drop_at(point)
+	if not drop_id.is_empty():
+		_request_pickup(drop_id)
+		return true
 	if _can_select() and _tap_monster(point):
 		return true
 	return false
@@ -620,7 +620,7 @@ func _pickup_button_active() -> bool:
 
 
 func _request_pickup(drop_id: String) -> void:
-	if not online or not has_self or pickup_pending or drop_id.is_empty():
+	if not online or not has_self or not self_alive or pickup_pending or drop_id.is_empty():
 		if ui_audio != null and online and has_self:
 			ui_audio.play("cancel")
 		return
@@ -1273,6 +1273,7 @@ func _draw_bag_button(rect: Rect2) -> void:
 func _draw_floaters(area: Rect2) -> void:
 	var allowed := area.grow(120.0)
 	var banner_rects := _banner_rects(area)
+	var placed: Array[Rect2] = []
 	for entry in floaters:
 		var progress := clampf(float(entry["age"]) / float(entry["duration"]), 0.0, 1.0)
 		var point := _project(entry["world_pos"])
@@ -1281,6 +1282,8 @@ func _draw_floaters(area: Rect2) -> void:
 		point.y -= 30.0 * progress
 		var font_size := 20 if bool(entry["big"]) else 16
 		point = _avoid_banners(point, font_size, banner_rects)
+		point = _stack_floater(point, font_size, placed, banner_rects)
+		placed.append(_float_rect(point, font_size))
 		var alpha := 1.0 - smoothstep(0.62, 1.0, progress)
 		var tint: Color = entry["color"]
 		tint.a = alpha
@@ -1299,11 +1302,40 @@ func _banner_rects(area: Rect2) -> Array[Rect2]:
 	return rects
 
 
+static func _float_rect(point: Vector2, font_size: int) -> Rect2:
+	return Rect2(point.x - 90.0, point.y - float(font_size), 180.0, float(font_size) + 6.0)
+
+
 static func _avoid_banners(point: Vector2, font_size: int, banner_rects: Array[Rect2]) -> Vector2:
 	for banner in banner_rects:
-		var text_rect := Rect2(point.x - 90.0, point.y - float(font_size), 180.0, float(font_size) + 6.0)
-		if text_rect.intersects(banner.grow(4.0)):
+		if _float_rect(point, font_size).intersects(banner.grow(4.0)):
 			point.y = banner.end.y + float(font_size) + 8.0
+	return point
+
+
+static func _stack_floater(point: Vector2, font_size: int, placed: Array[Rect2],
+		banner_rects: Array[Rect2]) -> Vector2:
+	for _attempt in 4:
+		var rect := _float_rect(point, font_size)
+		var overlaps := false
+		for other in placed:
+			if rect.grow(2.0).intersects(other):
+				overlaps = true
+				break
+		if not overlaps:
+			return point
+		var up := point
+		up.y -= float(font_size) + 8.0
+		var up_rect := _float_rect(up, font_size)
+		var up_hits_banner := false
+		for banner in banner_rects:
+			if up_rect.intersects(banner.grow(4.0)):
+				up_hits_banner = true
+				break
+		if up_hits_banner:
+			point.y += float(font_size) + 8.0
+		else:
+			point = up
 	return point
 
 

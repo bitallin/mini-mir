@@ -42,6 +42,7 @@ func set_safe_area(area: Rect2) -> void:
 
 
 func set_state(state: Dictionary) -> void:
+	var previous_id := _selected_id()
 	self_state = state
 	var growth: Dictionary = state.get("growth", {})
 	alive = bool(state.get("alive", true))
@@ -50,6 +51,8 @@ func set_state(state: Dictionary) -> void:
 		selected = 0
 	else:
 		selected = clampi(selected, 0, bag.size() - 1)
+	if _selected_id() != previous_id:
+		confirm_discard = false
 	if visible:
 		queue_redraw()
 
@@ -114,6 +117,10 @@ func _selected_entry() -> Dictionary:
 	if selected < 0 or selected >= bag.size():
 		return {}
 	return bag[selected]
+
+
+func _selected_id() -> String:
+	return String(_selected_entry().get("id", ""))
 
 
 func _item_def(entry: Dictionary) -> Dictionary:
@@ -250,7 +257,7 @@ func _draw() -> void:
 		var slot_rarity := String(slot_def.get("rarity", "common"))
 		var icon := {"rect": Rect2(slot_rect.position + Vector2(9, 3), Vector2(64, 64)),
 			"item": String(slot_entry.get("item", ""))}
-		if slot_rarity == "rare" or String(slot_entry.get("item", "")) == "item.lost_moonspine":
+		if slot_rarity == "rare":
 			rare_icons.append(icon)
 		else:
 			common_icons.append(icon)
@@ -259,7 +266,7 @@ func _draw() -> void:
 	if not entry.is_empty():
 		var detail_icon := {"rect": Rect2(card.position + Vector2(89, 6), Vector2(90, 90)),
 			"item": String(entry.get("item", ""))}
-		if rarity == "rare" or String(entry.get("item", "")) == "item.lost_moonspine":
+		if rarity == "rare":
 			rare_icons.append(detail_icon)
 		else:
 			common_icons.append(detail_icon)
@@ -268,9 +275,9 @@ func _draw() -> void:
 		else:
 			common_seals.append({"center": card.position + Vector2(206, 28), "radius": 12.0})
 	for icon in common_icons:
-		UI.weapon_icon(self, icon["rect"], String(icon["item"]), "common")
+		UI.weapon_icon(self, icon["rect"], "common")
 	for icon in rare_icons:
-		UI.weapon_icon(self, icon["rect"], String(icon["item"]), "rare")
+		UI.weapon_icon(self, icon["rect"], "rare")
 	for seal in common_seals:
 		UI.quality_seal(self, seal["center"], float(seal["radius"]), "common")
 	for seal in rare_seals:

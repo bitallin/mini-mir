@@ -1,7 +1,7 @@
 # Excerpt from build/ci/phase4-check.log: make persistence-check (POSTGRES_IMAGE=postgres:16)
 Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
 === RUN   TestCombatProcessRestartRestoresCombatState
---- PASS: TestCombatProcessRestartRestoresCombatState (0.90s)
+--- PASS: TestCombatProcessRestartRestoresCombatState (0.89s)
 === RUN   TestPlayerAttackLifecycleKillsAndRespawnsMonster
 --- PASS: TestPlayerAttackLifecycleKillsAndRespawnsMonster (0.00s)
 === RUN   TestAttackOutOfRangeIsMissAndSafeZoneDenies
@@ -31,21 +31,21 @@ Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
 === RUN   TestLoadWorldConfigReadsCombatProfile
 --- PASS: TestLoadWorldConfigReadsCombatProfile (0.01s)
 === RUN   TestPostgresPickupClaimIsAtomicIdempotentAndFenced
---- PASS: TestPostgresPickupClaimIsAtomicIdempotentAndFenced (0.21s)
+--- PASS: TestPostgresPickupClaimIsAtomicIdempotentAndFenced (0.20s)
 === RUN   TestPostgresWorldRestoresGrowthAndDropsAfterRestart
---- PASS: TestPostgresWorldRestoresGrowthAndDropsAfterRestart (5.37s)
+--- PASS: TestPostgresWorldRestoresGrowthAndDropsAfterRestart (5.36s)
 === RUN   TestPostgresGrowthSchemaVersion
---- PASS: TestPostgresGrowthSchemaVersion (0.09s)
+--- PASS: TestPostgresGrowthSchemaVersion (0.10s)
 === RUN   TestGrowthProcessRestartRestoresProgressAndIdempotentPickup
---- PASS: TestGrowthProcessRestartRestoresProgressAndIdempotentPickup (2.44s)
+--- PASS: TestGrowthProcessRestartRestoresProgressAndIdempotentPickup (2.45s)
 === RUN   TestKillRewardsXPFirstDropAndPickupEquipFlow
 --- PASS: TestKillRewardsXPFirstDropAndPickupEquipFlow (0.01s)
 === RUN   TestPickupDenialsOwnershipBagFullEquipAndDiscard
---- PASS: TestPickupDenialsOwnershipBagFullEquipAndDiscard (0.02s)
+--- PASS: TestPickupDenialsOwnershipBagFullEquipAndDiscard (0.03s)
 === RUN   TestPickupDeadAndBusyDenials
 --- PASS: TestPickupDeadAndBusyDenials (0.01s)
 === RUN   TestOwnershipExpiryAndDropCap
---- PASS: TestOwnershipExpiryAndDropCap (0.03s)
+--- PASS: TestOwnershipExpiryAndDropCap (0.04s)
 === RUN   TestLevelUpAttributesAndMaxLevel
 --- PASS: TestLevelUpAttributesAndMaxLevel (0.02s)
 === RUN   TestPickupCheckpointIsAtomicConfirmedAfterCommitAndRollsBack
@@ -65,20 +65,20 @@ Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
 === RUN   TestLoadWorldConfigRejectsInvalidSampleBoundary
 --- PASS: TestLoadWorldConfigRejectsInvalidSampleBoundary (0.00s)
 === RUN   TestPostgresCheckpointsAndRecovery
---- PASS: TestPostgresCheckpointsAndRecovery (0.21s)
+--- PASS: TestPostgresCheckpointsAndRecovery (0.23s)
 === RUN   TestCreationRetryAfterLostWelcome
---- PASS: TestCreationRetryAfterLostWelcome (0.13s)
+--- PASS: TestCreationRetryAfterLostWelcome (0.14s)
 === RUN   TestPostgresCombatStateSurvivesRestart
---- PASS: TestPostgresCombatStateSurvivesRestart (0.87s)
+--- PASS: TestPostgresCombatStateSurvivesRestart (0.86s)
 === RUN   TestFutureSchemaIsRejected
 --- PASS: TestFutureSchemaIsRejected (0.08s)
 === RUN   TestSignalShutdownPersistsBlockedMovement
     shutdown_integration_test.go:145: SIGTERM waited for row lock; saved (0.4, 2.0), revision 2
---- PASS: TestSignalShutdownPersistsBlockedMovement (0.57s)
+--- PASS: TestSignalShutdownPersistsBlockedMovement (0.56s)
 === RUN   TestTickStatsSummary
 --- PASS: TestTickStatsSummary (0.00s)
 === RUN   TestTickStatsRingKeepsLatest
---- PASS: TestTickStatsRingKeepsLatest (0.01s)
+--- PASS: TestTickStatsRingKeepsLatest (0.02s)
 === RUN   TestCheckpointMetrics
 --- PASS: TestCheckpointMetrics (0.00s)
 === RUN   TestMetricsEndpoint
@@ -86,20 +86,20 @@ Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
 === RUN   TestShutdownFlushesMovementAfterPendingWrite
 --- PASS: TestShutdownFlushesMovementAfterPendingWrite (0.00s)
 === RUN   TestShutdownReportsStorageConflict
-2026/12/20 13:15:53 checkpoint refused for character one: stale checkpoint revision
+2026/12/20 14:01:35 checkpoint refused for character one: stale checkpoint revision
 --- PASS: TestShutdownReportsStorageConflict (0.00s)
 === RUN   TestShutdownDeadline
 --- PASS: TestShutdownDeadline (0.05s)
 === RUN   TestCheckpointWorkerRetriesBlockedWrite
-2026/12/20 13:15:55 checkpoint retry for character FAKAFUJS54VGR4NGDETNWLGXFR: timeout: context deadline exceeded
+2026/12/20 14:01:37 checkpoint retry for character 2N7OFHOWKSMZ27TT4PXRATQPXS: timeout: context deadline exceeded
     world_socket_integration_test.go:163: blocked write and queued second player recovered in 2.264s
---- PASS: TestCheckpointWorkerRetriesBlockedWrite (2.35s)
+--- PASS: TestCheckpointWorkerRetriesBlockedWrite (2.34s)
 === RUN   TestCheckpointWorkerRetriesAfterCommitResponseLost
-2026/12/20 13:15:55 checkpoint retry for character DZCCDICDBCZKLPQEE3L2Y6QEM6: unexpected EOF
+2026/12/20 14:01:38 checkpoint retry for character ACCULYO6D72MHPJBL7G52NWG44: unexpected EOF
 --- PASS: TestCheckpointWorkerRetriesAfterCommitResponseLost (0.34s)
 === RUN   TestWorldCatchesUpAfterBlockedCheckpoint
-2026/12/20 13:15:58 checkpoint retry for character NFWFARZIVHOOPKT5E67UBAZE3I: timeout: context deadline exceeded
-    world_socket_integration_test.go:297: world kept moving for 2.961s with blocked writes; saved latest position {ID:NFWFARZIVHOOPKT5E67UBAZE3I X:6 Z:2} at revision 2
+2026/12/20 14:01:40 checkpoint retry for character 77CRCSXNTAC74SNBZGC3CVFSC5: timeout: context deadline exceeded
+    world_socket_integration_test.go:297: world kept moving for 2.968s with blocked writes; saved latest position {ID:77CRCSXNTAC74SNBZGC3CVFSC5 X:6 Z:2} at revision 2
 --- PASS: TestWorldCatchesUpAfterBlockedCheckpoint (3.09s)
 === RUN   TestInstanceMovementAndInputExpiry
 --- PASS: TestInstanceMovementAndInputExpiry (0.00s)
@@ -116,9 +116,9 @@ Temporary PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
 === RUN   TestWorldHandshakeRejectsVersionMismatch/content
 --- PASS: TestWorldHandshakeRejectsVersionMismatch (0.01s)
     --- PASS: TestWorldHandshakeRejectsVersionMismatch/protocol (0.00s)
-    --- PASS: TestWorldHandshakeRejectsVersionMismatch/content (0.01s)
+    --- PASS: TestWorldHandshakeRejectsVersionMismatch/content (0.00s)
 PASS
-ok  	mini-legend/server	21.666s
+ok  	mini-legend/server	21.653s
 === RUN   TestAffixTables
 --- PASS: TestAffixTables (0.00s)
 === RUN   TestAffixCombat
@@ -150,7 +150,7 @@ ok  	mini-legend/server	21.666s
 === RUN   TestDuoOwnership
 --- PASS: TestDuoOwnership (0.00s)
 === RUN   TestDuoSnapshot
---- PASS: TestDuoSnapshot (0.01s)
+--- PASS: TestDuoSnapshot (0.00s)
 === RUN   TestMovement
 --- PASS: TestMovement (0.00s)
 === RUN   TestTelegraph
@@ -225,11 +225,11 @@ ok  	mini-legend/server	21.666s
 === RUN   TestTieAndExhaustedDrops
 --- PASS: TestTieAndExhaustedDrops (0.00s)
 PASS
-ok  	mini-legend/server/cmd/nightfall	2.598s
+ok  	mini-legend/server/cmd/nightfall	2.594s
 ?   	mini-legend/server/cmd/worldload	[no test files]
-PASS two clients restored the last committed position after SIGKILL in 418 ms
-/data/nlp/ligen/mini-legend/build/persistence/1797772562153767214-11024/result.json
-PASS two clients restored the last committed position after database pause and ownership loss in 3203 ms
-/data/nlp/ligen/mini-legend/build/persistence/1797772565548237405-11377/result.json
+PASS two clients restored the last committed position after SIGKILL in 518 ms
+/data/nlp/ligen/mini-legend/build/persistence/1797775304563731446-51259/result.json
+PASS two clients restored the last committed position after database pause and ownership loss in 2898 ms
+/data/nlp/ligen/mini-legend/build/persistence/1797775308238332741-51611/result.json
 PASS server exits with failure when PostgreSQL ownership connection is terminated
 make[1]: Leaving directory '/data/nlp/ligen/mini-legend'

@@ -121,9 +121,8 @@ static func quality_seal(canvas: CanvasItem, center: Vector2, radius: float, rar
 
 # Procedural weapon icon shared by bag slots, the identity crest and the detail card.
 # Both silhouettes are imported SVG textures so each icon is one batched quad.
-static func weapon_icon(canvas: CanvasItem, rect: Rect2, item_id: String, rarity: String) -> void:
-	var rare := rarity == "rare" or item_id == "item.lost_moonspine"
-	var texture: Texture2D = ICON_RARE if rare else ICON_COMMON
+static func weapon_icon(canvas: CanvasItem, rect: Rect2, rarity: String) -> void:
+	var texture: Texture2D = ICON_RARE if rarity == "rare" else ICON_COMMON
 	var side := minf(rect.size.x, rect.size.y)
 	var target := Rect2(rect.get_center() - Vector2(side, side) * 0.5, Vector2(side, side))
 	canvas.draw_texture_rect(texture, target, false)

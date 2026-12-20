@@ -426,6 +426,15 @@ func _check_growth_interaction() -> void:
 	if discard_requests != ["drop.2"]:
 		_fail("second discard tap did not emit discard_requested: %s" % [discard_requests])
 	discard_requests.clear()
+	# A snapshot that changes the selected slot disarms an armed discard confirmation.
+	_tap((bag_rects["discard"] as Rect2).get_center(), 54)
+	await process_frame
+	if not bool(bag.confirm_discard):
+		_fail("discard confirmation was not armed before the state change")
+	hud.set_self_state(_growth_state("drop.1", 80, [starter, drop_one]), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	if bool(bag.confirm_discard):
+		_fail("bag state change left discard confirmation armed")
 	# Close via close control.
 	_tap((bag_rects["close"] as Rect2).get_center(), 50)
 	await process_frame
@@ -467,6 +476,37 @@ func _check_growth_interaction() -> void:
 		if pickup_requests != ["drop.1"]:
 			_fail("tapping drop badge did not emit pickup_requested: %s" % [pickup_requests])
 	pickup_requests.clear()
+	# Dead players cannot request pickups by tapping a drop badge.
+	var dead_drop_state := _growth_state("starter", 60, [starter])
+	dead_drop_state["hp"] = 0
+	dead_drop_state["alive"] = false
+	dead_drop_state["respawn"] = 60
+	hud.set_self_state(dead_drop_state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_tap(anchor, 56)
+	await process_frame
+	if not pickup_requests.is_empty():
+		_fail("dead player emitted a pickup request from the drop badge")
+	hud.set_self_state(_growth_state("starter", 60, [starter]), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	# Fixed attack control takes priority over a drop badge projected under it.
+	var attack_center: Vector2 = hud.attack_center()
+	var projected: Vector3 = hud.camera.project_position(attack_center, 5.0)
+	var button_drop := drop_view.duplicate(true)
+	button_drop["id"] = "drop.9"
+	button_drop["world_pos"] = projected - Vector3.UP * 1.45
+	var button_views: Array[Dictionary] = [button_drop]
+	hud.set_drops(button_views)
+	await process_frame
+	if hud.drop_at(attack_center) != "drop.9":
+		_fail("could not place a drop badge over the attack button for the priority check")
+	var presses: int = int(hud.attack_press_count)
+	_tap(attack_center, 57)
+	await process_frame
+	if int(hud.attack_press_count) != presses + 1 or not pickup_requests.is_empty():
+		_fail("attack button lost priority to an overlapping drop badge")
+	hud.set_drops(drop_views)
+	await process_frame
 	hud.set_pickup_pending(true, "drop.1")
 	await process_frame
 	_tap(pickup_rect.get_center(), 53)
@@ -518,6 +558,20 @@ func _check_growth_interaction() -> void:
 		var unchanged: Vector2 = hud.call("_avoid_banners", clear_point, 16, banner_rects)
 		if not unchanged.is_equal_approx(clear_point):
 			_fail("float clear of the banner was moved")
+		var first_point := Vector2(area.get_center().x, area.end.y - 120.0)
+		var placed: Array[Rect2] = [hud.call("_float_rect", first_point, 16)]
+		var stacked: Vector2 = hud.call("_stack_floater", first_point + Vector2(0, 6), 16, placed, banner_rects)
+		if stacked.y >= first_point.y - 16.0:
+			_fail("overlapping floater was not shifted upward")
+		var clear_float := Vector2(area.get_center().x + 220.0, first_point.y)
+		var clear_stacked: Vector2 = hud.call("_stack_floater", clear_float, 16, placed, banner_rects)
+		if not clear_stacked.is_equal_approx(clear_float):
+			_fail("non-overlapping floater was moved")
+		var below_banner := Vector2(area.get_center().x, banner.end.y + 20.0)
+		var near_placed: Array[Rect2] = [hud.call("_float_rect", below_banner, 16)]
+		var lowered: Vector2 = hud.call("_stack_floater", below_banner + Vector2(0, 6), 16, near_placed, banner_rects)
+		if lowered.y <= below_banner.y:
+			_fail("floater blocked by a banner did not shift downward")
 	hud.clear_transients()
 	# Death while the bag is open closes the modal so the death overlay is visible.
 	_key(KEY_B)

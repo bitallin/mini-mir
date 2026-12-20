@@ -108,6 +108,7 @@ client-check: client-import
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/maps_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/touch_move_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/mobile_entry_smoke.gd
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/world_connection_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --quit-after 3
 
 client-run: client-import

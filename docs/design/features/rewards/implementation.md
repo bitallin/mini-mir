@@ -32,7 +32,7 @@
 2. 拾取：`action:"pickup",drop_id,request_id` 入队；`growth.step` 每 Tick 至多启动一个请求。已有领取记录：同 `drop_id` 重发原 `pickup` 确认，不同则 `denied.request_conflict`；玩家已有待处理请求：同键忽略、异键 `denied.busy`。校验顺序为存活 → 掉落存在 → 1.8 m 距离 → 归属 → 行囊容量 → 物品存在，失败发 `denied` 并附原因。成功预留后若为内存模式立即确认；持久化模式等待检查点提交回调 `confirmPickup` 或失败回调 `rollbackPickup`。
 3. 装备/丢弃：`action:"equip"`/`"discard"` 携带行囊实例 ID；装备校验持有并广播 `equip`，已穿戴同件为幂等无操作；丢弃拒绝初始武器（`protected`）、已穿戴（`equipped`）与未持有（`not_owned`），成功后广播 `discard` 并移除实例。
 4. 快照与事件：`combat.players[]` 与位置玩家一一对应，每人带 `growth:{level,xp,xp_next,attack,equipped,bag:[{id,item}]}`；`combat.drops[]` 仅包含观察者 8 m 兴趣半径内 `{id,item,x,z,owner?}`；事件新增 `xp/loot/pickup/equip/discard/levelup`，字段扩展 `item/drop/request/reason/level`，`denied` 仅对当事人可见。
-5. 客户端：`world_connection.gd` 严格校验成长/掉落字段并在重连后以新 `action_seq` 重发同一 `request_id`，收到匹配 `request` 的 `pickup`/`denied` 或 8 秒超时清理待确认状态。`combat_stage.gd` 按事件驱动音频、横幅、浮字与环；掉落节点先播放光柱（稀有 1.35 s/普通 0.75 s）再显示悬浮武器与品质环，全部关闭投影以控制绘制。`combat_hud.gd` 在行囊打开时隐藏战斗 HUD 并拦截移动/攻击输入，玩家倒地或离线时自动关闭行囊面板；拾取优先选择范围内归属自己的最近掉落，否则回退到归属他人的掉落（由服务端拒绝并反馈）。
+5. 客户端：`world_connection.gd` 严格校验成长/掉落字段并在重连后以新 `action_seq` 重发同一 `request_id`，收到匹配 `request` 的 `pickup`/`denied` 或 8 秒超时清理待确认状态。`combat_stage.gd` 按事件驱动音频、横幅、浮字与环；掉落节点先播放光柱（稀有 1.35 s/普通 0.75 s）再显示悬浮武器与品质环，全部关闭投影以控制绘制。`combat_hud.gd` 在行囊打开时隐藏战斗 HUD 并拦截移动/攻击输入，玩家倒地或离线时自动关闭行囊面板；固定攻击/摇杆控件优先于重叠的世界掉落命中区，倒地时不发送拾取请求；拾取优先选择范围内归属自己的最近掉落，否则回退到归属他人的掉落（由服务端拒绝并反馈）。`combat_bag.gd` 在快照切换选中槽位时重置两步丢弃确认；图标按物品品质选择，不硬编码物品 ID。
 
 ## Deviations from design
 
@@ -43,7 +43,7 @@
 
 ## Performance
 
-- 图标、品质印、身份徽记与行囊按钮改为预载 SVG 纹理；行囊面板按“平铺形状 → 分组纹理 → 按字体/字号排序文本”分阶段绘制，打开时隐藏战斗 HUD；有地面掉落时隐藏底部操作提示；掉落武器与品质环在光柱结束后才显示，掉落节点不投射阴影。掉落标签使用深色底牌与品质色描边提高怪物群中的可读性；升级与经验在同一快照到达时抑制 `+经验` 浮字，只保留升级浮字与横幅避免重叠；浮字遇到活动横幅时自动下移避让。命中/拾取/升级火花池改为单个 `MultiMeshInstance3D`（28 个实例一次绘制）。两档 960×540 软件渲染峰值绘制与帧时见 [成长评审](../../../reports/PHASE_4_GROWTH.md)，门禁断言标准 ≤180 draw calls/200k 图元、低档 ≤130/120k；Phase 3 战斗回归预算不变。
+- 图标、品质印、身份徽记与行囊按钮改为预载 SVG 纹理；行囊面板按“平铺形状 → 分组纹理 → 按字体/字号排序文本”分阶段绘制，打开时隐藏战斗 HUD；有地面掉落时隐藏底部操作提示；掉落武器与品质环在光柱结束后才显示，掉落节点不投射阴影。掉落标签使用深色底牌与品质色描边提高怪物群中的可读性；升级与经验在同一快照到达时抑制 `+经验` 浮字，只保留升级浮字与横幅避免重叠；浮字遇到活动横幅时自动下移避让，多条浮字重叠时向上错开。命中/拾取/升级火花池改为单个 `MultiMeshInstance3D`（28 个实例一次绘制）。两档 960×540 软件渲染峰值绘制与帧时见 [成长评审](../../../reports/PHASE_4_GROWTH.md)，门禁断言标准 ≤180 draw calls/200k 图元、低档 ≤130/120k；Phase 3 战斗回归预算不变。
 
 ## Known limits
 
