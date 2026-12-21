@@ -29,7 +29,7 @@
 
 ## Phase 2 工程收口（2026-12-19）
 
-Phase 2 工程交付已完成，按[完整收口计划](production/PHASE_2_COMPLETION_PLAN.md)与[阶段评审](reports/PHASE_2_REVIEW.md)收口：2.0–2.1「夜幕」视觉/渲染基线、2.2–2.4 可复现资产与地图样板（[2.2 资产链](reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md)、[2.3 角色/三档武器/怪物](reports/PHASE_2_3_ASSET_REVIEW.md)、[2.4 灰烬古道地图](reports/PHASE_2_4_MAP_REVIEW.md)）、2.5 HUD/触控布局、2.6 音效/危殆反馈与 2.7 本地整合/回归均已交付；本地无真机门禁为 `make phase2-check`。**阶段放行仍待产品负责人与人工验收**：真机/iOS、渲染预算优化、托管 CI/真实网络与人工美术/声画/地图评审按风险台账 R1–R6 与[设备/人工验收清单](reports/PHASE_2_DEVICE_CHECKLIST.md)作为阶段放行与 Phase 3 首个内容/设备里程碑条件；Phase 3 的正式战斗切片须在视觉与操作基线经产品确认后启动。试炼中的双人/存档/职业/领主/装备成长等仍为独立原型，按 Phase 3/4/6 迁移，不作为正式功能验收。
+Phase 2 工程交付已完成，按[完整收口计划](production/PHASE_2_COMPLETION_PLAN.md)与[阶段评审](reports/PHASE_2_REVIEW.md)收口：2.0–2.1「夜幕」视觉/渲染基线、2.2–2.4 可复现资产与地图样板（[2.2 资产链](reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md)、[2.3 角色/三档武器/怪物](reports/PHASE_2_3_ASSET_REVIEW.md)、[2.4 灰烬古道地图](reports/PHASE_2_4_MAP_REVIEW.md)）、2.5 HUD/触控布局、2.6 音效/危殆反馈与 2.7 本地整合/回归均已交付；本地无真机门禁为 `make phase2-check`。**阶段放行仍待产品负责人与人工验收**：真机/iOS、渲染预算优化、托管 CI/真实网络与人工美术/声画/地图评审按风险台账 R1–R6 与[设备/人工验收清单](reports/PHASE_2_DEVICE_CHECKLIST.md)作为阶段放行与 Phase 3 首个内容/设备里程碑条件；Phase 3 的正式战斗切片须在视觉与操作基线经产品确认后启动。试炼中的双人/存档/职业/领主/装备成长等仍为独立原型，按 Phase 3/4/6 迁移，不作为正式功能验收。2026-12-21：上述 Phase 2 独立试炼原型与 `make phase2-check` 已随正式世界落地而移除，历史证据保留在评审与日志中，当前无设备门禁见 Phase 7 工程收口。
 
 ## Phase 3 工程收口（2026-12-19）
 

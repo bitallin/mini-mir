@@ -1,4 +1,4 @@
-"""Synthesize the original procedural Nightfall trial sound effects."""
+"""Synthesize the original procedural Nightfall sound effects."""
 
 import argparse
 import io
@@ -494,7 +494,7 @@ def build(output):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "godot")
+    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent)
     args = parser.parse_args()
     for path in build(args.output):
         print(f"{path.name}: {path.stat().st_size} bytes")

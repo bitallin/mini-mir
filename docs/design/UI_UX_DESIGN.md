@@ -25,9 +25,9 @@
 
 ## 工程落点与验证
 
-[hud.gd](../../production/art/phase2_preview/godot/hud.gd)统一创建和排列常驻控件。新增玩法应绑定已有槽位或添加功能面板。所有模式共用安全区、摇杆、圆形按键命中与导航。预览可展示模拟法力、冷却、消息和换装。实战的[数据绑定](../../production/art/phase2_preview/godot/combat_bindings.gd)使用服务器快照，蓝条显示技能就绪进度，聊天区域显示试炼及装备信息，地图显示当前敌我标记。背包、职业、强化、套装通过面板扩展。
+正式联机世界由 [combat_hud.gd](../../apps/client/combat/combat_hud.gd)统一创建和排列常驻控件，[combat_stage.gd](../../apps/client/combat/combat_stage.gd)负责世界表现与战斗反馈。新增玩法应绑定已有槽位或添加功能面板。所有地图共用安全区、摇杆、圆形按键命中与导航。正式客户端直接读取服务器快照（[world_connection.gd](../../apps/client/networking/world_connection.gd)）更新生命、成长、任务、战技与决斗等状态；行囊、设置与对话通过模态面板扩展。
 
-`make hud-check` 对预览和可玩入口的 31 个控件逐项检查位置与尺寸。附加的队友状态、挑战按钮和战斗提示使用预留空间。新增入口应加入[布局对照用例](../../production/art/phase2_preview/godot/hud_parity.gd)，并用实际玩法检查触控及状态。
+[combat_hud_smoke.gd](../../apps/client/tests/combat_hud_smoke.gd) 对 9 组横屏尺寸×安全区矩阵逐项检查正式 HUD 控件的位置、尺寸与遮挡。附加的任务、传送、决斗和战斗提示使用预留空间。新增控件应加入该矩阵，并用实际玩法检查触控及状态；`make combat-check`、`make growth-check`、`make phase6-e2e`、`make phase7-e2e` 覆盖正式入口布局与交互。
 
 桌面按 16:9、19.5:9、20:9 检查分组、命中区与模拟内缩。真机用左右旋转、高低亮、长名称和双拇指操作复验字体与可达性。 [布局检查与复现](../reports/PHASE_2_HUD.md)
 

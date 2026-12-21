@@ -74,7 +74,7 @@ class AudioManifestTests(unittest.TestCase):
         for kind, clips in build_sound.CLIPS.items():
             for clip in sorted(clips):
                 output_id = f"{kind}.{clip}"
-                tracked = (HERE / "godot" / build_sound.filename(kind, clip)).read_bytes()
+                tracked = (HERE / build_sound.filename(kind, clip)).read_bytes()
                 self.assertEqual(build_sound.render(kind, clip), tracked, output_id)
                 self.assertEqual(results["outputs"][output_id]["clip"], clip)
                 self.assertEqual(results["outputs"][output_id]["kind"], kind)

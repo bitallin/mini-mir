@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "candidate",
   "rights": "Mini Legend 项目原创程序化合成音效，由 build_sound.py 生成；未引入外部采样或第三方音频库，仅内部候选评审。",
-  "generator": "production/art/phase2_preview/build_sound.py",
+  "generator": "production/art/audio/build_sound.py",
   "format": {
     "sample_rate": 22050,
     "channels": 1,
@@ -11,7 +11,7 @@
   "outputs": {
     "ambience.gate": {
       "clip": "gate",
-      "path": "production/art/phase2_preview/godot/ambience_gate.wav",
+      "path": "production/art/audio/ambience_gate.wav",
       "kind": "ambience",
       "duration_ms": 4000,
       "bytes": 176444,
@@ -23,7 +23,7 @@
     },
     "music.nightfall": {
       "clip": "nightfall",
-      "path": "production/art/phase2_preview/godot/music_nightfall.wav",
+      "path": "production/art/audio/music_nightfall.wav",
       "kind": "music",
       "duration_ms": 8000,
       "bytes": 352844,
@@ -35,7 +35,7 @@
     },
     "sfx.boss_meteor": {
       "clip": "boss_meteor",
-      "path": "production/art/phase2_preview/godot/sfx_boss_meteor.wav",
+      "path": "production/art/audio/sfx_boss_meteor.wav",
       "kind": "sfx",
       "duration_ms": 500,
       "bytes": 22094,
@@ -46,7 +46,7 @@
     },
     "sfx.boss_ring": {
       "clip": "boss_ring",
-      "path": "production/art/phase2_preview/godot/sfx_boss_ring.wav",
+      "path": "production/art/audio/sfx_boss_ring.wav",
       "kind": "sfx",
       "duration_ms": 520,
       "bytes": 22976,
@@ -57,7 +57,7 @@
     },
     "sfx.clear": {
       "clip": "clear",
-      "path": "production/art/phase2_preview/godot/sfx_clear.wav",
+      "path": "production/art/audio/sfx_clear.wav",
       "kind": "sfx",
       "duration_ms": 650,
       "bytes": 28708,
@@ -68,7 +68,7 @@
     },
     "sfx.death": {
       "clip": "death",
-      "path": "production/art/phase2_preview/godot/sfx_death.wav",
+      "path": "production/art/audio/sfx_death.wav",
       "kind": "sfx",
       "duration_ms": 680,
       "bytes": 30032,
@@ -79,7 +79,7 @@
     },
     "sfx.deny": {
       "clip": "deny",
-      "path": "production/art/phase2_preview/godot/sfx_deny.wav",
+      "path": "production/art/audio/sfx_deny.wav",
       "kind": "sfx",
       "duration_ms": 180,
       "bytes": 7982,
@@ -90,7 +90,7 @@
     },
     "sfx.dodge": {
       "clip": "dodge",
-      "path": "production/art/phase2_preview/godot/sfx_dodge.wav",
+      "path": "production/art/audio/sfx_dodge.wav",
       "kind": "sfx",
       "duration_ms": 220,
       "bytes": 9746,
@@ -101,7 +101,7 @@
     },
     "sfx.fire": {
       "clip": "fire",
-      "path": "production/art/phase2_preview/godot/sfx_fire.wav",
+      "path": "production/art/audio/sfx_fire.wav",
       "kind": "sfx",
       "duration_ms": 420,
       "bytes": 18566,
@@ -112,7 +112,7 @@
     },
     "sfx.heal": {
       "clip": "heal",
-      "path": "production/art/phase2_preview/godot/sfx_heal.wav",
+      "path": "production/art/audio/sfx_heal.wav",
       "kind": "sfx",
       "duration_ms": 320,
       "bytes": 14156,
@@ -123,7 +123,7 @@
     },
     "sfx.hit": {
       "clip": "hit",
-      "path": "production/art/phase2_preview/godot/sfx_hit.wav",
+      "path": "production/art/audio/sfx_hit.wav",
       "kind": "sfx",
       "duration_ms": 140,
       "bytes": 6218,
@@ -134,7 +134,7 @@
     },
     "sfx.hurt": {
       "clip": "hurt",
-      "path": "production/art/phase2_preview/godot/sfx_hurt.wav",
+      "path": "production/art/audio/sfx_hurt.wav",
       "kind": "sfx",
       "duration_ms": 180,
       "bytes": 7982,
@@ -145,7 +145,7 @@
     },
     "sfx.levelup": {
       "clip": "levelup",
-      "path": "production/art/phase2_preview/godot/sfx_levelup.wav",
+      "path": "production/art/audio/sfx_levelup.wav",
       "kind": "sfx",
       "duration_ms": 550,
       "bytes": 24298,
@@ -156,7 +156,7 @@
     },
     "sfx.loot": {
       "clip": "loot",
-      "path": "production/art/phase2_preview/godot/sfx_loot.wav",
+      "path": "production/art/audio/sfx_loot.wav",
       "kind": "sfx",
       "duration_ms": 620,
       "bytes": 27386,
@@ -167,7 +167,7 @@
     },
     "sfx.low_life": {
       "clip": "low_life",
-      "path": "production/art/phase2_preview/godot/sfx_low_life.wav",
+      "path": "production/art/audio/sfx_low_life.wav",
       "kind": "sfx",
       "duration_ms": 420,
       "bytes": 18566,
@@ -178,7 +178,7 @@
     },
     "sfx.pickup": {
       "clip": "pickup",
-      "path": "production/art/phase2_preview/godot/sfx_pickup.wav",
+      "path": "production/art/audio/sfx_pickup.wav",
       "kind": "sfx",
       "duration_ms": 220,
       "bytes": 9746,
@@ -189,7 +189,7 @@
     },
     "sfx.skill_mage": {
       "clip": "skill_mage",
-      "path": "production/art/phase2_preview/godot/sfx_skill_mage.wav",
+      "path": "production/art/audio/sfx_skill_mage.wav",
       "kind": "sfx",
       "duration_ms": 550,
       "bytes": 24298,
@@ -200,7 +200,7 @@
     },
     "sfx.skill_taoist": {
       "clip": "skill_taoist",
-      "path": "production/art/phase2_preview/godot/sfx_skill_taoist.wav",
+      "path": "production/art/audio/sfx_skill_taoist.wav",
       "kind": "sfx",
       "duration_ms": 620,
       "bytes": 27386,
@@ -211,7 +211,7 @@
     },
     "sfx.skill_warrior": {
       "clip": "skill_warrior",
-      "path": "production/art/phase2_preview/godot/sfx_skill_warrior.wav",
+      "path": "production/art/audio/sfx_skill_warrior.wav",
       "kind": "sfx",
       "duration_ms": 580,
       "bytes": 25622,
@@ -222,7 +222,7 @@
     },
     "sfx.slam": {
       "clip": "slam",
-      "path": "production/art/phase2_preview/godot/sfx_slam.wav",
+      "path": "production/art/audio/sfx_slam.wav",
       "kind": "sfx",
       "duration_ms": 480,
       "bytes": 21212,
@@ -233,7 +233,7 @@
     },
     "sfx.step_grass_1": {
       "clip": "step_grass_1",
-      "path": "production/art/phase2_preview/godot/sfx_step_grass_1.wav",
+      "path": "production/art/audio/sfx_step_grass_1.wav",
       "kind": "sfx",
       "duration_ms": 130,
       "bytes": 5776,
@@ -244,7 +244,7 @@
     },
     "sfx.step_grass_2": {
       "clip": "step_grass_2",
-      "path": "production/art/phase2_preview/godot/sfx_step_grass_2.wav",
+      "path": "production/art/audio/sfx_step_grass_2.wav",
       "kind": "sfx",
       "duration_ms": 130,
       "bytes": 5776,
@@ -255,7 +255,7 @@
     },
     "sfx.step_stone_1": {
       "clip": "step_stone_1",
-      "path": "production/art/phase2_preview/godot/sfx_step_stone_1.wav",
+      "path": "production/art/audio/sfx_step_stone_1.wav",
       "kind": "sfx",
       "duration_ms": 110,
       "bytes": 4894,
@@ -266,7 +266,7 @@
     },
     "sfx.step_stone_2": {
       "clip": "step_stone_2",
-      "path": "production/art/phase2_preview/godot/sfx_step_stone_2.wav",
+      "path": "production/art/audio/sfx_step_stone_2.wav",
       "kind": "sfx",
       "duration_ms": 110,
       "bytes": 4894,
@@ -277,7 +277,7 @@
     },
     "sfx.step_wood_1": {
       "clip": "step_wood_1",
-      "path": "production/art/phase2_preview/godot/sfx_step_wood_1.wav",
+      "path": "production/art/audio/sfx_step_wood_1.wav",
       "kind": "sfx",
       "duration_ms": 140,
       "bytes": 6218,
@@ -288,7 +288,7 @@
     },
     "sfx.step_wood_2": {
       "clip": "step_wood_2",
-      "path": "production/art/phase2_preview/godot/sfx_step_wood_2.wav",
+      "path": "production/art/audio/sfx_step_wood_2.wav",
       "kind": "sfx",
       "duration_ms": 140,
       "bytes": 6218,
@@ -299,7 +299,7 @@
     },
     "sfx.swing": {
       "clip": "swing",
-      "path": "production/art/phase2_preview/godot/sfx_swing.wav",
+      "path": "production/art/audio/sfx_swing.wav",
       "kind": "sfx",
       "duration_ms": 160,
       "bytes": 7100,
@@ -310,7 +310,7 @@
     },
     "sfx.warning": {
       "clip": "warning",
-      "path": "production/art/phase2_preview/godot/sfx_warning.wav",
+      "path": "production/art/audio/sfx_warning.wav",
       "kind": "sfx",
       "duration_ms": 420,
       "bytes": 18566,
@@ -321,7 +321,7 @@
     },
     "ui.cancel": {
       "clip": "cancel",
-      "path": "production/art/phase2_preview/godot/ui_cancel.wav",
+      "path": "production/art/audio/ui_cancel.wav",
       "kind": "ui",
       "duration_ms": 40,
       "bytes": 1808,
@@ -332,7 +332,7 @@
     },
     "ui.ready": {
       "clip": "ready",
-      "path": "production/art/phase2_preview/godot/ui_ready.wav",
+      "path": "production/art/audio/ui_ready.wav",
       "kind": "ui",
       "duration_ms": 140,
       "bytes": 6218,
@@ -343,7 +343,7 @@
     },
     "ui.tap": {
       "clip": "tap",
-      "path": "production/art/phase2_preview/godot/ui_tap.wav",
+      "path": "production/art/audio/ui_tap.wav",
       "kind": "ui",
       "duration_ms": 60,
       "bytes": 2690,

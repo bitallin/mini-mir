@@ -37,7 +37,7 @@ def sha256(data):
 
 def sync_runtime(repo_root, target, manifest_path):
     repo_root = Path(repo_root).resolve()
-    ledger_path = repo_root / "production/art/phase2_preview/audio.json"
+    ledger_path = repo_root / "production/art/audio/audio.json"
     ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
     outputs = ledger.get("outputs", {})
     target = Path(target)
@@ -71,7 +71,7 @@ def sync_runtime(repo_root, target, manifest_path):
             temporary = Path(staging) / filename
             temporary.write_bytes(payload)
             temporary.replace(target / filename)
-    manifest = {"schema_version": 1, "source_ledger": "production/art/phase2_preview/audio.json", "clips": records}
+    manifest = {"schema_version": 1, "source_ledger": "production/art/audio/audio.json", "clips": records}
     manifest_path = Path(manifest_path)
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=manifest_path.parent) as staging:

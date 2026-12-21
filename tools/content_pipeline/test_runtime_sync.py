@@ -13,9 +13,9 @@ class RuntimeAudioSyncTests(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
         repo = Path(__file__).resolve().parents[2]
-        self.source_dir = self.root / "production/art/phase2_preview/godot"
+        self.source_dir = self.root / "production/art/audio"
         self.source_dir.mkdir(parents=True)
-        ledger = json.loads((repo / "production/art/phase2_preview/audio.json").read_text(encoding="utf-8"))
+        ledger = json.loads((repo / "production/art/audio/audio.json").read_text(encoding="utf-8"))
         self.clips = {}
         for clip_id in sync_runtime.RUNTIME_AUDIO:
             entry = ledger["outputs"][clip_id]
@@ -25,12 +25,12 @@ class RuntimeAudioSyncTests(unittest.TestCase):
             # in the real repository; this fixture verifies selection and failure paths.
             (self.source_dir / name).write_bytes(payload)
             self.clips[clip_id] = {
-                "path": f"production/art/phase2_preview/godot/{name}",
+                "path": f"production/art/audio/{name}",
                 "kind": entry["kind"],
                 "bytes": len(payload),
                 "sha256": hashlib.sha256(payload).hexdigest(),
             }
-        ledgers_dir = self.root / "production/art/phase2_preview"
+        ledgers_dir = self.root / "production/art/audio"
         (ledgers_dir / "audio.json").write_text(json.dumps({"outputs": self.clips}), encoding="utf-8")
         self.target = self.root / "client/assets/combat/audio"
         self.manifest = self.root / "client/generated/combat_audio.json"
@@ -39,7 +39,7 @@ class RuntimeAudioSyncTests(unittest.TestCase):
         records = sync_runtime.sync_runtime(self.root, self.target, self.manifest)
         self.assertEqual(len(records), len(sync_runtime.RUNTIME_AUDIO))
         manifest = json.loads(self.manifest.read_text(encoding="utf-8"))
-        self.assertEqual(manifest["source_ledger"], "production/art/phase2_preview/audio.json")
+        self.assertEqual(manifest["source_ledger"], "production/art/audio/audio.json")
         listed = {record["id"] for record in manifest["clips"]}
         self.assertEqual(listed, set(sync_runtime.RUNTIME_AUDIO))
         for record in manifest["clips"]:
@@ -59,7 +59,7 @@ class RuntimeAudioSyncTests(unittest.TestCase):
             sync_runtime.sync_runtime(self.root, self.target, self.manifest)
         path.write_bytes(f"runtime-{clip}".encode())
 
-        ledger_path = self.root / "production/art/phase2_preview/audio.json"
+        ledger_path = self.root / "production/art/audio/audio.json"
         ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
         del ledger["outputs"]["sfx.hit"]
         ledger_path.write_text(json.dumps(ledger), encoding="utf-8")
