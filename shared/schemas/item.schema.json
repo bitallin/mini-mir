@@ -37,7 +37,8 @@
     "rarity": {
       "enum": [
         "common",
-        "rare"
+        "rare",
+        "epic"
       ]
     },
     "attack_bonus": {

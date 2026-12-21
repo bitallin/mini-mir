@@ -122,6 +122,38 @@
           "maximum": 1200
         }
       }
+    },
+    "boss": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enrage_hp_percent",
+        "enrage_move_speed_multiplier",
+        "enrage_damage_multiplier",
+        "coop_radius_m"
+      ],
+      "properties": {
+        "enrage_hp_percent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "enrage_move_speed_multiplier": {
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 2.0
+        },
+        "enrage_damage_multiplier": {
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 3.0
+        },
+        "coop_radius_m": {
+          "type": "number",
+          "minimum": 4.0,
+          "maximum": 24.0
+        }
+      }
     }
   }
 }

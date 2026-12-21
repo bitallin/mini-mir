@@ -11,14 +11,15 @@ const TELEGRAPH_SHADER = preload("res://combat/combat_telegraph.gdshader")
 const SLASH_SHADER = preload("res://combat/combat_slash.gdshader")
 const RING_SHADER = preload("res://combat/combat_ring.gdshader")
 const UI = preload("res://combat/combat_ui.gd")
-const STYLE_PATH := "res://generated/map_style.json"
-const MINIMAP_PATH := "res://generated/minimap_nightfall_ashroad.png"
+const LEGACY_STYLE_PATH := "res://generated/map_style.json"
+const LEGACY_MINIMAP_PATH := "res://generated/minimap_nightfall_ashroad.png"
 
 const EXCLUDED_SHADOWS := ["Map_Ground", "Map_Paving", "Map_Soil", "Map_WarnGround", "Map_Flame", "Map_Ember"]
 const PLAYER_ANIM := "attack"
 const SPARK_POOL := 28
 const SLASH_LIFE := 0.24
 const RARE := Color("#82cdff")
+const EPIC := Color("#d7a1ff")
 const COMMON_DROP_TINT := Color("#e6c78e")
 
 var world: Node
@@ -29,11 +30,15 @@ var combat_def: Dictionary = {}
 var growth_def: Dictionary = {}
 var npcs: Array = []
 var quests: Array = []
+var portals: Array = []
 var layout: Dictionary = {}
 var entries: Dictionary = {}
 var _quest_defs: Dictionary = {}
 var _npc_defs: Dictionary = {}
 var _npc_nodes: Dictionary = {}
+var _portal_defs: Dictionary = {}
+var _portal_nodes: Dictionary = {}
+var _portal_rings: Array[Dictionary] = []
 var style: Dictionary = {}
 var palette: Dictionary = {}
 
@@ -90,7 +95,7 @@ var _debug_events: Array[Dictionary] = []
 
 func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary,
 		combat: Dictionary, catalog: Dictionary, growth: Dictionary = {},
-		npc_defs: Array = [], quest_defs: Array = []) -> void:
+		npc_defs: Array = [], quest_defs: Array = [], portal_defs: Array = []) -> void:
 	world = owner_world
 	connection = link
 	map_id = target_map
@@ -99,14 +104,19 @@ func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary
 	growth_def = growth
 	npcs = npc_defs
 	quests = quest_defs
+	portals = portal_defs
 	_quest_defs.clear()
 	_npc_defs.clear()
+	_portal_defs.clear()
 	for quest in quests:
 		if quest is Dictionary:
 			_quest_defs[String(quest.get("id", ""))] = quest
 	for npc in npcs:
 		if npc is Dictionary:
 			_npc_defs[String(npc.get("id", ""))] = npc
+	for portal in portals:
+		if portal is Dictionary:
+			_portal_defs[String(portal.get("id", ""))] = portal
 	layout = record.get("layout", {})
 	entries = catalog.get("assets", {})
 	_load_style()
@@ -115,6 +125,7 @@ func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary
 	online = connection.state == connection.State.ONLINE
 	_build_world()
 	_build_fx()
+	_spawn_portal_nodes()
 	_build_audio_and_hud()
 	connection.snapshot_received.connect(_on_snapshot)
 	connection.state_changed.connect(_on_connection_state)
@@ -124,8 +135,17 @@ func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary
 	_configured = true
 
 
+func _map_slug() -> String:
+	if map_id.contains("."):
+		return map_id.get_slice(".", 1)
+	return map_id
+
+
 func _load_style() -> void:
-	var text := FileAccess.get_file_as_string(STYLE_PATH)
+	var path := "res://generated/map_style_%s.json" % _map_slug()
+	var text := FileAccess.get_file_as_string(path)
+	if text.is_empty():
+		text = FileAccess.get_file_as_string(LEGACY_STYLE_PATH)
 	if not text.is_empty():
 		var parsed: Variant = JSON.parse_string(text)
 		if parsed is Dictionary:
@@ -359,6 +379,61 @@ func _spawn_npc_nodes() -> void:
 		_npc_nodes[id] = {"actor": actor, "definition": definition, "height_m": actor.height_m}
 
 
+func _spawn_portal_nodes() -> void:
+	for id: String in _portal_nodes:
+		var existing: Node3D = _portal_nodes[id]
+		if existing != null and is_instance_valid(existing):
+			existing.queue_free()
+	_portal_nodes.clear()
+	_portal_rings.clear()
+	for id: String in _portal_defs:
+		var definition: Dictionary = _portal_defs[id]
+		var point: Array = definition.get("position_xz", [0.0, 0.0])
+		var radius := maxf(1.0, float(definition.get("radius_m", 2.4)))
+		var root := Node3D.new()
+		root.name = "Portal_" + id
+		root.position = Vector3(float(point[0]), 0.0, float(point[1]))
+		add_child(root)
+		var quad := QuadMesh.new()
+		quad.size = Vector2(2.0, 2.0)
+		for layer in 2:
+			var material := ShaderMaterial.new()
+			material.shader = RING_SHADER
+			material.set_shader_parameter("tint", Color("#f3b56b") if layer == 0 else Color("#ffe1a8"))
+			material.set_shader_parameter("radius", 0.86 if layer == 0 else 0.62)
+			material.set_shader_parameter("width", 0.032 if layer == 0 else 0.022)
+			material.set_shader_parameter("pulse", 0.0)
+			material.set_shader_parameter("fill", 0.12 if layer == 0 else 0.04)
+			material.set_shader_parameter("opacity", 0.82 if layer == 0 else 0.68)
+			var ring := MeshInstance3D.new()
+			ring.mesh = quad
+			ring.material_override = material
+			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			ring.position = Vector3(0.0, 0.072 + layer * 0.004, 0.0)
+			ring.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
+			var ring_scale := radius / 0.86 * (0.98 if layer == 0 else 0.72)
+			ring.scale = Vector3(ring_scale, ring_scale, ring_scale)
+			root.add_child(ring)
+			_portal_rings.append({"mat": material, "phase": float(_portal_rings.size()) * 0.41})
+		if entries.has("asset.feedback_pickup"):
+			var beam := _instance_asset("asset.feedback_pickup")
+			if beam != null:
+				beam.position = Vector3(0.0, 0.02, 0.0)
+				beam.scale = Vector3.ONE * 1.8
+				root.add_child(beam)
+		for child in root.find_children("*", "MeshInstance3D", true, false):
+			(child as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_portal_nodes[id] = root
+
+
+func _animate_portals() -> void:
+	for entry in _portal_rings:
+		var material: ShaderMaterial = entry["mat"]
+		var phase := float(entry["phase"])
+		material.set_shader_parameter("pulse", fmod(_elapsed * 0.42 + phase, 1.0))
+		material.set_shader_parameter("opacity", 0.72 + 0.18 * sin(_elapsed * 2.6 + phase))
+
+
 func _apply_camera() -> void:
 	if camera == null:
 		return
@@ -415,6 +490,7 @@ func _build_audio_and_hud() -> void:
 	hud.configure_growth(growth_def)
 	hud.configure_skills(combat_def)
 	hud.configure_quests(quests, npcs)
+	hud.configure_portals(portals)
 	hud.set_self_name(str(connection.player_names.get(self_id, "守夜人")))
 	hud.ui_audio = audio
 	hud.select_range_m = float(combat_def.get("player", {}).get("target_select_range_m", 7.5))
@@ -427,6 +503,7 @@ func _build_audio_and_hud() -> void:
 	hud.skill_requested.connect(_on_skill_requested)
 	hud.auto_requested.connect(_on_auto_requested)
 	hud.interact_requested.connect(_on_interact_requested)
+	hud.duel_requested.connect(_on_duel_requested)
 	hud.set_online(online, "正在连接世界…" if not online else "")
 
 
@@ -460,10 +537,29 @@ func _on_auto_requested(enabled: bool) -> void:
 	connection.request_auto(enabled)
 
 
-func _on_interact_requested(npc_id: String) -> void:
+func _on_interact_requested(target_id: String) -> void:
 	if not online or connection == null:
 		return
-	connection.request_interact(npc_id)
+	if _portal_defs.has(target_id):
+		connection.request_portal(target_id)
+		return
+	connection.request_interact(target_id)
+
+
+func _on_duel_requested(target_id: String) -> void:
+	if not online or connection == null:
+		return
+	connection.request_duel(target_id)
+
+
+func detach() -> void:
+	set_process(false)
+	if connection == null:
+		return
+	if connection.snapshot_received.is_connected(_on_snapshot):
+		connection.snapshot_received.disconnect(_on_snapshot)
+	if connection.state_changed.is_connected(_on_connection_state):
+		connection.state_changed.disconnect(_on_connection_state)
 
 
 func _on_target_requested(target_id: String) -> void:
@@ -477,9 +573,12 @@ func _on_target_requested(target_id: String) -> void:
 
 
 func _load_minimap() -> Texture2D:
-	if not ResourceLoader.exists(MINIMAP_PATH):
-		return null
-	return load(MINIMAP_PATH) as Texture2D
+	var path := "res://generated/minimap_%s.png" % _map_slug()
+	if not ResourceLoader.exists(path):
+		if not ResourceLoader.exists(LEGACY_MINIMAP_PATH):
+			return null
+		path = LEGACY_MINIMAP_PATH
+	return load(path) as Texture2D
 
 
 func _on_connection_state() -> void:
@@ -498,13 +597,13 @@ func _on_connection_state() -> void:
 	audio.set_combat(false)
 	match state:
 		connection.State.RETRYING:
-			hud.set_online(false, "重新连接中…")
+			hud.set_online(false, "正在恢复传送…" if bool(connection.transfer_pending) else "重新连接中…")
 		connection.State.WAITING_TICKET:
-			hud.set_online(false, "正在验证账号…")
+			hud.set_online(false, "正在传送 · 切换地图…" if bool(connection.transfer_pending) else "正在验证账号…")
 		connection.State.REJECTED:
 			hud.set_online(false, "无法加入 · %s" % connection.rejection_code)
 		connection.State.CONNECTING, connection.State.JOINING:
-			hud.set_online(false, "正在连接世界…")
+			hud.set_online(false, "正在传送 · 切换地图…" if bool(connection.transfer_pending) else "正在连接世界…")
 		_:
 			hud.set_online(false, "连接已断开")
 
@@ -793,7 +892,8 @@ func _spawn_drop_node(drop: Dictionary) -> Dictionary:
 	var item_id := String(drop.get("item", ""))
 	var definition := _item_def(item_id)
 	var rarity := String(definition.get("rarity", "common"))
-	var tint := RARE if rarity == "rare" else COMMON_DROP_TINT
+	var special := rarity != "common"
+	var tint := EPIC if rarity == "epic" else (RARE if rarity == "rare" else COMMON_DROP_TINT)
 	var x := float(drop.get("x", 0.0))
 	var z := float(drop.get("z", 0.0))
 	var root := Node3D.new()
@@ -805,7 +905,7 @@ func _spawn_drop_node(drop: Dictionary) -> Dictionary:
 	root.add_child(pivot)
 	var model: Node3D = _instance_asset(String(definition.get("asset", "")))
 	if model != null:
-		model.scale = Vector3.ONE * (0.52 if rarity == "rare" else 0.46)
+		model.scale = Vector3.ONE * (0.58 if rarity == "epic" else (0.52 if rarity == "rare" else 0.46))
 		model.rotation_degrees = Vector3(0.0, 0.0, 26.0)
 		pivot.add_child(model)
 	else:
@@ -818,9 +918,9 @@ func _spawn_drop_node(drop: Dictionary) -> Dictionary:
 	ring_mat.shader = RING_SHADER
 	ring_mat.set_shader_parameter("tint", tint)
 	ring_mat.set_shader_parameter("radius", 0.38)
-	ring_mat.set_shader_parameter("width", 0.05 if rarity == "rare" else 0.04)
+	ring_mat.set_shader_parameter("width", 0.06 if rarity == "epic" else (0.05 if rarity == "rare" else 0.04))
 	ring_mat.set_shader_parameter("pulse", 0.0)
-	ring_mat.set_shader_parameter("fill", 0.22 if rarity == "rare" else 0.10)
+	ring_mat.set_shader_parameter("fill", 0.28 if rarity == "epic" else (0.22 if rarity == "rare" else 0.10))
 	ring_mat.set_shader_parameter("opacity", 0.95)
 	var ring := MeshInstance3D.new()
 	ring.mesh = _ring_mesh
@@ -828,12 +928,12 @@ func _spawn_drop_node(drop: Dictionary) -> Dictionary:
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.position = Vector3(0.0, 0.072, 0.0)
 	ring.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
-	var ring_scale := 1.18 if rarity == "rare" else 0.88
+	var ring_scale := 1.38 if rarity == "epic" else (1.18 if rarity == "rare" else 0.88)
 	ring.scale = Vector3(ring_scale, ring_scale, ring_scale)
 	root.add_child(ring)
 	var beam: Node3D = null
-	var beam_life := 1.35 if rarity == "rare" else 0.75
-	var beam_scale := 1.6 if rarity == "rare" else 1.0
+	var beam_life := 1.6 if rarity == "epic" else (1.35 if rarity == "rare" else 0.75)
+	var beam_scale := 2.0 if rarity == "epic" else (1.6 if rarity == "rare" else 1.0)
 	if entries.has("asset.feedback_pickup"):
 		beam = _instance_asset("asset.feedback_pickup")
 		if beam != null:
@@ -889,7 +989,7 @@ func _animate_drops(delta: float) -> void:
 			pivot.visible = revealed
 			if revealed:
 				pivot.position.y = 0.88 + sin(age * 2.5 + phase) * 0.075
-				pivot.rotation.y = age * (1.35 if rarity == "rare" else 1.05)
+				pivot.rotation.y = age * (1.55 if rarity == "epic" else (1.35 if rarity == "rare" else 1.05))
 		if ring != null and is_instance_valid(ring):
 			ring.visible = revealed
 		if revealed:
@@ -1069,6 +1169,78 @@ func _handle_events() -> void:
 			"talk":
 				if source == self_id:
 					_on_talk_event(target, String(event.get("quest", "")), String(event.get("reason", "")))
+			"enrage":
+				_on_enrage_event(source)
+			"duel":
+				_on_duel_event(source, target, String(event.get("reason", "")))
+
+
+func _player_display_name(player_id: String) -> String:
+	var display_name := String(connection.player_names.get(player_id, ""))
+	if display_name.is_empty():
+		display_name = "同行者 " + player_id
+	return display_name
+
+
+func _on_enrage_event(monster_id: String) -> void:
+	if not monsters.has(monster_id):
+		return
+	var entry: Dictionary = monsters[monster_id]
+	var display: Vector3 = entry["display"]
+	var config: Dictionary = entry["config"]
+	var boss_name := String(config.get("display_name", "首领"))
+	hud.add_banner("%s · 狂怒" % boss_name, Color("#f06a55"), 2.2)
+	hud.add_float(display + Vector3.UP * 2.4, "狂怒", Color("#f06a55"), true)
+	_spawn_ring(display, Color("#f06a55"), 1.2, 4.2, 0.55, true, 0.18)
+	_spawn_sparks(display + Vector3.UP * 1.2)
+	if display.distance_to(_actor_world(self_id)) < 12.0:
+		_shake_camera(0.14)
+	audio.play("warning")
+
+
+func _on_duel_event(source: String, target: String, reason: String) -> void:
+	var involves_self := source == self_id or target == self_id
+	var source_name := _player_display_name(source)
+	var target_name := _player_display_name(target)
+	var self_display := _actor_world(self_id)
+	match reason:
+		"requested":
+			if target == self_id:
+				hud.set_duel_invite(source, source_name)
+				hud.add_banner("决斗邀请 · %s" % source_name, Color("#ffb45c"), 1.9)
+				audio.play("warning", -5.0)
+			elif source == self_id:
+				hud.add_float(self_display + Vector3.UP * 2.25, "决斗邀请已发出", Color("#f3cd7c"))
+				audio.play("tap", -4.0)
+		"started":
+			if involves_self:
+				hud.set_duel_invite("", "")
+				hud.add_banner("决斗开始 · %s 对 %s" % [source_name, target_name], Color("#f3cd7c"), 1.9)
+				audio.play("ready", -2.0)
+		"declined":
+			if involves_self:
+				hud.set_duel_invite("", "")
+				hud.add_float(self_display + Vector3.UP * 2.25, "对方拒绝决斗", Color("#c8b79b"))
+				audio.play("cancel", -4.0)
+		"cancelled":
+			if involves_self:
+				hud.set_duel_invite("", "")
+				hud.add_float(self_display + Vector3.UP * 2.25,
+					"决斗邀请已撤回" if target == self_id else "决斗邀请已取消", Color("#c8b79b"))
+				audio.play("cancel", -5.0)
+		"finished":
+			if involves_self:
+				hud.set_duel_invite("", "")
+				if source == self_id:
+					hud.add_banner("决斗胜利", Color("#f3cd7c"), 2.2)
+					hud.add_float(self_display + Vector3.UP * 2.25, "决斗胜利", Color("#f3cd7c"), true)
+					audio.play("levelup", -4.0)
+				else:
+					hud.add_banner("决斗落败", Color("#f06a55"), 2.2)
+					hud.add_float(self_display + Vector3.UP * 2.25, "决斗落败", Color("#f06a55"))
+					audio.play("deny")
+		_:
+			pass
 
 
 func _quest_definition(quest_id: String) -> Dictionary:
@@ -1143,6 +1315,8 @@ func _on_skill_swing(source: String, target: String, _point: Vector3, aim: Vecto
 
 
 func _item_tint(rarity: String) -> Color:
+	if rarity == "epic":
+		return EPIC
 	return RARE if rarity == "rare" else Color("#f3cd7c")
 
 
@@ -1152,7 +1326,9 @@ func _on_loot(point: Vector3, item_id: String) -> void:
 	var tint := _item_tint(rarity)
 	var name := String(definition.get("display_name", "武器"))
 	audio.play("loot")
-	if rarity == "rare":
+	if rarity == "epic":
+		hud.add_banner("烬冠遗物 · 史诗掉落", EPIC, 2.2)
+	elif rarity == "rare":
 		hud.add_banner("月脉回响 · 稀有掉落", RARE, 1.8)
 	else:
 		hud.add_float(point + Vector3.UP * 1.35, "掉落 · %s" % name, tint)
@@ -1333,6 +1509,7 @@ func _process(delta: float) -> void:
 	_drive_input()
 	_animate_entities(delta)
 	_animate_drops(delta)
+	_animate_portals()
 	_animate_fx(delta)
 	_update_camera(delta)
 	_update_hud(delta)
@@ -1654,6 +1831,20 @@ func _update_hud(_delta: float) -> void:
 			"marker": hud.quest_marker_for(npc_id) if online else "",
 		})
 	hud.set_npcs(npc_views)
+	var portal_views: Array[Dictionary] = []
+	for portal_id: String in _portal_defs:
+		var portal_def: Dictionary = _portal_defs[portal_id]
+		var portal_point: Array = portal_def.get("position_xz", [0.0, 0.0])
+		var portal_pos := Vector3(float(portal_point[0]), 0.0, float(portal_point[1]))
+		var portal_in_range := false
+		if online and players.has(self_id) and self_alive:
+			var portal_distance := Vector2(portal_pos.x - self_display.x, portal_pos.z - self_display.z).length()
+			portal_in_range = portal_distance <= float(portal_def.get("radius_m", 2.4)) + 1e-6
+		portal_views.append({
+			"id": portal_id, "kind": "portal", "name": String(portal_def.get("display_name", "传送门")),
+			"world_pos": portal_pos, "height_m": 2.4, "in_range": portal_in_range,
+		})
+	hud.set_portals(portal_views)
 	var drop_views: Array[Dictionary] = []
 	var pickup_range := float(growth_def.get("pickup_range_m", 1.8))
 	for id: String in drops:
@@ -1688,10 +1879,14 @@ func _remote_views() -> Array[Dictionary]:
 		var display_name := String(connection.player_names.get(id, ""))
 		if display_name.is_empty():
 			display_name = "同行者 " + id
+		var remote_display: Vector3 = entry["display"]
 		remotes.append({
 			"id": id, "name": display_name,
 			"hp": int(state.get("hp", 0)), "max_hp": int(state.get("max_hp", 1)),
-			"world_pos": entry["display"], "height_m": float(entry["actor"].height_m),
+			"alive": bool(state.get("alive", int(state.get("hp", 0)) > 0)),
+			"duel": String(state.get("duel", "")),
+			"in_safe": _point_in_polygon(remote_display.x, remote_display.z, _safe_polygon),
+			"world_pos": remote_display, "height_m": float(entry["actor"].height_m),
 		})
 	return remotes
 

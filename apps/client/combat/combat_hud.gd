@@ -8,6 +8,7 @@ signal discard_requested(item_id: String)
 signal skill_requested(skill_id: String)
 signal auto_requested(enabled: bool)
 signal interact_requested(npc_id: String)
+signal duel_requested(target_id: String)
 
 const TOUCH_MOVE = preload("res://world/touch_move.gd")
 const FEEDBACK = preload("res://combat/feedback_settings.gd")
@@ -37,6 +38,8 @@ const PICKUP_SIZE := Vector2(140, 44)
 const SKILL_SIZE := Vector2(60, 60)
 const SKILL_RADIUS := 30.0
 const AUTO_SIZE := Vector2(96, 36)
+const DUEL_SIZE := Vector2(124, 36)
+const DUEL_RANGE := 18.0
 const QUEST_SIZE := Vector2(236, 72)
 const INTERACT_SIZE := Vector2(236, 36)
 const DIALOGUE_SIZE := Vector2(440, 124)
@@ -112,6 +115,11 @@ var quest_defs: Dictionary = {}
 var quest_order: Array[String] = []
 var quest_state: Dictionary = {}
 var npc_views: Array[Dictionary] = []
+var portal_views: Array[Dictionary] = []
+var portals: Array = []
+var duel_opponent_id := ""
+var duel_invite_from := ""
+var duel_invite_name := ""
 var dialogue_visible := false
 var dialogue_title := ""
 var dialogue_text := ""
@@ -259,8 +267,26 @@ func set_quest_state(view: Dictionary) -> void:
 	queue_redraw()
 
 
+func configure_portals(portal_definitions: Array) -> void:
+	portals = portal_definitions
+	queue_redraw()
+
+
+func set_portals(views: Array[Dictionary]) -> void:
+	portal_views = views
+	queue_redraw()
+
+
 func set_npcs(views: Array[Dictionary]) -> void:
 	npc_views = views
+	queue_redraw()
+
+
+func set_duel_invite(source_id: String, source_name: String) -> void:
+	if duel_invite_from == source_id and duel_invite_name == source_name:
+		return
+	duel_invite_from = source_id
+	duel_invite_name = source_name
 	queue_redraw()
 
 
@@ -310,6 +336,10 @@ func set_online(value: bool, text := "") -> void:
 		auto_active = false
 		quest_state = {}
 		npc_views.clear()
+		portal_views.clear()
+		duel_opponent_id = ""
+		duel_invite_from = ""
+		duel_invite_name = ""
 		close_dialogue()
 	queue_redraw()
 
@@ -323,6 +353,7 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 		target_view = {}
 		self_growth = {}
 		has_growth = false
+		duel_opponent_id = ""
 		if _bag != null:
 			_bag.close_panel(false)
 		_reset_inputs()
@@ -341,6 +372,7 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 	self_skill = String(state.get("skill", ""))
 	self_skill_cd = maxi(0, int(state.get("skill_cd", 0)))
 	auto_active = bool(state.get("auto", false))
+	duel_opponent_id = String(state.get("duel", ""))
 	self_world_xz = world_xz
 	if facing.length_squared() > 1e-6:
 		self_facing = facing.normalized()
@@ -498,6 +530,7 @@ func layout_rects() -> Dictionary:
 	var auto_rect := Rect2(Vector2(pickup.position.x - 8.0 - AUTO_SIZE.x,
 		pickup.position.y + (PICKUP_SIZE.y - AUTO_SIZE.y) * 0.5), AUTO_SIZE)
 	var quest_rect := Rect2(Vector2(area.position.x + MARGIN, area.position.y + 114.0), QUEST_SIZE)
+	var duel_rect := Rect2(Vector2(pickup.end.x - DUEL_SIZE.x, pickup.position.y - 8.0 - DUEL_SIZE.y), DUEL_SIZE)
 	var interact := Rect2(Vector2(area.position.x + MARGIN, quest_rect.position.y + QUEST_SIZE.y + 8.0), INTERACT_SIZE)
 	var dialogue := Rect2(Vector2(area.get_center().x - DIALOGUE_SIZE.x * 0.5,
 		area.get_center().y - 32.0), DIALOGUE_SIZE)
@@ -505,7 +538,7 @@ func layout_rects() -> Dictionary:
 		"area": area, "identity": identity, "target": target, "minimap": minimap_rect,
 		"stick": stick, "stick_center": stick_center, "attack": attack, "attack_center": attack_center,
 		"hint": hint, "change_server": change_server, "bag": bag, "pickup": pickup,
-		"skill": skill, "skill_center": skill.get_center(), "auto": auto_rect,
+		"skill": skill, "skill_center": skill.get_center(), "auto": auto_rect, "duel": duel_rect,
 		"quest": quest_rect, "interact": interact, "dialogue": dialogue,
 	}
 
@@ -549,14 +582,84 @@ func _skill_ready() -> bool:
 
 
 func _interact_npc() -> Dictionary:
+	var best: Dictionary = {}
+	var best_distance := INF
 	for view in npc_views:
-		if bool(view.get("in_range", false)) and bool(view.get("alive", true)):
-			return view
-	return {}
+		if not bool(view.get("in_range", false)) or not bool(view.get("alive", true)):
+			continue
+		var position: Vector3 = view.get("world_pos", Vector3.ZERO)
+		var distance := Vector2(position.x - self_world_xz.x, position.z - self_world_xz.y).length()
+		if best.is_empty() or distance < best_distance:
+			best = view
+			best_distance = distance
+	for view in portal_views:
+		if not bool(view.get("in_range", false)):
+			continue
+		var position: Vector3 = view.get("world_pos", Vector3.ZERO)
+		var distance := Vector2(position.x - self_world_xz.x, position.z - self_world_xz.y).length()
+		if best.is_empty() or distance < best_distance:
+			best = view
+			best_distance = distance
+	return best
 
 
 func _interact_active() -> bool:
 	return online and has_self and self_alive and not input_blocked() and not dialogue_visible and not _interact_npc().is_empty()
+
+
+func _duel_opponent_view() -> Dictionary:
+	for view in remote_views:
+		if String(view.get("id", "")) == duel_opponent_id:
+			return view
+	return {}
+
+
+func _duel_candidate() -> Dictionary:
+	var best: Dictionary = {}
+	var best_distance := DUEL_RANGE
+	for view in remote_views:
+		var id := String(view.get("id", ""))
+		if id.is_empty() or id == self_id or id == duel_opponent_id:
+			continue
+		if int(view.get("hp", 0)) <= 0 or not bool(view.get("alive", true)):
+			continue
+		if bool(view.get("in_safe", false)):
+			continue
+		var position: Vector3 = view.get("world_pos", Vector3.ZERO)
+		var distance := Vector2(position.x - self_world_xz.x, position.z - self_world_xz.y).length()
+		if distance <= best_distance:
+			best = view
+			best_distance = distance
+	return best
+
+
+func _duel_button_active() -> bool:
+	if not online or not has_self or not self_alive or input_blocked() or dialogue_visible:
+		return false
+	if not duel_opponent_id.is_empty() or not duel_invite_from.is_empty():
+		return true
+	if in_safe_zone:
+		return false
+	return not _duel_candidate().is_empty()
+
+
+func _duel_target_id() -> String:
+	if not duel_opponent_id.is_empty():
+		return ""
+	if not duel_invite_from.is_empty():
+		return duel_invite_from
+	var candidate := _duel_candidate()
+	return String(candidate.get("id", ""))
+
+
+func _request_duel() -> void:
+	if not _duel_button_active():
+		if ui_audio != null and online and has_self:
+			ui_audio.play("cancel")
+		return
+	if ui_audio != null:
+		ui_audio.play("tap")
+	duel_requested.emit(_duel_target_id())
 
 
 func _request_skill() -> void:
@@ -658,6 +761,11 @@ func _input(event: InputEvent) -> void:
 				_request_interact()
 				get_viewport().set_input_as_handled()
 			return
+		if key_code == KEY_G or key.physical_keycode == KEY_G:
+			if key.pressed and not key.echo:
+				_request_duel()
+				get_viewport().set_input_as_handled()
+			return
 		if key_code == KEY_R or key.physical_keycode == KEY_R:
 			if key.pressed and not key.echo:
 				_request_auto()
@@ -738,6 +846,9 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 		return true
 	var rects := layout_rects()
 	if online and has_self and not input_blocked():
+		if _duel_button_active() and (rects["duel"] as Rect2).has_point(point):
+			_request_duel()
+			return true
 		if (rects["auto"] as Rect2).has_point(point):
 			_request_auto()
 			return true
@@ -1098,7 +1209,7 @@ func _draw() -> void:
 	if not target_view.is_empty():
 		_draw_target(rects["target"])
 	_draw_minimap(rects["minimap"])
-	if drop_views.is_empty() and not _pickup_button_active() and not _interact_active():
+	if drop_views.is_empty() and not _pickup_button_active() and not _interact_active() and not _duel_button_active():
 		_draw_hint(rects["hint"])
 	_draw_stick(rects["stick_center"])
 	_draw_attack(rects["attack_center"])
@@ -1106,6 +1217,8 @@ func _draw() -> void:
 		_draw_skill_button(rects["skill_center"])
 	if online and has_self:
 		_draw_auto_button(rects["auto"])
+	if _duel_button_active():
+		_draw_duel_button(rects["duel"])
 	if _interact_active():
 		_draw_interact_button(rects["interact"])
 	if _pickup_button_active():
@@ -1162,6 +1275,26 @@ func _draw_world_badges(area: Rect2) -> void:
 			draw_arc(npc_pos + Vector2(0, -29), 5.0, 0.0, TAU, 16, _src_color(BRASS, 0.9), 1.6, true)
 		if bool(view.get("in_range", false)):
 			_text(9, npc_pos + Vector2(-60, 30.0), "E 交谈", TEAL, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
+	for view in portal_views:
+		var portal_pos := _project(view["world_pos"] + Vector3.UP * float(view.get("height_m", 2.4)))
+		if portal_pos == Vector2.INF or not allowed.has_point(portal_pos):
+			continue
+		var portal_name := String(view.get("name", "传送门"))
+		var portal_in_range := bool(view.get("in_range", false))
+		var portal_width := maxf(92.0, UI.fonts()[700].get_string_size(portal_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0)
+		UI.plate(self, Rect2(portal_pos + Vector2(-portal_width * 0.5, -13.0), Vector2(portal_width, 24.0)),
+			Color("#0d1014dc"), _src_color(GOLD if portal_in_range else TEAL, 0.75), 5, 1, false)
+		_text(11, portal_pos + Vector2(-90, 3.0), portal_name, GOLD if portal_in_range else TEAL,
+			HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
+		var diamond := PackedVector2Array([
+			portal_pos + Vector2(0, -35), portal_pos + Vector2(7, -27),
+			portal_pos + Vector2(0, -19), portal_pos + Vector2(-7, -27),
+		])
+		draw_colored_polygon(diamond, GOLD if portal_in_range else TEAL)
+		draw_polyline(PackedVector2Array([diamond[0], diamond[1], diamond[2], diamond[3], diamond[0]]),
+			Color("#101418"), 1.2, true)
+		if portal_in_range:
+			_text(9, portal_pos + Vector2(-60, 30.0), "E 前往", GOLD, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
 	for view in remote_views:
 		var position := _project(view["world_pos"] + Vector3.UP * float(view["height_m"]) + Vector3.UP * 0.2)
 		if position == Vector2.INF or not allowed.has_point(position):
@@ -1220,7 +1353,7 @@ func _draw_drop_badges(_area: Rect2, allowed: Rect2) -> void:
 		var seal_center := anchor + Vector2(0, -12)
 		UI.quality_seal(self, seal_center, 9.5, rarity)
 		var label := String(view.get("name", "武器"))
-		var label_tint := UI.rarity_color(rarity) if rarity == "rare" else PAPER
+		var label_tint := UI.rarity_color(rarity) if rarity != "common" else PAPER
 		if pending:
 			label += " · 拾取中…"
 			label_tint = TEAL
@@ -1236,7 +1369,7 @@ func _draw_drop_badges(_area: Rect2, allowed: Rect2) -> void:
 		var label_font: Font = UI.fonts()[700]
 		var label_width: float = label_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		UI.plate(self, Rect2(anchor + Vector2(-label_width * 0.5 - 7.0, 1.0), Vector2(label_width + 14.0, 19.0)),
-			Color("#0d1014e6"), UI.alpha(UI.rarity_color(rarity) if rarity == "rare" else UI.BRASS, 0.65), 5, 1, false)
+			Color("#0d1014e6"), UI.alpha(UI.rarity_color(rarity) if rarity != "common" else UI.BRASS, 0.65), 5, 1, false)
 		_text(11, anchor + Vector2(-90, 14), label, label_tint, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
 
 
@@ -1365,11 +1498,40 @@ func _draw_auto_button(rect: Rect2) -> void:
 
 func _draw_interact_button(rect: Rect2) -> void:
 	var view := _interact_npc()
-	_plate(rect, Color("#141d20ec"), _src_color(GOLD, 0.62), 7, 1)
-	draw_rect(Rect2(rect.position + Vector2(0, 6), Vector2(3, rect.size.y - 12)), _src_color(GOLD, 0.9))
-	var label := "交谈 · %s   [E]" % String(view.get("name", "守夜人"))
-	_text(11, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5 + 4.0), label, GOLD,
+	var is_portal := String(view.get("kind", "npc")) == "portal"
+	var accent := TEAL if is_portal else GOLD
+	_plate(rect, Color("#141d20ec"), _src_color(accent, 0.62), 7, 1)
+	draw_rect(Rect2(rect.position + Vector2(0, 6), Vector2(3, rect.size.y - 12)), _src_color(accent, 0.9))
+	var verb := "前往" if is_portal else "交谈"
+	var label := "%s · %s   [E]" % [verb, String(view.get("name", "守夜人"))]
+	_text(11, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5 + 4.0), label, accent,
 		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true, 2)
+
+
+func _draw_duel_button(rect: Rect2) -> void:
+	var target_id := _duel_target_id()
+	var view := _duel_opponent_view() if not duel_opponent_id.is_empty() else {}
+	if view.is_empty() and not duel_invite_from.is_empty():
+		view = {"name": duel_invite_name}
+	if view.is_empty() and not target_id.is_empty():
+		for remote in remote_views:
+			if String(remote.get("id", "")) == target_id:
+				view = remote
+				break
+	var who := String(view.get("name", "对手"))
+	var active := not duel_opponent_id.is_empty()
+	var invite := active == false and not duel_invite_from.is_empty()
+	var accent := RED_LIGHT if active else (GOLD if invite else WARN)
+	_plate(rect, _src_color(Color("#2a1a1a") if active else Color("#1f1a14"), 0.94), _src_color(accent, 0.72), 8, 1)
+	var label := ""
+	if active:
+		label = "认输 · %s [G]" % who
+	elif invite:
+		label = "应战 · %s [G]" % who
+	else:
+		label = "决斗 · %s [G]" % who
+	_text(10, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5 + 4.0), label,
+		accent, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true, 2)
 
 
 func _wrap_dialogue(text: String, font: Font, font_size: int, width: float) -> Array[String]:
@@ -1435,7 +1597,7 @@ func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 		status = "魂归营地 · 等待重生"
 		status_tint = RED_LIGHT
 	elif has_self and not in_safe_zone:
-		status = "灰烬古道 · 野外警戒"
+		status = "%s · 野外警戒" % map_name
 		status_tint = GOLD
 	# Text runs are grouped by font size/weight to keep 2D batching tight.
 	_text(15, Vector2(x, top + 21.0), self_name, PAPER, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
@@ -1451,7 +1613,7 @@ func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 		if not self_weapon_name.is_empty():
 			weapon_line += " · " + self_weapon_name
 		_text(11, Vector2(x, top + 81.0), weapon_line,
-			UI.rarity_color(self_weapon_rarity) if self_weapon_rarity == "rare" else GOLD,
+			UI.rarity_color(self_weapon_rarity) if self_weapon_rarity != "common" else GOLD,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 		var xp_label := "经验 %d / %d" % [self_xp, self_xp_next] if self_xp_next > 0 else "已达最高等级"
 		_text(9, Vector2(x, top + 63.0), xp_label, ASH)
@@ -1539,6 +1701,20 @@ func _draw_minimap(rect: Rect2) -> void:
 				continue
 			var rarity := String(view.get("rarity", "common"))
 			UI.quality_seal(self, point, 5.0, rarity)
+		for view in portal_views:
+			var pos_xz: Vector3 = view.get("world_pos", Vector3.ZERO)
+			var delta := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * MINIMAP_PX_PER_M
+			var point := inner.get_center() + delta
+			if not inner.grow(-3.0).has_point(point):
+				continue
+			var portal_tint := GOLD if bool(view.get("in_range", false)) else TEAL
+			var marker := PackedVector2Array([
+				point + Vector2(0, -4.2), point + Vector2(4.2, 0),
+				point + Vector2(0, 4.2), point + Vector2(-4.2, 0),
+			])
+			draw_colored_polygon(marker, portal_tint)
+			draw_polyline(PackedVector2Array([marker[0], marker[1], marker[2], marker[3], marker[0]]),
+				Color("#0a1114"), 1.0, true)
 		var center := inner.get_center()
 		var dir := self_facing.normalized()
 		if dir.length_squared() < 0.5:
@@ -1551,7 +1727,7 @@ func _draw_minimap(rect: Rect2) -> void:
 		draw_polyline(PackedVector2Array([arrow[0], arrow[1], arrow[2], arrow[3], arrow[0]]), TEAL, 1.6, true)
 		_text(9, inner.position + Vector2(6, 14), "北", GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
 	else:
-		_text(10, inner.position + Vector2(0, inner.size.y * 0.5 + 4.0), "灰烬古道",
+		_text(10, inner.position + Vector2(0, inner.size.y * 0.5 + 4.0), map_name,
 			MUTED, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
 
 
@@ -1576,7 +1752,7 @@ func _draw_hint(rect: Rect2) -> void:
 			hint = "已锁定目标 · 点目标条解除 · 按住普攻"
 		else:
 			hint = "按住普攻连击 · 点击怪物锁定目标"
-	_text(12, rect.position + Vector2(12, 17), "灰烬古道 · 清剿魔物", GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	_text(12, rect.position + Vector2(12, 17), "%s · 探索与讨伐" % map_name, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	_text(10, rect.position + Vector2(12, 34), hint, ASH, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
 
 
@@ -1640,12 +1816,12 @@ func _draw_pickup_button(rect: Rect2) -> void:
 				break
 	var rarity := String(view.get("rarity", "common"))
 	var owned := bool(view.get("owned_by_self", true))
-	var edge := _src_color(UI.RARE if rarity == "rare" else BRASS, 0.95)
+	var edge := _src_color(UI.rarity_color(rarity) if rarity != "common" else BRASS, 0.95)
 	if pending:
 		edge = _src_color(TEAL, 0.9)
 	elif not owned:
 		edge = _src_color(MUTED, 0.7)
-	var fill := Color("#17202b") if rarity == "rare" else Color("#141a1de6")
+	var fill := UI.rarity_fill(rarity)
 	if pending:
 		fill = Color("#152424e6")
 	_plate(rect, fill, edge, 8, 1)
@@ -1659,7 +1835,7 @@ func _draw_pickup_button(rect: Rect2) -> void:
 		label_tint = MUTED
 	else:
 		label = "拾取 · %s" % String(view.get("name", "武器"))
-		label_tint = UI.rarity_color(rarity) if rarity == "rare" else PAPER
+		label_tint = UI.rarity_color(rarity) if rarity != "common" else PAPER
 	_text(12, Vector2(rect.position.x, rect.position.y + 27.0), label, label_tint,
 		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true, 2)
 

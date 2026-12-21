@@ -96,6 +96,10 @@ func (w *instance) setAutoEnabled(p *player, enabled bool) {
 		w.combat.emitDenied(p, "dead")
 		return
 	}
+	if w.duels != nil && w.duels.inDuel(p.ID) {
+		w.combat.emitDenied(p, "duel")
+		return
+	}
 	if p.autoHunt {
 		return
 	}

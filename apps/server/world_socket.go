@@ -31,6 +31,7 @@ type worldEndpoint struct {
 	realmID        string
 	mapID          string
 	slot           int
+	index          int
 	hub            *realmHub
 	commands       chan func(*instance)
 	connections    chan struct{}
@@ -68,6 +69,7 @@ func newWorldEndpointWithHub(ctx context.Context, config worldConfig, store *pos
 	state.realmID = realmID
 	state.slot = slot
 	state.hub = hub
+	state.endpoint = world
 	if store != nil {
 		saved, err := store.loadMapCombat(ctx)
 		if err != nil {
@@ -153,11 +155,14 @@ func (h *worldEndpoint) flushCheckpoints(state *instance) error {
 			if p.saveFailed {
 				return fmt.Errorf("checkpoint failed for character %s", p.ID)
 			}
-			if state.writes != nil && (p.pendingSave || p.position != p.saved ||
+			if state.writes != nil && (p.pendingSave || p.position != p.saved || p.transferring != nil ||
 				state.combatDirty(p) || state.mapCombatDirty() || state.mapGrowthDirty() ||
 				state.pendingPickup != nil || state.questDirty(p)) {
 				pending = true
 			}
+		}
+		if state.writes != nil && len(state.pendingAudits) > 0 {
+			pending = true
 		}
 		if !pending {
 			return nil
@@ -274,6 +279,7 @@ type actionMessage struct {
 	RequestID *string `json:"request_id,omitempty"`
 	SkillID   *string `json:"skill_id,omitempty"`
 	NPCID     *string `json:"npc_id,omitempty"`
+	PortalID  *string `json:"portal_id,omitempty"`
 	Enabled   *bool   `json:"enabled,omitempty"`
 }
 
@@ -300,7 +306,7 @@ func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithCancel(h.ctx)
 	defer cancel()
-	p := &peer{ctx: ctx, cancel: cancel, state: make(chan snapshot, 1)}
+	p := &peer{ctx: ctx, cancel: cancel, state: make(chan snapshot, 1), notice: make(chan any, 1)}
 	reply, code, sessionKey := h.join(conn, p)
 	if code != "" {
 		if writeMessage(ctx, conn, map[string]string{"type": "rejected", "code": code}) == nil {
@@ -319,6 +325,11 @@ func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
 	for {
 		select {
 		case <-ctx.Done():
+			return
+		case notice := <-p.notice:
+			if writeMessage(ctx, conn, notice) == nil {
+				_ = conn.Close(websocket.StatusNormalClosure, "transfer")
+			}
 			return
 		case state := <-p.state:
 			if writeMessage(ctx, conn, state) != nil {
@@ -528,6 +539,9 @@ func (h *worldEndpoint) readInputs(conn *websocket.Conn, p *peer, token string) 
 			if request.NPCID != nil {
 				input.NPCID = *request.NPCID
 			}
+			if request.PortalID != nil {
+				input.PortalID = *request.PortalID
+			}
 			if request.Enabled != nil {
 				input.Enabled = *request.Enabled
 			}
@@ -553,28 +567,36 @@ func validAction(a actionMessage) bool {
 	switch a.Action {
 	case "attack":
 		return a.Held != nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
-			a.SkillID == nil && a.NPCID == nil && a.Enabled == nil
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil
 	case "target":
 		return a.Held == nil && a.Target != nil && len(*a.Target) <= 64 &&
 			a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
-			a.SkillID == nil && a.NPCID == nil && a.Enabled == nil
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil
 	case "equip", "discard":
 		return a.Held == nil && a.Target == nil && a.ItemID != nil && validActionID(*a.ItemID) &&
 			a.DropID == nil && a.RequestID == nil &&
-			a.SkillID == nil && a.NPCID == nil && a.Enabled == nil
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil
 	case "pickup":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID != nil && a.RequestID != nil &&
 			validActionID(*a.DropID) && validActionID(*a.RequestID) &&
-			a.SkillID == nil && a.NPCID == nil && a.Enabled == nil
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil
 	case "skill":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
-			a.SkillID != nil && validActionID(*a.SkillID) && a.NPCID == nil && a.Enabled == nil
+			a.SkillID != nil && validActionID(*a.SkillID) && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil
 	case "interact":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
-			a.SkillID == nil && a.NPCID != nil && validActionID(*a.NPCID) && a.Enabled == nil
+			a.SkillID == nil && a.NPCID != nil && validActionID(*a.NPCID) && a.PortalID == nil && a.Enabled == nil
+	case "portal":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.PortalID != nil && validActionID(*a.PortalID) && a.Enabled == nil
+	case "duel":
+		return a.Held == nil && a.Target != nil && len(*a.Target) <= 64 &&
+			(*a.Target == "" || validActionID(*a.Target)) &&
+			a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil
 	case "auto":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
-			a.SkillID == nil && a.NPCID == nil && a.Enabled != nil
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled != nil
 	default:
 		return false
 	}

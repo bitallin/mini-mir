@@ -25,14 +25,16 @@ const (
 )
 
 type mapLayout struct {
-	Bounds          [2]float64     `json:"bounds_m"`
-	InterestRadiusM float64        `json:"interest_radius_m"`
-	Spawn           [2]float64     `json:"spawn_xz_m"`
-	MapID           string         `json:"-"`
-	Combat          *combatProfile `json:"-"`
-	Growth          *growthProfile `json:"-"`
-	NPCs            []npcRules     `json:"-"`
-	Quests          []questRules   `json:"-"`
+	Bounds          [2]float64            `json:"bounds_m"`
+	InterestRadiusM float64               `json:"interest_radius_m"`
+	Spawn           [2]float64            `json:"spawn_xz_m"`
+	MapID           string                `json:"-"`
+	Combat          *combatProfile        `json:"-"`
+	Growth          *growthProfile        `json:"-"`
+	NPCs            []npcRules            `json:"-"`
+	Quests          []questRules          `json:"-"`
+	WorldQuests     map[string]questRules `json:"-"`
+	Portals         []portalRules         `json:"-"`
 }
 
 func (l mapLayout) mapID() string {
@@ -51,10 +53,10 @@ func loadWorldConfig(path string) (worldConfig, error) {
 	return loadWorldConfigForMap(path, testMap)
 }
 
-func loadWorldConfigForMap(path, mapID string) (worldConfig, error) {
+func loadWorldConfigs(path string, mapIDs []string) (map[string]worldConfig, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return worldConfig{}, err
+		return nil, err
 	}
 	var bundle struct {
 		SchemaVersion  int                       `json:"schema_version"`
@@ -64,61 +66,91 @@ func loadWorldConfigForMap(path, mapID string) (worldConfig, error) {
 		Growth         map[string]*growthProfile `json:"growth,omitempty"`
 		NPCs           map[string][]npcRules     `json:"npcs,omitempty"`
 		Quests         map[string][]questRules   `json:"quests,omitempty"`
+		Portals        map[string][]portalRules  `json:"portals,omitempty"`
 	}
 	if err := json.Unmarshal(raw, &bundle); err != nil {
-		return worldConfig{}, err
+		return nil, err
 	}
 	if sum, err := hex.DecodeString(bundle.ContentVersion); err != nil || len(sum) != 32 || bundle.SchemaVersion != 1 {
-		return worldConfig{}, fmt.Errorf("invalid server content version or schema")
+		return nil, fmt.Errorf("invalid server content version or schema")
 	}
-	layout, ok := bundle.Maps[mapID]
-	if !ok {
-		return worldConfig{}, fmt.Errorf("server content lacks %s", mapID)
+	if len(mapIDs) == 0 {
+		return nil, fmt.Errorf("no maps requested")
 	}
-	if layout.InterestRadiusM <= 0 || math.IsNaN(layout.InterestRadiusM) || math.IsInf(layout.InterestRadiusM, 0) {
-		return worldConfig{}, fmt.Errorf("invalid interest radius for %s", mapID)
-	}
-	for axis, extent := range layout.Bounds {
-		if extent <= 0 || math.Abs(layout.Spawn[axis]) >= extent/2 {
-			return worldConfig{}, fmt.Errorf("invalid map bounds or spawn on axis %d", axis)
+	allQuests := make(map[string]questRules)
+	for _, mapQuests := range bundle.Quests {
+		for _, quest := range mapQuests {
+			allQuests[quest.ID] = quest
 		}
 	}
-	layout.MapID = mapID
-	if profile := bundle.Combat[mapID]; profile != nil {
-		if err := validateCombatProfile(profile); err != nil {
-			return worldConfig{}, err
+	configs := make(map[string]worldConfig, len(mapIDs))
+	for _, mapID := range mapIDs {
+		if _, exists := configs[mapID]; exists {
+			continue
 		}
-		layout.Combat = profile
-	}
-	if growth := bundle.Growth[mapID]; growth != nil {
-		if layout.Combat == nil {
-			return worldConfig{}, fmt.Errorf("growth profile %s requires a combat profile", growth.ID)
+		layout, ok := bundle.Maps[mapID]
+		if !ok {
+			return nil, fmt.Errorf("server content lacks %s", mapID)
 		}
-		if err := validateGrowthProfile(growth); err != nil {
-			return worldConfig{}, err
+		if layout.InterestRadiusM <= 0 || math.IsNaN(layout.InterestRadiusM) || math.IsInf(layout.InterestRadiusM, 0) {
+			return nil, fmt.Errorf("invalid interest radius for %s", mapID)
 		}
-		if growth.Map != mapID || growth.Player.BaseMaxHP != layout.Combat.Player.MaxHP ||
-			growth.Player.BaseAttack != layout.Combat.Player.AttackDamage {
-			return worldConfig{}, fmt.Errorf("growth profile %s does not match combat player rules", growth.ID)
-		}
-		for monsterID := range layout.Combat.Monsters {
-			if _, ok := growth.Monsters[monsterID]; !ok {
-				return worldConfig{}, fmt.Errorf("growth profile %s lacks reward for %s", growth.ID, monsterID)
+		for axis, extent := range layout.Bounds {
+			if extent <= 0 || math.Abs(layout.Spawn[axis]) >= extent/2 {
+				return nil, fmt.Errorf("invalid map bounds or spawn on axis %d", axis)
 			}
 		}
-		for monsterID := range growth.Monsters {
-			if _, ok := layout.Combat.Monsters[monsterID]; !ok {
-				return worldConfig{}, fmt.Errorf("growth profile %s has unknown monster %s", growth.ID, monsterID)
+		layout.MapID = mapID
+		if profile := bundle.Combat[mapID]; profile != nil {
+			if err := validateCombatProfile(profile); err != nil {
+				return nil, err
 			}
+			layout.Combat = profile
 		}
-		layout.Growth = growth
+		if growth := bundle.Growth[mapID]; growth != nil {
+			if layout.Combat == nil {
+				return nil, fmt.Errorf("growth profile %s requires a combat profile", growth.ID)
+			}
+			if err := validateGrowthProfile(growth); err != nil {
+				return nil, err
+			}
+			if growth.Map != mapID || growth.Player.BaseMaxHP != layout.Combat.Player.MaxHP ||
+				growth.Player.BaseAttack != layout.Combat.Player.AttackDamage {
+				return nil, fmt.Errorf("growth profile %s does not match combat player rules", growth.ID)
+			}
+			for monsterID := range layout.Combat.Monsters {
+				if _, ok := growth.Monsters[monsterID]; !ok {
+					return nil, fmt.Errorf("growth profile %s lacks reward for %s", growth.ID, monsterID)
+				}
+			}
+			for monsterID := range growth.Monsters {
+				if _, ok := layout.Combat.Monsters[monsterID]; !ok {
+					return nil, fmt.Errorf("growth profile %s has unknown monster %s", growth.ID, monsterID)
+				}
+			}
+			layout.Growth = growth
+		}
+		layout.NPCs = bundle.NPCs[mapID]
+		layout.Quests = bundle.Quests[mapID]
+		layout.WorldQuests = allQuests
+		if err := validateQuestContent(layout, layout.NPCs, layout.Quests); err != nil {
+			return nil, err
+		}
+		layout.Portals = bundle.Portals[mapID]
+		if err := validatePortalRules(layout); err != nil {
+			return nil, err
+		}
+		configs[mapID] = worldConfig{bundle.ContentVersion, layout}
 	}
-	layout.NPCs = bundle.NPCs[mapID]
-	layout.Quests = bundle.Quests[mapID]
-	if err := validateQuestContent(layout, layout.NPCs, layout.Quests); err != nil {
+	return configs, nil
+}
+
+func loadWorldConfigForMap(path, mapID string) (worldConfig, error) {
+	configs, err := loadWorldConfigs(path, []string{mapID})
+	if err != nil {
 		return worldConfig{}, err
 	}
-	return worldConfig{bundle.ContentVersion, layout}, nil
+	return configs[mapID], nil
 }
 
 type position struct {
@@ -163,6 +195,7 @@ type peer struct {
 	ctx        context.Context
 	cancel     context.CancelFunc
 	state      chan snapshot
+	notice     chan any
 	combatView map[string]string
 }
 
@@ -191,6 +224,8 @@ type player struct {
 	auto               autoState
 	autoWantAttack     bool
 	autoWantSkill      string
+	ticketMode         bool
+	transferring       *portalTransfer
 }
 
 type instance struct {
@@ -204,6 +239,10 @@ type instance struct {
 	growth           *growth
 	quests           *questSystem
 	automation       *automation
+	duels            *duelSystem
+	portals          map[string]portalRules
+	endpoint         *worldEndpoint
+	pendingAudits    []settlementAudit
 	tick             uint64
 	nextID           uint64
 	players          map[string]*player // keyed by opaque resume token
@@ -222,7 +261,14 @@ func (w *instance) notePlayerAdded(p *player) {
 	if p.hubKey == "" {
 		p.hubKey = p.ID
 	}
-	w.hub.playerAdded(w.slot, p.hubKey)
+	w.hub.playerAdded(w.hubIndex(), p.hubKey)
+}
+
+func (w *instance) hubIndex() int {
+	if w.endpoint != nil {
+		return w.endpoint.index
+	}
+	return w.slot
 }
 
 func (w *instance) notePlayerRemoved(p *player) {
@@ -232,7 +278,7 @@ func (w *instance) notePlayerRemoved(p *player) {
 	if p.hubKey == "" {
 		p.hubKey = p.ID
 	}
-	w.hub.playerRemoved(w.slot, p.hubKey)
+	w.hub.playerRemoved(w.hubIndex(), p.hubKey)
 }
 
 func (w *instance) realmLabel() string {
@@ -284,6 +330,7 @@ func (w *instance) attachStored(p *peer, token string, record storedPlayer, now 
 	if current.connection != nil {
 		return welcome{}, "session_active"
 	}
+	current.ticketMode = false
 	current.connection = p
 	current.generation++
 	current.dx, current.dz, current.inputSeq = 0, 0, 0
@@ -338,6 +385,7 @@ func (w *instance) attachTicket(p *peer, key string, info ticketInfo, record sto
 	if current.connection != nil {
 		return welcome{}, "session_active"
 	}
+	current.ticketMode = true
 	current.connection = p
 	current.generation++
 	current.dx, current.dz, current.inputSeq = 0, 0, 0
@@ -350,7 +398,11 @@ func (w *instance) attachTicket(p *peer, key string, info ticketInfo, record sto
 }
 
 func newInstance(layout mapLayout) *instance {
-	w := &instance{id: rand.Text(), realmID: testRealm, mapID: layout.mapID(), layout: layout, players: make(map[string]*player)}
+	w := &instance{id: rand.Text(), realmID: testRealm, mapID: layout.mapID(), layout: layout,
+		players: make(map[string]*player), portals: make(map[string]portalRules)}
+	for _, portal := range layout.Portals {
+		w.portals[portal.ID] = portal
+	}
 	if layout.Combat != nil {
 		w.combat = newCombat(layout.Combat)
 		if layout.Growth != nil {
@@ -359,6 +411,7 @@ func newInstance(layout mapLayout) *instance {
 		}
 		w.quests = newQuestSystem(layout)
 		w.automation = newAutomation()
+		w.duels = newDuelSystem()
 	}
 	return w
 }
@@ -393,6 +446,7 @@ func (w *instance) attachWithCreation(p *peer, token string, createIfMissing boo
 	if current.connection != nil {
 		return welcome{}, "session_active"
 	}
+	current.ticketMode = false
 	current.connection = p
 	current.generation++
 	current.dx, current.dz, current.inputSeq = 0, 0, 0
@@ -430,10 +484,14 @@ func (w *instance) prune(now time.Time) {
 			}
 			p.pickupRequest = nil
 			w.clearAuto(p)
+			if w.duels != nil {
+				w.duels.disconnect(w, p.ID)
+			}
 		}
 		if p.connection == nil && !now.Before(p.expiresAt) &&
-			(w.writes == nil || (!p.pendingSave && !p.saveFailed && p.position == p.saved &&
-				!w.combatDirty(p) && !w.mapCombatDirty() && !w.mapGrowthDirty() && w.pendingPickup == nil)) {
+			(w.writes == nil || (!p.pendingSave && !p.saveFailed && p.position == p.saved && p.transferring == nil &&
+				!w.combatDirty(p) && !w.mapCombatDirty() && !w.mapGrowthDirty() && w.pendingPickup == nil &&
+				len(w.pendingAudits) == 0)) {
 			delete(w.players, token)
 			w.notePlayerRemoved(p)
 		}
@@ -445,6 +503,9 @@ func (w *instance) step(now time.Time) {
 	w.prune(now)
 	if w.automation != nil {
 		w.automation.drive(w)
+	}
+	if w.duels != nil {
+		w.duels.step(w)
 	}
 	distance := moveSpeed * tickPeriod.Seconds()
 	for _, p := range w.players {
@@ -640,6 +701,7 @@ func (w *instance) scheduleCheckpoints(now time.Time, flush bool) {
 	mapCombatDirty := w.mapCombatDirty()
 	dropsDirty := w.mapGrowthDirty()
 	pendingPickup := w.pendingPickup
+	auditDirty := len(w.pendingAudits) > 0
 	mapScheduled := false
 	for _, token := range tokens {
 		p := w.players[token]
@@ -650,16 +712,17 @@ func (w *instance) scheduleCheckpoints(now time.Time, flush bool) {
 		fighterDirty := w.combatDirty(p)
 		pickupOwner := pendingPickup != nil && pendingPickup.token == token
 		questDirty := w.questDirty(p)
-		ownDirty := positionDirty || fighterDirty || pickupOwner || questDirty
+		transferring := p.transferring != nil
+		ownDirty := positionDirty || fighterDirty || pickupOwner || questDirty || transferring
 		// While a pickup is in flight only its own checkpoint may persist drops;
 		// that transaction removes the drop and adds the item atomically.
-		wantDrops := dropsDirty && (pendingPickup == nil || pickupOwner)
-		wantMap := mapCombatDirty || wantDrops
+		wantDrops := dropsDirty && (pendingPickup == nil || pickupOwner) && !transferring
+		wantMap := mapCombatDirty || wantDrops || auditDirty
 		if !ownDirty {
 			if !wantMap || mapScheduled || (!flush && w.tick < w.nextMapSaveTick) {
 				continue
 			}
-		} else if !flush && !pickupOwner {
+		} else if !flush && !pickupOwner && !transferring {
 			active := p.connection != nil && now.Sub(p.lastInputAt) < inputLifetime && (p.dx != 0 || p.dz != 0)
 			if active && w.tick < p.nextSaveTick {
 				continue
@@ -667,13 +730,28 @@ func (w *instance) scheduleCheckpoints(now time.Time, flush bool) {
 		}
 		point := checkpoint{token: token, characterID: p.ID, operationID: rand.Text(),
 			expectedRevision: p.revision, position: p.position}
+		if len(w.pendingAudits) > 0 {
+			point.audits = append(point.audits, w.pendingAudits...)
+		}
+		if p.transferring != nil {
+			transfer := *p.transferring
+			point.transfer = &transfer
+			point.audits = append(point.audits, settlementAudit{
+				SettlementID: transfer.SettlementID, Kind: "transfer", SubjectID: p.ID,
+				TargetID: transfer.TargetMapID,
+				Detail: map[string]any{"portal": transfer.PortalID, "from_map": w.mapID, "to_map": transfer.TargetMapID,
+					"x": transfer.X, "z": transfer.Z, "tick": w.tick},
+			})
+		}
 		if w.combat != nil {
-			if p.fighter != nil {
+			if p.fighter != nil && p.transferring == nil {
 				point.fighterVersion = p.fighter.version
 				point.combat = w.combat.exportPlayerCombat(p)
 			}
 			point.mapVersion = w.combat.mapVersion
-			point.mapCombat = w.combat.exportMapCombat()
+			if p.transferring == nil || mapCombatDirty {
+				point.mapCombat = w.combat.exportMapCombat()
+			}
 			if w.growth != nil {
 				point.progress = w.growth.exportProgress(p)
 				if wantDrops || pickupOwner {
@@ -717,6 +795,12 @@ func (w *instance) completeCheckpoint(result checkpointResult) {
 	}
 	p.pendingSave = false
 	if result.err != nil {
+		if p.transferring != nil {
+			if w.hub != nil {
+				w.hub.releaseTransfer(p.hubKey)
+			}
+			p.transferring = nil
+		}
 		p.saveFailed = true
 		// A failed checkpoint for the pickup owner fences the character. Release
 		// its reservation even if the failed write was an earlier one, so the
@@ -729,6 +813,11 @@ func (w *instance) completeCheckpoint(result checkpointResult) {
 		if p.connection != nil {
 			p.connection.cancel()
 		}
+		return
+	}
+	w.clearPersistedAudits(result.audits)
+	if result.transfer != nil {
+		w.completeTransfer(result.token, p, result.transfer)
 		return
 	}
 	p.saved = result.position
@@ -751,6 +840,43 @@ func (w *instance) completeCheckpoint(result checkpointResult) {
 		w.pendingPickup = nil
 		if w.growth != nil {
 			w.growth.confirmPickup(w, active)
+		}
+	}
+}
+
+func (w *instance) clearPersistedAudits(audits []settlementAudit) {
+	if len(audits) == 0 || len(w.pendingAudits) == 0 {
+		return
+	}
+	persisted := make(map[string]bool, len(audits))
+	for _, audit := range audits {
+		persisted[audit.SettlementID] = true
+	}
+	remaining := w.pendingAudits[:0]
+	for _, audit := range w.pendingAudits {
+		if !persisted[audit.SettlementID] {
+			remaining = append(remaining, audit)
+		}
+	}
+	w.pendingAudits = remaining
+}
+
+func (w *instance) completeTransfer(token string, p *player, transfer *portalTransfer) {
+	conn := p.connection
+	if w.duels != nil {
+		w.duels.disconnect(w, p.ID)
+	}
+	if w.hub != nil {
+		if !w.hub.completeTransfer(p.hubKey, time.Now()) {
+			w.hub.playerRemoved(w.hubIndex(), p.hubKey)
+		}
+	}
+	delete(w.players, token)
+	if conn != nil {
+		select {
+		case conn.notice <- map[string]any{"type": "transfer", "map_id": transfer.TargetMapID, "portal": transfer.PortalID}:
+		default:
+			conn.cancel()
 		}
 	}
 }

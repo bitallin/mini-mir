@@ -12,6 +12,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -37,6 +38,7 @@ type accountAPI struct {
 	mapID          string
 	contentVersion string
 	layout         mapLayout
+	layouts        map[string]mapLayout
 	hub            *realmHub
 	store          *postgresStore
 	nextSpawn      atomic.Uint64
@@ -199,6 +201,17 @@ func (api *accountAPI) authenticate(w http.ResponseWriter, r *http.Request) (acc
 		return accountRecord{}, false
 	}
 	return account, true
+}
+
+func (api *accountAPI) layoutForMap(mapID string) (mapLayout, bool) {
+	if api.layouts != nil {
+		layout, ok := api.layouts[mapID]
+		return layout, ok
+	}
+	if mapID == "" || mapID == api.mapID {
+		return api.layout, true
+	}
+	return mapLayout{}, false
 }
 
 func (api *accountAPI) handleRealms(w http.ResponseWriter, _ *http.Request) {
@@ -405,7 +418,7 @@ func (api *accountAPI) handleEnterCharacter(w http.ResponseWriter, r *http.Reque
 		writeAPIError(w, http.StatusServiceUnavailable, "realm_closed", "realm is under maintenance")
 		return
 	}
-	character, err := api.store.loadOwnedCharacter(r.Context(), account.ID, api.realmID, api.mapID, characterID)
+	character, err := api.store.loadOwnedCharacter(r.Context(), account.ID, api.realmID, characterID)
 	if err != nil {
 		if errors.Is(err, errCharacterAbsent) {
 			writeAPIError(w, http.StatusNotFound, "character_not_found", "character does not belong to this account")
@@ -414,9 +427,18 @@ func (api *accountAPI) handleEnterCharacter(w http.ResponseWriter, r *http.Reque
 		}
 		return
 	}
+	mapID := character.MapID
+	if mapID == "" {
+		mapID = api.mapID
+	}
+	layout, ok := api.layoutForMap(mapID)
+	if !ok {
+		writeAPIError(w, http.StatusServiceUnavailable, "realm_unavailable", "character map is not hosted by this realm")
+		return
+	}
 	if math.IsNaN(character.X) || math.IsNaN(character.Z) ||
-		math.Abs(character.X) > api.layout.Bounds[0]/2 || math.Abs(character.Z) > api.layout.Bounds[1]/2 {
-		writeAPIError(w, http.StatusInternalServerError, "invalid_saved_position", "character position is outside the realm map")
+		math.Abs(character.X) > layout.Bounds[0]/2 || math.Abs(character.Z) > layout.Bounds[1]/2 {
+		writeAPIError(w, http.StatusInternalServerError, "invalid_saved_position", "character position is outside the saved map")
 		return
 	}
 	if api.hub == nil {
@@ -424,16 +446,22 @@ func (api *accountAPI) handleEnterCharacter(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	now := time.Now()
-	slot, ok := api.hub.assignSlot(characterID, now)
+	endpointIndex, ok := api.hub.assignSlotForMap(characterID, mapID, now)
 	if !ok {
 		writeAPIError(w, http.StatusServiceUnavailable, "realm_full", "all map instances in the realm are full")
 		return
 	}
+	endpoint := api.hub.endpointAt(endpointIndex)
+	if endpoint == nil {
+		writeAPIError(w, http.StatusServiceUnavailable, "realm_unavailable", "the realm has no running map instance")
+		return
+	}
+	slot := endpoint.slot
 	ticket := randomToken()
 	expiresAt := now.Add(ticketTTL)
 	if err := api.store.createWorldTicket(r.Context(), tokenDigest(ticket), account.ID, api.realmID,
-		api.mapID, characterID, slot, expiresAt); err != nil {
-		api.hub.releaseReservation(characterID, slot, now)
+		mapID, characterID, slot, expiresAt); err != nil {
+		api.hub.releaseReservation(characterID, endpointIndex, now)
 		if errors.Is(err, errWorldFenced) {
 			writeAPIError(w, http.StatusServiceUnavailable, "storage_conflict", "world ownership has changed")
 		} else {
@@ -441,11 +469,15 @@ func (api *accountAPI) handleEnterCharacter(w http.ResponseWriter, r *http.Reque
 		}
 		return
 	}
+	wsPath := fmt.Sprintf("/world?slot=%d", slot)
+	if mapID != api.mapID {
+		wsPath += "&map=" + url.QueryEscape(mapID)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ticket": ticket, "expires_at": expiresAt.UTC().Format(time.RFC3339),
 		"expires_in_s": int(ticketTTL.Seconds()),
-		"realm_id":     api.realmID, "map_id": api.mapID, "instance_slot": slot,
-		"ws_path":   fmt.Sprintf("/world?slot=%d", slot),
+		"realm_id":     api.realmID, "map_id": mapID, "instance_slot": slot,
+		"ws_path":   wsPath,
 		"character": map[string]any{"id": character.ID, "name": character.Name, "level": 1},
 	})
 }

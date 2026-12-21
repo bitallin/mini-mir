@@ -38,12 +38,14 @@ func _initialize() -> void:
 	hud.configure_growth(bundle.get("growth", {}).get(MAP_ID, {}))
 	hud.configure_skills(bundle.get("combat", {}).get(MAP_ID, {}))
 	hud.configure_quests(bundle.get("quests", {}).get(MAP_ID, []), bundle.get("npcs", {}).get(MAP_ID, []))
+	hud.configure_portals(bundle.get("portals", {}).get(MAP_ID, []))
 	await process_frame
 	_check_layout()
 	await _check_interaction()
 	await _check_targeting()
 	await _check_growth_interaction()
 	await _check_phase6_controls()
+	await _check_phase7_controls()
 	await _check_visual_states()
 	if errors.is_empty():
 		print("PASS combat HUD %dx%d notch=%s" % [int(size.x), int(size.y), notch])
@@ -99,13 +101,14 @@ func _check_layout() -> void:
 	var pickup: Rect2 = rects["pickup"]
 	var skill: Rect2 = rects["skill"]
 	var auto_rect: Rect2 = rects["auto"]
+	var duel: Rect2 = rects["duel"]
 	var quest: Rect2 = rects["quest"]
 	var interact: Rect2 = rects["interact"]
 	var dialogue: Rect2 = rects["dialogue"]
 	var named := {
 		"identity": identity, "target": target, "minimap": minimap,
 		"stick": stick, "attack": attack, "hint": hint, "change_server": change,
-		"bag": bag, "pickup": pickup, "skill": skill, "auto": auto_rect,
+		"bag": bag, "pickup": pickup, "skill": skill, "auto": auto_rect, "duel": duel,
 		"quest": quest, "interact": interact, "dialogue": dialogue,
 	}
 	for name: String in named:
@@ -117,6 +120,9 @@ func _check_layout() -> void:
 			["pickup", "attack"], ["pickup", "hint"], ["pickup", "stick"], ["pickup", "target"],
 			["skill", "attack"], ["skill", "pickup"], ["skill", "hint"], ["skill", "stick"],
 			["auto", "pickup"], ["auto", "skill"], ["auto", "target"], ["auto", "minimap"],
+			["duel", "pickup"], ["duel", "auto"], ["duel", "minimap"], ["duel", "change_server"],
+			["duel", "hint"], ["duel", "quest"], ["duel", "interact"], ["duel", "stick"],
+			["duel", "target"], ["duel", "dialogue"],
 			["quest", "identity"], ["quest", "interact"], ["quest", "hint"], ["quest", "stick"],
 			["interact", "hint"], ["interact", "dialogue"], ["dialogue", "hint"], ["dialogue", "stick"]]:
 		if _overlaps(named[pair[0]], named[pair[1]]):
@@ -752,6 +758,115 @@ func _check_phase6_controls() -> void:
 			["unknown_npc", "此处无人回应"]]:
 		if UI.denial_text(pair[0]) != pair[1]:
 			_fail("Phase 6 denial copy mismatch for %s: %s" % [pair[0], UI.denial_text(pair[0])])
+	hud.set_online(false, "连接已断开")
+	await process_frame
+
+
+func _check_phase7_controls() -> void:
+	hud.set_online(true)
+	hud.set_self_state({
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"skill": "", "skill_cd": 0, "auto": false, "duel": "",
+	}, 18, 60, Vector2(-4, 18), Vector2(1, 0), false)
+	var no_npcs: Array[Dictionary] = []
+	var no_portals: Array[Dictionary] = []
+	hud.set_npcs(no_npcs)
+	hud.set_portals(no_portals)
+	var remotes: Array[Dictionary] = [{
+		"id": "2", "name": "同行者 2", "hp": 120, "max_hp": 120, "alive": true,
+		"in_safe": false, "duel": "", "world_pos": Vector3(-2.0, 0, 18.0), "height_m": 1.66,
+	}]
+	var no_monsters: Array[Dictionary] = []
+	hud.set_entities(no_monsters, remotes)
+	hud.set_quest_state({})
+	await process_frame
+	var duel_requests: Array[String] = []
+	var interact_requests: Array[String] = []
+	hud.duel_requested.connect(func(target_id: String) -> void:
+		if not duel_requests.has(target_id):
+			duel_requests.append(target_id)
+	)
+	hud.interact_requested.connect(func(target_id: String) -> void: interact_requests.append(target_id))
+	var rects: Dictionary = hud.layout_rects()
+	if not bool(hud.call("_duel_button_active")):
+		_fail("duel button inactive near an arena-side peer")
+	else:
+		_tap((rects["duel"] as Rect2).get_center(), 91)
+		await process_frame
+		if duel_requests != ["2"]:
+			_fail("duel button did not request a duel: %s" % [duel_requests])
+	duel_requests.clear()
+	_key(KEY_G)
+	await process_frame
+	if duel_requests != ["2"]:
+		_fail("G key did not request a duel: %s" % [duel_requests])
+	duel_requests.clear()
+	# Authoritative duel state turns the control into a forfeit action.
+	hud.set_self_state({
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"skill": "", "skill_cd": 0, "auto": false, "duel": "2",
+	}, 18, 60, Vector2(-4, 18), Vector2(1, 0), false)
+	await process_frame
+	if hud.duel_opponent_id != "2" or not bool(hud.call("_duel_button_active")):
+		_fail("active duel state was not parsed into the HUD")
+	_tap((rects["duel"] as Rect2).get_center(), 92)
+	await process_frame
+	if duel_requests != [""]:
+		_fail("active duel button did not request forfeit: %s" % [duel_requests])
+	duel_requests.clear()
+	hud.set_self_state({
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"skill": "", "skill_cd": 0, "auto": false, "duel": "",
+	}, 18, 60, Vector2(-4, 18), Vector2(1, 0), false)
+	hud.set_duel_invite("2", "同行者 2")
+	await process_frame
+	if String(hud.call("_duel_target_id")) != "2":
+		_fail("duel invite target was not exposed by the HUD")
+	_key(KEY_G)
+	await process_frame
+	if duel_requests != ["2"]:
+		_fail("duel invite acceptance did not request the inviter: %s" % [duel_requests])
+	duel_requests.clear()
+	hud.set_duel_invite("", "")
+	hud.set_self_state({
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"skill": "", "skill_cd": 0, "auto": false, "duel": "",
+	}, 18, 60, Vector2(-4, 18), Vector2(1, 0), true)
+	await process_frame
+	if bool(hud.call("_duel_button_active")):
+		_fail("duel button stayed active inside the safe zone")
+	# Safe-zone portal interaction reuses E/tap with a portal label.
+	hud.configure_portals([{"id": "portal.test", "display_name": "烬冠圣所", "position_xz": [-4.0, 18.0], "radius_m": 2.4}])
+	var portal_views: Array[Dictionary] = [{
+		"id": "portal.test", "kind": "portal", "name": "烬冠圣所",
+		"world_pos": Vector3(-4.0, 0, 18.0), "height_m": 2.4, "in_range": true,
+	}]
+	hud.set_portals(portal_views)
+	await process_frame
+	if String(hud.call("_interact_npc").get("kind", "")) != "portal":
+		_fail("in-range portal was not offered as the interact target")
+	_tap((rects["interact"] as Rect2).get_center(), 93)
+	await process_frame
+	if interact_requests != ["portal.test"]:
+		_fail("portal interact button did not emit the portal id: %s" % [interact_requests])
+	interact_requests.clear()
+	_key(KEY_E)
+	await process_frame
+	if interact_requests != ["portal.test"]:
+		_fail("E did not emit the portal id: %s" % [interact_requests])
+	interact_requests.clear()
+	var cleared_portals: Array[Dictionary] = []
+	hud.set_portals(cleared_portals)
+	# Epic rarity and Phase 7 denial copy.
+	if UI.rarity_label("epic") != "史诗" or UI.rarity_color("epic") != UI.EPIC:
+		_fail("epic rarity presentation constants mismatch")
+	if UI.ICON_EPIC == null or UI.SEAL_EPIC == null:
+		_fail("epic rarity icons were not loaded")
+	for pair in [["unknown_portal", "此处没有传送门"], ["level_too_low", "等级不足"],
+			["portal_unavailable", "传送门暂不可用"], ["duel_active", "决斗进行中"],
+			["invalid_target", "目标无效"], ["safe_zone", "营地内无法决斗"], ["world_full", "目标地图已满"]]:
+		if UI.denial_text(pair[0]) != pair[1]:
+			_fail("Phase 7 denial copy mismatch for %s: %s" % [pair[0], UI.denial_text(pair[0])])
 	hud.set_online(false, "连接已断开")
 	await process_frame
 

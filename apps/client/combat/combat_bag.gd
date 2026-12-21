@@ -232,7 +232,9 @@ func _draw() -> void:
 		var tint := UI.rarity_color(slot_rarity)
 		var edge := UI.PAPER if index == selected else (UI.alpha(tint, 0.75) if filled else Color("#3d3740"))
 		var fill := Color("#20232b")
-		if filled and slot_rarity == "rare":
+		if filled and slot_rarity == "epic":
+			fill = Color("#231b33")
+		elif filled and slot_rarity == "rare":
 			fill = Color("#1c2632")
 		elif filled:
 			fill = Color("#23252a")
@@ -245,12 +247,14 @@ func _draw() -> void:
 	var discard_fill := Color("#3b2420") if confirm_discard else (Color("#1f2026") if discard_enabled else Color("#19191e"))
 	UI.plate(self, discard_rect, discard_fill,
 		UI.RED_LIGHT if confirm_discard else (Color("#6b5a4c") if discard_enabled else Color("#343136")), 6, 1, false)
-	# Textures grouped by atlas: crest, common weapons, rare weapons, seals.
+	# Textures grouped by atlas: crest, common weapons, rare weapons, epic weapons, seals.
 	UI.crest(self, panel.position + Vector2(34, 28), 18.0)
 	var common_icons: Array[Dictionary] = []
 	var rare_icons: Array[Dictionary] = []
+	var epic_icons: Array[Dictionary] = []
 	var common_seals: Array[Dictionary] = []
 	var rare_seals: Array[Dictionary] = []
+	var epic_seals: Array[Dictionary] = []
 	for index in slots.size():
 		if index >= bag.size():
 			break
@@ -260,31 +264,38 @@ func _draw() -> void:
 		var slot_rarity := String(slot_def.get("rarity", "common"))
 		var icon := {"rect": Rect2(slot_rect.position + Vector2(9, 3), Vector2(64, 64)),
 			"item": String(slot_entry.get("item", ""))}
-		if slot_rarity == "rare":
+		if slot_rarity == "epic":
+			epic_icons.append(icon)
+			epic_seals.append({"center": slot_rect.position + Vector2(67, 15), "radius": 7.5})
+		elif slot_rarity == "rare":
 			rare_icons.append(icon)
+			rare_seals.append({"center": slot_rect.position + Vector2(67, 15), "radius": 7.5})
 		else:
 			common_icons.append(icon)
-		if slot_rarity == "rare":
-			rare_seals.append({"center": slot_rect.position + Vector2(67, 15), "radius": 7.5})
 	if not entry.is_empty():
 		var detail_icon := {"rect": Rect2(card.position + Vector2(89, 6), Vector2(90, 90)),
 			"item": String(entry.get("item", ""))}
-		if rarity == "rare":
+		if rarity == "epic":
+			epic_icons.append(detail_icon)
+			epic_seals.append({"center": card.position + Vector2(206, 28), "radius": 12.0})
+		elif rarity == "rare":
 			rare_icons.append(detail_icon)
-		else:
-			common_icons.append(detail_icon)
-		if rarity == "rare":
 			rare_seals.append({"center": card.position + Vector2(206, 28), "radius": 12.0})
 		else:
+			common_icons.append(detail_icon)
 			common_seals.append({"center": card.position + Vector2(206, 28), "radius": 12.0})
 	for icon in common_icons:
 		UI.weapon_icon(self, icon["rect"], "common")
 	for icon in rare_icons:
 		UI.weapon_icon(self, icon["rect"], "rare")
+	for icon in epic_icons:
+		UI.weapon_icon(self, icon["rect"], "epic")
 	for seal in common_seals:
 		UI.quality_seal(self, seal["center"], float(seal["radius"]), "common")
 	for seal in rare_seals:
 		UI.quality_seal(self, seal["center"], float(seal["radius"]), "rare")
+	for seal in epic_seals:
+		UI.quality_seal(self, seal["center"], float(seal["radius"]), "epic")
 	# Text runs grouped by font size/weight to keep batching tight.
 	var texts: Array[Dictionary] = []
 	_queue_text(texts, 18, panel.position + Vector2(60, 35), "行囊 · 武器   %d/%d" % [bag.size(), capacity],
@@ -306,7 +317,7 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, -1.0, true, 2)
 		_queue_text(texts, 11, slot_rect.position + Vector2(0, 77),
 			"攻击 +%d" % int(slot_def.get("attack_bonus", 0)),
-			tint if slot_rarity == "rare" else UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, slot_rect.size.x, true)
+			tint if slot_rarity != "common" else UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, slot_rect.size.x, true)
 	_queue_text(texts, 13, panel.position + Vector2(22, 298),
 		"穿戴中  %s  ·  攻击 %d" % [String(active_def.get("display_name", "—")), int(growth.get("attack", 0))], UI.PAPER)
 	if entry.is_empty():
@@ -317,7 +328,7 @@ func _draw() -> void:
 			"%s · %s" % [UI.rarity_label(rarity), String(definition.get("display_name", "武器"))],
 			UI.rarity_color(rarity), HORIZONTAL_ALIGNMENT_CENTER, card.size.x, true)
 		var bonus := int(definition.get("attack_bonus", 0))
-		var description := "初始武器" if starter else "月脉开环"
+		var description := "初始武器" if starter else ("烬冠遗物" if rarity == "epic" else "月脉开环")
 		_queue_text(texts, 13, card.position + Vector2(0, 142),
 			"攻击 +%d · %s" % [bonus, description], UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, card.size.x)
 		var current_bonus := int(active_def.get("attack_bonus", 0))

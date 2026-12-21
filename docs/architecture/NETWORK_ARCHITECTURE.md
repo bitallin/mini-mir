@@ -69,6 +69,16 @@ PostgreSQL 保存角色 ID 和续接令牌 SHA-256 摘要，并在同一检查�
 - **持久化与语义**：Schema v5 在 `characters` 与 `position_checkpoints` 增加 `quest_state JSONB`，随既有受所有权/修订/幂等保护的事务原子提交；Schema v6 为 `pickup_claims` 增加 `instance_slot` 并重铸 `(realm, instance_slot, character_id, request_id)` 主键与 `(realm, instance_slot, map_id, drop_id)` 唯一约束，修复多槽位同 `drop.N` 碰撞。自动战斗不持久化，死亡/手动动作/断线/重启后关闭；客户端 `WorldConnection` 增加技能/交互/自动动作请求与待发送队列、快照/事件严格解析，`CombatStage` 从内容加载 NPC/任务并驱动对话、任务追踪、战技与自动反馈。
 - **资源观测与边界**：64 账号会话×3 槽位密集自动堆叠（每图 16–24 人全部自动战斗，观察者平均可见 22 名活跃玩家）实测快照均值 6,627.7 B/10 Hz 帧、下行 P50/P95 约 69.6/70.5 KiB/s，超过正常兴趣 20 KiB/s 目标；快照均值分解为顶层玩家位置约 2,460 B、稀疏 `combat.players` 约 2,746 B、怪物约 649 B、事件约 520 B、掉落约 12 B、其它约 242 B。`worldload` 已输出该分解与自动事件计数供后续评估短会话 ID、坐标/朝向量化、位置/状态降频或合并、二进制/压缩协议；Phase 5 环线正常密度门禁继续断言 ≤20 KiB/s，不因密集压力放宽。
 
+## Phase 7 地图扩展与对抗协议（2026-12-21）
+
+继续使用协议版本 **2**、同一 WebSocket 与 `combat` 子视图，仅以可选字段加法扩展；所有新字段沿用严格解码与客户端长度/类型/枚举校验，畸形输入关闭连接。
+
+- **传送**：上行 `action:"portal"` 必带 `portal_id`（`portal.*`，≤64，允许字符 `._:-`），与其他动作字段互斥；服务端校验存活、未知门、距离/半径、施法/拾取/决斗中、等级门槛、安全区/地图槽位可用（`denied.reason` 覆盖 `unknown_portal`、`level_too_low`、`too_far`、`casting`、`duel_active`、`busy`、`world_full`/`realm_full`、`portal_unavailable`）。提交成功后服务端发送顶层 `{"type":"transfer","map_id":"map.…","portal":"portal.…"}` 并以正常关闭原因 `transfer` 断开源连接；客户端清除旧票据/待发动作，以账号 `/enter` 新票据重连（`ws_path` 含 `map=`）。提交前中断无通知，新票据仍指回源图，客户端按源图恢复；`ticket_invalid` 在取票竞态中回到重试。
+- **决斗**：上行 `action:"duel"` 必带 `target`（在线角色 ID 或空串表示取消/拒绝/认输，≤64），与 `portal`/`skill`/`auto` 等字段互斥；服务端校验自我邀请、目标离线/倒地、决斗中、安全区等并回 `denied.reason`（`invalid_target`、`duel_active`、`safe_zone`、`dead` 等）。`combat.events` 增加 `kind:"duel"`（`source`/`target` 与 `reason=requested/started/declined/cancelled/finished`）；`combat.players[]` 增加可选 `duel` 对手角色 ID（无决斗省略），对观察者可见；安全区内对手免疫 PvP 命中。
+- **事件与快照**：`combat.events` 增加 `kind:"enrage"`（`source` 为 BOSS 实体 ID，生命首次跨过半血阈值发出一次）；既有 `death`/`loot`/`pickup`/`denied` 复用；`monsters[]` 沿用既有字段（含 `template`/`state`/`warning`）；史诗掉落通过既有 `drops[]` 的 `item` 与空 `owner` 暴露给所有观察者。客户端不因新增事件/字段改变基线+增量合并语义。
+- **持久化与审计**：Schema v7（`migrations/007_maps_audit.sql`）为 `position_checkpoints` 增加可空 `map_id` 并回填，新增 `settlement_audit` 表保存 `transfer`/`boss_kill`/`duel` 结算（`kind`、主体/目标、胜败者、掉落/物品、`detail JSONB`、地图/槽位、时间）；转图时检查点事务更新角色地图/位置、清空源图 `combat_state` 并在同一事务写审计，提交后旧源图围栏拒绝继续写入。角色票据读取按 `map_id` 定位，保证重启/重连从目标地图槽位恢复。
+- **观测**：`GET /metrics` 维度不变，仍按地图槽位/会话/检查点统计；`tools/phase7/check.py` 的 `journey`/`arena` 记录实际快照字节、会话、Tick 与检查点指标；本地两地图 2 客户端 BOSS/决斗 39.6 s 场景未替代多客户端同屏或双图压力测试。
+
 ## 后续协议与演进
 
 | 消息 | 初始化字段与职责 |

@@ -13,7 +13,7 @@ const ACTION_INTERVAL_MS := 100
 const MONSTER_STATES := ["idle", "chase", "windup", "recover", "return", "dead"]
 const BRIEF_GROWTH_KEYS := ["level", "item"]
 const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "dodge", "death", "respawn",
-	"xp", "loot", "pickup", "equip", "discard", "levelup", "skill_swing", "talk", "auto"]
+	"xp", "loot", "pickup", "equip", "discard", "levelup", "skill_swing", "talk", "auto", "enrage", "duel"]
 const QUEST_STATES := ["available", "active", "completed"]
 const HANDSHAKE_LIMIT_MS := 3500
 const SNAPSHOT_LIMIT_MS := 4000
@@ -46,6 +46,8 @@ var move_intent: Vector2 = Vector2.ZERO
 var attack_held := false
 var pickup_pending: bool = false
 var ticket_mode: bool = false
+var transfer_pending: bool = false
+var transfer_map_id: String = ""
 var auto_active: bool = false
 var self_skill: String = ""
 var self_skill_cd: int = 0
@@ -80,6 +82,9 @@ var _pending_skill := ""
 var _pending_interact := ""
 var _pending_auto_set := false
 var _pending_auto_enabled := false
+var _pending_portal := ""
+var _pending_duel := ""
+var _duel_pending := false
 
 
 func start(url: String, content_version: String) -> void:
@@ -191,8 +196,32 @@ func _process(_delta: float) -> void:
 
 	if _socket == null:
 		return
+	if ready == WebSocketPeer.STATE_CLOSED and state == State.ONLINE and _socket.get_close_code() == 1000 \
+			and _socket.get_close_reason() == "transfer":
+		# The server commits a transfer checkpoint before closing. Even if the
+		# final notice frame is lost with the close, the close reason still
+		# tells us to obtain a fresh ticket for the character's persisted map.
+		transfer_pending = true
+		_pending_portal = ""
+		_pending_duel = ""
+		_duel_pending = false
+		if ticket_mode:
+			_ticket = ""
+			_ticket_url = ""
+			_ticket_waiting = false
+			_request_ticket()
+		else:
+			_retry(now)
+		return
 	if ready == WebSocketPeer.STATE_CLOSED and state == State.JOINING and _socket.get_close_code() == 1008:
-		_reject(_socket.get_close_reason())
+		var close_reason := _socket.get_close_reason()
+		if close_reason == "ticket_invalid" and ticket_mode:
+			_ticket = ""
+			_ticket_url = ""
+			_ticket_waiting = false
+			_retry(now)
+			return
+		_reject(close_reason)
 		return
 	if ready == WebSocketPeer.STATE_CLOSED or now >= _deadline:
 		_retry(now)
@@ -259,6 +288,8 @@ func _handle_message(message: Dictionary, now: int) -> void:
 		realm_id = str(message.get("realm_id", ""))
 		instance_slot = int(message.get("instance_slot", 0))
 		bounds = Vector2(float(extent[0]), float(extent[1]))
+		transfer_pending = false
+		transfer_map_id = ""
 		if not ticket_mode:
 			_resume_token = token
 		map_id = str(message.get("map_id", ""))
@@ -271,6 +302,9 @@ func _handle_message(message: Dictionary, now: int) -> void:
 		_pickup_sent = false
 		_pending_skill = ""
 		_pending_interact = ""
+		_pending_portal = ""
+		_pending_duel = ""
+		_duel_pending = false
 		_pending_auto_set = false
 		if pickup_pending:
 			_pickup_deadline = now + PICKUP_TIMEOUT_MS
@@ -286,6 +320,26 @@ func _handle_message(message: Dictionary, now: int) -> void:
 	if state == State.ONLINE and kind == "snapshot":
 		if _accept_snapshot(message, now):
 			snapshot_received.emit()
+		return
+	if state == State.ONLINE and kind == "transfer":
+		var target_map: Variant = message.get("map_id", "")
+		var portal: Variant = message.get("portal", "")
+		if not target_map is String or not portal is String or String(target_map).is_empty() \
+				or String(target_map).length() > 64 or String(portal).length() > 64:
+			_reject("invalid_transfer")
+			return
+		transfer_pending = true
+		transfer_map_id = String(target_map)
+		_pending_portal = ""
+		_pending_duel = ""
+		_duel_pending = false
+		if ticket_mode:
+			_ticket = ""
+			_ticket_url = ""
+			_ticket_waiting = false
+			_request_ticket()
+		else:
+			_retry(now)
 		return
 	_reject("unexpected_server_message")
 
@@ -352,6 +406,21 @@ func request_auto(enabled: bool) -> bool:
 	return true
 
 
+func request_portal(portal_id: String) -> bool:
+	if state != State.ONLINE or portal_id.is_empty() or portal_id.length() > 64:
+		return false
+	_pending_portal = portal_id
+	return true
+
+
+func request_duel(target_id: String) -> bool:
+	if state != State.ONLINE or target_id.length() > 64:
+		return false
+	_pending_duel = target_id
+	_duel_pending = true
+	return true
+
+
 func _new_request_id() -> String:
 	return Crypto.new().generate_random_bytes(16).hex_encode()
 
@@ -400,6 +469,16 @@ func _send_skill(skill_id: String, now: int) -> bool:
 	return _send({"type": "action", "action_seq": _action_seq, "action": "skill", "skill_id": skill_id}, now)
 
 
+func _send_portal(portal_id: String, now: int) -> bool:
+	_action_seq += 1
+	return _send({"type": "action", "action_seq": _action_seq, "action": "portal", "portal_id": portal_id}, now)
+
+
+func _send_duel(target_id: String, now: int) -> bool:
+	_action_seq += 1
+	return _send({"type": "action", "action_seq": _action_seq, "action": "duel", "target": target_id}, now)
+
+
 func _pump_action(now: int) -> void:
 	if _pending_auto_set:
 		if not _send_auto(_pending_auto_enabled, now):
@@ -413,6 +492,17 @@ func _pump_action(now: int) -> void:
 		if not _send_skill(_pending_skill, now):
 			return
 		_pending_skill = ""
+	if not _pending_portal.is_empty():
+		var portal_id := _pending_portal
+		if not _send_portal(portal_id, now):
+			return
+		_pending_portal = ""
+	if _duel_pending:
+		var duel_target := _pending_duel
+		if not _send_duel(duel_target, now):
+			return
+		_duel_pending = false
+		_pending_duel = ""
 	if _target_pending:
 		var target_id := _pending_target
 		if not _send_target(target_id, now):
@@ -565,6 +655,9 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 		var auto_value: Variant = record.get("auto", false)
 		if not auto_value is bool:
 			return -1
+		var duel_value: Variant = record.get("duel", "")
+		if not duel_value is String or String(duel_value).length() > 64:
+			return -1
 		var player_state := {
 			"id": id, "hp": hp, "max_hp": maximum,
 			"alive": bool(alive_value),
@@ -573,6 +666,7 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			"respawn": maxi(0, int(record.get("respawn", 0))),
 			"aim_x": float(record.get("aim_x", 0.0)), "aim_z": float(record.get("aim_z", 0.0)),
 			"skill": String(skill_value), "skill_cd": skill_cd, "auto": bool(auto_value),
+			"duel": String(duel_value),
 		}
 		if record.has("quest"):
 			var parsed_quest := _accept_quest(record.get("quest"))
@@ -771,7 +865,12 @@ func _reject(code: String) -> void:
 	_pending_discard = ""
 	_pending_skill = ""
 	_pending_interact = ""
+	_pending_portal = ""
+	_pending_duel = ""
+	_duel_pending = false
 	_pending_auto_set = false
+	transfer_pending = false
+	transfer_map_id = ""
 	rejection_code = code
 	_set_state(State.REJECTED)
 
@@ -794,6 +893,9 @@ func _clear_state() -> void:
 	_attack_tap = false
 	_pending_target = ""
 	_target_pending = false
+	_pending_portal = ""
+	_pending_duel = ""
+	_duel_pending = false
 
 
 func _set_state(next: State) -> void:

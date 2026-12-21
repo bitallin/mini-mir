@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -125,7 +126,7 @@ func TestCheckpointWorkerRetriesBlockedWrite(t *testing.T) {
 	worker.writes <- point1
 	worker.writes <- point2
 	attempt := nextAttempt(t, attempts)
-	if attempt.point != point1 || !errors.Is(attempt.err, context.DeadlineExceeded) {
+	if !reflect.DeepEqual(attempt.point, point1) || !errors.Is(attempt.err, context.DeadlineExceeded) {
 		t.Fatalf("expected first write to time out while row is locked, got %+v", attempt)
 	}
 	select {
@@ -141,16 +142,16 @@ func TestCheckpointWorkerRetriesBlockedWrite(t *testing.T) {
 
 	// The head write is retried with its original ID and values before the next player.
 	attempt = nextAttempt(t, attempts)
-	if attempt.point != point1 || attempt.err != nil || attempt.revision != 1 {
+	if !reflect.DeepEqual(attempt.point, point1) || attempt.err != nil || attempt.revision != 1 {
 		t.Fatalf("retry did not commit the original operation: %+v", attempt)
 	}
 	attempt = nextAttempt(t, attempts)
-	if attempt.point != point2 || attempt.err != nil || attempt.revision != 1 {
+	if !reflect.DeepEqual(attempt.point, point2) || attempt.err != nil || attempt.revision != 1 {
 		t.Fatalf("queued second player's write did not recover: %+v", attempt)
 	}
 	for _, point := range []checkpoint{point1, point2} {
 		result := nextResult(t, worker.results)
-		if result.checkpoint != point || result.err != nil || result.revision != 1 {
+		if !reflect.DeepEqual(result.checkpoint, point) || result.err != nil || result.revision != 1 {
 			t.Fatalf("unexpected worker result: %+v", result)
 		}
 	}
@@ -181,16 +182,16 @@ func TestCheckpointWorkerRetriesAfterCommitResponseLost(t *testing.T) {
 	point := checkpoint{token: token, characterID: player.ID, operationID: rand.Text(), position: position{ID: player.ID, X: 5, Z: 2}}
 	worker.writes <- point
 	attempt := nextAttempt(t, attempts)
-	if attempt.point != point || attempt.revision != 1 || !errors.Is(attempt.err, io.ErrUnexpectedEOF) {
+	if !reflect.DeepEqual(attempt.point, point) || attempt.revision != 1 || !errors.Is(attempt.err, io.ErrUnexpectedEOF) {
 		t.Fatalf("expected a committed transaction with a lost response: %+v", attempt)
 	}
 	assertStored(t, context.Background(), store, token, point.position, 1)
 	attempt = nextAttempt(t, attempts)
-	if attempt.point != point || attempt.revision != 1 || attempt.err != nil {
+	if !reflect.DeepEqual(attempt.point, point) || attempt.revision != 1 || attempt.err != nil {
 		t.Fatalf("replayed operation changed its result: %+v", attempt)
 	}
 	result := nextResult(t, worker.results)
-	if result.checkpoint != point || result.revision != 1 || result.err != nil {
+	if !reflect.DeepEqual(result.checkpoint, point) || result.revision != 1 || result.err != nil {
 		t.Fatalf("unexpected worker result after retry: %+v", result)
 	}
 	var count int

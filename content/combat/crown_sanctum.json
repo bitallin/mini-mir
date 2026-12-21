@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "combat.crown_sanctum",
+  "map": "map.crown_sanctum",
+  "player": {
+    "max_hp": 120,
+    "attack_damage": 60,
+    "attack_range_m": 1.8,
+    "target_select_range_m": 7.5,
+    "swing_ticks": 18,
+    "impact_ticks": 4,
+    "respawn_ticks": 60
+  },
+  "monster_assets": {
+    "asset.ash_hound": "monster.ash_hound",
+    "asset.barkkin": "monster.barkkin",
+    "asset.crown_lord": "monster.crown_lord"
+  },
+  "skills": [
+    "skill.flame_wheel"
+  ]
+}

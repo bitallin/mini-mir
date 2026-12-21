@@ -1,0 +1,515 @@
+{
+  "result": "pass",
+  "account": "journey_299761",
+  "character": "烬行旅者",
+  "character_id": "b0d53629-d46b-4e8d-85e5-9c2bf40c8f97",
+  "restarted_port": 45727,
+  "shots": [
+    "01_portal_level_gate",
+    "02_portal_ready_level2",
+    "03_interrupted_recovery",
+    "04_sanctum_arrival",
+    "05_sanctum_restored",
+    "06_return_ashroad",
+    "07_sanctum_boss"
+  ],
+  "screenshots": {
+    "01_portal_level_gate": {
+      "bytes": 277294,
+      "draw_calls": {
+        "draw_calls": 141,
+        "objects": 356,
+        "primitives": 103242
+      }
+    },
+    "02_portal_ready_level2": {
+      "bytes": 280870,
+      "draw_calls": {
+        "draw_calls": 142,
+        "objects": 353,
+        "primitives": 103406
+      }
+    },
+    "03_interrupted_recovery": {
+      "bytes": 272498,
+      "draw_calls": {
+        "draw_calls": 138,
+        "objects": 339,
+        "primitives": 101786
+      }
+    },
+    "04_sanctum_arrival": {
+      "bytes": 354330,
+      "draw_calls": {
+        "draw_calls": 135,
+        "objects": 330,
+        "primitives": 66672
+      }
+    },
+    "05_sanctum_restored": {
+      "bytes": 346469,
+      "draw_calls": {
+        "draw_calls": 129,
+        "objects": 320,
+        "primitives": 65798
+      }
+    },
+    "06_return_ashroad": {
+      "bytes": 277857,
+      "draw_calls": {
+        "draw_calls": 146,
+        "objects": 357,
+        "primitives": 103932
+      }
+    },
+    "07_sanctum_boss": {
+      "bytes": 422913,
+      "draw_calls": {
+        "draw_calls": 139,
+        "objects": 355,
+        "primitives": 78246
+      }
+    }
+  },
+  "level_two": {
+    "auto_active": false,
+    "bag_ids": [
+      "starter",
+      "drop.1"
+    ],
+    "character_name": "烬行旅者",
+    "checkpoint": {
+      "revision": 36.0,
+      "x": -33.3663476974209,
+      "z": 19.671534108985
+    },
+    "growth": {
+      "attack": 68,
+      "bag": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "drop.1",
+          "item": "item.lost_moonspine"
+        }
+      ],
+      "equipped": "starter",
+      "level": 2,
+      "xp": 75,
+      "xp_next": 140
+    },
+    "hud": {
+      "has_minimap": true,
+      "main_style_id": "scene.nightfall_ashroad",
+      "map_name": "灰烬古道",
+      "portal_ids": [
+        "portal.ashroad_sanctum"
+      ],
+      "quest_state": {
+        "id": "quest.ashroad_vigil",
+        "progress": [
+          3
+        ],
+        "status": "completed"
+      },
+      "self_level": 2
+    },
+    "instance_id": "JXHBEUKACBQKBQJXWF2OXK3XK4",
+    "instance_slot": 0,
+    "map_id": "map.nightfall_ashroad",
+    "position": [
+      -33.3663482666016,
+      19.6715335845947
+    ],
+    "quest": {
+      "id": "quest.ashroad_vigil",
+      "progress": [
+        3
+      ],
+      "status": "completed"
+    },
+    "self_id": "b0d53629-d46b-4e8d-85e5-9c2bf40c8f97"
+  },
+  "interrupted": {
+    "auto_active": false,
+    "bag_ids": [
+      "starter",
+      "drop.1"
+    ],
+    "character_name": "烬行旅者",
+    "checkpoint": {
+      "revision": 41.0,
+      "x": -37.6982197890051,
+      "z": 25.9084714016436
+    },
+    "checkpoint_settled": true,
+    "growth": {
+      "attack": 68,
+      "bag": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "drop.1",
+          "item": "item.lost_moonspine"
+        }
+      ],
+      "equipped": "starter",
+      "level": 2,
+      "xp": 75,
+      "xp_next": 140
+    },
+    "hud": {
+      "has_minimap": true,
+      "main_style_id": "scene.nightfall_ashroad",
+      "map_name": "灰烬古道",
+      "portal_ids": [
+        "portal.ashroad_sanctum"
+      ],
+      "quest_state": {
+        "id": "quest.ashroad_vigil",
+        "progress": [
+          3
+        ],
+        "status": "completed"
+      },
+      "self_level": 2
+    },
+    "instance_id": "T73KTATZNXX2TCOPOJ4SBFVLDL",
+    "instance_slot": 0,
+    "map_id": "map.nightfall_ashroad",
+    "old_instance": "JXHBEUKACBQKBQJXWF2OXK3XK4",
+    "portal_in_range": true,
+    "position": [
+      -37.6982192993164,
+      25.9084720611572
+    ],
+    "quest": {
+      "id": "quest.ashroad_vigil",
+      "progress": [
+        3
+      ],
+      "status": "completed"
+    },
+    "recovery_ms": 4597,
+    "self_id": "b0d53629-d46b-4e8d-85e5-9c2bf40c8f97"
+  },
+  "arrival": {
+    "auto_active": false,
+    "bag_ids": [
+      "starter",
+      "drop.1"
+    ],
+    "character_name": "烬行旅者",
+    "checkpoint": {
+      "revision": 43.0,
+      "x": -21.5,
+      "z": -3.5
+    },
+    "growth": {
+      "attack": 68,
+      "bag": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "drop.1",
+          "item": "item.lost_moonspine"
+        }
+      ],
+      "equipped": "starter",
+      "level": 2,
+      "xp": 75,
+      "xp_next": 140
+    },
+    "hud": {
+      "has_minimap": true,
+      "main_style_id": "scene.crown_sanctum",
+      "map_name": "烬冠圣所",
+      "portal_ids": [
+        "portal.sanctum_ashroad"
+      ],
+      "quest_state": {
+        "id": "quest.ashroad_vigil",
+        "progress": [
+          3
+        ],
+        "status": "completed"
+      },
+      "self_level": 2
+    },
+    "instance_id": "ZTYEPNYLTNCSNZ7KYI4FJRMHKJ",
+    "instance_slot": 0,
+    "map_id": "map.crown_sanctum",
+    "portal_view": {
+      "height_m": 2.4,
+      "id": "portal.sanctum_ashroad",
+      "in_range": true,
+      "kind": "portal",
+      "name": "灰烬古道",
+      "world_pos": "(-21.5, 0.0, -4.8)"
+    },
+    "position": [
+      -21.5,
+      -3.5
+    ],
+    "quest": {
+      "id": "quest.ashroad_vigil",
+      "progress": [
+        3
+      ],
+      "status": "completed"
+    },
+    "self_id": "b0d53629-d46b-4e8d-85e5-9c2bf40c8f97",
+    "transfer_ms": 759
+  },
+  "sanctum_restored": {
+    "auto_active": false,
+    "bag_ids": [
+      "starter",
+      "drop.1"
+    ],
+    "character_name": "烬行旅者",
+    "checkpoint": {
+      "revision": 47.0,
+      "x": -24.6887543562088,
+      "z": 0.857963327183872
+    },
+    "growth": {
+      "attack": 68,
+      "bag": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "drop.1",
+          "item": "item.lost_moonspine"
+        }
+      ],
+      "equipped": "starter",
+      "level": 2,
+      "xp": 75,
+      "xp_next": 140
+    },
+    "hud": {
+      "has_minimap": true,
+      "main_style_id": "scene.crown_sanctum",
+      "map_name": "烬冠圣所",
+      "portal_ids": [
+        "portal.sanctum_ashroad"
+      ],
+      "quest_state": {
+        "id": "quest.ashroad_vigil",
+        "progress": [
+          3
+        ],
+        "status": "completed"
+      },
+      "self_level": 2
+    },
+    "instance_id": "ZAFMP3IG54UABMYWPCOOTVFYGW",
+    "instance_slot": 0,
+    "map_id": "map.crown_sanctum",
+    "old_instance": "ZTYEPNYLTNCSNZ7KYI4FJRMHKJ",
+    "position": [
+      -24.6887550354004,
+      0.85796332359314
+    ],
+    "quest": {
+      "id": "quest.ashroad_vigil",
+      "progress": [
+        3
+      ],
+      "status": "completed"
+    },
+    "recovery_ms": 425,
+    "saved_checkpoint": {
+      "revision": 47.0,
+      "x": -24.6887543562088,
+      "z": 0.857963327183872
+    },
+    "self_id": "b0d53629-d46b-4e8d-85e5-9c2bf40c8f97"
+  },
+  "returned": {
+    "auto_active": false,
+    "bag_ids": [
+      "starter",
+      "drop.1"
+    ],
+    "character_name": "烬行旅者",
+    "checkpoint": {
+      "revision": 51.0,
+      "x": -39.0,
+      "z": 24.0
+    },
+    "growth": {
+      "attack": 68,
+      "bag": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "drop.1",
+          "item": "item.lost_moonspine"
+        }
+      ],
+      "equipped": "starter",
+      "level": 2,
+      "xp": 75,
+      "xp_next": 140
+    },
+    "hud": {
+      "has_minimap": true,
+      "main_style_id": "scene.nightfall_ashroad",
+      "map_name": "灰烬古道",
+      "portal_ids": [
+        "portal.ashroad_sanctum"
+      ],
+      "quest_state": {
+        "id": "quest.ashroad_vigil",
+        "progress": [
+          3
+        ],
+        "status": "completed"
+      },
+      "self_level": 2
+    },
+    "instance_id": "E2X7O62HG5JOY7GC6VQ4JVK7GM",
+    "instance_slot": 0,
+    "map_id": "map.nightfall_ashroad",
+    "portal_view": {
+      "height_m": 2.4,
+      "id": "portal.ashroad_sanctum",
+      "in_range": true,
+      "kind": "portal",
+      "name": "烬冠圣所",
+      "world_pos": "(-39.0, 0.0, 25.5)"
+    },
+    "position": [
+      -39.0,
+      24.0
+    ],
+    "quest": {
+      "id": "quest.ashroad_vigil",
+      "progress": [
+        3
+      ],
+      "status": "completed"
+    },
+    "self_id": "b0d53629-d46b-4e8d-85e5-9c2bf40c8f97"
+  },
+  "boss": {
+    "auto_active": false,
+    "bag_ids": [
+      "starter",
+      "drop.1"
+    ],
+    "boss_view": {
+      "height_m": 3.0785,
+      "hp": 2400,
+      "id": "actor.sanctum_crown_lord.0",
+      "max_hp": 2400,
+      "name": "烬冠领主",
+      "state": "chase",
+      "telegraph_ticks": 26,
+      "warning": 0,
+      "world_pos": "(17.81269, 0.0, -9.832239)"
+    },
+    "character_name": "烬行旅者",
+    "checkpoint": {
+      "revision": 65.0,
+      "x": 13.6171949229152,
+      "z": -6.65707129049539
+    },
+    "growth": {
+      "attack": 68,
+      "bag": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "drop.1",
+          "item": "item.lost_moonspine"
+        }
+      ],
+      "equipped": "starter",
+      "level": 2,
+      "xp": 75,
+      "xp_next": 140
+    },
+    "hud": {
+      "has_minimap": true,
+      "main_style_id": "scene.crown_sanctum",
+      "map_name": "烬冠圣所",
+      "portal_ids": [
+        "portal.sanctum_ashroad"
+      ],
+      "quest_state": {
+        "id": "quest.ashroad_vigil",
+        "progress": [
+          3
+        ],
+        "status": "completed"
+      },
+      "self_level": 2
+    },
+    "instance_id": "ZAFMP3IG54UABMYWPCOOTVFYGW",
+    "instance_slot": 0,
+    "map_id": "map.crown_sanctum",
+    "position": [
+      13.6171951293945,
+      -6.65707111358643
+    ],
+    "quest": {
+      "id": "quest.ashroad_vigil",
+      "progress": [
+        3
+      ],
+      "status": "completed"
+    },
+    "route_status": "arrived",
+    "self_id": "b0d53629-d46b-4e8d-85e5-9c2bf40c8f97",
+    "stage_scene": "烬冠圣所 · 余烬回廊"
+  },
+  "frame_time": {
+    "avg": 0.045,
+    "count": 256,
+    "max": 0.073,
+    "p50": 0.043,
+    "p95": 0.054,
+    "p99": 0.058,
+    "peak_draw_calls": 156,
+    "peak_objects": 370,
+    "peak_primitives": 84248,
+    "peak_static_memory_bytes": 195577414,
+    "static_memory_bytes": 155040472
+  },
+  "persisted": {
+    "schema_version": 7,
+    "transfer_audits": 3,
+    "portals": "portal.ashroad_sanctum,portal.sanctum_ashroad",
+    "checkpoint_maps": "map.crown_sanctum,map.nightfall_ashroad",
+    "final_map": "map.crown_sanctum",
+    "quest_status": "completed"
+  },
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "client": {
+    "exit_code": 0,
+    "log": "client-journey.log"
+  }
+}

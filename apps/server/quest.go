@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"sort"
 )
 
 const (
@@ -57,9 +58,10 @@ type questView struct {
 }
 
 type questSystem struct {
-	npcs       map[string]npcRules
-	quests     map[string]questRules
-	questOrder []string
+	npcs        map[string]npcRules
+	quests      map[string]questRules
+	worldQuests map[string]questRules
+	questOrder  []string
 }
 
 func validateQuestContent(layout mapLayout, npcs []npcRules, quests []questRules) error {
@@ -163,12 +165,16 @@ func validateQuestContent(layout mapLayout, npcs []npcRules, quests []questRules
 }
 
 func newQuestSystem(layout mapLayout) *questSystem {
-	if len(layout.NPCs) == 0 && len(layout.Quests) == 0 {
+	if len(layout.NPCs) == 0 && len(layout.Quests) == 0 && len(layout.WorldQuests) == 0 {
 		return nil
 	}
 	system := &questSystem{
-		npcs:   make(map[string]npcRules, len(layout.NPCs)),
-		quests: make(map[string]questRules, len(layout.Quests)),
+		npcs:        make(map[string]npcRules, len(layout.NPCs)),
+		quests:      make(map[string]questRules, len(layout.Quests)),
+		worldQuests: make(map[string]questRules, len(layout.WorldQuests)),
+	}
+	for id, quest := range layout.WorldQuests {
+		system.worldQuests[id] = quest
 	}
 	for _, npc := range layout.NPCs {
 		system.npcs[npc.ID] = npc
@@ -199,7 +205,28 @@ func newQuestSystem(layout mapLayout) *questSystem {
 }
 
 func (q *questSystem) view(p *player) *questView {
-	if q == nil || p == nil || len(q.questOrder) == 0 {
+	if q == nil || p == nil {
+		return nil
+	}
+	if len(q.questOrder) == 0 {
+		// A map without its own giver still carries progress for quests known
+		// elsewhere in the realm; show that carried state without inventing an
+		// available quest for the destination map.
+		ids := make([]string, 0, len(p.questState))
+		for id := range p.questState {
+			if _, ok := q.worldQuests[id]; ok {
+				ids = append(ids, id)
+			}
+		}
+		sort.Strings(ids)
+		for _, id := range ids {
+			if p.questState[id].Status == questStatusActive {
+				return q.viewRecord(id, p.questState[id])
+			}
+		}
+		if len(ids) > 0 {
+			return q.viewRecord(ids[0], p.questState[ids[0]])
+		}
 		return nil
 	}
 	for _, questID := range q.questOrder {
@@ -247,6 +274,9 @@ func (q *questSystem) restore(p *player, saved *questProgressState) error {
 	restored := make(map[string]questRecord, len(saved.Quests))
 	for id, record := range saved.Quests {
 		rules, ok := q.quests[id]
+		if !ok {
+			rules, ok = q.worldQuests[id]
+		}
 		if !ok {
 			return fmt.Errorf("saved quest state references unknown quest %s", id)
 		}

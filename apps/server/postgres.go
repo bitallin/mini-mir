@@ -36,7 +36,10 @@ var questSchema string
 //go:embed migrations/006_pickup_claims_slot.sql
 var pickupSlotSchema string
 
-const databaseSchemaVersion = 6
+//go:embed migrations/007_maps_audit.sql
+var mapsAuditSchema string
+
+const databaseSchemaVersion = 7
 
 var (
 	errExpiredSession = errors.New("unknown resume token")
@@ -50,6 +53,7 @@ type storedPlayer struct {
 	position
 	revision int64
 	Name     string
+	MapID    string
 	Combat   *playerCombatState
 	Progress *playerProgressState
 	Quests   *questProgressState
@@ -59,6 +63,26 @@ type pickupClaim struct {
 	RequestID string `json:"request_id"`
 	DropID    string `json:"drop_id"`
 	Item      string `json:"item"`
+}
+
+type settlementAudit struct {
+	SettlementID string         `json:"settlement_id"`
+	Kind         string         `json:"kind"`
+	SubjectID    string         `json:"subject_id"`
+	TargetID     string         `json:"target_id,omitempty"`
+	WinnerID     string         `json:"winner_id,omitempty"`
+	LoserID      string         `json:"loser_id,omitempty"`
+	DropID       string         `json:"drop_id,omitempty"`
+	ItemID       string         `json:"item_id,omitempty"`
+	Detail       map[string]any `json:"detail,omitempty"`
+}
+
+type portalTransfer struct {
+	SettlementID string
+	PortalID     string
+	TargetMapID  string
+	X            float64
+	Z            float64
 }
 
 type checkpoint struct {
@@ -77,6 +101,8 @@ type checkpoint struct {
 	pickup           *pickupClaim
 	mapVersion       uint64
 	mapCombat        *mapCombatState
+	transfer         *portalTransfer
+	audits           []settlementAudit
 }
 
 type checkpointResult struct {
@@ -188,7 +214,7 @@ func (s *postgresStore) migrate(ctx context.Context) error {
 	migrations := []struct {
 		version int
 		schema  string
-	}{{1, initialSchema}, {2, combatSchema}, {3, growthSchema}, {4, accountsSchema}, {5, questSchema}, {6, pickupSlotSchema}}
+	}{{1, initialSchema}, {2, combatSchema}, {3, growthSchema}, {4, accountsSchema}, {5, questSchema}, {6, pickupSlotSchema}, {7, mapsAuditSchema}}
 	for _, migration := range migrations {
 		if latest >= migration.version {
 			continue
@@ -357,30 +383,40 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 		return 0, err
 	}
 	var current int64
-	if err := tx.QueryRowContext(ctx, `SELECT revision FROM characters
+	var currentMap string
+	if err := tx.QueryRowContext(ctx, `SELECT revision, map_id FROM characters
 		WHERE realm_id = $1 AND character_id = $2 FOR UPDATE`,
-		s.realmID, point.characterID).Scan(&current); err != nil {
+		s.realmID, point.characterID).Scan(&current, &currentMap); err != nil {
 		return 0, err
+	}
+	checkpointMap := s.mapID
+	positionX, positionZ := point.position.X, point.position.Z
+	if point.transfer != nil {
+		checkpointMap = point.transfer.TargetMapID
+		positionX, positionZ = point.transfer.X, point.transfer.Z
 	}
 
 	var expected, committed int64
 	var x, z float64
-	var sameCombat, sameProgress, sameQuests bool
+	var sameCombat, sameProgress, sameQuests, sameMap bool
 	err = tx.QueryRowContext(ctx, `SELECT expected_revision, position_x, position_z, committed_revision,
 		(combat_state IS NOT DISTINCT FROM $4::jsonb), (progress_state IS NOT DISTINCT FROM $5::jsonb),
-		(quest_state IS NOT DISTINCT FROM $6::jsonb)
+		(quest_state IS NOT DISTINCT FROM $6::jsonb), (map_id IS NOT DISTINCT FROM $7)
 		FROM position_checkpoints WHERE realm_id = $1 AND character_id = $2 AND operation_id = $3`,
-		s.realmID, point.characterID, point.operationID, combatArg, progressArg, questArg).
-		Scan(&expected, &x, &z, &committed, &sameCombat, &sameProgress, &sameQuests)
+		s.realmID, point.characterID, point.operationID, combatArg, progressArg, questArg, checkpointMap).
+		Scan(&expected, &x, &z, &committed, &sameCombat, &sameProgress, &sameQuests, &sameMap)
 	if err == nil {
-		if expected != point.expectedRevision || x != point.position.X || z != point.position.Z ||
-			!sameCombat || !sameProgress || !sameQuests {
+		if expected != point.expectedRevision || x != positionX || z != positionZ ||
+			!sameCombat || !sameProgress || !sameQuests || !sameMap {
 			return 0, errOperationReuse
 		}
 		return committed, nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
 		return 0, err
+	}
+	if currentMap != s.mapID {
+		return 0, errWorldFenced
 	}
 	if current != point.expectedRevision {
 		return 0, errStaleRevision
@@ -400,19 +436,36 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 		}
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE characters
-		SET position_x = $3, position_z = $4, combat_state = $5::jsonb, progress_state = $6::jsonb,
+		SET map_id = $9, position_x = $3, position_z = $4, combat_state = $5::jsonb, progress_state = $6::jsonb,
 		    quest_state = $7::jsonb, revision = $8, updated_at = now()
 		WHERE realm_id = $1 AND character_id = $2`,
-		s.realmID, point.characterID, point.position.X, point.position.Z, combatArg, progressArg, questArg, committed); err != nil {
+		s.realmID, point.characterID, positionX, positionZ, combatArg, progressArg, questArg, committed, checkpointMap); err != nil {
 		return 0, err
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO position_checkpoints
-		(realm_id, character_id, operation_id, expected_revision, position_x, position_z, committed_revision,
+		(realm_id, character_id, operation_id, expected_revision, map_id, position_x, position_z, committed_revision,
 		 combat_state, progress_state, quest_state)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb)`,
-		s.realmID, point.characterID, point.operationID, point.expectedRevision,
-		point.position.X, point.position.Z, committed, combatArg, progressArg, questArg); err != nil {
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11::jsonb)`,
+		s.realmID, point.characterID, point.operationID, point.expectedRevision, checkpointMap,
+		positionX, positionZ, committed, combatArg, progressArg, questArg); err != nil {
 		return 0, err
+	}
+	for _, audit := range point.audits {
+		if audit.SettlementID == "" || audit.Kind == "" || audit.SubjectID == "" {
+			return 0, fmt.Errorf("invalid settlement audit %q", audit.SettlementID)
+		}
+		detailArg, err := jsonParameter(audit.Detail)
+		if err != nil {
+			return 0, err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO settlement_audit
+			(realm_id, settlement_id, map_id, instance_slot, kind, subject_id, target_id, winner_id, loser_id, drop_id, item_id, detail)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)
+			ON CONFLICT (realm_id, settlement_id) DO NOTHING`,
+			s.realmID, audit.SettlementID, s.mapID, s.slot, audit.Kind, audit.SubjectID,
+			audit.TargetID, audit.WinnerID, audit.LoserID, audit.DropID, audit.ItemID, detailArg); err != nil {
+			return 0, err
+		}
 	}
 	if mapArg != nil {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO world_combat_state(realm_id, map_id, instance_slot, state, updated_at)

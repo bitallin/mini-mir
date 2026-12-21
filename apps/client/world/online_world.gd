@@ -91,6 +91,12 @@ func combat_stage() -> Node3D:
 
 
 func _update_status() -> void:
+	if connection.state == WorldConnection.State.ONLINE:
+		if connection.map_id != _stage_map_id:
+			if _activate_formal_stage():
+				return
+		elif _stage != null:
+			return
 	if _stage != null:
 		return
 	if connection.state == WorldConnection.State.ONLINE and _activate_formal_stage():
@@ -123,6 +129,9 @@ func _activate_formal_stage() -> bool:
 	if String(record.get("scene", "")).is_empty():
 		return false
 	if _stage != null:
+		if _stage.has_method("detach"):
+			_stage.detach()
+		remove_child(_stage)
 		_stage.queue_free()
 		_stage = null
 	_clear_players()
@@ -131,10 +140,15 @@ func _activate_formal_stage() -> bool:
 	_stage.name = "CombatStage"
 	_stage_map_id = map_id
 	add_child(_stage)
+	var portal_profiles: Dictionary = _bundle.get("portals", {}) if _bundle.get("portals") is Dictionary else {}
 	var npc_defs: Array = npc_profiles.get(map_id, []) if npc_profiles.get(map_id, []) is Array else []
-	var quest_defs: Array = quest_profiles.get(map_id, []) if quest_profiles.get(map_id, []) is Array else []
+	var portal_defs: Array = portal_profiles.get(map_id, []) if portal_profiles.get(map_id, []) is Array else []
+	var quest_defs: Array = []
+	for definition_map in quest_profiles:
+		if quest_profiles.get(definition_map) is Array:
+			quest_defs.append_array(quest_profiles[definition_map])
 	_stage.setup(self, connection, map_id, record, combat_profiles[map_id], _assets_catalog,
-		growth_profiles.get(map_id, {}), npc_defs, quest_defs)
+		growth_profiles.get(map_id, {}), npc_defs, quest_defs, portal_defs)
 	_stage.hud.change_server_available = OS.has_feature("mobile") or _account_mode
 	_stage.hud.change_server_label = "返回角色" if _account_mode else "更换线路"
 	_stage.change_server_requested.connect(_return_to_server)

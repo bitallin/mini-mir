@@ -283,8 +283,8 @@ def validate_layout(path, record, manifests, asset_dir):
 
     # Unique logical IDs across every placed collection.
     identifiers = [layout["safe_zone"]["id"], layout["boss_arena"]["id"]]
-    for collection in ("walkable_areas", "blockers", "anchors", "landmarks", "roads", "slots", "occluders", "routes"):
-        identifiers.extend(entry["id"] for entry in layout[collection])
+    for collection in ("walkable_areas", "blockers", "anchors", "landmarks", "roads", "slots", "occluders", "routes", "portals"):
+        identifiers.extend(entry["id"] for entry in layout.get(collection, []))
     seen = set()
     for identifier in identifiers:
         check(identifier not in seen, f"duplicate logical ID {identifier}")
@@ -500,6 +500,15 @@ def validate_layout(path, record, manifests, asset_dir):
     check(camera["occlusion_policy_order"] == ["composition_placement", "camera_height", "local_cutaway"],
           "occlusion_policy_order must keep placement before camera height before local cutaway")
 
+    for portal in layout.get("portals", []):
+        x, z = portal["position_xz"]
+        check(in_bounds(record, x, z), f"{portal['id']} lies outside bounds")
+        check(walkable_contains(layout, x, z, 0.05), f"{portal['id']} is not on walkable ground")
+        check(point_in_polygon(x, z, layout["safe_zone"]["polygon_xz"]),
+              f"{portal['id']} must sit inside the safe zone")
+        for blocker in layout["blockers"]:
+            check(blocker_distance(x, z, blocker) > radius + 0.2, f"{portal['id']} overlaps {blocker['id']}")
+
     validate_reachability(path, layout, record)
     return assets
 
@@ -619,7 +628,12 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
         if not encounter_slots:
             raise ValueError(f"{path}: map {map_id} has no encounter slots")
         spawns = []
-        for slot in encounter_slots:
+        for slot in layout["slots"]:
+            roster_assets = [entry["asset"] for entry in slot["roster"]]
+            mapped = [asset_id in asset_to_monster for asset_id in roster_assets]
+            if slot["kind"] == "boss" and not any(mapped):
+                # A boss arena stays empty until the combat profile activates it by mapping its roster.
+                continue
             cx, cz = slot["position_xz"]
             radius = slot["group_radius_m"]
             index = 0
@@ -631,7 +645,10 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                 for _ in range(entry["count"]):
                     defn = monsters[monster_id]
                     angle = index * 2.39996 + cx * 0.7 + cz * 0.3
-                    preferred = (cx + math.cos(angle) * radius * 0.62, cz + math.sin(angle) * radius * 0.62)
+                    if slot["kind"] == "boss":
+                        preferred = (cx, cz)
+                    else:
+                        preferred = (cx + math.cos(angle) * radius * 0.62, cz + math.sin(angle) * radius * 0.62)
                     steps = int(radius / 0.25)
                     candidates = []
                     for ix in range(-steps, steps + 1):
@@ -727,6 +744,7 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                     "display_name": monsters[monster_id]["display_name"],
                     "stats": monsters[monster_id]["stats"],
                     "timings": monsters[monster_id]["timings"],
+                    **({"boss": monsters[monster_id]["boss"]} if "boss" in monsters[monster_id] else {}),
                 }
                 for monster_id in used_monsters
             },
@@ -846,7 +864,7 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
                     "attack_bonus": items[item_id]["attack_bonus"],
                     "starter": items[item_id]["starter"],
                 }
-                for item_id in sorted(used_items)
+                for item_id in sorted(items)
             },
         }
         server_profiles[map_id] = {
@@ -854,7 +872,7 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
             "map": map_id,
             "player": player,
             "first_drop": record["first_drop"],
-            "items": {item_id: items[item_id] for item_id in sorted(used_items)},
+            "items": {item_id: items[item_id] for item_id in sorted(items)},
             "monsters": record["monsters"],
         }
     if not server_profiles:
@@ -1005,8 +1023,74 @@ def load_npc_quest_content(schema_dir, npc_dir, quest_dir, manifests, asset_dir,
     return npc_client, quest_client, npc_server, quest_server
 
 
+def load_portal_content(schema_dir, portal_dir, source_records):
+    schema = Draft202012Validator(read_json(schema_dir / "portal.schema.json"))
+    Draft202012Validator.check_schema(schema.schema)
+    portals = {}
+    for path in sorted(Path(portal_dir).glob("*.json")):
+        record = read_json(path)
+        try:
+            schema.validate(record)
+        except ValidationError as exc:
+            raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
+        if record["id"] != "portal." + path.stem:
+            raise ValueError(f"{path}: id {record['id']!r} must match file name")
+        if record["id"] in portals:
+            raise ValueError(f"{path}: duplicate portal ID {record['id']}")
+        map_id = record["map"]
+        source_map = source_records.get(map_id)
+        if source_map is None or "layout" not in source_map:
+            raise ValueError(f"{path}: unknown map {map_id}")
+        layout = source_map["layout"]
+        x, z = record["position_xz"]
+        if not in_bounds(source_map, x, z):
+            raise ValueError(f"{path}: portal position lies outside bounds")
+        if not walkable_contains(layout, x, z, 0.05):
+            raise ValueError(f"{path}: portal position is not on walkable ground")
+        if not point_in_polygon(x, z, layout["safe_zone"]["polygon_xz"]):
+            raise ValueError(f"{path}: portal must sit inside the safe zone")
+        for blocker in layout["blockers"]:
+            if blocker_distance(x, z, blocker) <= layout["character_radius_m"] + 0.2:
+                raise ValueError(f"{path}: portal overlaps {blocker['id']}")
+        target_id = record["target_map"]
+        target_map = source_records.get(target_id)
+        if target_map is None or "layout" not in target_map:
+            raise ValueError(f"{path}: portal references unknown target map {target_id}")
+        target_layout = target_map["layout"]
+        tx, tz = record["target_spawn_xz"]
+        if not in_bounds(target_map, tx, tz):
+            raise ValueError(f"{path}: portal target spawn lies outside {target_id}")
+        if not walkable_contains(target_layout, tx, tz, 0.05):
+            raise ValueError(f"{path}: portal target spawn is not walkable on {target_id}")
+        if not point_in_polygon(tx, tz, target_layout["safe_zone"]["polygon_xz"]):
+            raise ValueError(f"{path}: portal target spawn must sit inside {target_id} safe zone")
+        for blocker in target_layout["blockers"]:
+            if blocker_distance(tx, tz, blocker) <= target_layout["character_radius_m"] + 0.2:
+                raise ValueError(f"{path}: portal target spawn overlaps {blocker['id']}")
+        portals[record["id"]] = record
+    if not portals:
+        raise ValueError(f"{portal_dir}: no portal definitions")
+    portals_client = {}
+    portals_server = {}
+    for map_id in sorted(source_records):
+        for portal_id in sorted(portals):
+            record = portals[portal_id]
+            if record["map"] != map_id:
+                continue
+            portals_client.setdefault(map_id, []).append({
+                "id": portal_id, "display_name": record["display_name"],
+                "position_xz": record["position_xz"], "radius_m": record["radius_m"],
+            })
+            portals_server.setdefault(map_id, []).append({
+                "id": portal_id, "map": map_id, "position_xz": record["position_xz"],
+                "radius_m": record["radius_m"], "target_map": record["target_map"],
+                "target_spawn_xz": record["target_spawn_xz"], "min_level": record["min_level"],
+            })
+    return portals_client, portals_server
+
+
 def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None, monster_dir=None,
-                 item_dir=None, growth_dir=None, skill_dir=None, npc_dir=None, quest_dir=None):
+                 item_dir=None, growth_dir=None, skill_dir=None, npc_dir=None, quest_dir=None, portal_dir=None):
     schema = read_json(schema_path)
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
@@ -1038,7 +1122,9 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
         if "layout" in record:
             referenced = validate_layout(path, record, manifests, asset_dir)
             asset_digests.update(referenced)
-            client_view["layout"] = record["layout"]
+            public_layout = dict(record["layout"])
+            public_layout.pop("portals", None)
+            client_view["layout"] = public_layout
         if "scene_glb" in record:
             relative = record["scene_glb"]
             if relative.startswith("/") or ".." in Path(relative).parts or not relative.endswith(".glb"):
@@ -1089,6 +1175,10 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
         npc_client, quest_client, npc_server, quest_server = load_npc_quest_content(
             Path(schema_path).parent, npc_dir, quest_dir, manifests, asset_dir, source_records,
             combat_server, monsters)
+    portals_client = {}
+    portals_server = {}
+    if portal_dir is not None:
+        portals_client, portals_server = load_portal_content(Path(schema_path).parent, portal_dir, source_records)
 
     fingerprint = {
         "schema_version": 1,
@@ -1108,6 +1198,9 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if quest_client or quest_server:
         fingerprint["quest_client"] = quest_client
         fingerprint["quest_server"] = quest_server
+    if portals_client or portals_server:
+        fingerprint["portals_client"] = portals_client
+        fingerprint["portals_server"] = portals_server
     version = hashlib.sha256(json_bytes(fingerprint)).hexdigest()
     client = {"schema_version": 1, "content_version": version, "maps": client_maps}
     server = {"schema_version": 1, "content_version": version, "maps": server_maps}
@@ -1123,6 +1216,9 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if quest_client:
         client["quests"] = quest_client
         server["quests"] = quest_server
+    if portals_client:
+        client["portals"] = portals_client
+        server["portals"] = portals_server
     return client, server
 
 
@@ -1141,13 +1237,15 @@ def main():
     parser.add_argument("--skills", type=Path, help="skill definition directory")
     parser.add_argument("--npcs", type=Path, help="NPC definition directory")
     parser.add_argument("--quests", type=Path, help="quest definition directory")
+    parser.add_argument("--portals", type=Path, help="portal definition directory")
     args = parser.parse_args()
 
     try:
         client, server = compile_maps(args.schema, args.source, args.manifest, args.asset_dir,
                                       combat_dir=args.combat, monster_dir=args.monsters,
                                       item_dir=args.items, growth_dir=args.growth,
-                                      skill_dir=args.skills, npc_dir=args.npcs, quest_dir=args.quests)
+                                      skill_dir=args.skills, npc_dir=args.npcs, quest_dir=args.quests,
+                                      portal_dir=args.portals)
         write_bundle(args.client_output, client)
         write_bundle(args.server_output, server)
     except (KeyError, OSError, ValueError, SchemaError) as exc:

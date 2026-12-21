@@ -1,0 +1,303 @@
+{
+  "result": "pass",
+  "players": [
+    {
+      "label": "a",
+      "username": "arena_97cd1a_a",
+      "character_id": "d30e7fa4-c236-42f9-be88-e1074fc92f7b",
+      "level": 10,
+      "bag_items": [
+        "item.moss_iron_spear"
+      ],
+      "alive": true,
+      "hp": 72,
+      "max_hp": 300,
+      "checkpoint_revision": 23
+    },
+    {
+      "label": "b",
+      "username": "arena_97cd1a_b",
+      "character_id": "1f67f1fc-71f8-4360-80ea-4aec7d1500d8",
+      "level": 10,
+      "bag_items": [
+        "item.crown_moonspine",
+        "item.moss_iron_spear"
+      ],
+      "alive": true,
+      "hp": 140,
+      "max_hp": 300,
+      "checkpoint_revision": 92
+    }
+  ],
+  "duels": [
+    {
+      "finished_tick": 117,
+      "loser": "1f67f1fc-71f8-4360-80ea-4aec7d1500d8",
+      "outcome": "death",
+      "winner": "d30e7fa4-c236-42f9-be88-e1074fc92f7b"
+    },
+    {
+      "finished_tick": 238,
+      "loser": "d30e7fa4-c236-42f9-be88-e1074fc92f7b",
+      "outcome": "forfeit",
+      "winner": "1f67f1fc-71f8-4360-80ea-4aec7d1500d8"
+    }
+  ],
+  "boss": {
+    "death": {
+      "killer": "1f67f1fc-71f8-4360-80ea-4aec7d1500d8",
+      "seen": true,
+      "tick": 749
+    },
+    "enrage": {
+      "count": 1,
+      "seen": true,
+      "tick": 659
+    },
+    "epic_drop": {
+      "drop_id": "drop.1",
+      "item": "item.crown_moonspine",
+      "owner": ""
+    },
+    "finished_tick": 749,
+    "max_hp": 2400,
+    "monster": "monster.crown_lord",
+    "monster_id": "actor.sanctum_crown_lord.0",
+    "pickup_denied": "drop_gone",
+    "pickup_loser": "d30e7fa4-c236-42f9-be88-e1074fc92f7b",
+    "pickup_request": "probe-6e5153cae8-b",
+    "pickup_winner": "1f67f1fc-71f8-4360-80ea-4aec7d1500d8"
+  },
+  "duel_events": [
+    {
+      "reason": "requested",
+      "source": "d30e7fa4-c236-42f9-be88-e1074fc92f7b",
+      "target": "1f67f1fc-71f8-4360-80ea-4aec7d1500d8",
+      "tick": 72
+    },
+    {
+      "reason": "started",
+      "source": "1f67f1fc-71f8-4360-80ea-4aec7d1500d8",
+      "target": "d30e7fa4-c236-42f9-be88-e1074fc92f7b",
+      "tick": 74
+    },
+    {
+      "reason": "finished",
+      "source": "d30e7fa4-c236-42f9-be88-e1074fc92f7b",
+      "target": "1f67f1fc-71f8-4360-80ea-4aec7d1500d8",
+      "tick": 117
+    },
+    {
+      "reason": "requested",
+      "source": "1f67f1fc-71f8-4360-80ea-4aec7d1500d8",
+      "target": "d30e7fa4-c236-42f9-be88-e1074fc92f7b",
+      "tick": 234
+    },
+    {
+      "reason": "started",
+      "source": "d30e7fa4-c236-42f9-be88-e1074fc92f7b",
+      "target": "1f67f1fc-71f8-4360-80ea-4aec7d1500d8",
+      "tick": 236
+    },
+    {
+      "reason": "finished",
+      "source": "1f67f1fc-71f8-4360-80ea-4aec7d1500d8",
+      "target": "d30e7fa4-c236-42f9-be88-e1074fc92f7b",
+      "tick": 238
+    }
+  ],
+  "clients": [
+    {
+      "character_id": "d30e7fa4-c236-42f9-be88-e1074fc92f7b",
+      "label": "a",
+      "read_error": "",
+      "snapshot_bytes": 309962,
+      "snapshots": 382,
+      "username": "arena_97cd1a_a"
+    },
+    {
+      "character_id": "1f67f1fc-71f8-4360-80ea-4aec7d1500d8",
+      "label": "b",
+      "read_error": "",
+      "snapshot_bytes": 289443,
+      "snapshots": 382,
+      "username": "arena_97cd1a_b"
+    }
+  ],
+  "metrics": {
+    "tick": {
+      "count": 1532,
+      "window": 1532,
+      "overruns": 0,
+      "p50_ms": 0.01,
+      "p95_ms": 0.165,
+      "p99_ms": 0.226,
+      "max_ms": 2.061
+    },
+    "sessions": 2,
+    "command_queue": 0,
+    "checkpoints": {
+      "queued": 115,
+      "completed": 115,
+      "failed": 0,
+      "retries": 0,
+      "pending": 0,
+      "pending_peak": 2,
+      "queue_length": 0,
+      "queue_wait_ms": {
+        "count": 115,
+        "window": 115,
+        "p50_ms": 0.018,
+        "p95_ms": 2.892,
+        "p99_ms": 3.673,
+        "max_ms": 4.545
+      },
+      "save_ms": {
+        "count": 115,
+        "window": 115,
+        "p50_ms": 2.529,
+        "p95_ms": 4.525,
+        "p99_ms": 18.705,
+        "max_ms": 37.871
+      },
+      "total_ms": {
+        "count": 115,
+        "window": 115,
+        "p50_ms": 2.647,
+        "p95_ms": 6.012,
+        "p99_ms": 18.812,
+        "max_ms": 37.89
+      }
+    },
+    "instances": [
+      {
+        "slot": 0,
+        "map_id": "map.nightfall_ashroad",
+        "tick": {
+          "count": 766,
+          "window": 766,
+          "overruns": 0,
+          "p50_ms": 0.003,
+          "p95_ms": 0.005,
+          "p99_ms": 0.011,
+          "max_ms": 0.056
+        },
+        "sessions": 0,
+        "command_queue": 0,
+        "checkpoints": {
+          "queued": 0,
+          "completed": 0,
+          "failed": 0,
+          "retries": 0,
+          "pending": 0,
+          "pending_peak": 0,
+          "queue_length": 0,
+          "queue_wait_ms": {
+            "count": 0,
+            "window": 0,
+            "p50_ms": 0,
+            "p95_ms": 0,
+            "p99_ms": 0,
+            "max_ms": 0
+          },
+          "save_ms": {
+            "count": 0,
+            "window": 0,
+            "p50_ms": 0,
+            "p95_ms": 0,
+            "p99_ms": 0,
+            "max_ms": 0
+          },
+          "total_ms": {
+            "count": 0,
+            "window": 0,
+            "p50_ms": 0,
+            "p95_ms": 0,
+            "p99_ms": 0,
+            "max_ms": 0
+          }
+        }
+      },
+      {
+        "slot": 0,
+        "map_id": "map.crown_sanctum",
+        "tick": {
+          "count": 766,
+          "window": 766,
+          "overruns": 0,
+          "p50_ms": 0.075,
+          "p95_ms": 0.192,
+          "p99_ms": 0.258,
+          "max_ms": 2.061
+        },
+        "sessions": 2,
+        "command_queue": 0,
+        "checkpoints": {
+          "queued": 115,
+          "completed": 115,
+          "failed": 0,
+          "retries": 0,
+          "pending": 0,
+          "pending_peak": 2,
+          "queue_length": 0,
+          "queue_wait_ms": {
+            "count": 115,
+            "window": 115,
+            "p50_ms": 0.018,
+            "p95_ms": 2.892,
+            "p99_ms": 3.673,
+            "max_ms": 4.545
+          },
+          "save_ms": {
+            "count": 115,
+            "window": 115,
+            "p50_ms": 2.529,
+            "p95_ms": 4.525,
+            "p99_ms": 18.705,
+            "max_ms": 37.871
+          },
+          "total_ms": {
+            "count": 115,
+            "window": 115,
+            "p50_ms": 2.647,
+            "p95_ms": 6.012,
+            "p99_ms": 18.812,
+            "max_ms": 37.89
+          }
+        }
+      }
+    ]
+  },
+  "persisted": {
+    "schema_version": 7,
+    "boss_contributors": [
+      1188,
+      1320
+    ],
+    "duel_audits": [
+      "death:d30e7fa4-c236-42f9-be88-e1074fc92f7b:1f67f1fc-71f8-4360-80ea-4aec7d1500d8",
+      "forfeit:1f67f1fc-71f8-4360-80ea-4aec7d1500d8:d30e7fa4-c236-42f9-be88-e1074fc92f7b"
+    ],
+    "audit_maps": "map.crown_sanctum",
+    "characters": {
+      "d30e7fa4-c236-42f9-be88-e1074fc92f7b": {
+        "map_id": "map.crown_sanctum",
+        "level": 10,
+        "checkpoints": 23
+      },
+      "1f67f1fc-71f8-4360-80ea-4aec7d1500d8": {
+        "map_id": "map.crown_sanctum",
+        "level": 10,
+        "checkpoints": 93
+      }
+    }
+  },
+  "fixture": {
+    "level": 10,
+    "map_id": "map.crown_sanctum",
+    "spawn": [
+      -23,
+      -1
+    ]
+  }
+}

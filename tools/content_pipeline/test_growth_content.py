@@ -101,7 +101,7 @@ class GrowthContentTests(unittest.TestCase):
         self.assertEqual(public["id"], "growth.ashroad_slice")
         self.assertEqual(public["pickup_range_m"], 1.8)
         self.assertEqual(public["bag_capacity"], 6)
-        self.assertEqual(set(public["items"]), {"item.moss_iron_spear", "item.lost_moonspine"})
+        self.assertEqual(set(public["items"]), {"item.moss_iron_spear", "item.lost_moonspine", "item.crown_moonspine"})
         self.assertEqual(public["items"]["item.lost_moonspine"], {
             "display_name": "失落月脊", "asset": "asset.lost_moonspine",
             "rarity": "rare", "attack_bonus": 20, "starter": False,

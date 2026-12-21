@@ -26,7 +26,15 @@ const (
 	eventDeath      = "death"
 	eventRespawn    = "respawn"
 	eventSkillSwing = "skill_swing"
+	eventEnrage     = "enrage"
 )
+
+type bossRules struct {
+	EnrageHPPercent           int     `json:"enrage_hp_percent"`
+	EnrageMoveSpeedMultiplier float64 `json:"enrage_move_speed_multiplier"`
+	EnrageDamageMultiplier    float64 `json:"enrage_damage_multiplier"`
+	CoopRadiusM               float64 `json:"coop_radius_m"`
+}
 
 type playerRules struct {
 	MaxHP              int     `json:"max_hp"`
@@ -61,6 +69,7 @@ type monsterRules struct {
 	DisplayName string         `json:"display_name"`
 	Stats       monsterStats   `json:"stats"`
 	Timings     monsterTimings `json:"timings"`
+	Boss        *bossRules     `json:"boss,omitempty"`
 }
 
 type spawnDef struct {
@@ -103,6 +112,7 @@ type combatPlayerState struct {
 	SkillCD int                `json:"skill_cd,omitempty"`
 	Auto    bool               `json:"auto,omitempty"`
 	Quest   *questView         `json:"quest,omitempty"`
+	Duel    string             `json:"duel,omitempty"`
 	Growth  *playerGrowthState `json:"-"`
 	Brief   *playerGrowthBrief `json:"-"`
 }
@@ -121,6 +131,7 @@ type combatPlayerWire struct {
 	SkillCD int             `json:"skill_cd,omitempty"`
 	Auto    bool            `json:"auto,omitempty"`
 	Quest   *questView      `json:"quest,omitempty"`
+	Duel    string          `json:"duel,omitempty"`
 	Growth  json.RawMessage `json:"growth,omitempty"`
 }
 
@@ -130,7 +141,7 @@ func (s combatPlayerState) MarshalJSON() ([]byte, error) {
 	wire := combatPlayerWire{
 		ID: s.ID, HP: s.HP, MaxHP: s.MaxHP, Alive: s.Alive, Target: s.Target,
 		Swing: s.Swing, AimX: s.AimX, AimZ: s.AimZ, Respawn: s.Respawn,
-		Skill: s.Skill, SkillCD: s.SkillCD, Auto: s.Auto, Quest: s.Quest,
+		Skill: s.Skill, SkillCD: s.SkillCD, Auto: s.Auto, Quest: s.Quest, Duel: s.Duel,
 	}
 	switch {
 	case s.Growth != nil:
@@ -156,7 +167,7 @@ func (s *combatPlayerState) UnmarshalJSON(data []byte) error {
 	}
 	s.ID, s.HP, s.MaxHP, s.Alive = wire.ID, wire.HP, wire.MaxHP, wire.Alive
 	s.Target, s.Swing, s.AimX, s.AimZ, s.Respawn = wire.Target, wire.Swing, wire.AimX, wire.AimZ, wire.Respawn
-	s.Skill, s.SkillCD, s.Auto, s.Quest = wire.Skill, wire.SkillCD, wire.Auto, wire.Quest
+	s.Skill, s.SkillCD, s.Auto, s.Quest, s.Duel = wire.Skill, wire.SkillCD, wire.Auto, wire.Quest, wire.Duel
 	s.Growth, s.Brief = nil, nil
 	raw := bytes.TrimSpace(wire.Growth)
 	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
@@ -270,6 +281,7 @@ type combatMonster struct {
 	aimX     float64
 	aimZ     float64
 	target   string
+	damageBy map[string]int
 }
 
 type combat struct {
@@ -334,6 +346,15 @@ func validateCombatProfile(profile *combatProfile) error {
 			profile.Player.AttackRangeM <= rules.Stats.StandoffRadiusM ||
 			rules.Timings.TelegraphTicks <= 0 || rules.Timings.RecoverTicks <= 0 || rules.Timings.RespawnTicks <= 0 {
 			return fmt.Errorf("combat profile %s monster %s has invalid rules", profile.ID, spawn.Monster)
+		}
+		if rules.Boss != nil {
+			boss := rules.Boss
+			if boss.EnrageHPPercent < 1 || boss.EnrageHPPercent > 99 ||
+				boss.EnrageMoveSpeedMultiplier < 1 || boss.EnrageMoveSpeedMultiplier > 2 ||
+				boss.EnrageDamageMultiplier < 1 || boss.EnrageDamageMultiplier > 3 ||
+				boss.CoopRadiusM < 4 || boss.CoopRadiusM > 24 {
+				return fmt.Errorf("combat profile %s monster %s has invalid boss rules", profile.ID, spawn.Monster)
+			}
 		}
 		if !profile.Navigation.canStand(spawn.X, spawn.Z, nil) || profile.Navigation.inSafeZone(spawn.X, spawn.Z) {
 			return fmt.Errorf("combat profile %s spawn %s is not on free wild ground", profile.ID, spawn.ID)
@@ -442,6 +463,7 @@ type actionInput struct {
 	RequestID string
 	SkillID   string
 	NPCID     string
+	PortalID  string
 	Enabled   bool
 }
 
@@ -451,7 +473,7 @@ func manualTakeoverAction(input actionInput) bool {
 		return input.Held
 	case "target":
 		return input.Target != ""
-	case "pickup", "equip", "discard", "skill":
+	case "pickup", "equip", "discard", "skill", "portal", "duel":
 		return true
 	default:
 		return false
@@ -506,6 +528,20 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 			w.quests.interact(w, p, input.NPCID)
 		} else {
 			c.emitDenied(p, "unknown_npc")
+		}
+	case "portal":
+		if !f.alive {
+			c.emitDenied(p, "dead")
+			return
+		}
+		w.applyPortal(token, p, f, input.PortalID)
+	case "duel":
+		if !f.alive {
+			c.emitDenied(p, "dead")
+			return
+		}
+		if w.duels != nil {
+			w.duels.handleAction(w, token, p, input.Target)
 		}
 	case "auto":
 		w.setAutoEnabled(p, input.Enabled)
@@ -700,12 +736,20 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 		}
 		return
 	}
+	var duelTarget *player
+	if w.duels != nil {
+		if opponentID := w.duels.opponent(p.ID); opponentID != "" {
+			if candidate := w.playerByID(opponentID); candidate != nil && candidate.fighter != nil && candidate.fighter.alive {
+				duelTarget = candidate
+			}
+		}
+	}
 	target := c.monsterByID[f.selectedTarget]
-	if target != nil && (target.hp <= 0 || target.state == combatStateDead) {
+	if duelTarget == nil && target != nil && (target.hp <= 0 || target.state == combatStateDead) {
 		c.setSelectedTarget(f, "")
 		target = nil
 	}
-	if target == nil {
+	if duelTarget == nil && target == nil {
 		best := math.Inf(1)
 		for _, m := range c.monsters {
 			if m.hp <= 0 {
@@ -722,7 +766,10 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 		aimX, aimZ = 1, 0
 	}
 	targetID := ""
-	if target != nil {
+	if duelTarget != nil {
+		aimX, aimZ = duelTarget.X-p.X, duelTarget.Z-p.Z
+		targetID = duelTarget.ID
+	} else if target != nil {
 		aimX, aimZ = target.x-p.X, target.z-p.Z
 		targetID = target.id
 	}
@@ -772,8 +819,16 @@ func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID st
 		}
 		return
 	}
+	var duelTarget *player
+	if w.duels != nil {
+		if opponentID := w.duels.opponent(p.ID); opponentID != "" {
+			if candidate := w.playerByID(opponentID); candidate != nil && candidate.fighter != nil && candidate.fighter.alive {
+				duelTarget = candidate
+			}
+		}
+	}
 	target := c.monsterByID[f.selectedTarget]
-	if target != nil && (target.hp <= 0 || target.state == combatStateDead) {
+	if duelTarget == nil && target != nil && (target.hp <= 0 || target.state == combatStateDead) {
 		c.setSelectedTarget(f, "")
 		target = nil
 	}
@@ -782,7 +837,10 @@ func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID st
 		aimX, aimZ = 1, 0
 	}
 	targetID := ""
-	if target != nil {
+	if duelTarget != nil {
+		aimX, aimZ = duelTarget.X-p.X, duelTarget.Z-p.Z
+		targetID = duelTarget.ID
+	} else if target != nil {
 		aimX, aimZ = target.x-p.X, target.z-p.Z
 		targetID = target.id
 	}
@@ -810,6 +868,25 @@ func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID st
 }
 
 func (c *combat) resolvePlayerSwing(w *instance, p *player, f *fighter) {
+	if w.duels != nil && w.duels.opponent(p.ID) == f.swingTarget {
+		opponent := w.playerByID(f.swingTarget)
+		if opponent == nil || opponent.fighter == nil || !opponent.fighter.alive ||
+			c.nav.inSafeZone(opponent.X, opponent.Z) ||
+			math.Hypot(p.X-opponent.X, p.Z-opponent.Z) > c.rules.AttackRangeM+0.05 {
+			c.emit(eventMiss, p.ID, f.swingTarget, 0, p.X, p.Z, f.aimX, f.aimZ)
+			return
+		}
+		damage := f.swingDamage
+		if damage <= 0 {
+			damage = c.rules.AttackDamage
+			if c.growth != nil {
+				damage = c.growth.attack(p)
+			}
+		}
+		c.emit(eventHit, p.ID, opponent.ID, damage, opponent.X, opponent.Z, 0, 0)
+		c.hurtPlayer(w, opponent, damage, p.ID)
+		return
+	}
 	m := c.monsterByID[f.swingTarget]
 	if m == nil || m.hp <= 0 || math.Hypot(p.X-m.x, p.Z-m.z) > c.rules.AttackRangeM+0.05 {
 		c.emit(eventMiss, p.ID, f.swingTarget, 0, p.X, p.Z, f.aimX, f.aimZ)
@@ -829,9 +906,20 @@ func (c *combat) applyMonsterDamage(w *instance, p *player, f *fighter, m *comba
 	if m == nil || m.hp <= 0 || damage <= 0 {
 		return false
 	}
+	before := m.hp
 	m.hp = max(0, m.hp-damage)
 	rules := c.profile.Monsters[m.template]
+	if rules.Boss != nil {
+		if m.damageBy == nil {
+			m.damageBy = make(map[string]int)
+		}
+		m.damageBy[p.ID] += damage
+	}
 	c.emit(eventHit, p.ID, m.id, damage, m.x, m.z, 0, 0)
+	if rules.Boss != nil && m.hp > 0 && before*100 > rules.Stats.MaxHP*rules.Boss.EnrageHPPercent &&
+		m.hp*100 <= rules.Stats.MaxHP*rules.Boss.EnrageHPPercent {
+		c.emit(eventEnrage, m.id, "", 0, m.x, m.z, 0, 0)
+	}
 	if m.hp == 0 {
 		m.state = combatStateDead
 		m.warning, m.recover, m.target = 0, 0, ""
@@ -841,7 +929,11 @@ func (c *combat) applyMonsterDamage(w *instance, p *player, f *fighter, m *comba
 		}
 		c.emit(eventDeath, m.id, p.ID, 0, m.x, m.z, 0, 0)
 		if c.growth != nil {
-			c.growth.rewardKill(w, p, m)
+			if rules.Boss != nil {
+				c.growth.rewardBossKill(w, p, m, rules.Boss)
+			} else {
+				c.growth.rewardKill(w, p, m)
+			}
 		}
 		if w.quests != nil {
 			w.quests.onKill(w, p, m.template)
@@ -878,6 +970,24 @@ func (c *combat) resolveSkillSwing(w *instance, p *player, f *fighter, skill ski
 		hit = true
 		c.applyMonsterDamage(w, p, f, m, damage)
 	}
+	if w.duels != nil {
+		if opponentID := w.duels.opponent(p.ID); opponentID != "" {
+			if opponent := w.playerByID(opponentID); opponent != nil && opponent.fighter != nil && opponent.fighter.alive &&
+				!c.nav.inSafeZone(opponent.X, opponent.Z) {
+				dx, dz := opponent.X-p.X, opponent.Z-p.Z
+				dist := math.Hypot(dx, dz)
+				if dist <= skill.RangeM+1e-9 && (dist <= 1e-9 || dx*f.aimX+dz*f.aimZ >= dist*cosHalf-1e-9) {
+					hit = true
+					damageAgainstPlayer := f.swingDamage
+					if damageAgainstPlayer <= 0 {
+						damageAgainstPlayer = max(1, c.rules.AttackDamage*skill.DamagePercent/100)
+					}
+					c.emit(eventHit, p.ID, opponent.ID, damageAgainstPlayer, opponent.X, opponent.Z, 0, 0)
+					c.hurtPlayer(w, opponent, damageAgainstPlayer, p.ID)
+				}
+			}
+		}
+	}
 	if !hit {
 		c.emit(eventMiss, p.ID, "", 0, p.X, p.Z, f.aimX, f.aimZ)
 	}
@@ -905,6 +1015,9 @@ func (c *combat) hurtPlayer(w *instance, target *player, amount int, source stri
 	c.emit(eventDeath, target.ID, source, 0, target.X, target.Z, 0, 0)
 	if target.autoHunt {
 		w.stopAuto(target, "dead")
+	}
+	if w.duels != nil {
+		w.duels.onDeath(w, target.ID, source)
 	}
 }
 
@@ -993,6 +1106,7 @@ func (c *combat) returnMonsterHome(m *combatMonster, rules monsterRules) {
 		m.hp = rules.Stats.MaxHP
 		m.target = ""
 		m.warning, m.recover = 0, 0
+		m.damageBy = nil
 		return
 	}
 	// Returning monsters ignore body separation so they never stall on a pack mate.
@@ -1002,7 +1116,12 @@ func (c *combat) returnMonsterHome(m *combatMonster, rules monsterRules) {
 		m.state = combatStateIdle
 		m.hp = rules.Stats.MaxHP
 		m.target = ""
+		m.damageBy = nil
 	}
+}
+
+func monsterEnraged(m *combatMonster, rules monsterRules) bool {
+	return m != nil && rules.Boss != nil && m.hp > 0 && m.hp*100 <= rules.Stats.MaxHP*rules.Boss.EnrageHPPercent
 }
 
 func (c *combat) stepMonsters(w *instance, players []*player) {
@@ -1016,6 +1135,7 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 					m.hp = rules.Stats.MaxHP
 					m.state = combatStateIdle
 					m.warning, m.recover, m.target = 0, 0, ""
+					m.damageBy = nil
 					c.emit(eventRespawn, m.id, "", 0, m.x, m.z, 0, 0)
 				}
 			}
@@ -1075,7 +1195,11 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 			c.emit(eventTelegraph, m.id, target.ID, 0, m.x, m.z, m.aimX, m.aimZ)
 			continue
 		}
-		step := rules.Stats.MoveSpeedMps * tickPeriod.Seconds()
+		speed := rules.Stats.MoveSpeedMps
+		if monsterEnraged(m, rules) && rules.Boss != nil {
+			speed *= rules.Boss.EnrageMoveSpeedMultiplier
+		}
+		step := speed * tickPeriod.Seconds()
 		stopAt := rules.Stats.AttackRangeM * 0.85
 		step = min(step, max(0, dist-stopAt))
 		if step <= 0 {
@@ -1107,7 +1231,11 @@ func (c *combat) resolveMonsterImpact(w *instance, m *combatMonster, rules monst
 			continue
 		}
 		hit[p.ID] = true
-		c.hurtPlayer(w, p, rules.Stats.AttackDamage, m.id)
+		damage := rules.Stats.AttackDamage
+		if monsterEnraged(m, rules) && rules.Boss != nil {
+			damage = max(1, int(math.Round(float64(damage)*rules.Boss.EnrageDamageMultiplier)))
+		}
+		c.hurtPlayer(w, p, damage, m.id)
 	}
 	if lockTarget != nil && !hit[lockTarget.ID] && lockTarget.fighter.alive && !c.nav.inSafeZone(lockTarget.X, lockTarget.Z) {
 		c.emit(eventDodge, m.id, lockTarget.ID, 0, lockTarget.X, lockTarget.Z, m.aimX, m.aimZ)
@@ -1149,6 +1277,9 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 			if w.quests != nil {
 				state.Quest = w.quests.view(p)
 			}
+		}
+		if w.duels != nil {
+			state.Duel = w.duels.opponent(p.ID)
 		}
 		if c.growth != nil {
 			if p.ID == viewer.ID {

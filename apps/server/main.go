@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -25,8 +26,9 @@ func main() {
 func run() error {
 	addr := flag.String("addr", "127.0.0.1:8080", "HTTP listen address")
 	content := flag.String("content", "", "compiled server map bundle for the local world")
-	mapID := flag.String("map", testMap, "map ID from the compiled content bundle")
-	instances := flag.Int("instances", 1, "map instances (slots) hosted by this realm process")
+	mapID := flag.String("map", testMap, "primary map ID from the compiled content bundle")
+	mapsFlag := flag.String("maps", "", "comma-separated map IDs hosted by this realm process (defaults to -map)")
+	instances := flag.Int("instances", 1, "map instances (slots) per hosted map")
 	realmID := flag.String("realm-id", testRealm, "realm identifier")
 	realmName := flag.String("realm-name", "夜色边境", "realm display name")
 	realmStatus := flag.String("realm-status", realmStatusOpen, "realm status: open or maintenance")
@@ -70,17 +72,58 @@ func run() error {
 		if !listener.Addr().(*net.TCPAddr).IP.IsLoopback() {
 			return errors.New("the test world must listen on a loopback address")
 		}
-		config, err := loadWorldConfigForMap(*content, *mapID)
+		mapIDs := []string{*mapID}
+		if strings.TrimSpace(*mapsFlag) != "" {
+			mapIDs = mapIDs[:0]
+			for _, item := range strings.Split(*mapsFlag, ",") {
+				if trimmed := strings.TrimSpace(item); trimmed != "" {
+					mapIDs = append(mapIDs, trimmed)
+				}
+			}
+			if len(mapIDs) == 0 {
+				return errors.New("maps flag must name at least one map")
+			}
+			primaryFound := false
+			for _, id := range mapIDs {
+				if id == *mapID {
+					primaryFound = true
+					break
+				}
+			}
+			if !primaryFound {
+				mapIDs = append([]string{*mapID}, mapIDs...)
+			}
+		}
+		configs, err := loadWorldConfigs(*content, mapIDs)
 		if err != nil {
 			return err
 		}
-		if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
+		primaryConfig := configs[*mapID]
+		if primaryConfig.ContentVersion == "" {
+			return fmt.Errorf("server content lacks %s", *mapID)
+		}
+		type endpointSpec struct {
+			mapID  string
+			slot   int
+			config worldConfig
+		}
+		var specs []endpointSpec
+		for _, id := range mapIDs {
+			config := configs[id]
+			if config.ContentVersion != primaryConfig.ContentVersion {
+				return fmt.Errorf("map %s content version differs inside one bundle", id)
+			}
 			for slot := 0; slot < *instances; slot++ {
+				specs = append(specs, endpointSpec{mapID: id, slot: slot, config: config})
+			}
+		}
+		if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
+			for _, spec := range specs {
 				startup, stop := context.WithTimeout(ctx, 5*time.Second)
-				store, err := openPostgresForMapSlot(startup, databaseURL, *realmID, config.Layout.mapID(), slot)
+				store, err := openPostgresForMapSlot(startup, databaseURL, *realmID, spec.mapID, spec.slot)
 				stop()
 				if err != nil {
-					return fmt.Errorf("start persistent world slot %d: %w", slot, err)
+					return fmt.Errorf("start persistent world %s slot %d: %w", spec.mapID, spec.slot, err)
 				}
 				stores = append(stores, store)
 			}
@@ -92,19 +135,19 @@ func run() error {
 					s.watchLock(ctx, cancel)
 				}(store, done)
 			}
-			log.Printf("PostgreSQL character persistence enabled (%d map instances)", *instances)
+			log.Printf("PostgreSQL character persistence enabled (%d map instances across %d map(s))", len(specs), len(mapIDs))
 		} else {
 			log.Print("local in-memory world enabled")
 		}
 		hub := newRealmHub(nil)
-		for slot := 0; slot < *instances; slot++ {
+		for index, spec := range specs {
 			var store *postgresStore
-			if slot < len(stores) {
-				store = stores[slot]
+			if index < len(stores) {
+				store = stores[index]
 			}
-			world, err := newWorldEndpointWithHub(ctx, config, store, hub, *realmID, slot)
+			world, err := newWorldEndpointWithHub(ctx, spec.config, store, hub, *realmID, spec.slot)
 			if err != nil {
-				return fmt.Errorf("start world: %w", err)
+				return fmt.Errorf("start world %s slot %d: %w", spec.mapID, spec.slot, err)
 			}
 			hub.addEndpoint(world)
 			worlds = append(worlds, world)
@@ -115,10 +158,14 @@ func run() error {
 		if len(stores) > 0 {
 			apiStore = stores[0]
 		}
+		layouts := make(map[string]mapLayout, len(configs))
+		for id, config := range configs {
+			layouts[id] = config.Layout
+		}
 		registerAccountAPI(mux, &accountAPI{
 			realmID: *realmID, realmName: *realmName, realmStatus: *realmStatus,
-			mapID: config.Layout.mapID(), contentVersion: config.ContentVersion,
-			layout: config.Layout, hub: hub, store: apiStore,
+			mapID: *mapID, contentVersion: primaryConfig.ContentVersion,
+			layout: primaryConfig.Layout, layouts: layouts, hub: hub, store: apiStore,
 		})
 	}
 	server := &http.Server{

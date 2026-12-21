@@ -15,12 +15,15 @@ const DARK_DEEP := Color("#0c1014f2")
 const WARN := Color("#ffb45c")
 const OUTLINE := Color("#0b0c0d")
 const RARE := Color("#82cdff")
+const EPIC := Color("#d7a1ff")
 const GREEN := Color("#9bd68a")
 
 const ICON_COMMON := preload("res://combat/icons/weapon_common.svg")
 const ICON_RARE := preload("res://combat/icons/weapon_rare.svg")
+const ICON_EPIC := preload("res://combat/icons/weapon_epic.svg")
 const SEAL_COMMON := preload("res://combat/icons/seal_common.svg")
 const SEAL_RARE := preload("res://combat/icons/seal_rare.svg")
+const SEAL_EPIC := preload("res://combat/icons/seal_epic.svg")
 const CREST_LEAF := preload("res://combat/icons/crest_leaf.svg")
 const BAG_ICON := preload("res://combat/icons/bag_icon.svg")
 
@@ -76,11 +79,21 @@ static func alpha(base: Color, value: float) -> Color:
 
 
 static func rarity_color(rarity: String) -> Color:
+	if rarity == "epic":
+		return EPIC
 	return RARE if rarity == "rare" else ASH
 
 
 static func rarity_label(rarity: String) -> String:
+	if rarity == "epic":
+		return "史诗"
 	return "稀有" if rarity == "rare" else "普通"
+
+
+static func rarity_fill(rarity: String) -> Color:
+	if rarity == "epic":
+		return Color("#1e1830")
+	return Color("#17202b") if rarity == "rare" else Color("#141a1de6")
 
 
 static func denial_text(reason: String) -> String:
@@ -115,6 +128,20 @@ static func denial_text(reason: String) -> String:
 			return "尚未掌握该战技"
 		"unknown_npc":
 			return "此处无人回应"
+		"unknown_portal":
+			return "此处没有传送门"
+		"level_too_low":
+			return "等级不足"
+		"portal_unavailable":
+			return "传送门暂不可用"
+		"duel_active":
+			return "决斗进行中"
+		"invalid_target":
+			return "目标无效"
+		"safe_zone":
+			return "营地内无法决斗"
+		"world_full":
+			return "目标地图已满"
 		_:
 			return "无法执行"
 
@@ -122,7 +149,7 @@ static func denial_text(reason: String) -> String:
 # Draws the six-sided quality seal used for drops, bag slots and labels. The
 # inner mark differs by rarity so colour is never the only cue.
 static func quality_seal(canvas: CanvasItem, center: Vector2, radius: float, rarity: String, filled := true) -> void:
-	var texture: Texture2D = SEAL_RARE if rarity == "rare" else SEAL_COMMON
+	var texture: Texture2D = SEAL_EPIC if rarity == "epic" else (SEAL_RARE if rarity == "rare" else SEAL_COMMON)
 	var tint := Color.WHITE if filled else Color(1, 1, 1, 0.55)
 	canvas.draw_texture_rect(texture, Rect2(center - Vector2(radius, radius), Vector2(radius * 2.0, radius * 2.0)), false, tint)
 
@@ -130,7 +157,7 @@ static func quality_seal(canvas: CanvasItem, center: Vector2, radius: float, rar
 # Procedural weapon icon shared by bag slots, the identity crest and the detail card.
 # Both silhouettes are imported SVG textures so each icon is one batched quad.
 static func weapon_icon(canvas: CanvasItem, rect: Rect2, rarity: String) -> void:
-	var texture: Texture2D = ICON_RARE if rarity == "rare" else ICON_COMMON
+	var texture: Texture2D = ICON_EPIC if rarity == "epic" else (ICON_RARE if rarity == "rare" else ICON_COMMON)
 	var side := minf(rect.size.x, rect.size.y)
 	var target := Rect2(rect.get_center() - Vector2(side, side) * 0.5, Vector2(side, side))
 	canvas.draw_texture_rect(texture, target, false)

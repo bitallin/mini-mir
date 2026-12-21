@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "monster.crown_lord",
+  "display_name": "烬冠领主",
+  "asset": "asset.crown_lord",
+  "stats": {
+    "max_hp": 2400,
+    "attack_damage": 34,
+    "move_speed_mps": 1.75,
+    "aggro_radius_m": 6.5,
+    "leash_radius_m": 10.0,
+    "attack_range_m": 2.8,
+    "attack_radius_m": 3.4,
+    "attack_half_angle_deg": 42.0,
+    "body_radius_m": 1.15,
+    "standoff_radius_m": 1.7
+  },
+  "timings": {
+    "telegraph_ticks": 26,
+    "recover_ticks": 28,
+    "respawn_ticks": 600
+  },
+  "boss": {
+    "enrage_hp_percent": 50,
+    "enrage_move_speed_multiplier": 1.25,
+    "enrage_damage_multiplier": 1.35,
+    "coop_radius_m": 14.0
+  }
+}

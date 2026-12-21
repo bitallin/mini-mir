@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_check_sparse_combat_delta()
 	_check_legacy_snapshot()
 	_check_phase6_protocol()
+	_check_phase7_protocol()
 	if errors.is_empty():
 		print("PASS world connection validation")
 		quit(0)
@@ -331,3 +332,70 @@ func _check_phase6_protocol() -> void:
 		_fail("combatless snapshot leaked Phase 6 state")
 	no_combat_link.free()
 	event_link.free()
+
+
+func _check_phase7_protocol() -> void:
+	var link = _new_link()
+	var baseline := _snapshot(1)
+	baseline["combat"]["players"][0]["duel"] = "2"
+	baseline["combat"]["events"] = [
+		{"seq": 1, "tick": 1, "kind": "enrage", "source": "monster.boss", "target": "",
+			"x": 2.0, "z": 3.0},
+		{"seq": 2, "tick": 1, "kind": "duel", "source": "1", "target": "2",
+			"x": 1.0, "z": 2.0, "reason": "requested"},
+	]
+	if not bool(link.call("_accept_snapshot", baseline, 0)):
+		_fail("Phase 7 snapshot with duel/enrage/duel event was rejected")
+	else:
+		if String(link.combat_players["1"].get("duel", "")) != "2":
+			_fail("self duel opponent was not parsed")
+		if link.events.size() != 2 or String(link.events[0]["kind"]) != "enrage" \
+				or String(link.events[1]["kind"]) != "duel" or String(link.events[1]["reason"]) != "requested":
+			_fail("Phase 7 event kinds/fields were not parsed: %s" % [link.events])
+	link.free()
+	var reject_link = _new_link()
+	reject_link.call("_accept_snapshot", _snapshot(1), 0)
+	var bad_duel := _snapshot(2)
+	bad_duel["combat"]["players"][0]["duel"] = 7
+	if bool(reject_link.call("_accept_snapshot", bad_duel, 0)) or reject_link.server_tick != 1:
+		_fail("malformed duel snapshot was accepted or mutated state")
+	var long_duel := _snapshot(2)
+	long_duel["combat"]["players"][0]["duel"] = "p".repeat(65)
+	if bool(reject_link.call("_accept_snapshot", long_duel, 0)) or reject_link.server_tick != 1:
+		_fail("overlong duel opponent was accepted")
+	reject_link.free()
+	var action_link = _new_link()
+	action_link.call("_set_state", WorldConnection.State.ONLINE)
+	if not bool(action_link.request_portal("portal.test")):
+		_fail("online portal request was rejected locally")
+	if bool(action_link.request_portal("")) or bool(action_link.request_portal("p".repeat(65))):
+		_fail("invalid portal id was accepted locally")
+	if not bool(action_link.request_duel("")) or not bool(action_link.request_duel("2")):
+		_fail("online duel request (including forfeit) was rejected locally")
+	if bool(action_link.request_duel("p".repeat(65))):
+		_fail("overlong duel target was accepted locally")
+	action_link.free()
+	# A transfer notice drops the ticket connection and asks the account flow
+	# for a fresh ticket so the server can route the character to the new map.
+	var transfer_link = _new_link()
+	transfer_link.ticket_mode = true
+	transfer_link.call("_set_state", WorldConnection.State.ONLINE)
+	var requested := [0]
+	transfer_link.ticket_required.connect(func() -> void: requested[0] += 1)
+	transfer_link.call("_handle_message", {
+		"type": "transfer", "map_id": "map.crown_sanctum", "portal": "portal.ashroad_sanctum",
+	}, 100)
+	if requested[0] != 1 or transfer_link.state != WorldConnection.State.WAITING_TICKET:
+		_fail("transfer notice did not request a fresh ticket")
+	if not bool(transfer_link.transfer_pending) or transfer_link.transfer_map_id != "map.crown_sanctum":
+		_fail("transfer state was not recorded")
+	if not bool(transfer_link.get("_ticket_waiting")):
+		_fail("transfer did not mark ticket request in flight")
+	transfer_link.free()
+	var bad_transfer = _new_link()
+	bad_transfer.ticket_mode = true
+	bad_transfer.call("_set_state", WorldConnection.State.ONLINE)
+	bad_transfer.call("_handle_message", {"type": "transfer", "map_id": "", "portal": "p"}, 100)
+	if bad_transfer.state != WorldConnection.State.REJECTED or bad_transfer.rejection_code != "invalid_transfer":
+		_fail("malformed transfer notice was not rejected")
+	bad_transfer.free()

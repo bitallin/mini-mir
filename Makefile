@@ -12,10 +12,12 @@ MULTIPLAYER_ARGS ?=
 PERSISTENCE_ARGS ?=
 REALM_ARGS ?=
 PHASE6_ARGS ?=
+PHASE7_ARGS ?=
 WEAK_NETWORK_ARGS ?=
 WORLD_LOAD_ARGS ?=
 WORLD_LOAD_POSTGRES_ARGS ?=
 WORLDLOAD := $(abspath $(OUT)/bin/worldload)
+PHASE7PROBE := $(abspath $(OUT)/bin/phase7probe)
 ANDROID_JAVA ?= $(JAVA_HOME)
 ANDROID_SDK ?= $(ANDROID_HOME)
 ANDROID_TEMPLATES ?= $(HOME)/.local/share/godot/export_templates/4.7.2.stable
@@ -27,10 +29,11 @@ ASSET_DIR := $(CLIENT)/assets/generated
 ASSET := $(ASSET_DIR)/phase0_beacon.glb
 ASSET_REPORT := $(OUT)/assets/phase0_beacon.json
 MAP_SCHEMA := shared/schemas/map.schema.json
+MAPS ?= nightfall_ashroad crown_sanctum
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset map-scene nightfall-assets phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check worldload-build
+.PHONY: check doctor asset map-scene nightfall-assets phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check phase7-e2e phase7-check phase7probe-build worldload-build
 check: doctor content-test phase2-asset-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -60,9 +63,12 @@ nightfall-assets:
 
 map-scene:
 	mkdir -p "$(ASSET_DIR)/maps" "$(OUT)/phase2-map"
-	"$(BLENDER_BIN)" --background --factory-startup --python-exit-code 1 --python production/generators/map_scene.py -- \
-		content/maps/nightfall_ashroad.json production/art/maps/nightfall_ashroad.json \
-		"$(ASSET_DIR)/maps/nightfall_ashroad.glb" "$(OUT)/phase2-map/scene-report.json"
+	for map in $(MAPS); do \
+		"$(BLENDER_BIN)" --background --factory-startup --python-exit-code 1 --python production/generators/map_scene.py -- \
+			"content/maps/$$map.json" "production/art/maps/$$map.json" \
+			"$(ASSET_DIR)/maps/$$map.glb" "$(OUT)/phase2-map/$$map-report.json" || exit 1; \
+	done
+	cp "$(OUT)/phase2-map/nightfall_ashroad-report.json" "$(OUT)/phase2-map/scene-report.json"
 
 phase2-assets:
 	"$(PYTHON_BIN)" tools/asset_pipeline/build.py --blender "$(BLENDER_BIN)" --out "$(OUT)/phase2-assets" --client "$(CLIENT)"
@@ -94,9 +100,12 @@ content: asset phase2-assets map-scene
 		"$(CLIENT)/generated/maps.json" "$(OUT)/server-content/maps.json" \
 		--combat content/combat --monsters content/monsters \
 		--items content/items --growth content/growth \
-		--skills content/skills --npcs content/npcs --quests content/quests
-	"$(PYTHON_BIN)" tools/content_pipeline/minimap.py "$(CLIENT)/generated/maps.json" map.nightfall_ashroad \
-		"$(CLIENT)/generated/minimap_nightfall_ashroad.png"
+		--skills content/skills --npcs content/npcs --quests content/quests --portals content/portals
+	for map in $(MAPS); do \
+		"$(PYTHON_BIN)" tools/content_pipeline/minimap.py "$(CLIENT)/generated/maps.json" "map.$$map" \
+			"$(CLIENT)/generated/minimap_$$map.png" || exit 1; \
+		cp "production/art/maps/$$map.json" "$(CLIENT)/generated/map_style_$$map.json"; \
+	done
 	cp production/art/maps/nightfall_ashroad.json "$(CLIENT)/generated/map_style.json"
 	"$(PYTHON_BIN)" tools/content_pipeline/sync_runtime.py --repo-root . \
 		--target "$(CLIENT)/assets/combat/audio" --manifest "$(CLIENT)/generated/combat_audio.json"
@@ -193,6 +202,18 @@ phase6-e2e: client-import server-build worldload-build
 
 phase6-check:
 	tools/development/phase6-check.sh
+
+phase7probe-build:
+	mkdir -p "$(OUT)/bin"
+	cd apps/server && CGO_ENABLED=0 GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(PHASE7PROBE)" ./cmd/phase7probe
+
+phase7-e2e: client-import server-build phase7probe-build
+	xvfb-run -a -s '-screen 0 1280x800x24' "$(PYTHON_BIN)" tools/phase7/check.py \
+		--godot "$(GODOT_BIN)" --project "$(CLIENT)" --server "$(SERVER)" --content "$(SERVER_CONTENT)" \
+		--probe "$(PHASE7PROBE)" --output "$(abspath $(OUT))/phase7" $(PHASE7_ARGS)
+
+phase7-check:
+	tools/development/phase7-check.sh
 
 world-load-postgres: content server-build
 	mkdir -p "$(abspath $(OUT))/bin"

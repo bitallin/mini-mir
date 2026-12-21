@@ -190,13 +190,13 @@ func (s *postgresStore) worldTicket(ctx context.Context, ticketHash []byte, real
 	return info, err
 }
 
-func (s *postgresStore) loadOwnedCharacter(ctx context.Context, accountID, realmID, mapID, characterID string) (storedPlayer, error) {
+func (s *postgresStore) loadOwnedCharacter(ctx context.Context, accountID, realmID, characterID string) (storedPlayer, error) {
 	var player storedPlayer
 	var rawCombat, rawProgress, rawQuest []byte
-	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state, quest_state, COALESCE(name, '')
-		FROM characters WHERE account_id = $1 AND realm_id = $2 AND map_id = $3 AND character_id = $4`,
-		accountID, realmID, mapID, characterID).
-		Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &rawQuest, &player.Name)
+	err := s.db.QueryRowContext(ctx, `SELECT character_id, map_id, position_x, position_z, revision, combat_state, progress_state, quest_state, COALESCE(name, '')
+		FROM characters WHERE account_id = $1 AND realm_id = $2 AND character_id = $3`,
+		accountID, realmID, characterID).
+		Scan(&player.ID, &player.MapID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &rawQuest, &player.Name)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedPlayer{}, errCharacterAbsent
 	}

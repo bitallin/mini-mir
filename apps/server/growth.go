@@ -14,6 +14,7 @@ import (
 const (
 	growthRarityCommon = "common"
 	growthRarityRare   = "rare"
+	growthRarityEpic   = "epic"
 	pickupLogLimit     = 16
 	starterInstanceID  = "starter"
 
@@ -194,7 +195,7 @@ func validateGrowthProfile(profile *growthProfile) error {
 	starters := 0
 	for id, item := range profile.Items {
 		if id != item.ID || id == "" || item.DisplayName == "" || item.Asset == "" || item.Slot != "weapon" ||
-			(item.Rarity != growthRarityCommon && item.Rarity != growthRarityRare) || item.AttackBonus < 0 {
+			(item.Rarity != growthRarityCommon && item.Rarity != growthRarityRare && item.Rarity != growthRarityEpic) || item.AttackBonus < 0 {
 			return fmt.Errorf("growth profile %s has invalid item %s", profile.ID, id)
 		}
 		if item.Starter {
@@ -406,26 +407,106 @@ func (g *growth) rewardKill(w *instance, killer *player, monster *combatMonster)
 }
 
 func (g *growth) spawnDrop(w *instance, killer *player, monster *combatMonster, itemID string) bool {
+	_, ok := g.spawnDropOwned(w, killer, monster, itemID, killer.ID)
+	return ok
+}
+
+// spawnDropOwned places a drop with an explicit owner; an empty owner makes
+// the drop contested so the first atomic pickup claim commits.
+func (g *growth) spawnDropOwned(w *instance, killer *player, monster *combatMonster, itemID, owner string) (string, bool) {
 	sequence := g.nextDrop + 1
 	x, z, ok := g.dropPosition(monster.x, monster.z, sequence)
 	if !ok {
-		return false
+		return "", false
 	}
 	g.nextDrop = sequence
 	id := fmt.Sprintf("drop.%d", sequence)
 	if len(g.drops) >= g.profile.Player.MaxGroundDrops {
 		g.removeDrop(g.oldestDrop())
 	}
-	drop := &groundDrop{dropState{
-		ID: id, Item: itemID, X: x, Z: z, Owner: killer.ID, OwnerTicks: g.profile.Player.OwnershipTicks,
-	}}
+	drop := &groundDrop{dropState{ID: id, Item: itemID, X: x, Z: z}}
+	if owner != "" {
+		drop.Owner = owner
+		drop.OwnerTicks = g.profile.Player.OwnershipTicks
+	}
 	g.drops = append(g.drops, drop)
 	g.dropByID[id] = drop
 	g.dropVersion++
+	target := killer.ID
+	if killer == nil {
+		target = ""
+	}
 	g.combat.emitEvent(combatEvent{
-		Kind: eventLoot, Source: monster.id, Target: killer.ID, Item: itemID, Drop: id, X: x, Z: z,
+		Kind: eventLoot, Source: monster.id, Target: target, Item: itemID, Drop: id, X: x, Z: z,
 	})
-	return true
+	return id, true
+}
+
+// rewardBossKill shares experience among living contributors within the boss
+// cooperation radius and creates one contested epic drop. The settlement is
+// queued into the next fenced checkpoint for durable audit.
+func (g *growth) rewardBossKill(w *instance, killer *player, monster *combatMonster, rules *bossRules) {
+	if g == nil || w == nil || killer == nil || monster == nil || rules == nil {
+		return
+	}
+	reward, ok := g.profile.Monsters[monster.template]
+	if !ok {
+		return
+	}
+	contributions := make(map[string]int, len(monster.damageBy)+1)
+	for id, damage := range monster.damageBy {
+		if id != "" && damage > 0 {
+			contributions[id] = damage
+		}
+	}
+	if _, ok := contributions[killer.ID]; !ok {
+		contributions[killer.ID] = 0
+	}
+	ids := make([]string, 0, len(contributions))
+	for id := range contributions {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		p := w.playerByID(id)
+		if p == nil || p.fighter == nil || !p.fighter.alive {
+			continue
+		}
+		if rules.CoopRadiusM > 0 && math.Hypot(p.X-monster.x, p.Z-monster.z) > rules.CoopRadiusM+1e-9 {
+			continue
+		}
+		g.grantXP(w, p, reward.XP)
+	}
+	itemID := ""
+	if len(reward.Drops) > 0 {
+		roll := g.rng.Intn(100)
+		total := 0
+		for _, rule := range reward.Drops {
+			total += rule.Weight
+			if roll < total {
+				itemID = rule.Item
+				break
+			}
+		}
+	}
+	dropID := ""
+	if itemID != "" {
+		if id, ok := g.spawnDropOwned(w, killer, monster, itemID, ""); ok {
+			dropID = id
+		}
+	}
+	w.pendingAudits = append(w.pendingAudits, settlementAudit{
+		SettlementID: crand.Text(),
+		Kind:         "boss_kill",
+		SubjectID:    monster.id,
+		TargetID:     killer.ID,
+		DropID:       dropID,
+		ItemID:       itemID,
+		Detail: map[string]any{
+			"monster": monster.template, "killer": killer.ID, "contributors": contributions,
+			"tick": w.tick, "map": w.mapID,
+		},
+	})
 }
 
 // dropPosition keeps drops on free wild ground so the persisted map state is
