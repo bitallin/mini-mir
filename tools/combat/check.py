@@ -599,7 +599,11 @@ async def scenario_visual(args, output: Path) -> dict:
             require(notes.get("target_lock") is True, f"visual-{label}: manual target lock was not exercised")
             require("03b_target_lock" in [image["name"] for image in images],
                     f"visual-{label}: locked target frame was not captured")
-            draw_limit = 100 if label == "low" else 160
+            # Phase 6 adds always-visible quest/skill/auto/NPC controls to the
+            # combat HUD. Low quality already drops HUD plate shadows; the
+            # low-tier draw guard rises from 100 to 120 to cover those controls
+            # (measured 110 calls / 43k primitives) while standard stays 160.
+            draw_limit = 120 if label == "low" else 160
             primitive_limit = 120_000 if label == "low" else 200_000
             require(int(notes.get("draw_calls", 9999)) <= draw_limit,
                     f"visual-{label}: {notes.get('draw_calls')} draw calls exceed {draw_limit}")

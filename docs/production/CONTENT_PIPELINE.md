@@ -39,3 +39,10 @@ Schema 版本描述结构兼容性，内容指纹描述同结构中具体内容�
 - **运行时音频**：`sync_runtime.py` 白名单新增 `sfx.loot`（27,386 B）、`sfx.pickup`（9,746 B）、`sfx.levelup`（24,298 B），运行时清单共 21 条、757,674 B，仍按来源账本校验字节与 SHA-256 后复制；篡改源或缺失条目使同步失败。
 - **测试**：`tools/content_pipeline/test_growth_content.py` 3 项（双视图公开字段/确定性/版本变化、非法引用与关系负例、成长必须配对物品与战斗内容），纳入 `make content-test`（当前 36 项）。`growth_test.go` 另校验编译 bundle 加载与非法成长配置拒绝。
 - **生成入口**：`make content` 调用 `build_maps.py --combat --monsters --items content/items --growth content/growth` 并运行 `sync_runtime.py` 生成运行时音频与清单；客户端读取 `apps/client/generated/maps.json` 的 `growth` 公开视图，服务端读取 `build/server-content/maps.json` 的权威视图。
+
+## Phase 6 任务、NPC 与战技内容（2026-12-21）
+
+- **Schema**：`shared/schemas/skill.schema.json`（`skill.*`、范围/半角/施放/落点/冷却/伤害百分比、中文名与说明）、`shared/schemas/npc.schema.json`（`npc.*` 地图/显示名/称号/资产/位置/朝向/交互半径/发布任务列表）与 `shared/schemas/quest.schema.json`（`quest.*` 地图/发布 NPC/标题/摘要/1–4 个击杀目标/XP 奖励/客户端三条对话）；`combat.schema.json` 增加可选 `skills` 唯一引用列表。
+- **源数据**：`content/skills/flame_wheel.json`（焰轮斩 2.4 m / 75° / 22 Tick 施放 / 6 Tick 落点 / 100 Tick 冷却 / 150% 伤害）、`content/npcs/waywatcher.json`（守夜人·赫克，营地 `[-35.2, 19.6]` 朝东、交互 2.6 m、发布 `quest.ashroad_vigil`）、`content/quests/ashroad_vigil.json`（守夜契约：击杀 3 只灰烬猎犬、100 XP 与中文接受/进行/完成对话）及 `content/combat/ashroad_slice.json` 的 `skills` 引用。
+- **编译校验**：`build_maps.py --skills content/skills --npcs content/npcs --quests content/quests` 校验 Schema、文件名/ID 与重复、技能引用存在、NPC 引用资产存在且位于地图边界内/可行走安全区/避开阻挡余量、朝向非零、交互半径 0.8–6 m、任务地图/战斗怪物目标存在/计数 1–99/奖励 1–100000 XP、任务与 NPC 发布列表双向一致且每任务仅被一个 NPC 发布；技能内容客户端只输出 `display_name/description/range_m/half_angle_deg/cast_ticks/cooldown_ticks`，服务端保留 `impact_ticks/damage_percent` 与完整规则；NPC/任务客户端视图保留展示与对话字段，服务端只保留位置/交互半径/任务目标/奖励。内容包顶层按地图输出 `skills`（并入 `combat` 双视图与指纹）、`npcs`/`quests` 双视图与独立指纹分节。
+- **测试与入口**：`tools/content_pipeline/test_phase6_content.py` 3 项覆盖双视图白名单/确定性/版本变化、非法 NPC/任务/技能引用与关系负例、内容可选来源与打包拆分；`make content` 传入新增目录，客户端读取 `apps/client/generated/maps.json` 的 `combat.<map>.skills`、`npcs.<map>`、`quests.<map>`，服务端读取 `build/server-content/maps.json` 权威视图。当前 `make content-test` 共 39 项。

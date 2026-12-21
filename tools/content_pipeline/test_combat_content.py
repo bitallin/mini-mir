@@ -23,6 +23,8 @@ class CombatContentTests(unittest.TestCase):
         self.monsters.mkdir()
         self.combat = self.root / "combat"
         self.combat.mkdir()
+        self.skills = self.root / "skills"
+        self.skills.mkdir()
         repo = Path(__file__).resolve().parents[2]
         self.schema = repo / "shared/schemas/map.schema.json"
         self.detail = json.loads((repo / "content/maps/nightfall_ashroad.json").read_text(encoding="utf-8"))
@@ -52,6 +54,8 @@ class CombatContentTests(unittest.TestCase):
         self.write_map(self.detail)
         self.write_monsters(self.monster_records)
         self.write_combat(self.combat_record)
+        for path in sorted((repo / "content/skills").glob("*.json")):
+            (self.skills / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
 
     def write_map(self, record):
         (self.maps / (record["id"].split(".")[1] + ".json")).write_text(
@@ -72,7 +76,7 @@ class CombatContentTests(unittest.TestCase):
 
     def compile(self):
         return compile_maps(self.schema, self.maps, self.manifests, self.assets,
-                            combat_dir=self.combat, monster_dir=self.monsters)
+                            combat_dir=self.combat, monster_dir=self.monsters, skill_dir=self.skills)
 
     def test_combat_views_are_separate_deterministic_and_versioned(self):
         client, server = self.compile()
@@ -84,7 +88,7 @@ class CombatContentTests(unittest.TestCase):
         client_combat = client["combat"]["map.nightfall_ashroad"]
         server_combat = server["combat"]["map.nightfall_ashroad"]
         self.assertEqual(client_combat["id"], "combat.ashroad_slice")
-        self.assertEqual(set(client_combat), {"id", "player", "monsters"})
+        self.assertEqual(set(client_combat), {"id", "player", "monsters", "skills"})
         self.assertEqual(client_combat["player"], {
             "max_hp": 120, "target_select_range_m": 7.5, "swing_ticks": 18, "respawn_ticks": 60,
         })
@@ -94,10 +98,15 @@ class CombatContentTests(unittest.TestCase):
         self.assertNotIn("stats", json.dumps(client_combat))
         self.assertNotIn("spawns", json.dumps(client_combat))
         self.assertNotIn("navigation", json.dumps(client_combat))
-        self.assertEqual(set(server_combat), {"id", "navigation", "player", "monsters", "spawns"})
+        self.assertEqual(set(server_combat), {"id", "navigation", "player", "monsters", "spawns", "skills"})
         self.assertNotIn("asset", json.dumps(server_combat["monsters"]))
         self.assertEqual(server_combat["player"]["max_hp"], 120)
         self.assertEqual(server_combat["navigation"]["return_xz"], [-32.0, 20.5])
+        self.assertEqual(set(client_combat["skills"]["skill.flame_wheel"]),
+                         {"display_name", "description", "range_m", "half_angle_deg", "cast_ticks", "cooldown_ticks"})
+        self.assertEqual(set(server_combat["skills"]["skill.flame_wheel"]),
+                         {"range_m", "half_angle_deg", "cast_ticks", "impact_ticks", "cooldown_ticks", "damage_percent"})
+        self.assertNotIn("impact_ticks", json.dumps(client_combat["skills"]))
 
         # Changing a monster's numbers must change the shared content version.
         records = copy.deepcopy(self.monster_records)

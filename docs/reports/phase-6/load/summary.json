@@ -1,0 +1,194 @@
+{
+  "result": "pass",
+  "sessions": 64,
+  "slots": {
+    "0": 24,
+    "1": 24,
+    "2": 16
+  },
+  "auto": {
+    "auto_events_enabled": 64,
+    "auto_events_stopped": 0,
+    "clients_with_kill": 37,
+    "clients_with_pickup": 37,
+    "clients_with_skill_swing": 64,
+    "denied": 0,
+    "kills": 51,
+    "loot": 39,
+    "pickups": 39,
+    "player_deaths": 0,
+    "skill_swings": 217
+  },
+  "snapshots": {
+    "breakdown_mean_bytes": {
+      "combat_players": 2745.5,
+      "drops": 11.6,
+      "events": 520,
+      "events_mean": 2.5,
+      "monsters": 648.7,
+      "other": 242,
+      "players": 2459.9,
+      "total": 6627.7
+    },
+    "bytes": {
+      "p50": 5709,
+      "p95": 12944,
+      "max": 17334
+    },
+    "downstream_kib_s": {
+      "p50": 69.57,
+      "p95": 70.45,
+      "max": 70.85
+    },
+    "interval_ms": {
+      "p50": 99.96,
+      "p95": 108.09,
+      "p99": 111.3,
+      "max": 125.65
+    },
+    "players_per_sample": {
+      "max": 24,
+      "mean": 22,
+      "min": 16
+    },
+    "received": 9600,
+    "slots": {
+      "0": {
+        "bytes": {
+          "p50": 7022,
+          "p95": 13868,
+          "max": 17334
+        },
+        "downstream_kib_s": {
+          "p50": 70.32,
+          "p95": 70.32,
+          "max": 70.32
+        },
+        "players_per_sample": {
+          "p50": 24,
+          "p95": 24,
+          "max": 24
+        },
+        "received": 3600
+      },
+      "1": {
+        "bytes": {
+          "p50": 7155,
+          "p95": 13554,
+          "max": 15462
+        },
+        "downstream_kib_s": {
+          "p50": 69.03,
+          "p95": 69.03,
+          "max": 69.03
+        },
+        "players_per_sample": {
+          "p50": 24,
+          "p95": 24,
+          "max": 24
+        },
+        "received": 3600
+      },
+      "2": {
+        "bytes": {
+          "p50": 4828,
+          "p95": 9138,
+          "max": 10902
+        },
+        "downstream_kib_s": {
+          "p50": 49.58,
+          "p95": 49.58,
+          "max": 49.58
+        },
+        "players_per_sample": {
+          "p50": 16,
+          "p95": 16,
+          "max": 16
+        },
+        "received": 2400
+      }
+    },
+    "spread": {
+      "0": {
+        "at_spawn_samples": 0,
+        "distance_from_spawn_m": {
+          "p50": 31.79,
+          "p95": 31.84,
+          "max": 31.95
+        },
+        "sample_count": 24
+      },
+      "1": {
+        "at_spawn_samples": 0,
+        "distance_from_spawn_m": {
+          "p50": 31.84,
+          "p95": 31.85,
+          "max": 31.93
+        },
+        "sample_count": 24
+      },
+      "2": {
+        "at_spawn_samples": 0,
+        "distance_from_spawn_m": {
+          "p50": 31.77,
+          "p95": 31.89,
+          "max": 31.89
+        },
+        "sample_count": 16
+      }
+    },
+    "total_bytes": 63625723
+  },
+  "normal_downstream_budget_kib_s": 20.0,
+  "normal_downstream_budget_met": false,
+  "tick": {
+    "count": 1794,
+    "max_ms": 29.966,
+    "overruns": 0,
+    "p50_ms": 1.034,
+    "p95_ms": 12.32,
+    "p99_ms": 15.66,
+    "window": 1794
+  },
+  "checkpoints": {
+    "completed": 2606,
+    "failed": 0,
+    "pending": 0,
+    "pending_peak": 61,
+    "queue_length": 0,
+    "queue_wait_ms": {
+      "count": 2606,
+      "max_ms": 219.432,
+      "p50_ms": 12.245,
+      "p95_ms": 44.338,
+      "p99_ms": 156.26,
+      "window": 2606
+    },
+    "queued": 2606,
+    "retries": 0,
+    "save_ms": {
+      "count": 2606,
+      "max_ms": 28.144,
+      "p50_ms": 1.89,
+      "p95_ms": 5.184,
+      "p99_ms": 18.194,
+      "window": 2606
+    },
+    "total_ms": {
+      "count": 2606,
+      "max_ms": 221.152,
+      "p50_ms": 14.405,
+      "p95_ms": 47.108,
+      "p99_ms": 158.345,
+      "window": 2606
+    }
+  },
+  "peak_rss_kib": 36060,
+  "cpu_seconds_measure": 18.48,
+  "characters_before": 1,
+  "characters_after": 65,
+  "checkpoint_rows": 2705,
+  "ownership_slots": 3,
+  "characters_with_stored_auto_pickup": 38,
+  "stdout": "PASS world load 64 sessions: tick p95 12.320 ms, peak RSS 36060 KiB, 9600 snapshots; /data/nlp/ligen/mini-legend/build/phase6/load/auto-load-64.json"
+}

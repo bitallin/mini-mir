@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Skill definition v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "display_name",
+    "description",
+    "range_m",
+    "half_angle_deg",
+    "cast_ticks",
+    "impact_ticks",
+    "cooldown_ticks",
+    "damage_percent"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^skill\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "range_m": {
+      "type": "number",
+      "minimum": 1.2,
+      "maximum": 4.0
+    },
+    "half_angle_deg": {
+      "type": "number",
+      "minimum": 30.0,
+      "maximum": 180.0
+    },
+    "cast_ticks": {
+      "type": "integer",
+      "minimum": 6,
+      "maximum": 60
+    },
+    "impact_ticks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 59
+    },
+    "cooldown_ticks": {
+      "type": "integer",
+      "minimum": 20,
+      "maximum": 1200
+    },
+    "damage_percent": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 300
+    }
+  }
+}

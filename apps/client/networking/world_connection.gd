@@ -13,7 +13,8 @@ const ACTION_INTERVAL_MS := 100
 const MONSTER_STATES := ["idle", "chase", "windup", "recover", "return", "dead"]
 const BRIEF_GROWTH_KEYS := ["level", "item"]
 const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "dodge", "death", "respawn",
-	"xp", "loot", "pickup", "equip", "discard", "levelup"]
+	"xp", "loot", "pickup", "equip", "discard", "levelup", "skill_swing", "talk", "auto"]
+const QUEST_STATES := ["available", "active", "completed"]
 const HANDSHAKE_LIMIT_MS := 3500
 const SNAPSHOT_LIMIT_MS := 4000
 const RECONNECT_INTERVAL_MS := 350
@@ -45,6 +46,10 @@ var move_intent: Vector2 = Vector2.ZERO
 var attack_held := false
 var pickup_pending: bool = false
 var ticket_mode: bool = false
+var auto_active: bool = false
+var self_skill: String = ""
+var self_skill_cd: int = 0
+var quest: Dictionary = {}
 
 var _socket: WebSocketPeer
 var _url: String
@@ -71,6 +76,10 @@ var _ticket: String = ""
 var _ticket_url: String = ""
 var _ticket_deadline: int = 0
 var _ticket_waiting: bool = false
+var _pending_skill := ""
+var _pending_interact := ""
+var _pending_auto_set := false
+var _pending_auto_enabled := false
 
 
 func start(url: String, content_version: String) -> void:
@@ -260,6 +269,9 @@ func _handle_message(message: Dictionary, now: int) -> void:
 		_pending_target = ""
 		_target_pending = false
 		_pickup_sent = false
+		_pending_skill = ""
+		_pending_interact = ""
+		_pending_auto_set = false
 		if pickup_pending:
 			_pickup_deadline = now + PICKUP_TIMEOUT_MS
 		_next_input_at = now
@@ -318,6 +330,28 @@ func request_discard(item_id: String) -> bool:
 	return true
 
 
+func request_skill(skill_id: String) -> bool:
+	if state != State.ONLINE or skill_id.is_empty() or skill_id.length() > 64:
+		return false
+	_pending_skill = skill_id
+	return true
+
+
+func request_interact(npc_id: String) -> bool:
+	if state != State.ONLINE or npc_id.is_empty() or npc_id.length() > 64:
+		return false
+	_pending_interact = npc_id
+	return true
+
+
+func request_auto(enabled: bool) -> bool:
+	if state != State.ONLINE:
+		return false
+	_pending_auto_set = true
+	_pending_auto_enabled = enabled
+	return true
+
+
 func _new_request_id() -> String:
 	return Crypto.new().generate_random_bytes(16).hex_encode()
 
@@ -351,7 +385,34 @@ func _send_item_action(action: String, item_id: String, now: int) -> bool:
 	return _send({"type": "action", "action_seq": _action_seq, "action": action, "item_id": item_id}, now)
 
 
+func _send_auto(enabled: bool, now: int) -> bool:
+	_action_seq += 1
+	return _send({"type": "action", "action_seq": _action_seq, "action": "auto", "enabled": enabled}, now)
+
+
+func _send_interact(npc_id: String, now: int) -> bool:
+	_action_seq += 1
+	return _send({"type": "action", "action_seq": _action_seq, "action": "interact", "npc_id": npc_id}, now)
+
+
+func _send_skill(skill_id: String, now: int) -> bool:
+	_action_seq += 1
+	return _send({"type": "action", "action_seq": _action_seq, "action": "skill", "skill_id": skill_id}, now)
+
+
 func _pump_action(now: int) -> void:
+	if _pending_auto_set:
+		if not _send_auto(_pending_auto_enabled, now):
+			return
+		_pending_auto_set = false
+	if not _pending_interact.is_empty():
+		if not _send_interact(_pending_interact, now):
+			return
+		_pending_interact = ""
+	if not _pending_skill.is_empty():
+		if not _send_skill(_pending_skill, now):
+			return
+		_pending_skill = ""
 	if _target_pending:
 		var target_id := _pending_target
 		if not _send_target(target_id, now):
@@ -453,6 +514,12 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 	ack_input_seq = int(packet.get("ack_input_seq", 0))
 	ack_action_seq = int(packet.get("ack_action_seq", 0)) if has_combat else 0
 	checkpoint = packet.get("checkpoint", {})
+	var self_state: Dictionary = combat_players.get(self_id, {})
+	auto_active = bool(self_state.get("auto", false))
+	self_skill = String(self_state.get("skill", ""))
+	self_skill_cd = int(self_state.get("skill_cd", 0))
+	var raw_quest: Variant = self_state.get("quest", {})
+	quest = raw_quest if raw_quest is Dictionary else {}
 	_deadline = now + SNAPSHOT_LIMIT_MS
 	return true
 
@@ -486,6 +553,18 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 		var alive_value: Variant = record.get("alive", hp > 0)
 		if not alive_value is bool or bool(alive_value) != (hp > 0):
 			return -1
+		var skill_value: Variant = record.get("skill", "")
+		if not skill_value is String or String(skill_value).length() > 64:
+			return -1
+		var raw_skill_cd: Variant = record.get("skill_cd", 0)
+		if not raw_skill_cd is int and not raw_skill_cd is float:
+			return -1
+		var skill_cd := int(raw_skill_cd)
+		if skill_cd < 0 or skill_cd > 100000:
+			return -1
+		var auto_value: Variant = record.get("auto", false)
+		if not auto_value is bool:
+			return -1
 		var player_state := {
 			"id": id, "hp": hp, "max_hp": maximum,
 			"alive": bool(alive_value),
@@ -493,7 +572,13 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			"swing": maxi(0, int(record.get("swing", 0))),
 			"respawn": maxi(0, int(record.get("respawn", 0))),
 			"aim_x": float(record.get("aim_x", 0.0)), "aim_z": float(record.get("aim_z", 0.0)),
+			"skill": String(skill_value), "skill_cd": skill_cd, "auto": bool(auto_value),
 		}
+		if record.has("quest"):
+			var parsed_quest := _accept_quest(record.get("quest"))
+			if parsed_quest.is_empty():
+				return -1
+			player_state["quest"] = parsed_quest
 		var has_growth_field := record.has("growth")
 		if growth_mode == -1:
 			growth_mode = 1 if has_growth_field else 0
@@ -580,12 +665,42 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			"item": str(record.get("item", "")), "drop": str(record.get("drop", "")),
 			"request": str(record.get("request", "")), "reason": str(record.get("reason", "")),
 			"level": maxi(0, int(record.get("level", 0))),
+			"skill": str(record.get("skill", "")), "quest": str(record.get("quest", "")),
 		}
-		for key in ["item", "drop", "request", "reason"]:
+		for key in ["item", "drop", "request", "reason", "skill", "quest"]:
 			if String(parsed[key]).length() > 64:
 				return -1
 		parsed_events.append(parsed)
 	return 1 if effective_growth else 0
+
+
+func _accept_quest(raw: Variant) -> Dictionary:
+	if not raw is Dictionary:
+		return {}
+	var view: Dictionary = raw
+	var quest_id := str(view.get("id", ""))
+	var status := str(view.get("status", ""))
+	if quest_id.is_empty() or quest_id.length() > 64 or not QUEST_STATES.has(status):
+		return {}
+	var parsed := {"id": quest_id, "status": status}
+	if view.has("progress"):
+		var raw_progress: Variant = view.get("progress")
+		if not raw_progress is Array or (raw_progress as Array).size() > 8:
+			return {}
+		var progress: Array[int] = []
+		for entry: Variant in raw_progress:
+			if not entry is int and not entry is float:
+				return {}
+			var value := int(entry)
+			if value < 0 or value > 100000:
+				return {}
+			progress.append(value)
+		if status != "available" and progress.is_empty():
+			return {}
+		parsed["progress"] = progress
+	elif status != "available":
+		return {}
+	return parsed
 
 
 func _accept_growth(raw: Variant) -> Dictionary:
@@ -654,6 +769,9 @@ func _reject(code: String) -> void:
 	_clear_pickup()
 	_pending_equip = ""
 	_pending_discard = ""
+	_pending_skill = ""
+	_pending_interact = ""
+	_pending_auto_set = false
 	rejection_code = code
 	_set_state(State.REJECTED)
 
@@ -667,6 +785,10 @@ func _clear_state() -> void:
 	events.clear()
 	has_combat = false
 	has_growth = false
+	auto_active = false
+	self_skill = ""
+	self_skill_cd = 0
+	quest = {}
 	ack_action_seq = 0
 	_attack_sent_held = false
 	_attack_tap = false

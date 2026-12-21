@@ -192,18 +192,18 @@ func (s *postgresStore) worldTicket(ctx context.Context, ticketHash []byte, real
 
 func (s *postgresStore) loadOwnedCharacter(ctx context.Context, accountID, realmID, mapID, characterID string) (storedPlayer, error) {
 	var player storedPlayer
-	var rawCombat, rawProgress []byte
-	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state, COALESCE(name, '')
+	var rawCombat, rawProgress, rawQuest []byte
+	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state, quest_state, COALESCE(name, '')
 		FROM characters WHERE account_id = $1 AND realm_id = $2 AND map_id = $3 AND character_id = $4`,
 		accountID, realmID, mapID, characterID).
-		Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &player.Name)
+		Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &rawQuest, &player.Name)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedPlayer{}, errCharacterAbsent
 	}
 	if err != nil {
 		return storedPlayer{}, err
 	}
-	if err := decodeStoredPlayerState(&player, rawCombat, rawProgress); err != nil {
+	if err := decodeStoredPlayerState(&player, rawCombat, rawProgress, rawQuest); err != nil {
 		return storedPlayer{}, err
 	}
 	return player, nil
@@ -211,24 +211,24 @@ func (s *postgresStore) loadOwnedCharacter(ctx context.Context, accountID, realm
 
 func (s *postgresStore) loadCharacterByID(ctx context.Context, realmID, mapID, characterID string) (storedPlayer, error) {
 	var player storedPlayer
-	var rawCombat, rawProgress []byte
-	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state, COALESCE(name, '')
+	var rawCombat, rawProgress, rawQuest []byte
+	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state, quest_state, COALESCE(name, '')
 		FROM characters WHERE realm_id = $1 AND map_id = $2 AND character_id = $3`,
 		realmID, mapID, characterID).
-		Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &player.Name)
+		Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &rawQuest, &player.Name)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedPlayer{}, errCharacterAbsent
 	}
 	if err != nil {
 		return storedPlayer{}, err
 	}
-	if err := decodeStoredPlayerState(&player, rawCombat, rawProgress); err != nil {
+	if err := decodeStoredPlayerState(&player, rawCombat, rawProgress, rawQuest); err != nil {
 		return storedPlayer{}, err
 	}
 	return player, nil
 }
 
-func decodeStoredPlayerState(player *storedPlayer, rawCombat, rawProgress []byte) error {
+func decodeStoredPlayerState(player *storedPlayer, rawCombat, rawProgress, rawQuest []byte) error {
 	var combat playerCombatState
 	if present, err := decodeJSONColumn(rawCombat, &combat); err != nil {
 		return fmt.Errorf("decode player combat state: %w", err)
@@ -240,6 +240,12 @@ func decodeStoredPlayerState(player *storedPlayer, rawCombat, rawProgress []byte
 		return fmt.Errorf("decode player progress state: %w", err)
 	} else if present {
 		player.Progress = &progress
+	}
+	var quests questProgressState
+	if present, err := decodeJSONColumn(rawQuest, &quests); err != nil {
+		return fmt.Errorf("decode player quest state: %w", err)
+	} else if present {
+		player.Quests = &quests
 	}
 	return nil
 }

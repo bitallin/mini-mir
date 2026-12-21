@@ -16,15 +16,16 @@ const (
 	combatStateReturn  = "return"
 	combatStateDead    = "dead"
 
-	eventSwing     = "swing"
-	eventHit       = "hit"
-	eventMiss      = "miss"
-	eventDenied    = "denied"
-	eventTelegraph = "telegraph"
-	eventHurt      = "hurt"
-	eventDodge     = "dodge"
-	eventDeath     = "death"
-	eventRespawn   = "respawn"
+	eventSwing      = "swing"
+	eventHit        = "hit"
+	eventMiss       = "miss"
+	eventDenied     = "denied"
+	eventTelegraph  = "telegraph"
+	eventHurt       = "hurt"
+	eventDodge      = "dodge"
+	eventDeath      = "death"
+	eventRespawn    = "respawn"
+	eventSkillSwing = "skill_swing"
 )
 
 type playerRules struct {
@@ -70,12 +71,22 @@ type spawnDef struct {
 	Z       float64 `json:"z"`
 }
 
+type skillRules struct {
+	RangeM        float64 `json:"range_m"`
+	HalfAngleDeg  float64 `json:"half_angle_deg"`
+	CastTicks     int     `json:"cast_ticks"`
+	ImpactTicks   int     `json:"impact_ticks"`
+	CooldownTicks int     `json:"cooldown_ticks"`
+	DamagePercent int     `json:"damage_percent"`
+}
+
 type combatProfile struct {
 	ID         string                  `json:"id"`
 	Navigation *navigation             `json:"navigation"`
 	Player     playerRules             `json:"player"`
 	Monsters   map[string]monsterRules `json:"monsters"`
 	Spawns     []spawnDef              `json:"spawns"`
+	Skills     map[string]skillRules   `json:"skills,omitempty"`
 }
 
 type combatPlayerState struct {
@@ -88,6 +99,10 @@ type combatPlayerState struct {
 	AimX    float64            `json:"aim_x,omitempty"`
 	AimZ    float64            `json:"aim_z,omitempty"`
 	Respawn int                `json:"respawn,omitempty"`
+	Skill   string             `json:"skill,omitempty"`
+	SkillCD int                `json:"skill_cd,omitempty"`
+	Auto    bool               `json:"auto,omitempty"`
+	Quest   *questView         `json:"quest,omitempty"`
 	Growth  *playerGrowthState `json:"-"`
 	Brief   *playerGrowthBrief `json:"-"`
 }
@@ -102,6 +117,10 @@ type combatPlayerWire struct {
 	AimX    float64         `json:"aim_x,omitempty"`
 	AimZ    float64         `json:"aim_z,omitempty"`
 	Respawn int             `json:"respawn,omitempty"`
+	Skill   string          `json:"skill,omitempty"`
+	SkillCD int             `json:"skill_cd,omitempty"`
+	Auto    bool            `json:"auto,omitempty"`
+	Quest   *questView      `json:"quest,omitempty"`
 	Growth  json.RawMessage `json:"growth,omitempty"`
 }
 
@@ -111,6 +130,7 @@ func (s combatPlayerState) MarshalJSON() ([]byte, error) {
 	wire := combatPlayerWire{
 		ID: s.ID, HP: s.HP, MaxHP: s.MaxHP, Alive: s.Alive, Target: s.Target,
 		Swing: s.Swing, AimX: s.AimX, AimZ: s.AimZ, Respawn: s.Respawn,
+		Skill: s.Skill, SkillCD: s.SkillCD, Auto: s.Auto, Quest: s.Quest,
 	}
 	switch {
 	case s.Growth != nil:
@@ -136,6 +156,7 @@ func (s *combatPlayerState) UnmarshalJSON(data []byte) error {
 	}
 	s.ID, s.HP, s.MaxHP, s.Alive = wire.ID, wire.HP, wire.MaxHP, wire.Alive
 	s.Target, s.Swing, s.AimX, s.AimZ, s.Respawn = wire.Target, wire.Swing, wire.AimX, wire.AimZ, wire.Respawn
+	s.Skill, s.SkillCD, s.Auto, s.Quest = wire.Skill, wire.SkillCD, wire.Auto, wire.Quest
 	s.Growth, s.Brief = nil, nil
 	raw := bytes.TrimSpace(wire.Growth)
 	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
@@ -203,6 +224,8 @@ type combatEvent struct {
 	Request string  `json:"request,omitempty"`
 	Reason  string  `json:"reason,omitempty"`
 	Level   int     `json:"level,omitempty"`
+	Skill   string  `json:"skill,omitempty"`
+	Quest   string  `json:"quest,omitempty"`
 }
 
 type combatSnapshot struct {
@@ -218,6 +241,8 @@ type fighter struct {
 	swing          int
 	swingTarget    string
 	swingDamage    int
+	swingSkill     string
+	skillCD        int
 	selectedTarget string
 	respawn        int
 	aimX, aimZ     float64
@@ -254,6 +279,7 @@ type combat struct {
 	rules       playerRules
 	monsters    []*combatMonster
 	monsterByID map[string]*combatMonster
+	skillOrder  []string
 	events      []combatEvent
 	eventSeq    uint64
 	tick        uint64
@@ -272,6 +298,21 @@ func validateCombatProfile(profile *combatProfile) error {
 	}
 	if err := profile.Navigation.validate(); err != nil {
 		return fmt.Errorf("combat profile %s: %w", profile.ID, err)
+	}
+	if len(profile.Skills) > 8 {
+		return fmt.Errorf("combat profile %s has too many skills", profile.ID)
+	}
+	for skillID, skill := range profile.Skills {
+		if !validActionID(skillID) || math.IsNaN(skill.RangeM) || math.IsInf(skill.RangeM, 0) ||
+			skill.RangeM < 1.2 || skill.RangeM > 4.0 ||
+			math.IsNaN(skill.HalfAngleDeg) || math.IsInf(skill.HalfAngleDeg, 0) ||
+			skill.HalfAngleDeg < 30 || skill.HalfAngleDeg > 180 ||
+			skill.CastTicks < 6 || skill.CastTicks > 60 ||
+			skill.ImpactTicks < 1 || skill.ImpactTicks >= skill.CastTicks ||
+			skill.CooldownTicks < 20 || skill.CooldownTicks > 1200 ||
+			skill.DamagePercent < 100 || skill.DamagePercent > 300 {
+			return fmt.Errorf("combat profile %s skill %s has invalid rules", profile.ID, skillID)
+		}
 	}
 	if len(profile.Spawns) == 0 {
 		return fmt.Errorf("combat profile %s has no monster spawns", profile.ID)
@@ -306,6 +347,10 @@ func newCombat(profile *combatProfile) *combat {
 		profile: profile, nav: profile.Navigation, rules: profile.Player,
 		monsterByID: make(map[string]*combatMonster, len(profile.Spawns)),
 	}
+	for skillID := range profile.Skills {
+		c.skillOrder = append(c.skillOrder, skillID)
+	}
+	sort.Strings(c.skillOrder)
 	for _, spawn := range profile.Spawns {
 		rules := profile.Monsters[spawn.Monster]
 		m := &combatMonster{
@@ -395,6 +440,22 @@ type actionInput struct {
 	ItemID    string
 	DropID    string
 	RequestID string
+	SkillID   string
+	NPCID     string
+	Enabled   bool
+}
+
+func manualTakeoverAction(input actionInput) bool {
+	switch input.Action {
+	case "attack":
+		return input.Held
+	case "target":
+		return input.Target != ""
+	case "pickup", "equip", "discard", "skill":
+		return true
+	default:
+		return false
+	}
 }
 
 func (c *combat) applyAction(w *instance, token string, source *peer, input actionInput) {
@@ -408,6 +469,9 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 	}
 	f.actionSeq = input.Seq
 	f.ackActionSeq = input.Seq
+	if p.autoHunt && input.Action != "auto" && manualTakeoverAction(input) {
+		w.stopAuto(p, "manual")
+	}
 	switch input.Action {
 	case "target":
 		if !f.alive {
@@ -427,6 +491,24 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 		} else {
 			f.attackHeld = false
 		}
+	case "skill":
+		if !f.alive {
+			c.emitDenied(p, "dead")
+			return
+		}
+		c.startPlayerSkill(w, p, f, input.SkillID)
+	case "interact":
+		if !f.alive {
+			c.emitDenied(p, "dead")
+			return
+		}
+		if w.quests != nil {
+			w.quests.interact(w, p, input.NPCID)
+		} else {
+			c.emitDenied(p, "unknown_npc")
+		}
+	case "auto":
+		w.setAutoEnabled(p, input.Enabled)
 	case "pickup":
 		if w.growth != nil {
 			w.growth.queuePickup(w, p, f, input.RequestID, input.DropID)
@@ -535,15 +617,28 @@ func (c *combat) monsterFingerprint() uint64 {
 	return hash
 }
 
+func (c *combat) emitDenied(p *player, reason string) {
+	if p == nil {
+		return
+	}
+	c.emitEvent(combatEvent{
+		Kind: eventDenied, Source: p.ID, Reason: reason, X: p.X, Z: p.Z,
+	})
+}
+
 func (c *combat) stepPlayers(w *instance, players []*player) {
 	for _, p := range players {
 		f := c.ensureFighter(p)
 		if f.denyTicks > 0 {
 			f.denyTicks--
 		}
+		if f.skillCD > 0 {
+			f.skillCD--
+		}
 		if !f.alive {
 			f.swing = 0
 			f.swingTarget = ""
+			f.swingSkill = ""
 			f.attackHeld = false
 			f.attackPending = false
 			if f.respawn > 0 {
@@ -558,15 +653,35 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 		if p.connection == nil || p.connection.ctx.Err() != nil {
 			f.swing = 0
 			f.swingTarget = ""
+			f.swingSkill = ""
 			c.validateSelectedTarget(p, f)
 			continue
 		}
 		c.validateSelectedTarget(p, f)
 		if f.swing > 0 {
 			f.swing--
-			if f.swing == c.rules.SwingTicks-c.rules.ImpactTicks {
+			if f.swingSkill != "" {
+				if skill, ok := c.profile.Skills[f.swingSkill]; ok &&
+					f.swing == skill.CastTicks-skill.ImpactTicks {
+					c.resolveSkillSwing(w, p, f, skill)
+				}
+				if f.swing == 0 {
+					f.swingSkill = ""
+				}
+			} else if f.swing == c.rules.SwingTicks-c.rules.ImpactTicks {
 				c.resolvePlayerSwing(w, p, f)
 			}
+		}
+		if p.autoHunt {
+			if f.swing != 0 {
+				continue
+			}
+			if p.autoWantSkill != "" && f.skillCD == 0 {
+				c.startPlayerSkill(w, p, f, p.autoWantSkill)
+			} else if p.autoWantAttack {
+				c.startPlayerSwing(w, p, f)
+			}
+			continue
 		}
 		if f.attackPending || (f.attackHeld && f.swing == 0) {
 			f.attackPending = false
@@ -622,8 +737,76 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 	f.swing = c.rules.SwingTicks
 	f.swingTarget = targetID
 	f.swingDamage = damage
+	f.swingSkill = ""
 	f.aimX, f.aimZ = aimX, aimZ
 	c.emit(eventSwing, p.ID, targetID, 0, p.X, p.Z, aimX, aimZ)
+}
+
+func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID string) {
+	skill, ok := c.profile.Skills[skillID]
+	if !ok {
+		if f.denyTicks == 0 {
+			c.emitDenied(p, "unknown_skill")
+			f.denyTicks = 10
+		}
+		return
+	}
+	if f.skillCD > 0 {
+		if f.denyTicks == 0 {
+			c.emitDenied(p, "cooldown")
+			f.denyTicks = 10
+		}
+		return
+	}
+	if f.swing > 0 {
+		if f.denyTicks == 0 {
+			c.emitDenied(p, "casting")
+			f.denyTicks = 10
+		}
+		return
+	}
+	if c.nav.inSafeZone(p.X, p.Z) {
+		if f.denyTicks == 0 {
+			c.emit(eventDenied, p.ID, "", 0, p.X, p.Z, 0, 0)
+			f.denyTicks = 10
+		}
+		return
+	}
+	target := c.monsterByID[f.selectedTarget]
+	if target != nil && (target.hp <= 0 || target.state == combatStateDead) {
+		c.setSelectedTarget(f, "")
+		target = nil
+	}
+	aimX, aimZ := f.lastX, f.lastZ
+	if math.Hypot(aimX, aimZ) < 1e-6 {
+		aimX, aimZ = 1, 0
+	}
+	targetID := ""
+	if target != nil {
+		aimX, aimZ = target.x-p.X, target.z-p.Z
+		targetID = target.id
+	}
+	length := math.Hypot(aimX, aimZ)
+	if length > 1e-6 {
+		aimX, aimZ = aimX/length, aimZ/length
+	} else {
+		aimX, aimZ = 1, 0
+	}
+	base := c.rules.AttackDamage
+	if c.growth != nil {
+		base = c.growth.attack(p)
+	}
+	damage := max(1, base*skill.DamagePercent/100)
+	f.swing = skill.CastTicks
+	f.swingTarget = targetID
+	f.swingDamage = damage
+	f.swingSkill = skillID
+	f.skillCD = skill.CooldownTicks
+	f.aimX, f.aimZ = aimX, aimZ
+	c.emitEvent(combatEvent{
+		Kind: eventSkillSwing, Source: p.ID, Target: targetID, Amount: damage, Skill: skillID,
+		X: p.X, Z: p.Z, AimX: aimX, AimZ: aimZ,
+	})
 }
 
 func (c *combat) resolvePlayerSwing(w *instance, p *player, f *fighter) {
@@ -639,6 +822,13 @@ func (c *combat) resolvePlayerSwing(w *instance, p *player, f *fighter) {
 			damage = c.growth.attack(p)
 		}
 	}
+	c.applyMonsterDamage(w, p, f, m, damage)
+}
+
+func (c *combat) applyMonsterDamage(w *instance, p *player, f *fighter, m *combatMonster, damage int) bool {
+	if m == nil || m.hp <= 0 || damage <= 0 {
+		return false
+	}
 	m.hp = max(0, m.hp-damage)
 	rules := c.profile.Monsters[m.template]
 	c.emit(eventHit, p.ID, m.id, damage, m.x, m.z, 0, 0)
@@ -646,18 +836,50 @@ func (c *combat) resolvePlayerSwing(w *instance, p *player, f *fighter) {
 		m.state = combatStateDead
 		m.warning, m.recover, m.target = 0, 0, ""
 		m.respawn = rules.Timings.RespawnTicks
-		if f.selectedTarget == m.id {
+		if f != nil && f.selectedTarget == m.id {
 			c.setSelectedTarget(f, "")
 		}
 		c.emit(eventDeath, m.id, p.ID, 0, m.x, m.z, 0, 0)
 		if c.growth != nil {
 			c.growth.rewardKill(w, p, m)
 		}
-		return
+		if w.quests != nil {
+			w.quests.onKill(w, p, m.template)
+		}
+		return true
 	}
 	if m.state == combatStateIdle || m.state == combatStateReturn {
 		m.state = combatStateChase
 		m.target = p.ID
+	}
+	return false
+}
+
+func (c *combat) resolveSkillSwing(w *instance, p *player, f *fighter, skill skillRules) {
+	half := skill.HalfAngleDeg * math.Pi / 180
+	cosHalf := math.Cos(half)
+	damage := f.swingDamage
+	if damage <= 0 {
+		damage = max(1, c.rules.AttackDamage*skill.DamagePercent/100)
+	}
+	hit := false
+	for _, m := range c.monsters {
+		if m.hp <= 0 || m.state == combatStateDead {
+			continue
+		}
+		dx, dz := m.x-p.X, m.z-p.Z
+		dist := math.Hypot(dx, dz)
+		if dist > skill.RangeM+1e-9 {
+			continue
+		}
+		if dist > 1e-9 && dx*f.aimX+dz*f.aimZ < dist*cosHalf-1e-9 {
+			continue
+		}
+		hit = true
+		c.applyMonsterDamage(w, p, f, m, damage)
+	}
+	if !hit {
+		c.emit(eventMiss, p.ID, "", 0, p.X, p.Z, f.aimX, f.aimZ)
 	}
 }
 
@@ -673,7 +895,7 @@ func (c *combat) hurtPlayer(w *instance, target *player, amount int, source stri
 		return
 	}
 	f.alive = false
-	f.swing, f.swingTarget = 0, ""
+	f.swing, f.swingTarget, f.swingSkill = 0, "", ""
 	c.setSelectedTarget(f, "")
 	f.attackHeld, f.attackPending = false, false
 	f.respawn = c.rules.RespawnTicks
@@ -681,12 +903,16 @@ func (c *combat) hurtPlayer(w *instance, target *player, amount int, source stri
 	target.dx, target.dz = 0, 0
 	target.lastInputAt = target.lastInputAt.Add(-inputLifetime)
 	c.emit(eventDeath, target.ID, source, 0, target.X, target.Z, 0, 0)
+	if target.autoHunt {
+		w.stopAuto(target, "dead")
+	}
 }
 
 func (c *combat) respawnPlayer(p *player, f *fighter) {
 	p.X, p.Z = c.nav.ReturnXZ[0], c.nav.ReturnXZ[1]
 	f.hp, f.alive, f.respawn = f.maxHP, true, 0
-	f.swing, f.swingTarget = 0, ""
+	f.swing, f.swingTarget, f.swingSkill = 0, "", ""
+	f.skillCD = 0
 	c.setSelectedTarget(f, "")
 	f.attackHeld, f.attackPending = false, false
 	f.lastX, f.lastZ = 1, 0
@@ -915,7 +1141,14 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 		pf := c.ensureFighter(p)
 		state := combatPlayerState{
 			ID: p.ID, HP: pf.hp, MaxHP: pf.maxHP, Alive: pf.alive, Target: pf.selectedTarget,
-			Swing: pf.swing, AimX: pf.aimX, AimZ: pf.aimZ, Respawn: pf.respawn,
+			Swing: pf.swing, AimX: pf.aimX, AimZ: pf.aimZ, Respawn: pf.respawn, Skill: pf.swingSkill,
+		}
+		if p.ID == viewer.ID {
+			state.SkillCD = pf.skillCD
+			state.Auto = p.autoHunt
+			if w.quests != nil {
+				state.Quest = w.quests.view(p)
+			}
 		}
 		if c.growth != nil {
 			if p.ID == viewer.ID {
@@ -1023,7 +1256,7 @@ func (c *combat) exportPlayerCombat(p *player) *playerCombatState {
 
 func (c *combat) restorePlayerCombat(p *player, saved *playerCombatState) {
 	f := c.ensureFighter(p)
-	f.swing, f.swingTarget = 0, ""
+	f.swing, f.swingTarget, f.swingSkill, f.skillCD = 0, "", "", 0
 	f.attackHeld, f.attackPending, f.denyTicks = false, false, 0
 	f.actionSeq, f.ackActionSeq, f.aimX, f.aimZ = 0, 0, 0, 0
 	f.lastX, f.lastZ = 1, 0

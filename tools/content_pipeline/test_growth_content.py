@@ -27,6 +27,8 @@ class GrowthContentTests(unittest.TestCase):
         self.items.mkdir()
         self.growth = self.root / "growth"
         self.growth.mkdir()
+        self.skills = self.root / "skills"
+        self.skills.mkdir()
         repo = Path(__file__).resolve().parents[2]
         self.schema = repo / "shared/schemas/map.schema.json"
         self.detail = json.loads((repo / "content/maps/nightfall_ashroad.json").read_text(encoding="utf-8"))
@@ -66,6 +68,8 @@ class GrowthContentTests(unittest.TestCase):
         self.write_records(self.combat, {"ashroad_slice": self.combat_record})
         self.write_records(self.items, self.item_records)
         self.write_records(self.growth, {"ashroad_slice": self.growth_record})
+        for path in sorted((repo / "content/skills").glob("*.json")):
+            (self.skills / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
 
     def write_json(self, directory, record):
         (directory / (record["id"].split(".")[1] + ".json")).write_text(
@@ -79,7 +83,7 @@ class GrowthContentTests(unittest.TestCase):
                 json.dumps(record, ensure_ascii=False), encoding="utf-8")
 
     def compile(self, growth=True):
-        kwargs = dict(combat_dir=self.combat, monster_dir=self.monsters)
+        kwargs = dict(combat_dir=self.combat, monster_dir=self.monsters, skill_dir=self.skills)
         if growth:
             kwargs.update(item_dir=self.items, growth_dir=self.growth)
         return compile_maps(self.schema, self.maps, self.manifests, self.assets, **kwargs)
@@ -184,7 +188,8 @@ class GrowthContentTests(unittest.TestCase):
     def test_growth_requires_combat_and_paired_item_sources(self):
         with self.assertRaisesRegex(ValueError, "provided together"):
             compile_maps(self.schema, self.maps, self.manifests, self.assets,
-                         combat_dir=self.combat, monster_dir=self.monsters, item_dir=self.items)
+                         combat_dir=self.combat, monster_dir=self.monsters, item_dir=self.items,
+                         skill_dir=self.skills)
         with self.assertRaisesRegex(ValueError, "requires combat content"):
             compile_maps(self.schema, self.maps, self.manifests, self.assets,
                          item_dir=self.items, growth_dir=self.growth)

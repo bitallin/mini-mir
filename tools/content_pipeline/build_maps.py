@@ -522,9 +522,32 @@ def validate_monster_schema(record, schema, path):
         raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
 
 
-def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_dir, maps):
+def load_skill_content(schema_dir, skill_dir):
+    if skill_dir is None:
+        return {}
+    schema = Draft202012Validator(read_json(schema_dir / "skill.schema.json"))
+    Draft202012Validator.check_schema(schema.schema)
+    skills = {}
+    for path in sorted(Path(skill_dir).glob("*.json")):
+        record = read_json(path)
+        try:
+            schema.validate(record)
+        except ValidationError as exc:
+            raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
+        if record["id"] != "skill." + path.stem:
+            raise ValueError(f"{path}: id {record['id']!r} must match file name")
+        if record["id"] in skills:
+            raise ValueError(f"{path}: duplicate skill ID {record['id']}")
+        if record["impact_ticks"] >= record["cast_ticks"]:
+            raise ValueError(f"{path}: impact_ticks must be less than cast_ticks")
+        skills[record["id"]] = record
+    return skills
+
+
+def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_dir, maps, skills=None):
     if monster_dir is None or combat_dir is None:
         raise ValueError("combat and monster sources must be provided together")
+    skill_records = skills or {}
     monster_schema = Draft202012Validator(read_json(schema_dir / "monster.schema.json"))
     combat_schema = Draft202012Validator(read_json(schema_dir / "combat.schema.json"))
     Draft202012Validator.check_schema(monster_schema.schema)
@@ -658,6 +681,10 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
             ],
         }
         used_monsters = sorted(set(record["monster_assets"].values()))
+        used_skills = record.get("skills", [])
+        for skill_id in used_skills:
+            if skill_id not in skill_records:
+                raise ValueError(f"{path}: references unknown skill {skill_id}")
         client_profiles[map_id] = {
             "id": record["id"],
             "player": {
@@ -679,6 +706,18 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                 for monster_id in used_monsters
             },
         }
+        if used_skills:
+            client_profiles[map_id]["skills"] = {
+                skill_id: {
+                    "display_name": skill_records[skill_id]["display_name"],
+                    "description": skill_records[skill_id]["description"],
+                    "range_m": skill_records[skill_id]["range_m"],
+                    "half_angle_deg": skill_records[skill_id]["half_angle_deg"],
+                    "cast_ticks": skill_records[skill_id]["cast_ticks"],
+                    "cooldown_ticks": skill_records[skill_id]["cooldown_ticks"],
+                }
+                for skill_id in used_skills
+            }
         server_profiles[map_id] = {
             "id": record["id"],
             "navigation": navigation,
@@ -693,6 +732,18 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
             },
             "spawns": spawns,
         }
+        if used_skills:
+            server_profiles[map_id]["skills"] = {
+                skill_id: {
+                    "range_m": skill_records[skill_id]["range_m"],
+                    "half_angle_deg": skill_records[skill_id]["half_angle_deg"],
+                    "cast_ticks": skill_records[skill_id]["cast_ticks"],
+                    "impact_ticks": skill_records[skill_id]["impact_ticks"],
+                    "cooldown_ticks": skill_records[skill_id]["cooldown_ticks"],
+                    "damage_percent": skill_records[skill_id]["damage_percent"],
+                }
+                for skill_id in used_skills
+            }
     if not server_profiles:
         raise ValueError(f"{combat_dir}: no combat profiles")
     return client_profiles, server_profiles, monsters
@@ -811,8 +862,151 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
     return client_profiles, server_profiles
 
 
+def load_npc_quest_content(schema_dir, npc_dir, quest_dir, manifests, asset_dir, maps,
+                           combat_server, monsters):
+    if npc_dir is None or quest_dir is None:
+        raise ValueError("npc and quest sources must be provided together")
+    npc_schema = Draft202012Validator(read_json(schema_dir / "npc.schema.json"))
+    quest_schema = Draft202012Validator(read_json(schema_dir / "quest.schema.json"))
+    Draft202012Validator.check_schema(npc_schema.schema)
+    Draft202012Validator.check_schema(quest_schema.schema)
+
+    npcs = {}
+    for path in sorted(Path(npc_dir).glob("*.json")):
+        record = read_json(path)
+        try:
+            npc_schema.validate(record)
+        except ValidationError as exc:
+            raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
+        if record["id"] != "npc." + path.stem:
+            raise ValueError(f"{path}: id {record['id']!r} must match file name")
+        if record["id"] in npcs:
+            raise ValueError(f"{path}: duplicate NPC ID {record['id']}")
+        map_id = record["map"]
+        if map_id not in maps:
+            raise ValueError(f"{path}: unknown map {map_id}")
+        source_map = maps[map_id]
+        layout = source_map.get("layout")
+        if not layout:
+            raise ValueError(f"{path}: map {map_id} has no layout")
+        resolve_asset(record["asset"], manifests, asset_dir)
+        x, z = record["position_xz"]
+        if not in_bounds(source_map, x, z):
+            raise ValueError(f"{path}: NPC position lies outside bounds")
+        fx, fz = record["facing_xz"]
+        if math.hypot(fx, fz) <= 0.1:
+            raise ValueError(f"{path}: NPC facing vector must be non-zero")
+        radius = layout["character_radius_m"]
+        if not walkable_clear(layout, x, z, radius):
+            raise ValueError(f"{path}: NPC must stand on clear walkable ground")
+        if any(blocker_distance(x, z, blocker) <= radius + 0.1 for blocker in layout["blockers"]):
+            raise ValueError(f"{path}: NPC overlaps a map blocker")
+        if not point_in_polygon(x, z, layout["safe_zone"]["polygon_xz"]):
+            raise ValueError(f"{path}: NPC must stand inside the camp safe zone")
+        npcs[record["id"]] = record
+    if not npcs:
+        raise ValueError(f"{npc_dir}: no NPC definitions")
+
+    quests = {}
+    for path in sorted(Path(quest_dir).glob("*.json")):
+        record = read_json(path)
+        try:
+            quest_schema.validate(record)
+        except ValidationError as exc:
+            raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
+        if record["id"] != "quest." + path.stem:
+            raise ValueError(f"{path}: id {record['id']!r} must match file name")
+        if record["id"] in quests:
+            raise ValueError(f"{path}: duplicate quest ID {record['id']}")
+        map_id = record["map"]
+        if map_id not in maps:
+            raise ValueError(f"{path}: unknown map {map_id}")
+        if map_id not in combat_server:
+            raise ValueError(f"{path}: map {map_id} has no combat profile")
+        giver = record["giver_npc"]
+        if giver not in npcs:
+            raise ValueError(f"{path}: unknown giver NPC {giver}")
+        if npcs[giver]["map"] != map_id:
+            raise ValueError(f"{path}: giver NPC {giver} is on another map")
+        combat_monsters = combat_server[map_id]["monsters"]
+        for objective in record["objectives"]:
+            if objective["monster"] not in monsters or objective["monster"] not in combat_monsters:
+                raise ValueError(f"{path}: objective references unknown monster {objective['monster']}")
+        quests[record["id"]] = record
+    if not quests:
+        raise ValueError(f"{quest_dir}: no quest definitions")
+
+    referenced = set()
+    for npc in npcs.values():
+        for quest_id in npc["quests"]:
+            if quest_id not in quests:
+                raise ValueError(f"{npc['id']}: references unknown quest {quest_id}")
+            quest = quests[quest_id]
+            if quest["giver_npc"] != npc["id"]:
+                raise ValueError(f"{npc['id']}: quest {quest_id} names giver {quest['giver_npc']}")
+            if quest["map"] != npc["map"]:
+                raise ValueError(f"{npc['id']}: quest {quest_id} is on another map")
+            if quest_id in referenced:
+                raise ValueError(f"{quest_id}: referenced by more than one NPC slot")
+            referenced.add(quest_id)
+    for quest_id, quest in quests.items():
+        if quest_id not in referenced:
+            raise ValueError(f"quest {quest_id}: giver {quest['giver_npc']} does not list it in quests")
+
+    npc_client = {}
+    npc_server = {}
+    for map_id in sorted(maps):
+        map_npcs = [npcs[npc_id] for npc_id in sorted(npcs) if npcs[npc_id]["map"] == map_id]
+        if not map_npcs:
+            continue
+        npc_client[map_id] = [
+            {
+                "id": record["id"], "display_name": record["display_name"], "title": record["title"],
+                "map": record["map"], "asset": record["asset"], "position_xz": record["position_xz"],
+                "facing_xz": record["facing_xz"], "interaction_radius_m": record["interaction_radius_m"],
+                "quests": record["quests"],
+            }
+            for record in map_npcs
+        ]
+        npc_server[map_id] = [
+            {
+                "id": record["id"], "map": record["map"], "position_xz": record["position_xz"],
+                "facing_xz": record["facing_xz"], "interaction_radius_m": record["interaction_radius_m"],
+                "quests": record["quests"],
+            }
+            for record in map_npcs
+        ]
+    quest_client = {}
+    quest_server = {}
+    for map_id in sorted(maps):
+        ordered = []
+        for npc_id in sorted(npcs):
+            npc = npcs[npc_id]
+            if npc["map"] == map_id:
+                ordered.extend(quests[quest_id] for quest_id in npc["quests"])
+        if not ordered:
+            continue
+        quest_client[map_id] = [
+            {
+                "id": record["id"], "map": record["map"], "giver_npc": record["giver_npc"],
+                "title": record["title"], "summary": record["summary"],
+                "objectives": record["objectives"], "reward": record["reward"],
+                "dialogue": record["dialogue"],
+            }
+            for record in ordered
+        ]
+        quest_server[map_id] = [
+            {
+                "id": record["id"], "map": record["map"], "giver_npc": record["giver_npc"],
+                "objectives": record["objectives"], "reward": record["reward"],
+            }
+            for record in ordered
+        ]
+    return npc_client, quest_client, npc_server, quest_server
+
+
 def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None, monster_dir=None,
-                 item_dir=None, growth_dir=None):
+                 item_dir=None, growth_dir=None, skill_dir=None, npc_dir=None, quest_dir=None):
     schema = read_json(schema_path)
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
@@ -869,9 +1063,12 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     combat_client = {}
     combat_server = {}
     monsters = {}
+    skills = load_skill_content(Path(schema_path).parent, skill_dir)
+    if skills and (combat_dir is None or monster_dir is None):
+        raise ValueError("skill sources require combat and monster sources")
     if combat_dir is not None or monster_dir is not None:
         combat_client, combat_server, monsters = load_combat_content(
-            Path(schema_path).parent, monster_dir, combat_dir, manifests, asset_dir, source_records)
+            Path(schema_path).parent, monster_dir, combat_dir, manifests, asset_dir, source_records, skills)
     if (item_dir is None) != (growth_dir is None):
         raise ValueError("item and growth sources must be provided together")
     growth_client = {}
@@ -879,6 +1076,18 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if growth_dir is not None:
         growth_client, growth_server = load_growth_content(
             Path(schema_path).parent, item_dir, growth_dir, manifests, asset_dir, source_records,
+            combat_server, monsters)
+    if (npc_dir is None) != (quest_dir is None):
+        raise ValueError("npc and quest sources must be provided together")
+    npc_client = {}
+    quest_client = {}
+    npc_server = {}
+    quest_server = {}
+    if npc_dir is not None:
+        if combat_dir is None or monster_dir is None:
+            raise ValueError("npc and quest sources require combat and monster sources")
+        npc_client, quest_client, npc_server, quest_server = load_npc_quest_content(
+            Path(schema_path).parent, npc_dir, quest_dir, manifests, asset_dir, source_records,
             combat_server, monsters)
 
     fingerprint = {
@@ -893,6 +1102,12 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if growth_client or growth_server:
         fingerprint["growth_client"] = growth_client
         fingerprint["growth_server"] = growth_server
+    if npc_client or npc_server:
+        fingerprint["npc_client"] = npc_client
+        fingerprint["npc_server"] = npc_server
+    if quest_client or quest_server:
+        fingerprint["quest_client"] = quest_client
+        fingerprint["quest_server"] = quest_server
     version = hashlib.sha256(json_bytes(fingerprint)).hexdigest()
     client = {"schema_version": 1, "content_version": version, "maps": client_maps}
     server = {"schema_version": 1, "content_version": version, "maps": server_maps}
@@ -902,6 +1117,12 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if growth_client:
         client["growth"] = growth_client
         server["growth"] = growth_server
+    if npc_client:
+        client["npcs"] = npc_client
+        server["npcs"] = npc_server
+    if quest_client:
+        client["quests"] = quest_client
+        server["quests"] = quest_server
     return client, server
 
 
@@ -917,12 +1138,16 @@ def main():
     parser.add_argument("--monsters", type=Path, help="monster definition directory")
     parser.add_argument("--items", type=Path, help="item definition directory")
     parser.add_argument("--growth", type=Path, help="authoritative growth profile directory")
+    parser.add_argument("--skills", type=Path, help="skill definition directory")
+    parser.add_argument("--npcs", type=Path, help="NPC definition directory")
+    parser.add_argument("--quests", type=Path, help="quest definition directory")
     args = parser.parse_args()
 
     try:
         client, server = compile_maps(args.schema, args.source, args.manifest, args.asset_dir,
                                       combat_dir=args.combat, monster_dir=args.monsters,
-                                      item_dir=args.items, growth_dir=args.growth)
+                                      item_dir=args.items, growth_dir=args.growth,
+                                      skill_dir=args.skills, npc_dir=args.npcs, quest_dir=args.quests)
         write_bundle(args.client_output, client)
         write_bundle(args.server_output, server)
     except (KeyError, OSError, ValueError, SchemaError) as exc:

@@ -58,6 +58,17 @@ PostgreSQL 保存角色 ID 和续接令牌 SHA-256 摘要，并在同一检查�
 - **持久化 Schema v4**：`accounts`/`account_sessions`/`world_tickets` 保存哈希凭证/会话/票据；`characters` 增加 `account_id`、`name`、`name_key`、`created_at` 与区服内名称唯一索引；`world_ownership`/`world_combat_state`/`world_drop_state` 主键加入 `instance_slot`。检查点事务、所有权代次与修订号规则不变。
 - **边界**：票据是可复用短期承载令牌，数据库只存哈希；尚未接入 WSS 强制/设备绑定/票据轮换速率限制、跨区服或独立认证服务。增量快照依赖当前连接内的基线缓存，重连/重启通过新基线恢复，不重放旧事件；不支持客户端确认序列或事件重放游标跨连接延续。
 
+## Phase 6 任务与自动化协议（2026-12-21）
+
+任务、NPC 交互、战技与自动战斗继续复用同一条 WebSocket、同一协议版本 **2**、同一地图实例与 `combat` 子视图，只增加可选字段，不新增消息类型或并行状态服务：
+
+- **上行 `action` 加法字段**：`action:"skill"` 必带 `skill_id`；`action:"interact"` 必带 `npc_id`；`action:"auto"` 必带 `enabled` 布尔。三者与既有动作严格互斥字段（`skill`/`interact`/`auto` 不得混带 `held`/`target`/`item_id`/`drop_id`/`request_id`，既有动作也不得携带新字段）；ID 限 ≤64 字符的字母数字与 `._:-`；按连接单调 `action_seq`，`auto` 重复开关幂等，未知动作/字段组合拒绝连接。自动开关为在线会话状态，重连/重启后基线始终关闭。
+- **下行快照**：`combat.players[]` 增加可选 `skill`（当前施放中的战技 ID，所有观察者可见，未施放省略）；本人条目额外携带 `skill_cd`（当前冷却 Tick，0–100000）、`auto`（在线自动开关布尔）与 `quest:{id,status,progress?}`（`status` 为 `available/active/completed`；`progress` 1–8 个非负整数数组，`available` 不携带，进行中/完成必携带）；他人条目沿用稀疏增量与公开 `{level,item}` 摘要。客户端严格校验这些字段类型/范围/长度及 `quest` 状态-进度组合；WELCOME/重启基线 `auto=false`、`skill_cd=0`、施放中 `skill` 清空。
+- **事件扩展**：`combat.events` 新增 `skill_swing`（`skill` 战技 ID、`amount` 为伤害、`target` 可为空或自动锁定怪物，沿 `seq` 游标与兴趣裁剪）、`talk`（`source` 玩家、`target` NPC、`quest`、`reason=accepted/progress/completed/done`、`amount` 仅 `completed` 携带 XP 奖励）、`auto`（`source` 玩家、`reason=enabled/disabled/manual/dead`）；现有事件字段 `reason/skill/quest` 限长 ≤64。安全区战技拒绝沿用空 `reason`（客户端文案“营地内无法战斗”），其余拒绝原因新增 `cooldown`/`casting`/`unknown_skill`/`unknown_npc` 与既有 `dead`/`too_far`。
+- **拾取重复确认**：既有 `pickup` 事件在相同 `request_id` 已提交后的重试确认上显式携带 `reason:"duplicate"`，首次确认省略 `reason`；客户端据此只显示“行囊已确认”与 `ui.tap`，不因首次确认前快照已包含入包物品而误判。
+- **持久化与语义**：Schema v5 在 `characters` 与 `position_checkpoints` 增加 `quest_state JSONB`，随既有受所有权/修订/幂等保护的事务原子提交；Schema v6 为 `pickup_claims` 增加 `instance_slot` 并重铸 `(realm, instance_slot, character_id, request_id)` 主键与 `(realm, instance_slot, map_id, drop_id)` 唯一约束，修复多槽位同 `drop.N` 碰撞。自动战斗不持久化，死亡/手动动作/断线/重启后关闭；客户端 `WorldConnection` 增加技能/交互/自动动作请求与待发送队列、快照/事件严格解析，`CombatStage` 从内容加载 NPC/任务并驱动对话、任务追踪、战技与自动反馈。
+- **资源观测与边界**：64 账号会话×3 槽位密集自动堆叠（每图 16–24 人全部自动战斗，观察者平均可见 22 名活跃玩家）实测快照均值 6,627.7 B/10 Hz 帧、下行 P50/P95 约 69.6/70.5 KiB/s，超过正常兴趣 20 KiB/s 目标；快照均值分解为顶层玩家位置约 2,460 B、稀疏 `combat.players` 约 2,746 B、怪物约 649 B、事件约 520 B、掉落约 12 B、其它约 242 B。`worldload` 已输出该分解与自动事件计数供后续评估短会话 ID、坐标/朝向量化、位置/状态降频或合并、二进制/压缩协议；Phase 5 环线正常密度门禁继续断言 ≤20 KiB/s，不因密集压力放宽。
+
 ## 后续协议与演进
 
 | 消息 | 初始化字段与职责 |

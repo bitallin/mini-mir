@@ -11,6 +11,7 @@ REALM_SERVER_URL ?= http://127.0.0.1:8080
 MULTIPLAYER_ARGS ?=
 PERSISTENCE_ARGS ?=
 REALM_ARGS ?=
+PHASE6_ARGS ?=
 WEAK_NETWORK_ARGS ?=
 WORLD_LOAD_ARGS ?=
 WORLD_LOAD_POSTGRES_ARGS ?=
@@ -29,7 +30,7 @@ MAP_SCHEMA := shared/schemas/map.schema.json
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset map-scene nightfall-assets phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check worldload-build
+.PHONY: check doctor asset map-scene nightfall-assets phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check worldload-build
 check: doctor content-test phase2-asset-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -92,7 +93,8 @@ content: asset phase2-assets map-scene
 	"$(PYTHON_BIN)" tools/content_pipeline/build_maps.py "$(MAP_SCHEMA)" content/maps "$(OUT)/content-manifests" "$(ASSET_DIR)" \
 		"$(CLIENT)/generated/maps.json" "$(OUT)/server-content/maps.json" \
 		--combat content/combat --monsters content/monsters \
-		--items content/items --growth content/growth
+		--items content/items --growth content/growth \
+		--skills content/skills --npcs content/npcs --quests content/quests
 	"$(PYTHON_BIN)" tools/content_pipeline/minimap.py "$(CLIENT)/generated/maps.json" map.nightfall_ashroad \
 		"$(CLIENT)/generated/minimap_nightfall_ashroad.png"
 	cp production/art/maps/nightfall_ashroad.json "$(CLIENT)/generated/map_style.json"
@@ -183,6 +185,14 @@ realm-check: client-import server-build worldload-build
 
 phase5-check:
 	tools/development/phase5-check.sh
+
+phase6-e2e: client-import server-build worldload-build
+	xvfb-run -a -s '-screen 0 1280x800x24' "$(PYTHON_BIN)" tools/phase6/check.py \
+		--godot "$(GODOT_BIN)" --project "$(CLIENT)" --server "$(SERVER)" --content "$(SERVER_CONTENT)" \
+		--worldload "$(WORLDLOAD)" --output "$(abspath $(OUT))/phase6" $(PHASE6_ARGS)
+
+phase6-check:
+	tools/development/phase6-check.sh
 
 world-load-postgres: content server-build
 	mkdir -p "$(abspath $(OUT))/bin"

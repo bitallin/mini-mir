@@ -40,6 +40,13 @@ type moveMessage struct {
 	DZ       float64 `json:"dz"`
 }
 
+type autoActionMessage struct {
+	Type      string `json:"type"`
+	ActionSeq uint64 `json:"action_seq"`
+	Action    string `json:"action"`
+	Enabled   bool   `json:"enabled"`
+}
+
 type welcomeMessage struct {
 	Type          string     `json:"type"`
 	Protocol      int        `json:"protocol"`
@@ -57,11 +64,23 @@ type snapshotPlayer struct {
 	Z  float64 `json:"z"`
 }
 
+type snapshotEvent struct {
+	Kind   string `json:"kind"`
+	Source string `json:"source"`
+	Target string `json:"target"`
+	Reason string `json:"reason"`
+}
+
+type snapshotCombat struct {
+	Events []snapshotEvent `json:"events"`
+}
+
 type snapshotHeader struct {
 	Type        string           `json:"type"`
 	ServerTick  uint64           `json:"server_tick"`
 	AckInputSeq uint64           `json:"ack_input_seq"`
 	Players     []snapshotPlayer `json:"players"`
+	Combat      *snapshotCombat  `json:"combat"`
 }
 
 type metricsWire struct {
@@ -113,12 +132,43 @@ func (s *logSink) tail() []string {
 	return append([]string(nil), s.lines...)
 }
 
+type snapshotBreakdown struct {
+	players       int
+	combatPlayers int
+	monsters      int
+	drops         int
+	events        int
+	eventCount    int
+}
+
+type snapshotParts struct {
+	Players json.RawMessage `json:"players"`
+	Combat  *struct {
+		Players  json.RawMessage `json:"players"`
+		Monsters json.RawMessage `json:"monsters"`
+		Drops    json.RawMessage `json:"drops"`
+		Events   json.RawMessage `json:"events"`
+	} `json:"combat"`
+}
+
 type sample struct {
-	at      time.Time
-	bytes   int
-	players int
-	x, z    float64
-	hasPos  bool
+	at        time.Time
+	bytes     int
+	players   int
+	x, z      float64
+	hasPos    bool
+	breakdown snapshotBreakdown
+}
+
+type autoCounters struct {
+	skillSwings  int
+	kills        int
+	loot         int
+	pickups      int
+	playerDeaths int
+	denied       int
+	autoEnabled  int
+	autoStopped  int
 }
 
 type client struct {
@@ -130,6 +180,7 @@ type client struct {
 	conn     *websocket.Conn
 	mu       sync.Mutex
 	samples  []sample
+	auto     autoCounters
 	readErr  error
 	writeErr error
 }
@@ -291,8 +342,27 @@ func writeMoves(c *client, interval time.Duration, starter *movementStarter, pla
 		}
 		return true
 	}
+	sendAuto := func() bool {
+		actionSeq := uint64(1)
+		message, _ := json.Marshal(autoActionMessage{
+			Type: "action", ActionSeq: actionSeq, Action: "auto", Enabled: true,
+		})
+		writeCtx, cancel := context.WithTimeout(c.ctx, time.Second)
+		err := c.conn.Write(writeCtx, websocket.MessageText, message)
+		cancel()
+		if err != nil {
+			if c.ctx.Err() == nil {
+				c.mu.Lock()
+				c.writeErr = err
+				c.mu.Unlock()
+			}
+			return false
+		}
+		return true
+	}
 	var seq uint64
-	routing := plan.pattern != "rotate" && len(plan.route) >= 2
+	autoSent := false
+	routing := (plan.pattern == "route" || plan.pattern == "loop") && len(plan.route) >= 2
 	fromIdx, toIdx := 0, 1
 	direction := 1
 	remaining := 0.0
@@ -315,6 +385,18 @@ func writeMoves(c *client, interval time.Duration, starter *movementStarter, pla
 		}
 		seq++
 		if !startedReady {
+			if !send(seq, 0, 0) {
+				return
+			}
+			continue
+		}
+		if plan.pattern == "auto" {
+			if !autoSent {
+				if !sendAuto() {
+					return
+				}
+				autoSent = true
+			}
 			if !send(seq, 0, 0) {
 				return
 			}
@@ -391,8 +473,64 @@ func readSnapshots(c *client) {
 				break
 			}
 		}
+		var parts snapshotParts
+		if json.Unmarshal(data, &parts) == nil {
+			entry.breakdown.players = len(parts.Players)
+			if parts.Combat != nil {
+				entry.breakdown.combatPlayers = len(parts.Combat.Players)
+				entry.breakdown.monsters = len(parts.Combat.Monsters)
+				entry.breakdown.drops = len(parts.Combat.Drops)
+				entry.breakdown.events = len(parts.Combat.Events)
+			}
+		}
+		var counters autoCounters
+		if header.Combat != nil {
+			entry.breakdown.eventCount = len(header.Combat.Events)
+			for _, event := range header.Combat.Events {
+				switch event.Kind {
+				case "auto":
+					if event.Source == c.id {
+						if event.Reason == "enabled" {
+							counters.autoEnabled++
+						} else if event.Reason == "disabled" || event.Reason == "dead" || event.Reason == "manual" {
+							counters.autoStopped++
+						}
+					}
+				case "skill_swing":
+					if event.Source == c.id {
+						counters.skillSwings++
+					}
+				case "death":
+					if event.Target == c.id && event.Source != c.id {
+						counters.kills++
+					} else if event.Source == c.id {
+						counters.playerDeaths++
+					}
+				case "loot":
+					if event.Target == c.id {
+						counters.loot++
+					}
+				case "pickup":
+					if event.Source == c.id {
+						counters.pickups++
+					}
+				case "denied":
+					if event.Source == c.id {
+						counters.denied++
+					}
+				}
+			}
+		}
 		c.mu.Lock()
 		c.samples = append(c.samples, entry)
+		c.auto.skillSwings += counters.skillSwings
+		c.auto.kills += counters.kills
+		c.auto.loot += counters.loot
+		c.auto.pickups += counters.pickups
+		c.auto.playerDeaths += counters.playerDeaths
+		c.auto.denied += counters.denied
+		c.auto.autoEnabled += counters.autoEnabled
+		c.auto.autoStopped += counters.autoStopped
 		c.mu.Unlock()
 	}
 }
@@ -894,7 +1032,7 @@ func run(args []string) (map[string]any, error) {
 	mapID := flags.String("map", "map.phase0_fixture", "compiled map ID to load")
 	instances := flags.Int("instances", 1, "map instances (slots) hosted by the server")
 	accounts := flags.Bool("accounts", false, "register accounts, create characters and enter through world tickets")
-	pattern := flags.String("pattern", "rotate", "movement pattern: rotate, route or loop")
+	pattern := flags.String("pattern", "rotate", "movement pattern: rotate, route, loop or auto")
 	stagger := flags.Duration("stagger", 350*time.Millisecond, "initial movement delay between route followers")
 	if err := flags.Parse(args); err != nil {
 		return nil, err
@@ -902,8 +1040,8 @@ func run(args []string) (map[string]any, error) {
 	if *instances < 1 || *instances > 8 {
 		return nil, errors.New("-instances must be from 1 to 8")
 	}
-	if *pattern != "rotate" && *pattern != "route" && *pattern != "loop" {
-		return nil, errors.New("-pattern must be rotate, route or loop")
+	if *pattern != "rotate" && *pattern != "route" && *pattern != "loop" && *pattern != "auto" {
+		return nil, errors.New("-pattern must be rotate, route, loop or auto")
 	}
 	if *accounts && *databaseURL == "" {
 		return nil, errors.New("-accounts requires -database-url for persistent account storage")
@@ -1046,6 +1184,8 @@ func run(args []string) (map[string]any, error) {
 		case *pattern == "route" && len(routes) > 0:
 			plan.route = routes[joined.index%len(routes)]
 			plan.delay = time.Duration(joined.index%24) * *stagger
+		case *pattern == "auto":
+			plan.pattern = "auto"
 		default:
 			plan.pattern = "rotate"
 		}
@@ -1085,6 +1225,9 @@ func run(args []string) (map[string]any, error) {
 	var snapshotSizes []float64
 	var downstreamKiB []float64
 	received, totalBytes := 0, 0
+	var breakdownTotals snapshotBreakdown
+	var autoTotals autoCounters
+	autoClientsWithSkill, autoClientsWithKill, autoClientsWithPickup := 0, 0, 0
 	minPlayers, maxPlayers, playerTotal := math.MaxInt, 0, 0
 	slotDistances := map[string][]float64{}
 	slotAtSpawn := map[string]int{}
@@ -1098,8 +1241,26 @@ func run(args []string) (map[string]any, error) {
 	for _, c := range clients {
 		c.mu.Lock()
 		samples := append([]sample(nil), c.samples...)
+		counters := c.auto
 		readErr, writeErr := c.readErr, c.writeErr
 		c.mu.Unlock()
+		autoTotals.skillSwings += counters.skillSwings
+		autoTotals.kills += counters.kills
+		autoTotals.loot += counters.loot
+		autoTotals.pickups += counters.pickups
+		autoTotals.playerDeaths += counters.playerDeaths
+		autoTotals.denied += counters.denied
+		autoTotals.autoEnabled += counters.autoEnabled
+		autoTotals.autoStopped += counters.autoStopped
+		if counters.skillSwings > 0 {
+			autoClientsWithSkill++
+		}
+		if counters.kills > 0 {
+			autoClientsWithKill++
+		}
+		if counters.pickups > 0 {
+			autoClientsWithPickup++
+		}
 		if readErr != nil {
 			clientErrors = append(clientErrors, fmt.Sprintf("client %d read: %v", c.index, readErr))
 		}
@@ -1122,6 +1283,12 @@ func run(args []string) (map[string]any, error) {
 			}
 			received++
 			bytes += entry.bytes
+			breakdownTotals.players += entry.breakdown.players
+			breakdownTotals.combatPlayers += entry.breakdown.combatPlayers
+			breakdownTotals.monsters += entry.breakdown.monsters
+			breakdownTotals.drops += entry.breakdown.drops
+			breakdownTotals.events += entry.breakdown.events
+			breakdownTotals.eventCount += entry.breakdown.eventCount
 			stats.received++
 			stats.players = append(stats.players, float64(entry.players))
 			stats.bytes = append(stats.bytes, float64(entry.bytes))
@@ -1261,9 +1428,37 @@ func run(args []string) (map[string]any, error) {
 		"duration_s":       duration.Seconds(),
 		"input_hz":         *inputHz,
 		"server":           serverReport,
+		"auto": map[string]any{
+			"auto_events_enabled":      autoTotals.autoEnabled,
+			"auto_events_stopped":      autoTotals.autoStopped,
+			"skill_swings":             autoTotals.skillSwings,
+			"kills":                    autoTotals.kills,
+			"loot":                     autoTotals.loot,
+			"pickups":                  autoTotals.pickups,
+			"player_deaths":            autoTotals.playerDeaths,
+			"denied":                   autoTotals.denied,
+			"clients_with_skill_swing": autoClientsWithSkill,
+			"clients_with_kill":        autoClientsWithKill,
+			"clients_with_pickup":      autoClientsWithPickup,
+		},
 		"snapshots": map[string]any{
 			"received":    received,
 			"total_bytes": totalBytes,
+			"breakdown_mean_bytes": func() map[string]any {
+				mean := func(total int) float64 { return round(float64(total)/float64(received), 1) }
+				players := mean(breakdownTotals.players)
+				combatPlayers := mean(breakdownTotals.combatPlayers)
+				monsters := mean(breakdownTotals.monsters)
+				drops := mean(breakdownTotals.drops)
+				events := mean(breakdownTotals.events)
+				total := mean(totalBytes)
+				other := round(math.Max(0, total-players-combatPlayers-monsters-drops-events), 1)
+				return map[string]any{
+					"total": total, "players": players, "combat_players": combatPlayers,
+					"monsters": monsters, "drops": drops, "events": events, "other": other,
+					"events_mean": round(float64(breakdownTotals.eventCount)/float64(received), 2),
+				}
+			}(),
 			"players_per_sample": map[string]any{
 				"min": minPlayers, "max": maxPlayers, "mean": round(float64(playerTotal)/float64(received), 2),
 			},

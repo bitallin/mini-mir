@@ -115,6 +115,8 @@ func _activate_formal_stage() -> bool:
 	var maps: Dictionary = _bundle.get("maps", {})
 	var combat_profiles: Dictionary = _bundle.get("combat", {})
 	var growth_profiles: Dictionary = _bundle.get("growth", {})
+	var npc_profiles: Dictionary = _bundle.get("npcs", {}) if _bundle.get("npcs") is Dictionary else {}
+	var quest_profiles: Dictionary = _bundle.get("quests", {}) if _bundle.get("quests") is Dictionary else {}
 	if not maps.has(map_id) or not combat_profiles.has(map_id):
 		return false
 	var record: Dictionary = maps[map_id]
@@ -129,8 +131,10 @@ func _activate_formal_stage() -> bool:
 	_stage.name = "CombatStage"
 	_stage_map_id = map_id
 	add_child(_stage)
+	var npc_defs: Array = npc_profiles.get(map_id, []) if npc_profiles.get(map_id, []) is Array else []
+	var quest_defs: Array = quest_profiles.get(map_id, []) if quest_profiles.get(map_id, []) is Array else []
 	_stage.setup(self, connection, map_id, record, combat_profiles[map_id], _assets_catalog,
-		growth_profiles.get(map_id, {}))
+		growth_profiles.get(map_id, {}), npc_defs, quest_defs)
 	_stage.hud.change_server_available = OS.has_feature("mobile") or _account_mode
 	_stage.hud.change_server_label = "返回角色" if _account_mode else "更换线路"
 	_stage.change_server_requested.connect(_return_to_server)

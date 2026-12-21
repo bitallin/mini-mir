@@ -27,8 +27,13 @@ var map_id := ""
 var map_record: Dictionary = {}
 var combat_def: Dictionary = {}
 var growth_def: Dictionary = {}
+var npcs: Array = []
+var quests: Array = []
 var layout: Dictionary = {}
 var entries: Dictionary = {}
+var _quest_defs: Dictionary = {}
+var _npc_defs: Dictionary = {}
+var _npc_nodes: Dictionary = {}
 var style: Dictionary = {}
 var palette: Dictionary = {}
 
@@ -84,13 +89,24 @@ var _debug_events: Array[Dictionary] = []
 
 
 func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary,
-		combat: Dictionary, catalog: Dictionary, growth: Dictionary = {}) -> void:
+		combat: Dictionary, catalog: Dictionary, growth: Dictionary = {},
+		npc_defs: Array = [], quest_defs: Array = []) -> void:
 	world = owner_world
 	connection = link
 	map_id = target_map
 	map_record = record
 	combat_def = combat
 	growth_def = growth
+	npcs = npc_defs
+	quests = quest_defs
+	_quest_defs.clear()
+	_npc_defs.clear()
+	for quest in quests:
+		if quest is Dictionary:
+			_quest_defs[String(quest.get("id", ""))] = quest
+	for npc in npcs:
+		if npc is Dictionary:
+			_npc_defs[String(npc.get("id", ""))] = npc
 	layout = record.get("layout", {})
 	entries = catalog.get("assets", {})
 	_load_style()
@@ -310,6 +326,37 @@ func _build_world() -> void:
 	_camera_target = Vector3(float(spawn[0]), 0.55, float(spawn[1]))
 	_apply_camera()
 	_safe_polygon = layout.get("safe_zone", {}).get("polygon_xz", [])
+	_spawn_npc_nodes()
+
+
+func _spawn_npc_nodes() -> void:
+	for id: String in _npc_nodes:
+		var existing: Node3D = _npc_nodes[id].get("actor")
+		if existing != null and is_instance_valid(existing):
+			existing.queue_free()
+	_npc_nodes.clear()
+	for id: String in _npc_defs:
+		var definition: Dictionary = _npc_defs[id]
+		var asset := String(definition.get("asset", "asset.waywatcher"))
+		if not entries.has(asset):
+			continue
+		var actor := ACTOR.new()
+		if not actor.build(entries, asset, low, _asset_materials,
+				_shadow_material if low else null, Vector2(0.96, 0.82)):
+			actor.queue_free()
+			continue
+		for fit in entries[asset].get("attachments", []):
+			if bool(fit.get("default", false)):
+				actor.attach_weapon(entries, String(fit.get("asset", "")), fit, low, _asset_materials)
+				break
+		var point: Array = definition.get("position_xz", [0.0, 0.0])
+		actor.name = "Npc_" + id
+		actor.position = Vector3(float(point[0]), 0.0, float(point[1]))
+		var facing: Array = definition.get("facing_xz", [1.0, 0.0])
+		actor.snap_facing(Vector2(float(facing[0]), float(facing[1])))
+		add_child(actor)
+		actor.play_loop("idle")
+		_npc_nodes[id] = {"actor": actor, "definition": definition, "height_m": actor.height_m}
 
 
 func _apply_camera() -> void:
@@ -362,9 +409,12 @@ func _build_audio_and_hud() -> void:
 	add_child(_layer)
 	hud = HUD.new()
 	hud.name = "CombatHud"
+	hud.reduced_effects = low
 	_layer.add_child(hud)
 	hud.configure(layout, String(map_record.get("display_name", "灰烬古道")).split("·")[0].strip_edges(), _load_minimap(), camera)
 	hud.configure_growth(growth_def)
+	hud.configure_skills(combat_def)
+	hud.configure_quests(quests, npcs)
 	hud.set_self_name(str(connection.player_names.get(self_id, "守夜人")))
 	hud.ui_audio = audio
 	hud.select_range_m = float(combat_def.get("player", {}).get("target_select_range_m", 7.5))
@@ -374,6 +424,9 @@ func _build_audio_and_hud() -> void:
 	hud.pickup_requested.connect(_on_pickup_requested)
 	hud.equip_requested.connect(_on_equip_requested)
 	hud.discard_requested.connect(_on_discard_requested)
+	hud.skill_requested.connect(_on_skill_requested)
+	hud.auto_requested.connect(_on_auto_requested)
+	hud.interact_requested.connect(_on_interact_requested)
 	hud.set_online(online, "正在连接世界…" if not online else "")
 
 
@@ -393,6 +446,24 @@ func _on_discard_requested(item_id: String) -> void:
 	if not online or connection == null:
 		return
 	connection.request_discard(item_id)
+
+
+func _on_skill_requested(skill_id: String) -> void:
+	if not online or connection == null:
+		return
+	connection.request_skill(skill_id)
+
+
+func _on_auto_requested(enabled: bool) -> void:
+	if not online or connection == null:
+		return
+	connection.request_auto(enabled)
+
+
+func _on_interact_requested(npc_id: String) -> void:
+	if not online or connection == null:
+		return
+	connection.request_interact(npc_id)
 
 
 func _on_target_requested(target_id: String) -> void:
@@ -474,6 +545,7 @@ func _clear_entities() -> void:
 	_self_hp_prev = -1
 	hud.set_self_state({}, 18, 60, Vector2.ZERO, Vector2(1, 0), false)
 	hud.set_pickup_pending(false)
+	hud.close_dialogue()
 	var no_monsters: Array[Dictionary] = []
 	var no_remotes: Array[Dictionary] = []
 	var no_drops: Array[Dictionary] = []
@@ -977,7 +1049,8 @@ func _handle_events() -> void:
 					_on_loot(point, String(event.get("item", "")))
 			"pickup":
 				if source == self_id:
-					_on_pickup(point, String(event.get("item", "")), String(event.get("drop", "")))
+					_on_pickup(point, String(event.get("item", "")), String(event.get("drop", "")),
+						String(event.get("reason", "")))
 			"equip":
 				_on_equip(source, String(event.get("item", "")))
 			"discard":
@@ -989,21 +1062,84 @@ func _handle_events() -> void:
 					audio.play("cancel")
 			"levelup":
 				_on_levelup(source, int(event.get("level", 0)))
+			"skill_swing":
+				_on_skill_swing(source, target, point, aim, amount, String(event.get("skill", "")))
+			"auto":
+				_on_auto_event(source, String(event.get("reason", "")))
+			"talk":
+				if source == self_id:
+					_on_talk_event(target, String(event.get("quest", "")), String(event.get("reason", "")))
 
 
-func _self_prev_has_drop(drop_id: String) -> bool:
-	if drop_id.is_empty():
-		return false
-	var growth: Variant = _self_prev.get("growth", {})
-	if not growth is Dictionary:
-		return false
-	var bag: Variant = growth.get("bag", [])
-	if not bag is Array:
-		return false
-	for owned in bag:
-		if owned is Dictionary and String(owned.get("id", "")) == drop_id:
-			return true
-	return false
+func _quest_definition(quest_id: String) -> Dictionary:
+	var definition: Variant = _quest_defs.get(quest_id, {})
+	return definition if definition is Dictionary else {}
+
+
+func _on_talk_event(npc_id: String, quest_id: String, reason: String) -> void:
+	var definition := _quest_definition(quest_id)
+	var raw_dialogue: Variant = definition.get("dialogue", {})
+	var dialogue: Dictionary = raw_dialogue if raw_dialogue is Dictionary else {}
+	var line_key := "progress"
+	if reason == "accepted":
+		line_key = "accepted"
+	elif reason == "completed" or reason == "done":
+		line_key = "completed"
+	var line := String(dialogue.get(line_key, ""))
+	var raw_npc: Variant = _npc_defs.get(npc_id, {})
+	var npc: Dictionary = raw_npc if raw_npc is Dictionary else {}
+	var speaker := String(npc.get("display_name", "守夜人"))
+	var npc_title := String(npc.get("title", ""))
+	if not line.is_empty():
+		var heading := speaker if npc_title.is_empty() else "%s · %s" % [speaker, npc_title]
+		hud.show_dialogue(heading, line)
+	var quest_title := String(definition.get("title", "守夜契约"))
+	if reason == "accepted":
+		hud.add_banner("接受契约 · %s" % quest_title, Color("#f3cd7c"), 1.8)
+		audio.play("ready", -4.0)
+	elif reason == "completed":
+		hud.add_banner("契约完成 · %s" % quest_title, Color("#f3cd7c"), 2.2)
+		audio.play("ready", -2.0)
+	else:
+		audio.play("tap", -4.0)
+
+
+func _on_auto_event(source: String, reason: String) -> void:
+	if source != self_id:
+		return
+	var self_display := _actor_world(self_id)
+	match reason:
+		"manual":
+			hud.add_banner("手动接管 · 自动战斗停止", Color("#ffb45c"), 1.6)
+			audio.play("tap", -4.0)
+		"enabled":
+			hud.add_float(self_display + Vector3.UP * 2.25, "自动战斗", Color("#8ee6d1"))
+			audio.play("tap", -5.0)
+		"disabled":
+			hud.add_float(self_display + Vector3.UP * 2.25, "已停止自动", Color("#c8b79b"))
+			audio.play("tap", -5.0)
+
+
+func _on_skill_swing(source: String, target: String, _point: Vector3, aim: Vector2, _amount: int,
+		_skill_id: String) -> void:
+	if not players.has(source):
+		return
+	if source == self_id and not target.is_empty() and monsters.has(target):
+		_focus_id = target
+	var entry: Dictionary = players[source]
+	var display: Vector3 = entry["display"]
+	var dir := aim
+	if dir.length_squared() < 0.01 and players.has(source):
+		dir = entry.get("facing", Vector2(1, 0))
+	if dir.length_squared() > 0.01:
+		dir = dir.normalized()
+		entry["facing"] = dir
+	else:
+		dir = Vector2(1, 0)
+	_spawn_slash(Vector3(display.x, 0.0, display.z), dir, 2.75)
+	_spawn_ring(Vector3(display.x, 0.0, display.z), Color("#ff9d52"), 0.75, 3.7, 0.42, true, 0.14)
+	audio.play("swing", 0.0 if source == self_id else -7.0)
+	audio.play("ready", -8.0)
 
 
 func _item_tint(rarity: String) -> Color:
@@ -1022,13 +1158,13 @@ func _on_loot(point: Vector3, item_id: String) -> void:
 		hud.add_float(point + Vector3.UP * 1.35, "掉落 · %s" % name, tint)
 
 
-func _on_pickup(point: Vector3, item_id: String, drop_id: String) -> void:
+func _on_pickup(point: Vector3, item_id: String, _drop_id: String, reason: String) -> void:
 	var definition := _item_def(item_id)
 	var rarity := String(definition.get("rarity", "common"))
 	var tint := _item_tint(rarity)
 	var name := String(definition.get("display_name", "武器"))
 	var self_display := _actor_world(self_id)
-	if _self_prev_has_drop(drop_id):
+	if reason == "duplicate":
 		hud.add_float(self_display + Vector3.UP * 2.25, "行囊已确认 · %s" % name, Color("#c8b79b"))
 		audio.play("tap")
 		return
@@ -1148,7 +1284,7 @@ func _on_respawn(source: String) -> void:
 		hud.add_banner("同行者已重返营地", Color("#8ee6d1"), 1.6)
 
 
-func _spawn_slash(position_xz: Vector3, direction: Vector2) -> void:
+func _spawn_slash(position_xz: Vector3, direction: Vector2, scale_value := 1.95) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = _slash_mesh
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1158,7 +1294,6 @@ func _spawn_slash(position_xz: Vector3, direction: Vector2) -> void:
 	node.material_override = material
 	node.position = Vector3(position_xz.x, 0.085, position_xz.z)
 	node.rotation = Vector3(-PI / 2.0, atan2(direction.x, direction.y), 0.0)
-	var scale_value := 1.95
 	node.scale = Vector3(scale_value, scale_value, scale_value)
 	add_child(node)
 	_slashes.append({"node": node, "material": material, "age": 0.0})
@@ -1209,7 +1344,7 @@ func _drive_input() -> void:
 		connection.attack_held = false
 		_last_attack_press = hud.attack_press_count
 		return
-	if hud.input_blocked():
+	if hud.input_blocked() or hud.dialogue_visible:
 		connection.move_intent = Vector2.ZERO
 		connection.attack_held = false
 		_last_attack_press = hud.attack_press_count
@@ -1499,6 +1634,26 @@ func _update_hud(_delta: float) -> void:
 		pass
 	hud.set_entities(views, _remote_views())
 	hud.set_target(target_view, focus_id)
+	hud.set_quest_state(connection.quest if online else {})
+	var npc_views: Array[Dictionary] = []
+	var self_alive := bool(self_state.get("alive", true)) if not self_state.is_empty() else false
+	for npc_id: String in _npc_nodes:
+		var node_entry: Dictionary = _npc_nodes[npc_id]
+		var definition: Dictionary = node_entry["definition"]
+		var actor: Node3D = node_entry["actor"]
+		var npc_point: Array = definition.get("position_xz", [0.0, 0.0])
+		var npc_pos := Vector3(float(npc_point[0]), 0.0, float(npc_point[1]))
+		var in_range := false
+		if online and players.has(self_id) and self_alive:
+			var npc_distance := Vector2(npc_pos.x - self_display.x, npc_pos.z - self_display.z).length()
+			in_range = npc_distance <= float(definition.get("interaction_radius_m", 2.6)) + 1e-6
+		npc_views.append({
+			"id": npc_id, "name": String(definition.get("display_name", "守夜人")),
+			"title": String(definition.get("title", "")), "world_pos": actor.position,
+			"height_m": float(node_entry.get("height_m", 1.6)), "in_range": in_range,
+			"marker": hud.quest_marker_for(npc_id) if online else "",
+		})
+	hud.set_npcs(npc_views)
 	var drop_views: Array[Dictionary] = []
 	var pickup_range := float(growth_def.get("pickup_range_m", 1.8))
 	for id: String in drops:

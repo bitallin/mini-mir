@@ -1,0 +1,288 @@
+{
+  "result": "pass",
+  "account": "quest_076482",
+  "character": "守夜行者",
+  "character_id": "8680fb9a-e1c0-4b10-8ed4-ad65f5709225",
+  "restarted_port": 43721,
+  "shots": [
+    "01_quest_npc_available",
+    "02_quest_accept_dialogue",
+    "03_auto_skill_battle",
+    "04_auto_pickup",
+    "05_quest_ready_npc",
+    "06_quest_completed",
+    "07_reconnected_completed"
+  ],
+  "screenshots": {
+    "01_quest_npc_available": {
+      "bytes": 235889,
+      "draw_calls": {
+        "draw_calls": 135,
+        "objects": 342,
+        "primitives": 105244
+      }
+    },
+    "02_quest_accept_dialogue": {
+      "bytes": 235983,
+      "draw_calls": {
+        "draw_calls": 144,
+        "objects": 394,
+        "primitives": 106268
+      }
+    },
+    "03_auto_skill_battle": {
+      "bytes": 506656,
+      "draw_calls": {
+        "draw_calls": 166,
+        "objects": 376,
+        "primitives": 124874
+      }
+    },
+    "04_auto_pickup": {
+      "bytes": 502158,
+      "draw_calls": {
+        "draw_calls": 180,
+        "objects": 425,
+        "primitives": 125392
+      }
+    },
+    "05_quest_ready_npc": {
+      "bytes": 230214,
+      "draw_calls": {
+        "draw_calls": 144,
+        "objects": 346,
+        "primitives": 105416
+      }
+    },
+    "06_quest_completed": {
+      "bytes": 302536,
+      "draw_calls": {
+        "draw_calls": 154,
+        "objects": 425,
+        "primitives": 107140
+      }
+    },
+    "07_reconnected_completed": {
+      "bytes": 263025,
+      "draw_calls": {
+        "draw_calls": 144,
+        "objects": 353,
+        "primitives": 105632
+      }
+    }
+  },
+  "auto_hunt": {
+    "auto_enabled_latency_ms": 121,
+    "done": true,
+    "frame_time": {
+      "avg": 0.055,
+      "count": 204,
+      "max": 0.144,
+      "p50": 0.05,
+      "p95": 0.072,
+      "p99": 0.127,
+      "peak_draw_calls": 182,
+      "peak_objects": 431,
+      "peak_primitives": 125936,
+      "peak_static_memory_bytes": 158532730,
+      "static_memory_bytes": 152033971
+    },
+    "growth_at_done": {
+      "attack": 60,
+      "bag": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "drop.1",
+          "item": "item.lost_moonspine"
+        }
+      ],
+      "equipped": "starter",
+      "level": 1,
+      "xp": 75,
+      "xp_next": 100
+    },
+    "hunt_seconds": 11.44,
+    "left_camp": true,
+    "max_distance_from_spawn_m": 23.53,
+    "max_self_skill_cd": 100,
+    "pickup": {
+      "bag_ids_after": [
+        "starter",
+        "drop.1"
+      ],
+      "bag_seen": true,
+      "drop_id": "drop.1",
+      "item": "item.lost_moonspine",
+      "reason": "",
+      "request_id": "JECUOXRUXJJCYYAC5DX644CLRC"
+    },
+    "position": [
+      -9.40677833557129,
+      19.2389335632324
+    ],
+    "saw_fx_during_first_swing": true,
+    "saw_hud_cooldown": true,
+    "saw_partial_progress": true,
+    "saw_self_skill_cast": true,
+    "skill_first": {
+      "aim_x": 0.999841622731444,
+      "aim_z": 0.0177968944974162,
+      "amount": 90,
+      "arrival_ms": 12510,
+      "drop": "",
+      "item": "",
+      "kind": "skill_swing",
+      "level": 0,
+      "quest": "",
+      "reason": "",
+      "request": "",
+      "seq": 5,
+      "skill": "skill.flame_wheel",
+      "source": "8680fb9a-e1c0-4b10-8ed4-ad65f5709225",
+      "target": "actor.wilds_first.1",
+      "tick": 250,
+      "x": -11.9019509984238,
+      "z": 19.9527960318332
+    },
+    "skill_swings": 2
+  },
+  "takeover": {
+    "auto_active": false,
+    "hud_auto_active": false,
+    "latency_ms": 158,
+    "moved_m": 1.35
+  },
+  "turnin": {
+    "amount": 100,
+    "growth_after": {
+      "attack": 68,
+      "bag": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "drop.1",
+          "item": "item.lost_moonspine"
+        }
+      ],
+      "equipped": "starter",
+      "level": 2,
+      "xp": 75,
+      "xp_next": 140
+    },
+    "growth_before": {
+      "attack": 60,
+      "bag": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "drop.1",
+          "item": "item.lost_moonspine"
+        }
+      ],
+      "equipped": "starter",
+      "level": 1,
+      "xp": 75,
+      "xp_next": 100
+    },
+    "latency_ms": 104,
+    "levelup_events": 1,
+    "xp_events_total": 100
+  },
+  "accept": {
+    "latency_ms": 57,
+    "npc": "npc.waywatcher",
+    "quest": "quest.ashroad_vigil",
+    "reason": "accepted"
+  },
+  "skill_denial": {
+    "latency_ms": 129,
+    "reason": ""
+  },
+  "restored": {
+    "recovery_ms": 432,
+    "position": [
+      -33.585506439209,
+      19.6385974884033
+    ],
+    "saved_checkpoint": {
+      "revision": 31.0,
+      "x": -33.5855060502994,
+      "z": 19.6385979204581
+    },
+    "auto_active": false,
+    "self_skill_cd": 0,
+    "quest": {
+      "id": "quest.ashroad_vigil",
+      "progress": [
+        3
+      ],
+      "status": "completed"
+    },
+    "growth": {
+      "attack": 68,
+      "bag": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "drop.1",
+          "item": "item.lost_moonspine"
+        }
+      ],
+      "equipped": "starter",
+      "level": 2,
+      "xp": 75,
+      "xp_next": 140
+    },
+    "bag_ids": [
+      "starter",
+      "drop.1"
+    ],
+    "old_instance": "PE7RFNKRNYIUEKRJZMMPFQ4B53",
+    "instance_id": "73AQPVJTVV7AFTDLZLLHZ4CDWC"
+  },
+  "persisted": {
+    "schema_version": 6,
+    "quest_state": "completed|3",
+    "level": 2,
+    "bag_items": [
+      "item.moss_iron_spear",
+      "item.lost_moonspine"
+    ],
+    "quest_checkpoints": 30
+  },
+  "frame_time": {
+    "avg": 0.055,
+    "count": 204,
+    "max": 0.144,
+    "p50": 0.05,
+    "p95": 0.072,
+    "p99": 0.127,
+    "peak_draw_calls": 182,
+    "peak_objects": 431,
+    "peak_primitives": 125936,
+    "peak_static_memory_bytes": 158532730,
+    "static_memory_bytes": 152033971
+  },
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "client": {
+    "exit_code": 0,
+    "log": "client-quest.log"
+  }
+}

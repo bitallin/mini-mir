@@ -1,0 +1,354 @@
+{
+  "accounts": true,
+  "auto": {
+    "auto_events_enabled": 64,
+    "auto_events_stopped": 0,
+    "clients_with_kill": 37,
+    "clients_with_pickup": 37,
+    "clients_with_skill_swing": 64,
+    "denied": 0,
+    "kills": 51,
+    "loot": 39,
+    "pickups": 39,
+    "player_deaths": 0,
+    "skill_swings": 217
+  },
+  "cpus": 128,
+  "duration_s": 15,
+  "go_version": "go1.27.5",
+  "input_hz": 10,
+  "instance_slots": {
+    "0": 24,
+    "1": 24,
+    "2": 16
+  },
+  "instances": 3,
+  "map_id": "map.nightfall_ashroad",
+  "os": "linux/amd64",
+  "pattern": "auto",
+  "persistence": "postgres",
+  "rejected": {},
+  "requested": 64,
+  "route_distance_m": 0,
+  "server": {
+    "checkpoints": {
+      "completed": 2606,
+      "failed": 0,
+      "pending": 0,
+      "pending_peak": 61,
+      "queue_length": 0,
+      "queue_wait_ms": {
+        "count": 2606,
+        "max_ms": 219.432,
+        "p50_ms": 12.245,
+        "p95_ms": 44.338,
+        "p99_ms": 156.26,
+        "window": 2606
+      },
+      "queued": 2606,
+      "retries": 0,
+      "save_ms": {
+        "count": 2606,
+        "max_ms": 28.144,
+        "p50_ms": 1.89,
+        "p95_ms": 5.184,
+        "p99_ms": 18.194,
+        "window": 2606
+      },
+      "total_ms": {
+        "count": 2606,
+        "max_ms": 221.152,
+        "p50_ms": 14.405,
+        "p95_ms": 47.108,
+        "p99_ms": 158.345,
+        "window": 2606
+      }
+    },
+    "command_queue": 0,
+    "cpu_seconds_measure": 18.48,
+    "cpu_seconds_total": 35.95,
+    "instances": [
+      {
+        "checkpoints": {
+          "completed": 1015,
+          "failed": 0,
+          "pending": 0,
+          "pending_peak": 23,
+          "queue_length": 0,
+          "queue_wait_ms": {
+            "count": 1015,
+            "max_ms": 219.432,
+            "p50_ms": 13.825,
+            "p95_ms": 45.816,
+            "p99_ms": 200.443,
+            "window": 1015
+          },
+          "queued": 1015,
+          "retries": 0,
+          "save_ms": {
+            "count": 1015,
+            "max_ms": 24.988,
+            "p50_ms": 1.898,
+            "p95_ms": 4.968,
+            "p99_ms": 18.194,
+            "window": 1015
+          },
+          "total_ms": {
+            "count": 1015,
+            "max_ms": 221.152,
+            "p50_ms": 15.966,
+            "p95_ms": 47.818,
+            "p99_ms": 202.589,
+            "window": 1015
+          }
+        },
+        "command_queue": 0,
+        "sessions": 24,
+        "slot": 0,
+        "tick": {
+          "count": 598,
+          "max_ms": 26.054,
+          "overruns": 0,
+          "p50_ms": 1.475,
+          "p95_ms": 12.675,
+          "p99_ms": 15.848,
+          "window": 598
+        }
+      },
+      {
+        "checkpoints": {
+          "completed": 968,
+          "failed": 0,
+          "pending": 0,
+          "pending_peak": 23,
+          "queue_length": 0,
+          "queue_wait_ms": {
+            "count": 968,
+            "max_ms": 172.327,
+            "p50_ms": 14.545,
+            "p95_ms": 46.794,
+            "p99_ms": 156.45,
+            "window": 968
+          },
+          "queued": 968,
+          "retries": 0,
+          "save_ms": {
+            "count": 968,
+            "max_ms": 28.144,
+            "p50_ms": 1.824,
+            "p95_ms": 4.461,
+            "p99_ms": 16.266,
+            "window": 968
+          },
+          "total_ms": {
+            "count": 968,
+            "max_ms": 174.038,
+            "p50_ms": 16.445,
+            "p95_ms": 49.732,
+            "p99_ms": 158.172,
+            "window": 968
+          }
+        },
+        "command_queue": 0,
+        "sessions": 24,
+        "slot": 1,
+        "tick": {
+          "count": 598,
+          "max_ms": 29.966,
+          "overruns": 0,
+          "p50_ms": 1.062,
+          "p95_ms": 13.994,
+          "p99_ms": 16.343,
+          "window": 598
+        }
+      },
+      {
+        "checkpoints": {
+          "completed": 623,
+          "failed": 0,
+          "pending": 0,
+          "pending_peak": 15,
+          "queue_length": 0,
+          "queue_wait_ms": {
+            "count": 623,
+            "max_ms": 156.26,
+            "p50_ms": 7.274,
+            "p95_ms": 30.194,
+            "p99_ms": 144.695,
+            "window": 623
+          },
+          "queued": 623,
+          "retries": 0,
+          "save_ms": {
+            "count": 623,
+            "max_ms": 27.026,
+            "p50_ms": 1.991,
+            "p95_ms": 5.874,
+            "p99_ms": 24.386,
+            "window": 623
+          },
+          "total_ms": {
+            "count": 623,
+            "max_ms": 158.345,
+            "p50_ms": 9.684,
+            "p95_ms": 34.146,
+            "p99_ms": 146.853,
+            "window": 623
+          }
+        },
+        "command_queue": 0,
+        "sessions": 16,
+        "slot": 2,
+        "tick": {
+          "count": 598,
+          "max_ms": 21.391,
+          "overruns": 0,
+          "p50_ms": 0.63,
+          "p95_ms": 8.039,
+          "p99_ms": 9.885,
+          "window": 598
+        }
+      }
+    ],
+    "log": [
+      "2026/12/21 03:23:07 PostgreSQL character persistence enabled (3 map instances)",
+      "2026/12/21 03:23:07 listening on 127.0.0.1:45927",
+      "2026/12/21 03:23:37 world shutdown completed"
+    ],
+    "peak_rss_kib": 36060,
+    "rss_kib": 30492,
+    "sessions": 64,
+    "shutdown_clean": true,
+    "tick": {
+      "count": 1794,
+      "max_ms": 29.966,
+      "overruns": 0,
+      "p50_ms": 1.034,
+      "p95_ms": 12.32,
+      "p99_ms": 15.66,
+      "window": 1794
+    }
+  },
+  "sessions": 64,
+  "snapshots": {
+    "breakdown_mean_bytes": {
+      "combat_players": 2745.5,
+      "drops": 11.6,
+      "events": 520,
+      "events_mean": 2.5,
+      "monsters": 648.7,
+      "other": 242,
+      "players": 2459.9,
+      "total": 6627.7
+    },
+    "bytes": {
+      "p50": 5709,
+      "p95": 12944,
+      "max": 17334
+    },
+    "downstream_kib_s": {
+      "p50": 69.57,
+      "p95": 70.45,
+      "max": 70.85
+    },
+    "interval_ms": {
+      "p50": 99.96,
+      "p95": 108.09,
+      "p99": 111.3,
+      "max": 125.65
+    },
+    "players_per_sample": {
+      "max": 24,
+      "mean": 22,
+      "min": 16
+    },
+    "received": 9600,
+    "slots": {
+      "0": {
+        "bytes": {
+          "p50": 7022,
+          "p95": 13868,
+          "max": 17334
+        },
+        "downstream_kib_s": {
+          "p50": 70.32,
+          "p95": 70.32,
+          "max": 70.32
+        },
+        "players_per_sample": {
+          "p50": 24,
+          "p95": 24,
+          "max": 24
+        },
+        "received": 3600
+      },
+      "1": {
+        "bytes": {
+          "p50": 7155,
+          "p95": 13554,
+          "max": 15462
+        },
+        "downstream_kib_s": {
+          "p50": 69.03,
+          "p95": 69.03,
+          "max": 69.03
+        },
+        "players_per_sample": {
+          "p50": 24,
+          "p95": 24,
+          "max": 24
+        },
+        "received": 3600
+      },
+      "2": {
+        "bytes": {
+          "p50": 4828,
+          "p95": 9138,
+          "max": 10902
+        },
+        "downstream_kib_s": {
+          "p50": 49.58,
+          "p95": 49.58,
+          "max": 49.58
+        },
+        "players_per_sample": {
+          "p50": 16,
+          "p95": 16,
+          "max": 16
+        },
+        "received": 2400
+      }
+    },
+    "spread": {
+      "0": {
+        "at_spawn_samples": 0,
+        "distance_from_spawn_m": {
+          "p50": 31.79,
+          "p95": 31.84,
+          "max": 31.95
+        },
+        "sample_count": 24
+      },
+      "1": {
+        "at_spawn_samples": 0,
+        "distance_from_spawn_m": {
+          "p50": 31.84,
+          "p95": 31.85,
+          "max": 31.93
+        },
+        "sample_count": 24
+      },
+      "2": {
+        "at_spawn_samples": 0,
+        "distance_from_spawn_m": {
+          "p50": 31.77,
+          "p95": 31.89,
+          "max": 31.89
+        },
+        "sample_count": 16
+      }
+    },
+    "total_bytes": 63625723
+  },
+  "warmup_s": 10
+}

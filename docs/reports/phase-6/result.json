@@ -1,0 +1,499 @@
+{
+  "result": "pass",
+  "environment": {
+    "timestamp_utc": "2026-12-21T03:23:38+00:00",
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "python": "3.11.15",
+    "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+    "kernel": "3.10.0-1160.95.1.el7.x86_64",
+    "cpu_count": 128,
+    "load_sessions": 64,
+    "load_instances": 3
+  },
+  "scenarios": {
+    "quest": {
+      "result": "pass",
+      "account": "quest_076482",
+      "character": "守夜行者",
+      "character_id": "8680fb9a-e1c0-4b10-8ed4-ad65f5709225",
+      "restarted_port": 43721,
+      "shots": [
+        "01_quest_npc_available",
+        "02_quest_accept_dialogue",
+        "03_auto_skill_battle",
+        "04_auto_pickup",
+        "05_quest_ready_npc",
+        "06_quest_completed",
+        "07_reconnected_completed"
+      ],
+      "screenshots": {
+        "01_quest_npc_available": {
+          "bytes": 235889,
+          "draw_calls": {
+            "draw_calls": 135,
+            "objects": 342,
+            "primitives": 105244
+          }
+        },
+        "02_quest_accept_dialogue": {
+          "bytes": 235983,
+          "draw_calls": {
+            "draw_calls": 144,
+            "objects": 394,
+            "primitives": 106268
+          }
+        },
+        "03_auto_skill_battle": {
+          "bytes": 506656,
+          "draw_calls": {
+            "draw_calls": 166,
+            "objects": 376,
+            "primitives": 124874
+          }
+        },
+        "04_auto_pickup": {
+          "bytes": 502158,
+          "draw_calls": {
+            "draw_calls": 180,
+            "objects": 425,
+            "primitives": 125392
+          }
+        },
+        "05_quest_ready_npc": {
+          "bytes": 230214,
+          "draw_calls": {
+            "draw_calls": 144,
+            "objects": 346,
+            "primitives": 105416
+          }
+        },
+        "06_quest_completed": {
+          "bytes": 302536,
+          "draw_calls": {
+            "draw_calls": 154,
+            "objects": 425,
+            "primitives": 107140
+          }
+        },
+        "07_reconnected_completed": {
+          "bytes": 263025,
+          "draw_calls": {
+            "draw_calls": 144,
+            "objects": 353,
+            "primitives": 105632
+          }
+        }
+      },
+      "auto_hunt": {
+        "auto_enabled_latency_ms": 121,
+        "done": true,
+        "frame_time": {
+          "avg": 0.055,
+          "count": 204,
+          "max": 0.144,
+          "p50": 0.05,
+          "p95": 0.072,
+          "p99": 0.127,
+          "peak_draw_calls": 182,
+          "peak_objects": 431,
+          "peak_primitives": 125936,
+          "peak_static_memory_bytes": 158532730,
+          "static_memory_bytes": 152033971
+        },
+        "growth_at_done": {
+          "attack": 60,
+          "bag": [
+            {
+              "id": "starter",
+              "item": "item.moss_iron_spear"
+            },
+            {
+              "id": "drop.1",
+              "item": "item.lost_moonspine"
+            }
+          ],
+          "equipped": "starter",
+          "level": 1,
+          "xp": 75,
+          "xp_next": 100
+        },
+        "hunt_seconds": 11.44,
+        "left_camp": true,
+        "max_distance_from_spawn_m": 23.53,
+        "max_self_skill_cd": 100,
+        "pickup": {
+          "bag_ids_after": [
+            "starter",
+            "drop.1"
+          ],
+          "bag_seen": true,
+          "drop_id": "drop.1",
+          "item": "item.lost_moonspine",
+          "reason": "",
+          "request_id": "JECUOXRUXJJCYYAC5DX644CLRC"
+        },
+        "position": [
+          -9.40677833557129,
+          19.2389335632324
+        ],
+        "saw_fx_during_first_swing": true,
+        "saw_hud_cooldown": true,
+        "saw_partial_progress": true,
+        "saw_self_skill_cast": true,
+        "skill_first": {
+          "aim_x": 0.999841622731444,
+          "aim_z": 0.0177968944974162,
+          "amount": 90,
+          "arrival_ms": 12510,
+          "drop": "",
+          "item": "",
+          "kind": "skill_swing",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 5,
+          "skill": "skill.flame_wheel",
+          "source": "8680fb9a-e1c0-4b10-8ed4-ad65f5709225",
+          "target": "actor.wilds_first.1",
+          "tick": 250,
+          "x": -11.9019509984238,
+          "z": 19.9527960318332
+        },
+        "skill_swings": 2
+      },
+      "takeover": {
+        "auto_active": false,
+        "hud_auto_active": false,
+        "latency_ms": 158,
+        "moved_m": 1.35
+      },
+      "turnin": {
+        "amount": 100,
+        "growth_after": {
+          "attack": 68,
+          "bag": [
+            {
+              "id": "starter",
+              "item": "item.moss_iron_spear"
+            },
+            {
+              "id": "drop.1",
+              "item": "item.lost_moonspine"
+            }
+          ],
+          "equipped": "starter",
+          "level": 2,
+          "xp": 75,
+          "xp_next": 140
+        },
+        "growth_before": {
+          "attack": 60,
+          "bag": [
+            {
+              "id": "starter",
+              "item": "item.moss_iron_spear"
+            },
+            {
+              "id": "drop.1",
+              "item": "item.lost_moonspine"
+            }
+          ],
+          "equipped": "starter",
+          "level": 1,
+          "xp": 75,
+          "xp_next": 100
+        },
+        "latency_ms": 104,
+        "levelup_events": 1,
+        "xp_events_total": 100
+      },
+      "accept": {
+        "latency_ms": 57,
+        "npc": "npc.waywatcher",
+        "quest": "quest.ashroad_vigil",
+        "reason": "accepted"
+      },
+      "skill_denial": {
+        "latency_ms": 129,
+        "reason": ""
+      },
+      "restored": {
+        "recovery_ms": 432,
+        "position": [
+          -33.585506439209,
+          19.6385974884033
+        ],
+        "saved_checkpoint": {
+          "revision": 31.0,
+          "x": -33.5855060502994,
+          "z": 19.6385979204581
+        },
+        "auto_active": false,
+        "self_skill_cd": 0,
+        "quest": {
+          "id": "quest.ashroad_vigil",
+          "progress": [
+            3
+          ],
+          "status": "completed"
+        },
+        "growth": {
+          "attack": 68,
+          "bag": [
+            {
+              "id": "starter",
+              "item": "item.moss_iron_spear"
+            },
+            {
+              "id": "drop.1",
+              "item": "item.lost_moonspine"
+            }
+          ],
+          "equipped": "starter",
+          "level": 2,
+          "xp": 75,
+          "xp_next": 140
+        },
+        "bag_ids": [
+          "starter",
+          "drop.1"
+        ],
+        "old_instance": "PE7RFNKRNYIUEKRJZMMPFQ4B53",
+        "instance_id": "73AQPVJTVV7AFTDLZLLHZ4CDWC"
+      },
+      "persisted": {
+        "schema_version": 6,
+        "quest_state": "completed|3",
+        "level": 2,
+        "bag_items": [
+          "item.moss_iron_spear",
+          "item.lost_moonspine"
+        ],
+        "quest_checkpoints": 30
+      },
+      "frame_time": {
+        "avg": 0.055,
+        "count": 204,
+        "max": 0.144,
+        "p50": 0.05,
+        "p95": 0.072,
+        "p99": 0.127,
+        "peak_draw_calls": 182,
+        "peak_objects": 431,
+        "peak_primitives": 125936,
+        "peak_static_memory_bytes": 158532730,
+        "static_memory_bytes": 152033971
+      },
+      "renderer": {
+        "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+        "driver": "opengl3",
+        "method": "gl_compatibility",
+        "viewport": [
+          960.0,
+          540.0
+        ]
+      },
+      "client": {
+        "exit_code": 0,
+        "log": "client-quest.log"
+      },
+      "seconds": 30.16
+    },
+    "load": {
+      "result": "pass",
+      "sessions": 64,
+      "slots": {
+        "0": 24,
+        "1": 24,
+        "2": 16
+      },
+      "auto": {
+        "auto_events_enabled": 64,
+        "auto_events_stopped": 0,
+        "clients_with_kill": 37,
+        "clients_with_pickup": 37,
+        "clients_with_skill_swing": 64,
+        "denied": 0,
+        "kills": 51,
+        "loot": 39,
+        "pickups": 39,
+        "player_deaths": 0,
+        "skill_swings": 217
+      },
+      "snapshots": {
+        "breakdown_mean_bytes": {
+          "combat_players": 2745.5,
+          "drops": 11.6,
+          "events": 520,
+          "events_mean": 2.5,
+          "monsters": 648.7,
+          "other": 242,
+          "players": 2459.9,
+          "total": 6627.7
+        },
+        "bytes": {
+          "p50": 5709,
+          "p95": 12944,
+          "max": 17334
+        },
+        "downstream_kib_s": {
+          "p50": 69.57,
+          "p95": 70.45,
+          "max": 70.85
+        },
+        "interval_ms": {
+          "p50": 99.96,
+          "p95": 108.09,
+          "p99": 111.3,
+          "max": 125.65
+        },
+        "players_per_sample": {
+          "max": 24,
+          "mean": 22,
+          "min": 16
+        },
+        "received": 9600,
+        "slots": {
+          "0": {
+            "bytes": {
+              "p50": 7022,
+              "p95": 13868,
+              "max": 17334
+            },
+            "downstream_kib_s": {
+              "p50": 70.32,
+              "p95": 70.32,
+              "max": 70.32
+            },
+            "players_per_sample": {
+              "p50": 24,
+              "p95": 24,
+              "max": 24
+            },
+            "received": 3600
+          },
+          "1": {
+            "bytes": {
+              "p50": 7155,
+              "p95": 13554,
+              "max": 15462
+            },
+            "downstream_kib_s": {
+              "p50": 69.03,
+              "p95": 69.03,
+              "max": 69.03
+            },
+            "players_per_sample": {
+              "p50": 24,
+              "p95": 24,
+              "max": 24
+            },
+            "received": 3600
+          },
+          "2": {
+            "bytes": {
+              "p50": 4828,
+              "p95": 9138,
+              "max": 10902
+            },
+            "downstream_kib_s": {
+              "p50": 49.58,
+              "p95": 49.58,
+              "max": 49.58
+            },
+            "players_per_sample": {
+              "p50": 16,
+              "p95": 16,
+              "max": 16
+            },
+            "received": 2400
+          }
+        },
+        "spread": {
+          "0": {
+            "at_spawn_samples": 0,
+            "distance_from_spawn_m": {
+              "p50": 31.79,
+              "p95": 31.84,
+              "max": 31.95
+            },
+            "sample_count": 24
+          },
+          "1": {
+            "at_spawn_samples": 0,
+            "distance_from_spawn_m": {
+              "p50": 31.84,
+              "p95": 31.85,
+              "max": 31.93
+            },
+            "sample_count": 24
+          },
+          "2": {
+            "at_spawn_samples": 0,
+            "distance_from_spawn_m": {
+              "p50": 31.77,
+              "p95": 31.89,
+              "max": 31.89
+            },
+            "sample_count": 16
+          }
+        },
+        "total_bytes": 63625723
+      },
+      "normal_downstream_budget_kib_s": 20.0,
+      "normal_downstream_budget_met": false,
+      "tick": {
+        "count": 1794,
+        "max_ms": 29.966,
+        "overruns": 0,
+        "p50_ms": 1.034,
+        "p95_ms": 12.32,
+        "p99_ms": 15.66,
+        "window": 1794
+      },
+      "checkpoints": {
+        "completed": 2606,
+        "failed": 0,
+        "pending": 0,
+        "pending_peak": 61,
+        "queue_length": 0,
+        "queue_wait_ms": {
+          "count": 2606,
+          "max_ms": 219.432,
+          "p50_ms": 12.245,
+          "p95_ms": 44.338,
+          "p99_ms": 156.26,
+          "window": 2606
+        },
+        "queued": 2606,
+        "retries": 0,
+        "save_ms": {
+          "count": 2606,
+          "max_ms": 28.144,
+          "p50_ms": 1.89,
+          "p95_ms": 5.184,
+          "p99_ms": 18.194,
+          "window": 2606
+        },
+        "total_ms": {
+          "count": 2606,
+          "max_ms": 221.152,
+          "p50_ms": 14.405,
+          "p95_ms": 47.108,
+          "p99_ms": 158.345,
+          "window": 2606
+        }
+      },
+      "peak_rss_kib": 36060,
+      "cpu_seconds_measure": 18.48,
+      "characters_before": 1,
+      "characters_after": 65,
+      "checkpoint_rows": 2705,
+      "ownership_slots": 3,
+      "characters_with_stored_auto_pickup": 38,
+      "stdout": "PASS world load 64 sessions: tick p95 12.320 ms, peak RSS 36060 KiB, 9600 snapshots; /data/nlp/ligen/mini-legend/build/phase6/load/auto-load-64.json",
+      "seconds": 30.95
+    }
+  }
+}

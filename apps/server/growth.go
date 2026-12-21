@@ -327,44 +327,55 @@ func (g *growth) snapshotDrops(w *instance, viewer *player) []dropView {
 	return views
 }
 
+// grantXP applies content-driven experience, level-ups and the associated
+// healing to one character. Kill rewards and quest turn-ins share this path.
+func (g *growth) grantXP(w *instance, p *player, amount int) {
+	if g == nil || p == nil || p.fighter == nil || amount <= 0 {
+		return
+	}
+	f := p.fighter
+	progress := g.ensureProgress(p)
+	if progress.level >= g.profile.Player.MaxLevel {
+		return
+	}
+	progress.xp += amount
+	f.version++
+	g.combat.emitEvent(combatEvent{
+		Kind: eventXP, Source: p.ID, Amount: amount, X: p.X, Z: p.Z,
+	})
+	leveled := false
+	for progress.level < g.profile.Player.MaxLevel {
+		next := g.xpNext(progress.level)
+		if progress.xp < next {
+			break
+		}
+		progress.xp -= next
+		progress.level++
+		leveled = true
+	}
+	if progress.level >= g.profile.Player.MaxLevel {
+		// Max-level progress is persisted with zero XP; discarded overflow
+		// must not fail restore validation after a restart.
+		progress.xp = 0
+	}
+	if leveled {
+		f.maxHP = g.maxHP(p)
+		f.hp = f.maxHP
+		f.version++
+		g.combat.emitEvent(combatEvent{
+			Kind: eventLevelUp, Source: p.ID, Level: progress.level, X: p.X, Z: p.Z,
+		})
+	}
+}
+
 // rewardKill grants XP, level-ups and a content-driven drop to the killer.
 func (g *growth) rewardKill(w *instance, killer *player, monster *combatMonster) {
 	reward, ok := g.profile.Monsters[monster.template]
 	if !ok || killer == nil || killer.fighter == nil {
 		return
 	}
-	f := killer.fighter
 	progress := g.ensureProgress(killer)
-	if progress.level < g.profile.Player.MaxLevel {
-		progress.xp += reward.XP
-		f.version++
-		g.combat.emitEvent(combatEvent{
-			Kind: eventXP, Source: killer.ID, Amount: reward.XP, X: killer.X, Z: killer.Z,
-		})
-		leveled := false
-		for progress.level < g.profile.Player.MaxLevel {
-			next := g.xpNext(progress.level)
-			if progress.xp < next {
-				break
-			}
-			progress.xp -= next
-			progress.level++
-			leveled = true
-		}
-		if progress.level >= g.profile.Player.MaxLevel {
-			// Max-level progress is persisted with zero XP; discarded overflow
-			// must not fail restore validation after a restart.
-			progress.xp = 0
-		}
-		if leveled {
-			f.maxHP = g.maxHP(killer)
-			f.hp = f.maxHP
-			f.version++
-			g.combat.emitEvent(combatEvent{
-				Kind: eventLevelUp, Source: killer.ID, Level: progress.level, X: killer.X, Z: killer.Z,
-			})
-		}
-	}
+	g.grantXP(w, killer, reward.XP)
 
 	itemID := ""
 	firstGuaranteed := false
@@ -390,7 +401,7 @@ func (g *growth) rewardKill(w *instance, killer *player, monster *combatMonster)
 	}
 	if firstGuaranteed {
 		progress.firstDropGranted = true
-		f.version++
+		killer.fighter.version++
 	}
 }
 
@@ -496,11 +507,12 @@ func (g *growth) queuePickup(w *instance, p *player, f *fighter, requestID, drop
 			// sole confirmation after the transaction commits.
 			return
 		}
-		// The original pickup already committed. Re-emit its confirmation so a
-		// retried request after a lost response is acknowledged without a second item.
+		// The original pickup already committed. Re-emit its confirmation with an
+		// explicit duplicate reason so a retried request after a lost response is
+		// acknowledged without replaying the first-time pickup feedback.
 		g.combat.emitEvent(combatEvent{
 			Kind: eventPickup, Source: p.ID, Item: record.Item, Drop: record.DropID, Request: record.RequestID,
-			X: p.X, Z: p.Z,
+			Reason: "duplicate", X: p.X, Z: p.Z,
 		})
 		return
 	}

@@ -30,7 +30,13 @@ var growthSchema string
 //go:embed migrations/004_accounts.sql
 var accountsSchema string
 
-const databaseSchemaVersion = 4
+//go:embed migrations/005_quests.sql
+var questSchema string
+
+//go:embed migrations/006_pickup_claims_slot.sql
+var pickupSlotSchema string
+
+const databaseSchemaVersion = 6
 
 var (
 	errExpiredSession = errors.New("unknown resume token")
@@ -46,6 +52,7 @@ type storedPlayer struct {
 	Name     string
 	Combat   *playerCombatState
 	Progress *playerProgressState
+	Quests   *questProgressState
 }
 
 type pickupClaim struct {
@@ -63,6 +70,8 @@ type checkpoint struct {
 	fighterVersion   uint64
 	combat           *playerCombatState
 	progress         *playerProgressState
+	quests           *questProgressState
+	questsVersion    uint64
 	dropsVersion     uint64
 	drops            *mapGrowthState
 	pickup           *pickupClaim
@@ -179,7 +188,7 @@ func (s *postgresStore) migrate(ctx context.Context) error {
 	migrations := []struct {
 		version int
 		schema  string
-	}{{1, initialSchema}, {2, combatSchema}, {3, growthSchema}, {4, accountsSchema}}
+	}{{1, initialSchema}, {2, combatSchema}, {3, growthSchema}, {4, accountsSchema}, {5, questSchema}, {6, pickupSlotSchema}}
 	for _, migration := range migrations {
 		if latest >= migration.version {
 			continue
@@ -231,17 +240,17 @@ func (s *postgresStore) create(ctx context.Context, token string, spawn position
 func (s *postgresStore) load(ctx context.Context, token string) (storedPlayer, error) {
 	digest := sha256.Sum256([]byte(token))
 	var player storedPlayer
-	var rawCombat, rawProgress []byte
-	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state
+	var rawCombat, rawProgress, rawQuest []byte
+	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state, quest_state
 		FROM characters WHERE realm_id = $1 AND map_id = $2 AND resume_token_hash = $3`,
-		s.realmID, s.mapID, digest[:]).Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress)
+		s.realmID, s.mapID, digest[:]).Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &rawQuest)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedPlayer{}, errExpiredSession
 	}
 	if err != nil {
 		return storedPlayer{}, err
 	}
-	if err := decodeStoredPlayerState(&player, rawCombat, rawProgress); err != nil {
+	if err := decodeStoredPlayerState(&player, rawCombat, rawProgress, rawQuest); err != nil {
 		return storedPlayer{}, err
 	}
 	return player, nil
@@ -335,6 +344,10 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 	if err != nil {
 		return 0, err
 	}
+	questArg, err := jsonParameter(point.quests)
+	if err != nil {
+		return 0, err
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
@@ -352,15 +365,16 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 
 	var expected, committed int64
 	var x, z float64
-	var sameCombat, sameProgress bool
+	var sameCombat, sameProgress, sameQuests bool
 	err = tx.QueryRowContext(ctx, `SELECT expected_revision, position_x, position_z, committed_revision,
-		(combat_state IS NOT DISTINCT FROM $4::jsonb), (progress_state IS NOT DISTINCT FROM $5::jsonb)
+		(combat_state IS NOT DISTINCT FROM $4::jsonb), (progress_state IS NOT DISTINCT FROM $5::jsonb),
+		(quest_state IS NOT DISTINCT FROM $6::jsonb)
 		FROM position_checkpoints WHERE realm_id = $1 AND character_id = $2 AND operation_id = $3`,
-		s.realmID, point.characterID, point.operationID, combatArg, progressArg).
-		Scan(&expected, &x, &z, &committed, &sameCombat, &sameProgress)
+		s.realmID, point.characterID, point.operationID, combatArg, progressArg, questArg).
+		Scan(&expected, &x, &z, &committed, &sameCombat, &sameProgress, &sameQuests)
 	if err == nil {
 		if expected != point.expectedRevision || x != point.position.X || z != point.position.Z ||
-			!sameCombat || !sameProgress {
+			!sameCombat || !sameProgress || !sameQuests {
 			return 0, errOperationReuse
 		}
 		return committed, nil
@@ -374,9 +388,9 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 	committed = current + 1
 	if point.pickup != nil {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO pickup_claims
-			(realm_id, map_id, character_id, request_id, drop_id, item_id, committed_revision)
-			VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-			s.realmID, s.mapID, point.characterID, point.pickup.RequestID, point.pickup.DropID,
+			(realm_id, instance_slot, map_id, character_id, request_id, drop_id, item_id, committed_revision)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+			s.realmID, s.slot, s.mapID, point.characterID, point.pickup.RequestID, point.pickup.DropID,
 			point.pickup.Item, committed); err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -387,17 +401,17 @@ func (s *postgresStore) save(ctx context.Context, point checkpoint) (int64, erro
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE characters
 		SET position_x = $3, position_z = $4, combat_state = $5::jsonb, progress_state = $6::jsonb,
-		    revision = $7, updated_at = now()
+		    quest_state = $7::jsonb, revision = $8, updated_at = now()
 		WHERE realm_id = $1 AND character_id = $2`,
-		s.realmID, point.characterID, point.position.X, point.position.Z, combatArg, progressArg, committed); err != nil {
+		s.realmID, point.characterID, point.position.X, point.position.Z, combatArg, progressArg, questArg, committed); err != nil {
 		return 0, err
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO position_checkpoints
 		(realm_id, character_id, operation_id, expected_revision, position_x, position_z, committed_revision,
-		 combat_state, progress_state)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)`,
+		 combat_state, progress_state, quest_state)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb)`,
 		s.realmID, point.characterID, point.operationID, point.expectedRevision,
-		point.position.X, point.position.Z, committed, combatArg, progressArg); err != nil {
+		point.position.X, point.position.Z, committed, combatArg, progressArg, questArg); err != nil {
 		return 0, err
 	}
 	if mapArg != nil {

@@ -83,6 +83,15 @@
         "type": "string",
         "pattern": "^monster\\.[a-z][a-z0-9_]{0,63}$"
       }
+    },
+    "skills": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^skill\\.[a-z][a-z0-9_]{0,63}$"
+      }
     }
   }
 }

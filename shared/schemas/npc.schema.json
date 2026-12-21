@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NPC definition v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "display_name",
+    "title",
+    "map",
+    "asset",
+    "position_xz",
+    "facing_xz",
+    "interaction_radius_m",
+    "quests"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^npc\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "map": {
+      "type": "string",
+      "pattern": "^map\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "asset": {
+      "type": "string",
+      "pattern": "^asset\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "position_xz": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "facing_xz": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "interaction_radius_m": {
+      "type": "number",
+      "minimum": 0.8,
+      "maximum": 6.0
+    },
+    "quests": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^quest\\.[a-z][a-z0-9_]{0,63}$"
+      }
+    }
+  }
+}

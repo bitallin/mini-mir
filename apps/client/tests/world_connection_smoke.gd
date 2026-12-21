@@ -12,6 +12,7 @@ func _initialize() -> void:
 	_check_malformed_drops_and_events()
 	_check_sparse_combat_delta()
 	_check_legacy_snapshot()
+	_check_phase6_protocol()
 	if errors.is_empty():
 		print("PASS world connection validation")
 		quit(0)
@@ -247,3 +248,86 @@ func _check_legacy_snapshot() -> void:
 	elif bool(link.has_growth) or not bool(link.has_combat):
 		_fail("legacy snapshot misclassified growth state")
 	link.free()
+
+func _check_phase6_protocol() -> void:
+	var link = _new_link()
+	var baseline := _snapshot(1)
+	baseline["combat"]["players"][0]["skill_cd"] = 12
+	baseline["combat"]["players"][0]["auto"] = true
+	baseline["combat"]["players"][0]["quest"] = {"id": "quest.test", "status": "active", "progress": [1]}
+	baseline["combat"]["events"] = [
+		{"seq": 1, "tick": 1, "kind": "talk", "source": "1", "target": "npc.test",
+			"x": 1.0, "z": 2.0, "quest": "quest.test", "reason": "accepted"},
+		{"seq": 2, "tick": 1, "kind": "skill_swing", "source": "1", "target": "",
+			"x": 1.0, "z": 2.0, "aim_x": 1.0, "aim_z": 0.0, "skill": "skill.flame_wheel", "amount": 90},
+		{"seq": 3, "tick": 1, "kind": "auto", "source": "1", "x": 1.0, "z": 2.0, "reason": "enabled"},
+	]
+	if not bool(link.call("_accept_snapshot", baseline, 0)):
+		_fail("valid Phase 6 snapshot was rejected")
+		link.free()
+		return
+	if not bool(link.auto_active) or link.self_skill_cd != 12:
+		_fail("self auto/skill state not parsed")
+	if String(link.quest.get("id", "")) != "quest.test" or String(link.quest.get("status", "")) != "active":
+		_fail("self quest view not parsed")
+	if link.events.size() != 3 or String(link.events[0]["quest"]) != "quest.test" or \
+			String(link.events[1]["skill"]) != "skill.flame_wheel":
+		_fail("Phase 6 event fields not parsed: %s" % [link.events])
+	# Max-level growth boundary and completed quest parsing remain valid.
+	var completed := _snapshot(2)
+	completed["combat"]["players"][0]["auto"] = false
+	completed["combat"]["players"][0]["quest"] = {
+		"id": "quest.test", "status": "completed", "progress": [3],
+	}
+	completed["combat"]["events"] = []
+	if not bool(link.call("_accept_snapshot", completed, 0)):
+		_fail("completed quest snapshot was rejected")
+	elif bool(link.auto_active) or String(link.quest.get("status", "")) != "completed":
+		_fail("completed snapshot did not update quest/auto state")
+	link.free()
+	var cases: Array[Dictionary] = [
+		{"label": "negative skill cooldown", "field": "skill_cd", "value": -1},
+		{"label": "non-integer skill cooldown", "field": "skill_cd", "value": "4"},
+		{"label": "non-string skill id", "field": "skill", "value": 7},
+		{"label": "overlong skill id", "field": "skill", "value": "s".repeat(65)},
+		{"label": "non-boolean auto", "field": "auto", "value": 1},
+		{"label": "unknown quest status", "field": "quest", "value": {"id": "quest.test", "status": "paused"}},
+		{"label": "active quest missing progress", "field": "quest", "value": {"id": "quest.test", "status": "active"}},
+		{"label": "completed quest empty progress", "field": "quest", "value": {"id": "quest.test", "status": "completed", "progress": []}},
+		{"label": "quest progress wrong type", "field": "quest", "value": {"id": "quest.test", "status": "active", "progress": ["1"]}},
+		{"label": "quest id too long", "field": "quest", "value": {"id": "q".repeat(65), "status": "available"}},
+	]
+	for entry in cases:
+		var bad_link = _new_link()
+		var good := _snapshot(1)
+		good["combat"]["players"][0]["auto"] = true
+		if not bool(bad_link.call("_accept_snapshot", good, 0)):
+			_fail("Phase 6 baseline rejected before case " + String(entry["label"]))
+			bad_link.free()
+			continue
+		var bad := _snapshot(2)
+		bad["combat"]["players"][0][String(entry["field"])] = entry["value"]
+		if bool(bad_link.call("_accept_snapshot", bad, 0)):
+			_fail("malformed Phase 6 snapshot accepted: " + String(entry["label"]))
+		elif bad_link.server_tick != 1 or not bad_link.auto_active:
+			_fail("malformed Phase 6 snapshot mutated state: " + String(entry["label"]))
+		bad_link.free()
+	var event_link = _new_link()
+	event_link.call("_accept_snapshot", _snapshot(1), 0)
+	var long_event := _snapshot(2)
+	long_event["combat"]["events"][0]["kind"] = "talk"
+	long_event["combat"]["events"][0]["quest"] = "q".repeat(65)
+	if bool(event_link.call("_accept_snapshot", long_event, 0)):
+		_fail("overlong quest event field was accepted")
+	elif event_link.server_tick != 1:
+		_fail("rejected quest event mutated state")
+	var no_combat_link = _new_link()
+	if not bool(no_combat_link.call("_accept_snapshot", {
+		"type": "snapshot", "instance_id": "inst", "server_tick": 1,
+		"players": [{"id": "1", "x": 1.0, "z": 2.0}],
+	}, 0)):
+		_fail("combatless snapshot with Phase 6 defaults was rejected")
+	elif bool(no_combat_link.auto_active) or not no_combat_link.quest.is_empty():
+		_fail("combatless snapshot leaked Phase 6 state")
+	no_combat_link.free()
+	event_link.free()

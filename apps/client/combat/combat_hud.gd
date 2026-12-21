@@ -5,6 +5,9 @@ signal target_requested(target_id: String)
 signal pickup_requested(drop_id: String)
 signal equip_requested(item_id: String)
 signal discard_requested(item_id: String)
+signal skill_requested(skill_id: String)
+signal auto_requested(enabled: bool)
+signal interact_requested(npc_id: String)
 
 const TOUCH_MOVE = preload("res://world/touch_move.gd")
 const FEEDBACK = preload("res://combat/feedback_settings.gd")
@@ -31,6 +34,12 @@ const TARGET_SIZE := Vector2(268, 48)
 const MINIMAP_SIZE := Vector2(132, 132)
 const BAG_SIZE := Vector2(44, 44)
 const PICKUP_SIZE := Vector2(140, 44)
+const SKILL_SIZE := Vector2(60, 60)
+const SKILL_RADIUS := 30.0
+const AUTO_SIZE := Vector2(96, 36)
+const QUEST_SIZE := Vector2(236, 72)
+const INTERACT_SIZE := Vector2(236, 36)
+const DIALOGUE_SIZE := Vector2(440, 124)
 const STICK_RADIUS := 52.0
 const ATTACK_RADIUS := 46.0
 const MARGIN := 16.0
@@ -39,6 +48,7 @@ const EDGE_DEPTH := 42.0
 const MINIMAP_PX_PER_M := 8.3
 
 var camera: Camera3D
+var reduced_effects := false
 var layout: Dictionary = {}
 var map_name := "灰烬古道"
 var minimap: Texture2D
@@ -89,6 +99,22 @@ var self_weapon_name := ""
 var self_weapon_rarity := "common"
 var pickup_pending := false
 var pending_drop_id := ""
+var skills: Dictionary = {}
+var skill_id := ""
+var skill_name := ""
+var skill_cooldown_ticks := 100
+var self_skill := ""
+var self_skill_cd := 0
+var auto_active := false
+var quests: Array = []
+var npcs: Array = []
+var quest_defs: Dictionary = {}
+var quest_order: Array[String] = []
+var quest_state: Dictionary = {}
+var npc_views: Array[Dictionary] = []
+var dialogue_visible := false
+var dialogue_title := ""
+var dialogue_text := ""
 
 var attack_down := false
 var attack_press_count := 0
@@ -197,6 +223,63 @@ func configure_growth(growth_def: Dictionary) -> void:
 	queue_redraw()
 
 
+func configure_skills(combat_def: Dictionary) -> void:
+	var raw: Variant = combat_def.get("skills", {})
+	skills = raw if raw is Dictionary else {}
+	skill_id = ""
+	skill_name = ""
+	if not skills.is_empty():
+		var ids: Array[String] = []
+		for id: String in skills:
+			ids.append(id)
+		ids.sort()
+		skill_id = ids[0]
+		var definition: Dictionary = skills.get(skill_id, {})
+		skill_name = String(definition.get("display_name", skill_id))
+		skill_cooldown_ticks = maxi(1, int(definition.get("cooldown_ticks", 100)))
+	queue_redraw()
+
+
+func configure_quests(quest_definitions: Array, npc_definitions: Array) -> void:
+	quests = quest_definitions
+	npcs = npc_definitions
+	quest_defs.clear()
+	quest_order.clear()
+	for entry in quests:
+		if entry is Dictionary:
+			var id := String(entry.get("id", ""))
+			if not id.is_empty():
+				quest_defs[id] = entry
+				quest_order.append(id)
+	queue_redraw()
+
+
+func set_quest_state(view: Dictionary) -> void:
+	quest_state = view
+	queue_redraw()
+
+
+func set_npcs(views: Array[Dictionary]) -> void:
+	npc_views = views
+	queue_redraw()
+
+
+func show_dialogue(title: String, text: String) -> void:
+	dialogue_title = title
+	dialogue_text = text
+	dialogue_visible = true
+	_reset_inputs()
+	queue_redraw()
+
+
+func close_dialogue() -> void:
+	if dialogue_visible:
+		dialogue_visible = false
+		dialogue_title = ""
+		dialogue_text = ""
+		queue_redraw()
+
+
 func set_self_name(value: String) -> void:
 	if not value.is_empty():
 		self_name = value
@@ -222,6 +305,12 @@ func set_online(value: bool, text := "") -> void:
 		has_growth = false
 		pickup_pending = false
 		pending_drop_id = ""
+		self_skill = ""
+		self_skill_cd = 0
+		auto_active = false
+		quest_state = {}
+		npc_views.clear()
+		close_dialogue()
 	queue_redraw()
 
 
@@ -249,6 +338,9 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 		_bag.close_panel(false)
 	self_swing = int(state.get("swing", 0))
 	self_respawn = int(state.get("respawn", 0))
+	self_skill = String(state.get("skill", ""))
+	self_skill_cd = maxi(0, int(state.get("skill_cd", 0)))
+	auto_active = bool(state.get("auto", false))
 	self_world_xz = world_xz
 	if facing.length_squared() > 1e-6:
 		self_facing = facing.normalized()
@@ -401,10 +493,20 @@ func layout_rects() -> Dictionary:
 	var change_server := Rect2(Vector2(minimap_rect.end.x - 92.0, minimap_rect.end.y + 8.0), Vector2(92.0, 28.0))
 	var bag := Rect2(Vector2(minimap_rect.position.x - 52.0, minimap_rect.position.y + 8.0), BAG_SIZE)
 	var pickup := Rect2(Vector2(attack.end.x - PICKUP_SIZE.x, attack.position.y - 10.0 - PICKUP_SIZE.y), PICKUP_SIZE)
+	var skill := Rect2(Vector2(attack.position.x - 10.0 - SKILL_SIZE.x,
+		attack.position.y + (ATTACK_RADIUS * 2.0 - SKILL_SIZE.y) * 0.5), SKILL_SIZE)
+	var auto_rect := Rect2(Vector2(pickup.position.x - 8.0 - AUTO_SIZE.x,
+		pickup.position.y + (PICKUP_SIZE.y - AUTO_SIZE.y) * 0.5), AUTO_SIZE)
+	var quest_rect := Rect2(Vector2(area.position.x + MARGIN, area.position.y + 114.0), QUEST_SIZE)
+	var interact := Rect2(Vector2(area.position.x + MARGIN, quest_rect.position.y + QUEST_SIZE.y + 8.0), INTERACT_SIZE)
+	var dialogue := Rect2(Vector2(area.get_center().x - DIALOGUE_SIZE.x * 0.5,
+		area.get_center().y - 32.0), DIALOGUE_SIZE)
 	return {
 		"area": area, "identity": identity, "target": target, "minimap": minimap_rect,
 		"stick": stick, "stick_center": stick_center, "attack": attack, "attack_center": attack_center,
 		"hint": hint, "change_server": change_server, "bag": bag, "pickup": pickup,
+		"skill": skill, "skill_center": skill.get_center(), "auto": auto_rect,
+		"quest": quest_rect, "interact": interact, "dialogue": dialogue,
 	}
 
 
@@ -438,6 +540,61 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+func _can_skill() -> bool:
+	return online and has_self and self_alive and not input_blocked() and not dialogue_visible and not skill_id.is_empty()
+
+
+func _skill_ready() -> bool:
+	return _can_skill() and self_skill_cd == 0
+
+
+func _interact_npc() -> Dictionary:
+	for view in npc_views:
+		if bool(view.get("in_range", false)) and bool(view.get("alive", true)):
+			return view
+	return {}
+
+
+func _interact_active() -> bool:
+	return online and has_self and self_alive and not input_blocked() and not dialogue_visible and not _interact_npc().is_empty()
+
+
+func _request_skill() -> void:
+	if not _skill_ready():
+		if ui_audio != null and online and has_self and self_alive:
+			ui_audio.play("cancel")
+		return
+	if ui_audio != null:
+		ui_audio.play("tap")
+	skill_requested.emit(skill_id)
+
+
+func _request_auto() -> void:
+	if not online or not has_self or input_blocked() or dialogue_visible:
+		return
+	var next := not auto_active
+	if next and not self_alive:
+		if ui_audio != null:
+			ui_audio.play("cancel")
+		return
+	if next:
+		_reset_inputs()
+	if ui_audio != null:
+		ui_audio.play("tap")
+	auto_requested.emit(next)
+
+
+func _request_interact() -> void:
+	var view := _interact_npc()
+	if view.is_empty() or not online or not has_self or not self_alive or input_blocked() or dialogue_visible:
+		if ui_audio != null and online and has_self:
+			ui_audio.play("cancel")
+		return
+	if ui_audio != null:
+		ui_audio.play("tap")
+	interact_requested.emit(String(view.get("id", "")))
+
+
 func _input(event: InputEvent) -> void:
 	if not visible or not is_inside_tree():
 		return
@@ -445,6 +602,21 @@ func _input(event: InputEvent) -> void:
 	_change_server_rect = rects["change_server"]
 	_bag_button_rect = rects["bag"]
 	_pickup_rect = rects["pickup"]
+	if dialogue_visible:
+		if event is InputEventKey:
+			var dialogue_key := event as InputEventKey
+			var dialogue_code := dialogue_key.keycode if dialogue_key.keycode != KEY_NONE else dialogue_key.physical_keycode
+			if dialogue_key.pressed and not dialogue_key.echo and dialogue_code in [KEY_ESCAPE, KEY_E, KEY_SPACE, KEY_ENTER]:
+				close_dialogue()
+				get_viewport().set_input_as_handled()
+		elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+			close_dialogue()
+			get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			close_dialogue()
+			get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		var key_code := key.keycode if key.keycode != KEY_NONE else key.physical_keycode
@@ -474,6 +646,21 @@ func _input(event: InputEvent) -> void:
 		if key_code == KEY_F or key.physical_keycode == KEY_F:
 			if key.pressed and not key.echo:
 				_try_pickup_nearest()
+				get_viewport().set_input_as_handled()
+			return
+		if key_code == KEY_Q or key.physical_keycode == KEY_Q:
+			if key.pressed and not key.echo:
+				_request_skill()
+				get_viewport().set_input_as_handled()
+			return
+		if key_code == KEY_E or key.physical_keycode == KEY_E:
+			if key.pressed and not key.echo:
+				_request_interact()
+				get_viewport().set_input_as_handled()
+			return
+		if key_code == KEY_R or key.physical_keycode == KEY_R:
+			if key.pressed and not key.echo:
+				_request_auto()
 				get_viewport().set_input_as_handled()
 			return
 		if key.keycode == KEY_TAB or key.physical_keycode == KEY_TAB:
@@ -535,6 +722,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
+	if dialogue_visible:
+		close_dialogue()
+		return true
 	if input_blocked():
 		_bag.handle_tap(point)
 		return true
@@ -546,6 +736,17 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 			ui_audio.play("tap")
 		change_server_requested.emit()
 		return true
+	var rects := layout_rects()
+	if online and has_self and not input_blocked():
+		if (rects["auto"] as Rect2).has_point(point):
+			_request_auto()
+			return true
+		if not skill_id.is_empty() and point.distance_to(rects["skill_center"]) <= SKILL_RADIUS * 1.15:
+			_request_skill()
+			return true
+		if _interact_active() and (rects["interact"] as Rect2).has_point(point):
+			_request_interact()
+			return true
 	if _pickup_button_active() and _pickup_rect.has_point(point):
 		_request_nearest_pickup()
 		return true
@@ -847,6 +1048,8 @@ func _notification(what: int) -> void:
 
 
 func _style(fill: Color, edge: Color, radius := 7, border := 1, shadow := true) -> StyleBoxFlat:
+	if reduced_effects:
+		shadow = false
 	var key := "%s|%s|%d|%d|%s" % [fill.to_html(), edge.to_html(), radius, border, shadow]
 	if _styles.has(key):
 		return _styles[key]
@@ -891,13 +1094,20 @@ func _draw() -> void:
 	if camera != null and is_instance_valid(camera) and has_self:
 		_draw_world_badges(area)
 	_draw_identity(rects["identity"], area)
+	_draw_quest_tracker(rects["quest"], area)
 	if not target_view.is_empty():
 		_draw_target(rects["target"])
 	_draw_minimap(rects["minimap"])
-	if drop_views.is_empty() and not _pickup_button_active():
+	if drop_views.is_empty() and not _pickup_button_active() and not _interact_active():
 		_draw_hint(rects["hint"])
 	_draw_stick(rects["stick_center"])
 	_draw_attack(rects["attack_center"])
+	if not skill_id.is_empty():
+		_draw_skill_button(rects["skill_center"])
+	if online and has_self:
+		_draw_auto_button(rects["auto"])
+	if _interact_active():
+		_draw_interact_button(rects["interact"])
 	if _pickup_button_active():
 		_draw_pickup_button(rects["pickup"])
 	if has_self and has_growth and not input_blocked():
@@ -907,6 +1117,8 @@ func _draw() -> void:
 	if camera != null and is_instance_valid(camera):
 		_draw_floaters(area)
 	_draw_banners(area)
+	if dialogue_visible:
+		_draw_dialogue(rects["dialogue"], area)
 	if has_self and not self_alive:
 		_draw_death(area)
 	elif not online:
@@ -923,6 +1135,33 @@ func _project(world_pos: Vector3) -> Vector2:
 
 func _draw_world_badges(area: Rect2) -> void:
 	var allowed := area.grow(56.0)
+	for view in npc_views:
+		var npc_pos := _project(view["world_pos"] + Vector3.UP * float(view.get("height_m", 1.6)) + Vector3.UP * 0.28)
+		if npc_pos == Vector2.INF or not allowed.has_point(npc_pos):
+			continue
+		var name_text := String(view.get("name", "守夜人"))
+		var title_text := String(view.get("title", ""))
+		var font: Font = _fonts[700]
+		var label_width: float = font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var plate_width := maxf(74.0, label_width + 18.0)
+		UI.plate(self, Rect2(npc_pos + Vector2(-plate_width * 0.5, -13.0), Vector2(plate_width, 22.0 if title_text.is_empty() else 34.0)),
+			Color("#0d1014dc"), _src_color(GOLD if bool(view.get("in_range", false)) else BRASS, 0.72), 5, 1, false)
+		_text(11, npc_pos + Vector2(-90, 3.0), name_text, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
+		if not title_text.is_empty():
+			_text(9, npc_pos + Vector2(-90, 16.0), title_text, ASH, HORIZONTAL_ALIGNMENT_CENTER, 180.0, false, 2)
+		var marker := String(view.get("marker", ""))
+		if marker == "available" or marker == "ready":
+			var diamond := PackedVector2Array([
+				npc_pos + Vector2(0, -37), npc_pos + Vector2(8, -29),
+				npc_pos + Vector2(0, -21), npc_pos + Vector2(-8, -29),
+			])
+			draw_colored_polygon(diamond, GOLD)
+			_text(12, npc_pos + Vector2(-8, -25), "!" if marker == "available" else "?", OUTLINE,
+				HORIZONTAL_ALIGNMENT_CENTER, 16.0, true)
+		elif marker == "active":
+			draw_arc(npc_pos + Vector2(0, -29), 5.0, 0.0, TAU, 16, _src_color(BRASS, 0.9), 1.6, true)
+		if bool(view.get("in_range", false)):
+			_text(9, npc_pos + Vector2(-60, 30.0), "E 交谈", TEAL, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
 	for view in remote_views:
 		var position := _project(view["world_pos"] + Vector3.UP * float(view["height_m"]) + Vector3.UP * 0.2)
 		if position == Vector2.INF or not allowed.has_point(position):
@@ -999,6 +1238,167 @@ func _draw_drop_badges(_area: Rect2, allowed: Rect2) -> void:
 		UI.plate(self, Rect2(anchor + Vector2(-label_width * 0.5 - 7.0, 1.0), Vector2(label_width + 14.0, 19.0)),
 			Color("#0d1014e6"), UI.alpha(UI.rarity_color(rarity) if rarity == "rare" else UI.BRASS, 0.65), 5, 1, false)
 		_text(11, anchor + Vector2(-90, 14), label, label_tint, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
+
+
+func _quest_def() -> Dictionary:
+	if not quest_state.is_empty():
+		var id := String(quest_state.get("id", ""))
+		if quest_defs.has(id):
+			return quest_defs[id]
+	if not quest_order.is_empty():
+		return quest_defs.get(quest_order[0], {})
+	return {}
+
+
+func _quest_tracker_visible() -> bool:
+	return online and has_self and not input_blocked() and not quest_state.is_empty() and not _quest_def().is_empty()
+
+
+func _quest_ready() -> bool:
+	if String(quest_state.get("status", "")) != "active":
+		return false
+	var definition := _quest_def()
+	var objectives: Array = definition.get("objectives", [])
+	var progress: Array = quest_state.get("progress", [])
+	if objectives.is_empty() or progress.size() < objectives.size():
+		return false
+	for index in objectives.size():
+		var objective: Dictionary = objectives[index]
+		if int(progress[index]) < int(objective.get("count", 1)):
+			return false
+	return true
+
+
+func _quest_marker() -> String:
+	var status := String(quest_state.get("status", ""))
+	if status == "available":
+		return "available"
+	if status == "active":
+		return "ready" if _quest_ready() else "active"
+	return ""
+
+
+func quest_marker_for(npc_id: String) -> String:
+	var definition := _quest_def()
+	if definition.is_empty() or String(definition.get("giver_npc", "")) != npc_id:
+		return ""
+	return _quest_marker()
+
+
+func _draw_quest_tracker(rect: Rect2, _area: Rect2) -> void:
+	if not _quest_tracker_visible():
+		return
+	var definition := _quest_def()
+	var status := String(quest_state.get("status", "available"))
+	var title := String(definition.get("title", "守夜契约"))
+	var edge := GOLD if status == "active" or status == "available" else _src_color(BRASS, 0.75)
+	_plate(rect, Color("#101518e0"), _src_color(edge, 0.78), 7, 1)
+	draw_rect(Rect2(rect.position + Vector2(0, 7), Vector2(3, rect.size.y - 14)), _src_color(GOLD if status != "completed" else TEAL, 0.9))
+	_text(12, rect.position + Vector2(12, 18), title, GOLD if status != "completed" else TEAL, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	var objectives: Array = definition.get("objectives", [])
+	if status == "completed":
+		_text(10, rect.position + Vector2(12, 38), "契约已了 · 酬谢已领", TEAL, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
+		_text(9, rect.position + Vector2(12, 57), "与守夜人交谈可回顾旧约", MUTED, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
+		return
+	if status == "available":
+		_text(10, rect.position + Vector2(12, 38), "与守夜人交谈，立下契约", ASH, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
+		_text(9, rect.position + Vector2(12, 57), "营地 · 守夜人·赫克", MUTED, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
+		return
+	var raw_progress: Array = quest_state.get("progress", [])
+	for index in mini(objectives.size(), 2):
+		var objective: Dictionary = objectives[index]
+		var current := int(raw_progress[index]) if index < raw_progress.size() else 0
+		var count := maxi(1, int(objective.get("count", 1)))
+		current = mini(current, count)
+		var line := "%s  %d/%d" % [String(objective.get("label", "目标")), current, count]
+		var done := current >= count
+		_text(10, rect.position + Vector2(12, 38 + index * 18), line, TEAL if done else ASH, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
+	if _quest_ready():
+		_text(9, Vector2(rect.end.x - 86, rect.position.y + 18), "返回复命", GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 74.0, true)
+	if not objectives.is_empty() and status == "active":
+		var first: Dictionary = objectives[0]
+		var count := maxi(1, int(first.get("count", 1)))
+		var current := int(raw_progress[0]) if not raw_progress.is_empty() else 0
+		var ratio := clampf(float(mini(current, count)) / float(count), 0.0, 1.0)
+		var bar := Rect2(rect.position + Vector2(12, rect.size.y - 10), Vector2(rect.size.x - 24, 3))
+		draw_rect(bar, Color("#0b0d0fa8"))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), GOLD if ratio < 1.0 else TEAL)
+
+
+func _can_skill_draw() -> bool:
+	return _can_skill()
+
+
+func _draw_skill_button(center: Vector2) -> void:
+	var definition: Dictionary = skills.get(skill_id, {})
+	var available := _can_skill_draw()
+	var ready := available and self_skill_cd == 0
+	var ratio := clampf(float(self_skill_cd) / float(maxi(1, skill_cooldown_ticks)), 0.0, 1.0)
+	draw_circle(center + Vector2(0, 3.0), SKILL_RADIUS + 4.0, Color(0.01, 0.02, 0.025, 0.36))
+	draw_circle(center, SKILL_RADIUS, Color("#1b2b3a") if ready else Color("#1a2026"))
+	draw_arc(center, SKILL_RADIUS, 0.0, TAU, 44, _src_color(GOLD if ready else MUTED, 0.92), 2.6, true)
+	if ratio > 0.0:
+		draw_arc(center, SKILL_RADIUS + 4.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - ratio), 36,
+			_src_color(TEAL, 0.85), 2.4, true)
+	var ink := PAPER if ready else Color("#7e7a72")
+	if self_skill_cd > 0:
+		_text(11, Vector2(center.x - SKILL_RADIUS, center.y + 4.0), "%.1fs" % (float(self_skill_cd) * 0.05),
+			TEAL, HORIZONTAL_ALIGNMENT_CENTER, SKILL_RADIUS * 2.0, true, 2)
+	else:
+		_text(10, Vector2(center.x - SKILL_RADIUS, center.y + 4.0), String(definition.get("display_name", skill_name)),
+			ink, HORIZONTAL_ALIGNMENT_CENTER, SKILL_RADIUS * 2.0, true, 2)
+	_text(9, Vector2(center.x - SKILL_RADIUS, center.y - SKILL_RADIUS - 5.0), "Q", ASH,
+		HORIZONTAL_ALIGNMENT_CENTER, SKILL_RADIUS * 2.0, true, 2)
+
+
+func _draw_auto_button(rect: Rect2) -> void:
+	var edge := GOLD if auto_active else _src_color(BRASS, 0.9)
+	var fill := Color("#17302ff0") if auto_active else Color("#141a1de6")
+	_plate(rect, fill, edge, 8, 1)
+	var label := "自动战斗中" if auto_active else "自动战斗"
+	_text(11, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5 + 4.0), label,
+		TEAL if auto_active else PAPER, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true, 2)
+	if auto_active:
+		var dot := rect.position + Vector2(rect.size.x - 10.0, 10.0)
+		draw_circle(dot, 3.0, TEAL)
+
+
+func _draw_interact_button(rect: Rect2) -> void:
+	var view := _interact_npc()
+	_plate(rect, Color("#141d20ec"), _src_color(GOLD, 0.62), 7, 1)
+	draw_rect(Rect2(rect.position + Vector2(0, 6), Vector2(3, rect.size.y - 12)), _src_color(GOLD, 0.9))
+	var label := "交谈 · %s   [E]" % String(view.get("name", "守夜人"))
+	_text(11, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5 + 4.0), label, GOLD,
+		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true, 2)
+
+
+func _wrap_dialogue(text: String, font: Font, font_size: int, width: float) -> Array[String]:
+	var lines: Array[String] = []
+	var current := ""
+	for index in text.length():
+		var next := current + text.substr(index, 1)
+		if not current.is_empty() and font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+			lines.append(current)
+			current = text.substr(index, 1)
+			if lines.size() >= 3:
+				return lines
+		else:
+			current = next
+	if not current.is_empty() and lines.size() < 3:
+		lines.append(current)
+	return lines
+
+
+func _draw_dialogue(rect: Rect2, _area: Rect2) -> void:
+	_plate(rect, Color("#0c1014f6"), _src_color(GOLD, 0.85), 9, 1)
+	draw_rect(Rect2(rect.position + Vector2(0, 8), Vector2(3, rect.size.y - 16)), _src_color(GOLD, 0.9))
+	UI.crest(self, rect.position + Vector2(26, 26), 14.0)
+	_text(13, rect.position + Vector2(48, 25), dialogue_title, GOLD, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 68, true)
+	var body_font: Font = _fonts[500]
+	var lines := _wrap_dialogue(dialogue_text, body_font, 12, rect.size.x - 48.0)
+	for index in lines.size():
+		_text(12, rect.position + Vector2(24, 58 + index * 17), lines[index], ASH, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
+	_text(9, Vector2(rect.end.x - 150, rect.end.y - 9), "点击继续 · E", MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 136.0, false)
 
 
 func _draw_identity(rect: Rect2, _area: Rect2) -> void:
@@ -1165,6 +1565,8 @@ func _draw_hint(rect: Rect2) -> void:
 		hint = "正在读取角色状态"
 	elif not self_alive:
 		hint = "倒下后将在营地余烬旁重生"
+	elif auto_active:
+		hint = "自动战斗中 · 移动或普攻可手动接管"
 	elif _pickup_button_active():
 		hint = "发现掉落 · 点击光柱或按 F 拾取"
 	elif in_safe_zone:

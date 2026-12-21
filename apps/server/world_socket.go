@@ -155,7 +155,7 @@ func (h *worldEndpoint) flushCheckpoints(state *instance) error {
 			}
 			if state.writes != nil && (p.pendingSave || p.position != p.saved ||
 				state.combatDirty(p) || state.mapCombatDirty() || state.mapGrowthDirty() ||
-				state.pendingPickup != nil) {
+				state.pendingPickup != nil || state.questDirty(p)) {
 				pending = true
 			}
 		}
@@ -272,6 +272,9 @@ type actionMessage struct {
 	ItemID    *string `json:"item_id,omitempty"`
 	DropID    *string `json:"drop_id,omitempty"`
 	RequestID *string `json:"request_id,omitempty"`
+	SkillID   *string `json:"skill_id,omitempty"`
+	NPCID     *string `json:"npc_id,omitempty"`
+	Enabled   *bool   `json:"enabled,omitempty"`
 }
 
 type joinResult struct {
@@ -519,6 +522,15 @@ func (h *worldEndpoint) readInputs(conn *websocket.Conn, p *peer, token string) 
 			if request.RequestID != nil {
 				input.RequestID = *request.RequestID
 			}
+			if request.SkillID != nil {
+				input.SkillID = *request.SkillID
+			}
+			if request.NPCID != nil {
+				input.NPCID = *request.NPCID
+			}
+			if request.Enabled != nil {
+				input.Enabled = *request.Enabled
+			}
 			select {
 			case <-p.ctx.Done():
 				return
@@ -540,16 +552,29 @@ func validAction(a actionMessage) bool {
 	}
 	switch a.Action {
 	case "attack":
-		return a.Held != nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil
+		return a.Held != nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.Enabled == nil
 	case "target":
 		return a.Held == nil && a.Target != nil && len(*a.Target) <= 64 &&
-			a.ItemID == nil && a.DropID == nil && a.RequestID == nil
+			a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.Enabled == nil
 	case "equip", "discard":
 		return a.Held == nil && a.Target == nil && a.ItemID != nil && validActionID(*a.ItemID) &&
-			a.DropID == nil && a.RequestID == nil
+			a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.Enabled == nil
 	case "pickup":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID != nil && a.RequestID != nil &&
-			validActionID(*a.DropID) && validActionID(*a.RequestID)
+			validActionID(*a.DropID) && validActionID(*a.RequestID) &&
+			a.SkillID == nil && a.NPCID == nil && a.Enabled == nil
+	case "skill":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID != nil && validActionID(*a.SkillID) && a.NPCID == nil && a.Enabled == nil
+	case "interact":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID != nil && validActionID(*a.NPCID) && a.Enabled == nil
+	case "auto":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.Enabled != nil
 	default:
 		return false
 	}

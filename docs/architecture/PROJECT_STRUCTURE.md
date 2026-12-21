@@ -3,11 +3,11 @@
 | 工作区 | 所有者与依赖 | Phase 0 文件 |
 | --- | --- | --- |
 | `apps/client/` | Godot 入口和输入、网络、世界、表现及 UI。依赖公开契约、公开配置和 GLB | `project.godot`、`bootstrap/`（含 `realm_entry` 账号/角色入口）、`networking/`（`account_client`/`world_connection`）、`combat/`、`tests/` |
-| `apps/server/` | Go 模块与会话、区服、世界、玩法及持久化。依赖公开协议与服务端内容 | `main.go`、`accounts*.go`、`realm.go`、`world*.go`、`combat.go`、`growth.go`、`migrations/001–004`、`cmd/worldload` |
-| `shared/` | 供两端使用的协议、配置 Schema 和跨端契约测试样例 | `schemas/map.schema.json` |
-| `content/` | 策划维护的内容源定义，工具从这里编译两个视图 | `maps/phase0_fixture.json` |
+| `apps/server/` | Go 模块与会话、区服、世界、玩法及持久化。依赖公开协议与服务端内容 | `main.go`、`accounts*.go`、`realm.go`、`world*.go`、`combat.go`、`growth.go`、`quest.go`、`automation.go`、`migrations/001–006`、`cmd/worldload` |
+| `shared/` | 供两端使用的协议、配置 Schema 和跨端契约测试样例 | `schemas/map.schema.json`、`schemas/{combat,monster,skill,npc,quest}.schema.json` |
+| `content/` | 策划维护的内容源定义，工具从这里编译两个视图 | `maps/`、`combat/`、`monsters/`、`skills/`、`npcs/`、`quests/`、`items/`、`growth/` |
 | `production/` | 美术参数、源场景、生成脚本、导出和预览 | `art/fixtures/`、`generators/` |
-| `tools/` | 工具链、校验与模拟 CLI，读取源数据并写制品 | `development/`、`content_pipeline/`、`realm/check.py`、`combat/`、`growth/`、`multiplayer/` |
+| `tools/` | 工具链、校验与模拟 CLI，读取源数据并写制品 | `development/`、`content_pipeline/`、`realm/check.py`、`phase6/check.py`、`combat/`、`growth/`、`multiplayer/` |
 | `scripts/blender-mcp/` | 既有本地 Blender/MCP 启动脚本 | 保留既有入口 |
 | `docs/` | 文档、ADR、评审、状态和历史 | [项目状态](../PROJECT_STATUS.md) |
 

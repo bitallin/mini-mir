@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "npc.waywatcher",
+  "display_name": "守夜人·赫克",
+  "title": "边境守望",
+  "map": "map.nightfall_ashroad",
+  "asset": "asset.waywatcher",
+  "position_xz": [
+    -35.2,
+    19.6
+  ],
+  "facing_xz": [
+    1.0,
+    0.0
+  ],
+  "interaction_radius_m": 2.6,
+  "quests": [
+    "quest.ashroad_vigil"
+  ]
+}

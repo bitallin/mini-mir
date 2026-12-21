@@ -139,7 +139,7 @@ func TestKillRewardsXPFirstDropAndPickupEquipFlow(t *testing.T) {
 	state = h.snap(token)
 	pickups := eventsOfKind(state.Combat.Events, eventPickup)
 	if len(pickups) != 1 || pickups[0].Source != baseline.ID || pickups[0].Item != "item.lost_moonspine" ||
-		pickups[0].Drop != loot.Drop || pickups[0].Request != "req-1" {
+		pickups[0].Drop != loot.Drop || pickups[0].Request != "req-1" || pickups[0].Reason != "" {
 		t.Fatalf("pickup was not confirmed: %+v", state.Combat.Events)
 	}
 	if len(state.Combat.Drops) != 0 {
@@ -719,8 +719,9 @@ func TestPickupCheckpointIsAtomicConfirmedAfterCommitAndRollsBack(t *testing.T) 
 	h.world.applyAction(token, peer, actionInput{Seq: 22, Action: "pickup", RequestID: "atomic-1", DropID: loot.Drop})
 	h.step(2)
 	state = h.snap(token)
-	if len(eventsOfKind(state.Combat.Events, eventPickup)) != 1 || len(state.Combat.Players[0].Growth.Bag) != 2 {
-		t.Fatalf("committed pickup retry was not idempotent: %+v", state.Combat)
+	retries := eventsOfKind(state.Combat.Events, eventPickup)
+	if len(retries) != 1 || retries[0].Reason != "duplicate" || len(state.Combat.Players[0].Growth.Bag) != 2 {
+		t.Fatalf("committed pickup retry was not idempotent or lacked duplicate reason: %+v", state.Combat)
 	}
 
 	// Rollback path: a second pickup whose checkpoint fails restores the drop and bag.

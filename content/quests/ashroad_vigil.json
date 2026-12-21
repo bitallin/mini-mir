@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "quest.ashroad_vigil",
+  "map": "map.nightfall_ashroad",
+  "giver_npc": "npc.waywatcher",
+  "title": "守夜契约",
+  "summary": "断门外的灰烬猎犬正逼近营地。清剿三只灰烬猎犬，再向守夜人复命。",
+  "objectives": [
+    {
+      "kind": "kill",
+      "monster": "monster.ash_hound",
+      "count": 3,
+      "label": "猎杀灰烬猎犬"
+    }
+  ],
+  "reward": {
+    "xp": 100
+  },
+  "dialogue": {
+    "accepted": "断门外的猎犬嗅到了营火。去吧，带回三具灰烬，契约便算立下。",
+    "progress": "猎犬还在断门外游荡。别让它们靠近营地。",
+    "completed": "余烬未熄，契约已了。这是你应得的酬谢。"
+  }
+}

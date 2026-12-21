@@ -31,6 +31,8 @@ type mapLayout struct {
 	MapID           string         `json:"-"`
 	Combat          *combatProfile `json:"-"`
 	Growth          *growthProfile `json:"-"`
+	NPCs            []npcRules     `json:"-"`
+	Quests          []questRules   `json:"-"`
 }
 
 func (l mapLayout) mapID() string {
@@ -60,6 +62,8 @@ func loadWorldConfigForMap(path, mapID string) (worldConfig, error) {
 		Maps           map[string]mapLayout      `json:"maps"`
 		Combat         map[string]*combatProfile `json:"combat,omitempty"`
 		Growth         map[string]*growthProfile `json:"growth,omitempty"`
+		NPCs           map[string][]npcRules     `json:"npcs,omitempty"`
+		Quests         map[string][]questRules   `json:"quests,omitempty"`
 	}
 	if err := json.Unmarshal(raw, &bundle); err != nil {
 		return worldConfig{}, err
@@ -108,6 +112,11 @@ func loadWorldConfigForMap(path, mapID string) (worldConfig, error) {
 			}
 		}
 		layout.Growth = growth
+	}
+	layout.NPCs = bundle.NPCs[mapID]
+	layout.Quests = bundle.Quests[mapID]
+	if err := validateQuestContent(layout, layout.NPCs, layout.Quests); err != nil {
+		return worldConfig{}, err
 	}
 	return worldConfig{bundle.ContentVersion, layout}, nil
 }
@@ -175,6 +184,13 @@ type player struct {
 	fighter            *fighter
 	progress           *progressState
 	pickupRequest      *pickupRequest
+	questState         map[string]questRecord
+	questVersion       uint64
+	questSavedVersion  uint64
+	autoHunt           bool
+	auto               autoState
+	autoWantAttack     bool
+	autoWantSkill      string
 }
 
 type instance struct {
@@ -186,6 +202,8 @@ type instance struct {
 	slot             int
 	combat           *combat
 	growth           *growth
+	quests           *questSystem
+	automation       *automation
 	tick             uint64
 	nextID           uint64
 	players          map[string]*player // keyed by opaque resume token
@@ -249,6 +267,11 @@ func (w *instance) attachStored(p *peer, token string, record storedPlayer, now 
 				return welcome{}, "invalid_saved_state"
 			}
 		}
+		if w.quests != nil {
+			if err := w.quests.restore(current, record.Quests); err != nil {
+				return welcome{}, "invalid_saved_state"
+			}
+		}
 		if w.combat != nil {
 			w.combat.restorePlayerCombat(current, record.Combat)
 		}
@@ -265,6 +288,7 @@ func (w *instance) attachStored(p *peer, token string, record storedPlayer, now 
 	current.generation++
 	current.dx, current.dz, current.inputSeq = 0, 0, 0
 	current.lastInputAt, current.expiresAt = time.Time{}, time.Time{}
+	w.clearAuto(current)
 	if w.combat != nil {
 		w.combat.resetFighterForConnection(current)
 	}
@@ -292,6 +316,11 @@ func (w *instance) attachTicket(p *peer, key string, info ticketInfo, record sto
 				return welcome{}, "invalid_saved_state"
 			}
 		}
+		if w.quests != nil {
+			if err := w.quests.restore(current, record.Quests); err != nil {
+				return welcome{}, "invalid_saved_state"
+			}
+		}
 		if w.combat != nil {
 			w.combat.restorePlayerCombat(current, record.Combat)
 		}
@@ -313,6 +342,7 @@ func (w *instance) attachTicket(p *peer, key string, info ticketInfo, record sto
 	current.generation++
 	current.dx, current.dz, current.inputSeq = 0, 0, 0
 	current.lastInputAt, current.expiresAt = time.Time{}, time.Time{}
+	w.clearAuto(current)
 	if w.combat != nil {
 		w.combat.resetFighterForConnection(current)
 	}
@@ -327,6 +357,8 @@ func newInstance(layout mapLayout) *instance {
 			w.growth = newGrowth(layout.Growth, w.combat)
 			w.combat.growth = w.growth
 		}
+		w.quests = newQuestSystem(layout)
+		w.automation = newAutomation()
 	}
 	return w
 }
@@ -365,6 +397,7 @@ func (w *instance) attachWithCreation(p *peer, token string, createIfMissing boo
 	current.generation++
 	current.dx, current.dz, current.inputSeq = 0, 0, 0
 	current.lastInputAt, current.expiresAt = time.Time{}, time.Time{}
+	w.clearAuto(current)
 	if w.combat != nil {
 		w.combat.resetFighterForConnection(current)
 	}
@@ -380,6 +413,9 @@ func (w *instance) applyInput(token string, source *peer, seq uint64, dx, dz flo
 	if length := math.Hypot(dx, dz); length > 1 {
 		dx, dz = dx/length, dz/length
 	}
+	if p.autoHunt && math.Hypot(dx, dz) > 1e-6 {
+		w.stopAuto(p, "manual")
+	}
 	p.inputSeq, p.dx, p.dz, p.lastInputAt = seq, dx, dz, now
 }
 
@@ -393,6 +429,7 @@ func (w *instance) prune(now time.Time) {
 				p.fighter.swing, p.fighter.swingTarget = 0, ""
 			}
 			p.pickupRequest = nil
+			w.clearAuto(p)
 		}
 		if p.connection == nil && !now.Before(p.expiresAt) &&
 			(w.writes == nil || (!p.pendingSave && !p.saveFailed && p.position == p.saved &&
@@ -406,8 +443,21 @@ func (w *instance) prune(now time.Time) {
 func (w *instance) step(now time.Time) {
 	w.tick++
 	w.prune(now)
+	if w.automation != nil {
+		w.automation.drive(w)
+	}
 	distance := moveSpeed * tickPeriod.Seconds()
 	for _, p := range w.players {
+		if w.combat != nil && p.autoHunt {
+			if p.connection == nil || p.connection.ctx.Err() != nil {
+				continue
+			}
+			if p.fighter != nil && !p.fighter.alive {
+				continue
+			}
+			w.combat.movePlayer(w, p, distance)
+			continue
+		}
 		if p.connection == nil || now.Sub(p.lastInputAt) >= inputLifetime {
 			continue
 		}
@@ -574,6 +624,10 @@ func (w *instance) mapGrowthDirty() bool {
 	return w.growth != nil && w.growth.dropVersion > w.savedDropVersion
 }
 
+func (w *instance) questDirty(p *player) bool {
+	return w.quests != nil && p.questVersion > p.questSavedVersion
+}
+
 func (w *instance) scheduleCheckpoints(now time.Time, flush bool) {
 	if w.writes == nil {
 		return
@@ -595,7 +649,8 @@ func (w *instance) scheduleCheckpoints(now time.Time, flush bool) {
 		positionDirty := p.position != p.saved
 		fighterDirty := w.combatDirty(p)
 		pickupOwner := pendingPickup != nil && pendingPickup.token == token
-		ownDirty := positionDirty || fighterDirty || pickupOwner
+		questDirty := w.questDirty(p)
+		ownDirty := positionDirty || fighterDirty || pickupOwner || questDirty
 		// While a pickup is in flight only its own checkpoint may persist drops;
 		// that transaction removes the drop and adds the item atomically.
 		wantDrops := dropsDirty && (pendingPickup == nil || pickupOwner)
@@ -630,6 +685,10 @@ func (w *instance) scheduleCheckpoints(now time.Time, flush bool) {
 						RequestID: pendingPickup.requestID, DropID: pendingPickup.dropID, Item: pendingPickup.item,
 					}
 				}
+			}
+			if w.quests != nil {
+				point.quests = w.quests.export(p)
+				point.questsVersion = p.questVersion
 			}
 		}
 		if w.checkpoints != nil {
@@ -676,6 +735,9 @@ func (w *instance) completeCheckpoint(result checkpointResult) {
 	p.revision = result.revision
 	if result.fighterVersion > p.combatSavedVersion {
 		p.combatSavedVersion = result.fighterVersion
+	}
+	if result.questsVersion > p.questSavedVersion {
+		p.questSavedVersion = result.questsVersion
 	}
 	if w.combat != nil && result.mapVersion > w.savedMapVersion {
 		w.savedMapVersion = result.mapVersion

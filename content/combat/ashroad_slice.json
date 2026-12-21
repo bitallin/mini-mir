@@ -14,5 +14,8 @@
   "monster_assets": {
     "asset.ash_hound": "monster.ash_hound",
     "asset.barkkin": "monster.barkkin"
-  }
+  },
+  "skills": [
+    "skill.flame_wheel"
+  ]
 }

@@ -107,6 +107,14 @@ static func denial_text(reason: String) -> String:
 			return "正在拾取中"
 		"request_conflict":
 			return "请求冲突"
+		"cooldown":
+			return "战技冷却中"
+		"casting":
+			return "正在行动"
+		"unknown_skill":
+			return "尚未掌握该战技"
+		"unknown_npc":
+			return "此处无人回应"
 		_:
 			return "无法执行"
 

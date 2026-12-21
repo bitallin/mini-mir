@@ -36,11 +36,14 @@ func _initialize() -> void:
 	hud.notch_right = notch == "right"
 	hud.configure(record["layout"], "灰烬古道", load(MINIMAP) as Texture2D, _make_camera())
 	hud.configure_growth(bundle.get("growth", {}).get(MAP_ID, {}))
+	hud.configure_skills(bundle.get("combat", {}).get(MAP_ID, {}))
+	hud.configure_quests(bundle.get("quests", {}).get(MAP_ID, []), bundle.get("npcs", {}).get(MAP_ID, []))
 	await process_frame
 	_check_layout()
 	await _check_interaction()
 	await _check_targeting()
 	await _check_growth_interaction()
+	await _check_phase6_controls()
 	await _check_visual_states()
 	if errors.is_empty():
 		print("PASS combat HUD %dx%d notch=%s" % [int(size.x), int(size.y), notch])
@@ -94,10 +97,16 @@ func _check_layout() -> void:
 	var change: Rect2 = rects["change_server"]
 	var bag: Rect2 = rects["bag"]
 	var pickup: Rect2 = rects["pickup"]
+	var skill: Rect2 = rects["skill"]
+	var auto_rect: Rect2 = rects["auto"]
+	var quest: Rect2 = rects["quest"]
+	var interact: Rect2 = rects["interact"]
+	var dialogue: Rect2 = rects["dialogue"]
 	var named := {
 		"identity": identity, "target": target, "minimap": minimap,
 		"stick": stick, "attack": attack, "hint": hint, "change_server": change,
-		"bag": bag, "pickup": pickup,
+		"bag": bag, "pickup": pickup, "skill": skill, "auto": auto_rect,
+		"quest": quest, "interact": interact, "dialogue": dialogue,
 	}
 	for name: String in named:
 		var rect: Rect2 = named[name]
@@ -105,7 +114,11 @@ func _check_layout() -> void:
 			_fail("%s %s leaves safe area %s" % [name, rect, area])
 	for pair in [["identity", "target"], ["target", "minimap"], ["stick", "attack"], ["identity", "hint"],
 			["minimap", "change_server"], ["bag", "minimap"], ["bag", "target"], ["bag", "identity"],
-			["pickup", "attack"], ["pickup", "hint"], ["pickup", "stick"], ["pickup", "target"]]:
+			["pickup", "attack"], ["pickup", "hint"], ["pickup", "stick"], ["pickup", "target"],
+			["skill", "attack"], ["skill", "pickup"], ["skill", "hint"], ["skill", "stick"],
+			["auto", "pickup"], ["auto", "skill"], ["auto", "target"], ["auto", "minimap"],
+			["quest", "identity"], ["quest", "interact"], ["quest", "hint"], ["quest", "stick"],
+			["interact", "hint"], ["interact", "dialogue"], ["dialogue", "hint"], ["dialogue", "stick"]]:
 		if _overlaps(named[pair[0]], named[pair[1]]):
 			_fail("%s overlaps %s" % [pair[0], pair[1]])
 	if identity.position.y > area.position.y + 20.0 or minimap.position.y > area.position.y + 20.0:
@@ -601,6 +614,146 @@ func _check_growth_interaction() -> void:
 	await process_frame
 	if hud.bag_open() or not hud.drop_views.is_empty() or hud.has_growth:
 		_fail("offline transition did not clear bag/drops/growth")
+
+
+func _check_phase6_controls() -> void:
+	hud.set_online(true)
+	hud.set_self_state({
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"skill": "", "skill_cd": 0, "auto": false,
+		"growth": {
+			"level": 1, "xp": 0, "xp_next": 100, "attack": 60,
+			"equipped": "starter", "bag": [{"id": "starter", "item": "item.moss_iron_spear"}],
+		},
+	}, 18, 60, Vector2(-31.5, 19.5), Vector2(1, 0), true)
+	var npc_defs: Array = hud.npcs
+	if npc_defs.is_empty() or hud.skill_id.is_empty():
+		_fail("skill or NPC definitions were not configured from the content bundle")
+		return
+	var skills_requested: Array[String] = []
+	var auto_requests: Array[bool] = []
+	var interact_requests: Array[String] = []
+	hud.skill_requested.connect(func(skill_id: String) -> void: skills_requested.append(skill_id))
+	hud.auto_requested.connect(func(enabled: bool) -> void: auto_requests.append(enabled))
+	hud.interact_requested.connect(func(npc_id: String) -> void: interact_requests.append(npc_id))
+	var rects: Dictionary = hud.layout_rects()
+	_tap((rects["skill"] as Rect2).get_center(), 81)
+	await process_frame
+	if skills_requested.size() != 1 or skills_requested[0] != hud.skill_id:
+		_fail("skill button did not emit skill_requested: %s" % [skills_requested])
+	skills_requested.clear()
+	_key(KEY_Q)
+	await process_frame
+	if skills_requested.size() != 1 or skills_requested[0] != hud.skill_id:
+		_fail("Q key did not emit skill_requested: %s" % [skills_requested])
+	skills_requested.clear()
+	# Cooldown state blocks local skill requests and updates the label state.
+	hud.set_self_state({
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"skill": "", "skill_cd": 40, "auto": false,
+	}, 18, 60, Vector2(-31.5, 19.5), Vector2(1, 0), true)
+	await process_frame
+	_tap((rects["skill"] as Rect2).get_center(), 82)
+	_key(KEY_Q)
+	await process_frame
+	if not skills_requested.is_empty() or hud.self_skill_cd != 40:
+		_fail("skill cooldown state did not block requests: %s" % [skills_requested])
+	# Auto button toggles based on the authoritative snapshot flag.
+	_tap((rects["auto"] as Rect2).get_center(), 83)
+	await process_frame
+	if auto_requests != [true]:
+		_fail("auto button did not request enabling: %s" % [auto_requests])
+	auto_requests.clear()
+	hud.set_self_state({
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"skill": "", "skill_cd": 0, "auto": true,
+	}, 18, 60, Vector2(-31.5, 19.5), Vector2(1, 0), true)
+	await process_frame
+	if not hud.auto_active:
+		_fail("auto snapshot flag was not parsed")
+	_tap((rects["auto"] as Rect2).get_center(), 84)
+	await process_frame
+	if auto_requests != [false]:
+		_fail("active auto button did not request disabling: %s" % [auto_requests])
+	auto_requests.clear()
+	hud.set_self_state({
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"skill": "", "skill_cd": 0, "auto": false,
+	}, 18, 60, Vector2(-31.5, 19.5), Vector2(1, 0), true)
+	await process_frame
+	_key(KEY_R)
+	await process_frame
+	if auto_requests != [true]:
+		_fail("R key did not toggle auto from the inactive state: %s" % [auto_requests])
+	auto_requests.clear()
+	# NPC interaction button/E, quest tracker states and dialogue dismissal.
+	var quest_def: Dictionary = hud.quests[0] if not hud.quests.is_empty() else {}
+	var npc_def: Dictionary = npc_defs[0]
+	var npc_view := {
+		"id": String(npc_def.get("id", "")), "name": String(npc_def.get("display_name", "守夜人")),
+		"title": String(npc_def.get("title", "")), "world_pos": Vector3(-31.5, 0, 19.5),
+		"height_m": 1.66, "in_range": true, "marker": "available",
+	}
+	var npc_views: Array[Dictionary] = [npc_view]
+	hud.set_npcs(npc_views)
+	hud.set_quest_state({"id": String(quest_def.get("id", "")), "status": "available"})
+	await process_frame
+	if not bool(hud.call("_interact_active")):
+		_fail("interact button inactive near NPC")
+	else:
+		_tap((rects["interact"] as Rect2).get_center(), 85)
+		await process_frame
+		if interact_requests != [String(npc_def.get("id", ""))]:
+			_fail("interact button did not emit interact_requested: %s" % [interact_requests])
+	interact_requests.clear()
+	_key(KEY_E)
+	await process_frame
+	if interact_requests != [String(npc_def.get("id", ""))]:
+		_fail("E key did not emit interact_requested: %s" % [interact_requests])
+	interact_requests.clear()
+	hud.show_dialogue("守夜人·赫克 · 边境守望", "断门外的猎犬嗅到了营火。")
+	await process_frame
+	if not hud.dialogue_visible or bool(hud.call("_interact_active")):
+		_fail("dialogue did not open or interact button stayed active")
+	# While dialogue is open, gameplay clicks only dismiss it.
+	var attack_before: int = int(hud.attack_press_count)
+	_tap((rects["dialogue"] as Rect2).get_center(), 86)
+	await process_frame
+	if hud.dialogue_visible or int(hud.attack_press_count) != attack_before:
+		_fail("clicking dialogue did not dismiss it cleanly")
+	hud.show_dialogue("守夜人·赫克", "再会。")
+	_key(KEY_E)
+	await process_frame
+	if hud.dialogue_visible:
+		_fail("E did not dismiss the dialogue")
+	# Quest marker transitions follow authoritative progress and objective counts.
+	var quest_id := String(quest_def.get("id", ""))
+	hud.set_quest_state({"id": quest_id, "status": "active", "progress": [0]})
+	await process_frame
+	if hud.quest_marker_for(String(npc_def.get("id", ""))) != "active":
+		_fail("active quest marker mismatch")
+	var objective_count := 1
+	var objectives: Array = quest_def.get("objectives", [])
+	if not objectives.is_empty():
+		objective_count = maxi(1, int((objectives[0] as Dictionary).get("count", 1)))
+	hud.set_quest_state({"id": quest_id, "status": "active", "progress": [objective_count]})
+	await process_frame
+	if hud.quest_marker_for(String(npc_def.get("id", ""))) != "ready":
+		_fail("ready quest marker mismatch")
+	hud.set_quest_state({"id": quest_id, "status": "completed", "progress": [objective_count]})
+	await process_frame
+	if hud.quest_marker_for(String(npc_def.get("id", ""))) != "":
+		_fail("completed quest kept a marker")
+	var other_marker: String = hud.quest_marker_for("npc.other")
+	if other_marker != "":
+		_fail("unrelated NPC received the quest marker")
+	# New denial copy is explicit.
+	for pair in [["cooldown", "战技冷却中"], ["casting", "正在行动"], ["unknown_skill", "尚未掌握该战技"],
+			["unknown_npc", "此处无人回应"]]:
+		if UI.denial_text(pair[0]) != pair[1]:
+			_fail("Phase 6 denial copy mismatch for %s: %s" % [pair[0], UI.denial_text(pair[0])])
+	hud.set_online(false, "连接已断开")
+	await process_frame
 
 
 func _check_visual_states() -> void:
