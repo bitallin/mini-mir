@@ -26,7 +26,7 @@
 | Shared world | implemented | 同服在线首个切片 | Phase 5：账号/角色归属、世界票据重连、24 人/图与多槽位同服、兴趣裁剪与稀疏快照、PostgreSQL Schema v4 存档、暗黑魔幻账号/角色入口 | [同服在线评审](../reports/PHASE_5_ONLINE.md) · [联网设计](../architecture/NETWORK_ARCHITECTURE.md) |
 | Exploration | implemented | 地图扩展与对抗切片 | Phase 7：第二张正式地图 `map.crown_sanctum`、数据驱动双向传送门与中断恢复、半血狂怒/合作经验/单件无归属史诗竞夺的 Crown Lord、安全区免伤的 1v1 主动决斗、Schema v7 地图检查点与结算审计 | [探索与对抗规则](features/exploration/design.md) · [评审](../reports/PHASE_7_MAPS_CONFLICT.md) |
 | Quests and auto battle | implemented | 首个任务/自动化切片 | Phase 6：营地 NPC 守夜人与「守夜契约」击杀任务、焰轮斩冷却战技、服务端权威自动寻敌/战技/拾取、手动接管与在线专用异常停机、任务进度/奖励跨进程持久化与多槽位领取修复 | [任务规则](features/quests/design.md) · [自动战斗规则](features/automation/design.md) · [评审](../reports/PHASE_6_AUTOMATION.md) |
-| Events and realms | idea | 阶段扩展 | 定时活动、运营后台、多区服与跨服；BOSS/主动决斗已随 Phase 7 落地 | [区服边界](../architecture/REALM_ARCHITECTURE.md) |
+| Events and realms | implemented | 区服与活动首个切片 | Phase 8：多区服目录/心跳与跨区隔离、数据驱动限时活动（击杀经验 +50% 灰烬潮汐）、运营公告与 HUD 公告栏/活动条、RBAC/幂等/审计运营 API 与 CLI、Schema v8 与发布/恢复演练；跨服活动与运营后台留待后续 | [区服与活动规则](features/events/design.md) · [区服边界](../architecture/REALM_ARCHITECTURE.md) · [评审](../reports/PHASE_8_REALMS_OPS.md) |
 
 ## Decisions
 
@@ -39,6 +39,7 @@
 | D-005 | 2026-12-20 | 同服在线采用账号—角色—世界票据归属、单进程多地图槽位（24 人/图上限、0 号优先填满、满员开启下一槽位）与 30 s 可复用短期票据；角色在线/断线预留期间固定槽位，跨槽位共享角色存档，同角色同时只允许一个活跃连接 | 保持早期玩家同处一个共享世界，同时用槽位水平扩展满足 64 会话压力；票据简化断线/进程重启重连并只存哈希，避免一次性票据造成重试歧义。跨服、组队与交易留待后续阶段；公网安全与真实移动网络另做加固 |
 | D-006 | 2026-12-21 | 任务/战技切片采用 1 个营地 NPC 发布 1 个击杀任务与 1 个冷却型战技（不引入法力/技能树/脚本任务引擎）；任务状态与奖励随既有检查点事务和共享经验路径持久化。自动战斗为在线专用服务端内存状态，可在 Tick 内寻敌、施放、普攻与拾取本人归属掉落，非零移动/手动动作/死亡/断线/重启即停止且不持久化；不提供离线收益 | 先验证任务闭环、自动战斗可控接管与异常恢复，避免在首个切片叠加资源经济、挂机收益/脚本复杂度与跨服务状态；密集自动堆叠下行约 70 KiB/s 高于正常 20 KiB/s 目标，按真实网络/设备证据决定后续协议优化，不放宽正常预算 |
 | D-007 | 2026-12-21 | 地图扩展与对抗采用两张 72×56 m 以内小地图+安全区双向传送门，转图以目标槽位预占与单条检查点事务（地图/位置/审计）提交并可中断恢复；BOSS 采用半血狂怒+合作贡献+单件无归属史诗竞夺；PK 仅做双方同意 1v1 决斗、安全区免伤、不扣装备/货币 | 不引入无缝大世界/跨图战斗现场、野外强制 PK、队伍分配/个人保底或审计后台；若真实运营与体验数据需要再扩展。 |
+| D-008 | 2026-12-21 | 区服与活动首个切片采用共享数据库多区服目录+进程心跳（2.5 s 离线推导、维护显式），账号全局/角色与票据按区服隔离；活动规则内容驱动且仅作用于怪物击杀经验（多活动相加封顶 200%），运营显式启停窗口；公告单行 ≤60 字、活跃 ≤3，通过 welcome 基线与变更推送 `bulletin` 不进快照；运营权限分 viewer/operator/admin、按区服授权、幂等请求键与同事务审计 | 不做自动循环日程/富文本公告/跨服活动/运营 Web 后台与独立微服务；本地可验证隔离、权限、重试与发布演练，真实运营排期、生产发布与公网容量按预发/真机演练再加。 |
 
 ## Change log
 
@@ -57,3 +58,6 @@
 0.7 记录 Phase 6 任务和自动化切片落地：营地 NPC「守夜人·赫克」与「守夜契约」（击杀 3 只灰烬猎犬、100 经验）、冷却型扇形战技「焰轮斩」、服务端权威自动寻敌/施法/拾取与手动接管/死亡/断线/重启停止策略、任务状态与奖励的 PostgreSQL Schema v5 检查点持久化，以及多槽位 `pickup_claims` 的 Schema v6 修复；任务追踪/NPC 世界牌/技能与自动按钮/交谈对话进入暗黑魔幻 HUD。本地 `make phase6-check` 通过；真机/真实网络、人工体验评审与密集自动堆叠带宽优化仍为外部验收/后续项，详见 [Phase 6 评审](../reports/PHASE_6_AUTOMATION.md)。
 
 0.8 记录 Phase 7 地图扩展与对抗切片落地：第二张正式地图 `map.crown_sanctum`（营地/前哨/回廊/24×24 m BOSS 场地）、数据驱动双向传送门与等级门、Crown Lord 半血狂怒/合作经验/单件无归属史诗竞夺、安全区免伤的 1v1 主动决斗（死亡/认输审计）、Schema v7 地图检查点与 `settlement_audit`，以及每地图样式/小地图/切图重建、传送门/狂怒/决斗/史诗品质 HUD。本地 `make phase7-check` 通过；真机/真实网络、多客户端 BOSS 同屏与双图负载、迁移/备份演练、人工体验评审与产品放行仍为外部验收/后续项，详见 [Phase 7 评审](../reports/PHASE_7_MAPS_CONFLICT.md)。
+
+
+0.9 记录 Phase 8 区服与活动切片落地：多区服目录与心跳/离线/维护、跨区角色与票据隔离、Schema v8 `realms/ops_*/announcements/realm_events/ops_requests/ops_audit`、内容驱动活动 `event.ash_tide`（300 s 击杀经验 +50%）与公告栏推送（`welcome.bulletin`/顶层 `bulletin`，不占快照）、`opsadmin` 与 RBAC/幂等/审计运营 API、入口多区服选择/公告提示与 HUD 活动条/3 行公告横幅；新增五场景端到端 `make phase8-e2e`（含 v7→v8 迁移/备份恢复与双区服 50 会话容量）及 `make phase8-check` 门禁入口。真机/真实网络、生产级发布/备份与人工运营/体验评审仍为外部验收项，详见 [Phase 8 评审](../reports/PHASE_8_REALMS_OPS.md)。

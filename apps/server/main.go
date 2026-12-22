@@ -9,6 +9,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"strings"
@@ -32,7 +33,15 @@ func run() error {
 	realmID := flag.String("realm-id", testRealm, "realm identifier")
 	realmName := flag.String("realm-name", "夜色边境", "realm display name")
 	realmStatus := flag.String("realm-status", realmStatusOpen, "realm status: open or maintenance")
+	apiBaseFlag := flag.String("api-base", "", "public API base URL advertised in the realm directory")
+	allowRemote := flag.Bool("allow-remote", false, "allow binding a non-loopback address with compiled content")
 	flag.Parse()
+	statusExplicit := false
+	flag.Visit(func(flag *flag.Flag) {
+		if flag.Name == "realm-status" {
+			statusExplicit = true
+		}
+	})
 
 	if *instances < 1 || *instances > 8 {
 		return fmt.Errorf("instances must be from 1 to 8")
@@ -55,8 +64,12 @@ func run() error {
 	var stores []*postgresStore
 	var worlds []*worldEndpoint
 	var lockDone []chan struct{}
+	var feedDone <-chan struct{}
 	defer func() {
 		cancel()
+		if feedDone != nil {
+			<-feedDone
+		}
 		for _, world := range worlds {
 			<-world.done
 			<-world.workerDone
@@ -69,8 +82,8 @@ func run() error {
 		}
 	}()
 	if *content != "" {
-		if !listener.Addr().(*net.TCPAddr).IP.IsLoopback() {
-			return errors.New("the test world must listen on a loopback address")
+		if !*allowRemote && !listener.Addr().(*net.TCPAddr).IP.IsLoopback() {
+			return errors.New("the test world must listen on a loopback address (pass -allow-remote to serve LAN clients)")
 		}
 		mapIDs := []string{*mapID}
 		if strings.TrimSpace(*mapsFlag) != "" {
@@ -139,6 +152,20 @@ func run() error {
 		} else {
 			log.Print("local in-memory world enabled")
 		}
+		effectiveAPIBase := strings.TrimSpace(*apiBaseFlag)
+		if effectiveAPIBase == "" {
+			host, port, splitErr := net.SplitHostPort(listener.Addr().String())
+			if splitErr != nil {
+				return fmt.Errorf("derive realm api base: %w", splitErr)
+			}
+			if host == "" || host == "0.0.0.0" || host == "::" {
+				host = "127.0.0.1"
+			}
+			effectiveAPIBase = "http://" + net.JoinHostPort(host, port)
+		}
+		if !validRealmAPIBase(effectiveAPIBase) {
+			return fmt.Errorf("invalid realm api base %q", effectiveAPIBase)
+		}
 		hub := newRealmHub(nil)
 		for index, spec := range specs {
 			var store *postgresStore
@@ -158,6 +185,18 @@ func run() error {
 		if len(stores) > 0 {
 			apiStore = stores[0]
 		}
+		if apiStore != nil {
+			if err := apiStore.registerRealm(ctx, realmRegistration{
+				RealmID: *realmID, DisplayName: *realmName, Status: *realmStatus,
+				ApplyStatus: statusExplicit, APIBase: effectiveAPIBase, MapID: *mapID,
+				ContentVersion: primaryConfig.ContentVersion, MapInstances: *instances,
+				MaxPlayersPerMap: maxWorldSessions,
+			}); err != nil {
+				return fmt.Errorf("register realm directory entry: %w", err)
+			}
+			go runRealmHeartbeat(ctx, apiStore, *realmID, hub)
+			feedDone = hub.watchRealmFeed(ctx, apiStore)
+		}
 		layouts := make(map[string]mapLayout, len(configs))
 		for id, config := range configs {
 			layouts[id] = config.Layout
@@ -165,8 +204,10 @@ func run() error {
 		registerAccountAPI(mux, &accountAPI{
 			realmID: *realmID, realmName: *realmName, realmStatus: *realmStatus,
 			mapID: *mapID, contentVersion: primaryConfig.ContentVersion,
+			apiBase: effectiveAPIBase, mapInstances: *instances,
 			layout: primaryConfig.Layout, layouts: layouts, hub: hub, store: apiStore,
 		})
+		registerOpsAPI(mux, &opsAPI{store: apiStore, events: primaryConfig.Layout.Events})
 	}
 	server := &http.Server{
 		Handler:           mux,
@@ -212,6 +253,49 @@ func run() error {
 		}
 		log.Print("world shutdown completed")
 		return nil
+	}
+}
+
+func validRealmAPIBase(value string) bool {
+	if value == "" || len(value) > 256 {
+		return false
+	}
+	parsed, err := url.Parse(value)
+	if err != nil || parsed.User != nil || parsed.Path != "" || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return false
+	}
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return false
+	}
+	return parsed.Host != "" && !strings.ContainsAny(value, " \t\r\n")
+}
+
+func runRealmHeartbeat(ctx context.Context, store *postgresStore, realmID string, hub *realmHub) {
+	beat := func() {
+		if ctx.Err() != nil {
+			return
+		}
+		online := 0
+		if hub != nil {
+			online = hub.onlinePlayers()
+		}
+		beatCtx, cancel := context.WithTimeout(ctx, time.Second)
+		err := store.heartbeatRealm(beatCtx, realmID, online)
+		cancel()
+		if err != nil && ctx.Err() == nil {
+			log.Printf("realm heartbeat failed: %v", err)
+		}
+	}
+	beat()
+	ticker := time.NewTicker(realmHeartbeatInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			beat()
+		}
 	}
 }
 

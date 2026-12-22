@@ -13,11 +13,13 @@ PERSISTENCE_ARGS ?=
 REALM_ARGS ?=
 PHASE6_ARGS ?=
 PHASE7_ARGS ?=
+PHASE8_ARGS ?=
 WEAK_NETWORK_ARGS ?=
 WORLD_LOAD_ARGS ?=
 WORLD_LOAD_POSTGRES_ARGS ?=
 WORLDLOAD := $(abspath $(OUT)/bin/worldload)
 PHASE7PROBE := $(abspath $(OUT)/bin/phase7probe)
+OPSADMIN := $(abspath $(OUT)/bin/opsadmin)
 ANDROID_JAVA ?= $(JAVA_HOME)
 ANDROID_SDK ?= $(ANDROID_HOME)
 ANDROID_TEMPLATES ?= $(HOME)/.local/share/godot/export_templates/4.7.2.stable
@@ -33,7 +35,7 @@ MAPS ?= nightfall_ashroad crown_sanctum
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset map-scene phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check phase7-e2e phase7-check phase7probe-build worldload-build
+.PHONY: check doctor asset map-scene phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check phase7-e2e phase7-check phase7probe-build worldload-build opsadmin-build phase8-e2e phase8-check
 check: doctor content-test phase2-asset-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -82,7 +84,8 @@ content: asset phase2-assets map-scene
 		"$(CLIENT)/generated/maps.json" "$(OUT)/server-content/maps.json" \
 		--combat content/combat --monsters content/monsters \
 		--items content/items --growth content/growth \
-		--skills content/skills --npcs content/npcs --quests content/quests --portals content/portals
+		--skills content/skills --npcs content/npcs --quests content/quests --portals content/portals \
+			--events content/events
 	for map in $(MAPS); do \
 		"$(PYTHON_BIN)" tools/content_pipeline/minimap.py "$(CLIENT)/generated/maps.json" "map.$$map" \
 			"$(CLIENT)/generated/minimap_$$map.png" || exit 1; \
@@ -197,6 +200,18 @@ phase7-e2e: client-import server-build phase7probe-build
 
 phase7-check:
 	tools/development/phase7-check.sh
+
+opsadmin-build:
+	mkdir -p "$(OUT)/bin"
+	cd apps/server && CGO_ENABLED=0 GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(OPSADMIN)" ./cmd/opsadmin
+
+phase8-e2e: client-import server-build worldload-build opsadmin-build
+	xvfb-run -a -s '-screen 0 1280x800x24' "$(PYTHON_BIN)" tools/phase8/check.py \
+		--godot "$(GODOT_BIN)" --project "$(CLIENT)" --server "$(SERVER)" --content "$(SERVER_CONTENT)" \
+		--worldload "$(WORLDLOAD)" --opsadmin "$(OPSADMIN)" --output "$(abspath $(OUT))/phase8" $(PHASE8_ARGS)
+
+phase8-check:
+	tools/development/phase8-check.sh
 
 world-load-postgres: content server-build
 	mkdir -p "$(abspath $(OUT))/bin"

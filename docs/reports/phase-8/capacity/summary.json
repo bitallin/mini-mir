@@ -1,0 +1,242 @@
+{
+  "database": "p8_capacity_380666",
+  "realms": [
+    "realm.p8.cap_a_4751",
+    "realm.p8.cap_b_4751"
+  ],
+  "sessions_per_realm": 25,
+  "instances": 2,
+  "load_seconds": 12.35,
+  "online_presence": {
+    "max_players_online_sum": 50,
+    "samples": 28,
+    "expected_total_sessions": 50
+  },
+  "a": {
+    "report": "realm-a.json",
+    "realm_id": "realm.p8.cap_a_4751",
+    "display_name": "容量甲",
+    "slots": {
+      "0": 24,
+      "1": 1
+    },
+    "tick": {
+      "count": 478,
+      "max_ms": 29.213,
+      "overruns": 0,
+      "p50_ms": 0.159,
+      "p95_ms": 9.704,
+      "p99_ms": 11.273,
+      "window": 478
+    },
+    "snapshots": {
+      "received": 2000,
+      "interval_ms": {
+        "p50": 99.99,
+        "p95": 105.85,
+        "p99": 108.11,
+        "max": 110.17
+      },
+      "downstream_kib_s": {
+        "p50": 58.11,
+        "p95": 58.59,
+        "max": 58.79
+      },
+      "bytes": {
+        "p50": 4131,
+        "p95": 11184,
+        "max": 13472
+      },
+      "breakdown_mean_bytes": {
+        "combat_players": 2009,
+        "drops": 11.7,
+        "events": 424.2,
+        "events_mean": 2.02,
+        "monsters": 474.3,
+        "other": 239.7,
+        "players": 2586,
+        "total": 5744.9
+      }
+    },
+    "auto": {
+      "auto_events_enabled": 25,
+      "auto_events_stopped": 0,
+      "clients_with_kill": 8,
+      "clients_with_pickup": 7,
+      "clients_with_skill_swing": 25,
+      "denied": 0,
+      "kills": 9,
+      "loot": 9,
+      "pickups": 8,
+      "player_deaths": 0,
+      "skill_swings": 35
+    },
+    "checkpoints": {
+      "completed": 374,
+      "failed": 0,
+      "pending": 0,
+      "pending_peak": 24,
+      "queue_length": 0,
+      "queue_wait_ms": {
+        "count": 374,
+        "max_ms": 51.847,
+        "p50_ms": 4.396,
+        "p95_ms": 33.406,
+        "p99_ms": 45.637,
+        "window": 374
+      },
+      "queued": 374,
+      "retries": 0,
+      "save_ms": {
+        "count": 374,
+        "max_ms": 13.216,
+        "p50_ms": 2.045,
+        "p95_ms": 4.541,
+        "p99_ms": 6.357,
+        "window": 374
+      },
+      "total_ms": {
+        "count": 374,
+        "max_ms": 53.777,
+        "p50_ms": 7.042,
+        "p95_ms": 34.996,
+        "p99_ms": 47.945,
+        "window": 374
+      }
+    },
+    "peak_rss_kib": 24164,
+    "cpu_seconds_measure": 3.62,
+    "server_log_tail": [
+      "2026/12/21 11:46:03 PostgreSQL character persistence enabled (2 map instances across 1 map(s))",
+      "2026/12/21 11:46:03 listening on 127.0.0.1:46809",
+      "2026/12/21 11:46:15 world shutdown completed"
+    ]
+  },
+  "b": {
+    "report": "realm-b.json",
+    "realm_id": "realm.p8.cap_b_4751",
+    "display_name": "容量乙",
+    "slots": {
+      "0": 24,
+      "1": 1
+    },
+    "tick": {
+      "count": 476,
+      "max_ms": 28.698,
+      "overruns": 0,
+      "p50_ms": 0.175,
+      "p95_ms": 9.838,
+      "p99_ms": 11.419,
+      "window": 476
+    },
+    "snapshots": {
+      "received": 2000,
+      "interval_ms": {
+        "p50": 100.02,
+        "p95": 106.01,
+        "p99": 108.52,
+        "max": 111.07
+      },
+      "downstream_kib_s": {
+        "p50": 59.12,
+        "p95": 59.72,
+        "max": 59.74
+      },
+      "bytes": {
+        "p50": 4061,
+        "p95": 11214,
+        "max": 13402
+      },
+      "breakdown_mean_bytes": {
+        "combat_players": 2092.5,
+        "drops": 6.6,
+        "events": 433.7,
+        "events_mean": 2.07,
+        "monsters": 485.6,
+        "other": 239.4,
+        "players": 2584.9,
+        "total": 5842.7
+      }
+    },
+    "auto": {
+      "auto_events_enabled": 25,
+      "auto_events_stopped": 0,
+      "clients_with_kill": 7,
+      "clients_with_pickup": 7,
+      "clients_with_skill_swing": 25,
+      "denied": 0,
+      "kills": 8,
+      "loot": 7,
+      "pickups": 7,
+      "player_deaths": 0,
+      "skill_swings": 36
+    },
+    "checkpoints": {
+      "completed": 427,
+      "failed": 0,
+      "pending": 0,
+      "pending_peak": 24,
+      "queue_length": 0,
+      "queue_wait_ms": {
+        "count": 427,
+        "max_ms": 48.639,
+        "p50_ms": 6.594,
+        "p95_ms": 36.908,
+        "p99_ms": 43.969,
+        "window": 427
+      },
+      "queued": 427,
+      "retries": 0,
+      "save_ms": {
+        "count": 427,
+        "max_ms": 8.602,
+        "p50_ms": 2.073,
+        "p95_ms": 4.139,
+        "p99_ms": 6.15,
+        "window": 427
+      },
+      "total_ms": {
+        "count": 427,
+        "max_ms": 50.508,
+        "p50_ms": 8.765,
+        "p95_ms": 38.854,
+        "p99_ms": 45.75,
+        "window": 427
+      }
+    },
+    "peak_rss_kib": 25064,
+    "cpu_seconds_measure": 3.88,
+    "server_log_tail": [
+      "2026/12/21 11:46:03 PostgreSQL character persistence enabled (2 map instances across 1 map(s))",
+      "2026/12/21 11:46:03 listening on 127.0.0.1:33055",
+      "2026/12/21 11:46:15 world shutdown completed"
+    ]
+  },
+  "database_checks": {
+    "realms": [
+      "realm.p8.cap_a_4751|open|2|24|6faec30e6e93247e938cd4e050d83183e21e197942606122b70d8b1b6e0b9c5c",
+      "realm.p8.cap_b_4751|open|2|24|6faec30e6e93247e938cd4e050d83183e21e197942606122b70d8b1b6e0b9c5c"
+    ],
+    "characters": [
+      "realm.p8.cap_a_4751=25",
+      "realm.p8.cap_b_4751=25"
+    ],
+    "checkpoints": [
+      "realm.p8.cap_a_4751=400",
+      "realm.p8.cap_b_4751=451"
+    ],
+    "tickets": [
+      "realm.p8.cap_a_4751=25",
+      "realm.p8.cap_b_4751=25"
+    ],
+    "ownership": [
+      "realm.p8.cap_a_4751=2",
+      "realm.p8.cap_b_4751=2"
+    ],
+    "leaked_account_characters": {
+      "a_from_b": 0,
+      "b_from_a": 0
+    }
+  },
+  "result": "pass"
+}

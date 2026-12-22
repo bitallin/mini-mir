@@ -1,0 +1,96 @@
+{
+  "database": "p8_release_923747",
+  "realm_id": "realm.legacy",
+  "pre_upgrade": {
+    "schema": "7",
+    "account": "legacy_keeper|1000",
+    "character": "legacy-char-001|旧夜行者|map.nightfall_ashroad|5|3",
+    "checkpoint": "map.nightfall_ashroad|5",
+    "settlement": "1",
+    "ownership_epoch": "7",
+    "realms_table": "t"
+  },
+  "backup_v7": {
+    "bytes": 16426,
+    "sha256": "e1c2011e275488c88fc6dae7d40eb178bab1e9f39618434c10d42d3d82d76f53"
+  },
+  "upgrade": {
+    "seconds": 0.12,
+    "schema_versions": "1,2,3,4,5,6,7,8",
+    "new_tables": [
+      "announcements",
+      "ops_accounts",
+      "ops_audit",
+      "ops_realm_grants",
+      "ops_requests",
+      "ops_sessions",
+      "realm_events",
+      "realms"
+    ],
+    "legacy": {
+      "schema": "8",
+      "account": "legacy_keeper|1000",
+      "character": "legacy-char-001|旧夜行者|map.nightfall_ashroad|5|3",
+      "checkpoint": "map.nightfall_ashroad|5",
+      "settlement": "1",
+      "ownership_epoch": "8",
+      "realms_table": "f"
+    },
+    "realm_row": "open|http://127.0.0.1:54878|map.nightfall_ashroad|6faec30e6e93247e938cd4e050d83183e21e197942606122b70d8b1b6e0b9c5c|1"
+  },
+  "legacy_login": {
+    "realm_id": "realm.legacy",
+    "character": {
+      "id": "legacy-char-001",
+      "name": "旧夜行者",
+      "map_id": "map.nightfall_ashroad",
+      "level": 3,
+      "created_at": "2026-12-21T11:45:53.682824Z"
+    }
+  },
+  "upgraded_ops": {
+    "operator": {
+      "id": "656c4e9a-235e-4cc8-b17f-2996e634f6db",
+      "realms": [
+        "realm.legacy"
+      ],
+      "role": "operator",
+      "username": "legacy_ops"
+    },
+    "announcement_id": "5ca93edb-060e-4a31-a822-5cb95f050c88",
+    "audit_actions": [
+      "announcement.publish",
+      "event.start"
+    ]
+  },
+  "restart_idempotence": {
+    "schema_versions": "1..8",
+    "audit_rows": 2,
+    "epoch": 9
+  },
+  "backup_v8": {
+    "bytes": 32209,
+    "sha256": "19b29f536b892928f06a7a854a2eabc432419ddd79e38390abb2ec3b1c4d0d8b"
+  },
+  "restore": {
+    "database": "p8_restore_502033",
+    "port": 53998,
+    "legacy": {
+      "schema": "8",
+      "account": "legacy_keeper|1000",
+      "character": "legacy-char-001|旧夜行者|map.nightfall_ashroad|5|3",
+      "checkpoint": "map.nightfall_ashroad|5",
+      "settlement": "1",
+      "ownership_epoch": "9",
+      "realms_table": "f"
+    },
+    "announcement_id": "5ca93edb-060e-4a31-a822-5cb95f050c88",
+    "ops_session_persisted": true
+  },
+  "newer_schema_guard": {
+    "exit_code": 1,
+    "error": "newer than this server"
+  },
+  "setup_seconds": 11.81,
+  "result": "pass"
+}

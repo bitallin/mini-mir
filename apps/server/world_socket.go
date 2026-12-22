@@ -306,7 +306,8 @@ func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithCancel(h.ctx)
 	defer cancel()
-	p := &peer{ctx: ctx, cancel: cancel, state: make(chan snapshot, 1), notice: make(chan any, 1)}
+	p := &peer{ctx: ctx, cancel: cancel, state: make(chan snapshot, 1), notice: make(chan any, 1),
+		bulletin: make(chan bulletinMessage, 1)}
 	reply, code, sessionKey := h.join(conn, p)
 	if code != "" {
 		if writeMessage(ctx, conn, map[string]string{"type": "rejected", "code": code}) == nil {
@@ -331,6 +332,10 @@ func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
 				_ = conn.Close(websocket.StatusNormalClosure, "transfer")
 			}
 			return
+		case bulletin := <-p.bulletin:
+			if writeMessage(ctx, conn, bulletin) != nil {
+				return
+			}
 		case state := <-p.state:
 			if writeMessage(ctx, conn, state) != nil {
 				return

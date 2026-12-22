@@ -3,6 +3,7 @@ extends Node
 
 signal state_changed
 signal snapshot_received
+signal bulletin_received
 signal ticket_required
 
 enum State {STOPPED, CONNECTING, JOINING, ONLINE, RETRYING, REJECTED, WAITING_TICKET}
@@ -52,6 +53,7 @@ var auto_active: bool = false
 var self_skill: String = ""
 var self_skill_cd: int = 0
 var quest: Dictionary = {}
+var bulletin: Dictionary = {"announcements": [], "events": []}
 
 var _socket: WebSocketPeer
 var _url: String
@@ -314,8 +316,25 @@ func _handle_message(message: Dictionary, now: int) -> void:
 		if not _accept_snapshot(baseline, now):
 			_reject("invalid_baseline")
 			return
+		if message.has("bulletin"):
+			var parsed_bulletin := _parse_bulletin(message.get("bulletin"))
+			if parsed_bulletin.is_empty():
+				_reject("invalid_bulletin")
+				return
+			bulletin = parsed_bulletin
+		else:
+			bulletin = {"announcements": [], "events": []}
 		_set_state(State.ONLINE)
 		snapshot_received.emit()
+		bulletin_received.emit()
+		return
+	if state == State.ONLINE and kind == "bulletin":
+		var parsed_update := _parse_bulletin(message)
+		if parsed_update.is_empty():
+			_reject("invalid_bulletin")
+			return
+		bulletin = parsed_update
+		bulletin_received.emit()
 		return
 	if state == State.ONLINE and kind == "snapshot":
 		if _accept_snapshot(message, now):
@@ -768,6 +787,72 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 	return 1 if effective_growth else 0
 
 
+func _parse_bulletin(raw: Variant) -> Dictionary:
+	if not raw is Dictionary:
+		return {}
+	var packet: Dictionary = raw
+	var raw_announcements: Variant = packet.get("announcements", [])
+	var raw_events: Variant = packet.get("events", [])
+	if not raw_announcements is Array or not raw_events is Array:
+		return {}
+	if (raw_announcements as Array).size() > 3 or (raw_events as Array).size() > 4:
+		return {}
+	var announcements: Array[Dictionary] = []
+	var announcement_ids: Dictionary = {}
+	for entry: Variant in raw_announcements:
+		if not entry is Dictionary:
+			return {}
+		var record: Dictionary = entry
+		var id_value: Variant = record.get("id", "")
+		var text_value: Variant = record.get("text", "")
+		var kind_value: Variant = record.get("kind", "normal")
+		if not id_value is String or not text_value is String or not kind_value is String:
+			return {}
+		var id := String(id_value)
+		var text := String(text_value)
+		var kind := String(kind_value)
+		if id.is_empty() or id.length() > 64 or announcement_ids.has(id):
+			return {}
+		if text.is_empty() or text.length() > 120 or not (kind in ["normal", "urgent"]):
+			return {}
+		announcement_ids[id] = true
+		announcements.append({"id": id, "text": text, "kind": kind})
+	var events: Array[Dictionary] = []
+	var event_ids: Dictionary = {}
+	for entry: Variant in raw_events:
+		if not entry is Dictionary:
+			return {}
+		var record: Dictionary = entry
+		var id_value: Variant = record.get("id", "")
+		var name_value: Variant = record.get("display_name", "")
+		var summary_value: Variant = record.get("summary", "")
+		var remaining_value: Variant = record.get("remaining_s", -1)
+		var bonus_value: Variant = record.get("xp_bonus_percent", 0)
+		if not id_value is String or not name_value is String or not summary_value is String:
+			return {}
+		var id := String(id_value)
+		var display_name := String(name_value)
+		var summary := String(summary_value)
+		if id.is_empty() or id.length() > 64 or event_ids.has(id):
+			return {}
+		if display_name.is_empty() or display_name.length() > 64 or summary.length() > 120:
+			return {}
+		if not remaining_value is int and not remaining_value is float:
+			return {}
+		if not bonus_value is int and not bonus_value is float:
+			return {}
+		var remaining := int(remaining_value)
+		var bonus := int(bonus_value)
+		if remaining < 0 or remaining > 86400 or bonus < 1 or bonus > 200:
+			return {}
+		event_ids[id] = true
+		events.append({
+			"id": id, "display_name": display_name, "summary": summary,
+			"remaining_s": remaining, "xp_bonus_percent": bonus,
+		})
+	return {"announcements": announcements, "events": events}
+
+
 func _accept_quest(raw: Variant) -> Dictionary:
 	if not raw is Dictionary:
 		return {}
@@ -888,6 +973,7 @@ func _clear_state() -> void:
 	self_skill = ""
 	self_skill_cd = 0
 	quest = {}
+	bulletin = {"announcements": [], "events": []}
 	ack_action_seq = 0
 	_attack_sent_held = false
 	_attack_tap = false

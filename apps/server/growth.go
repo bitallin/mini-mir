@@ -376,7 +376,7 @@ func (g *growth) rewardKill(w *instance, killer *player, monster *combatMonster)
 		return
 	}
 	progress := g.ensureProgress(killer)
-	g.grantXP(w, killer, reward.XP)
+	g.grantXP(w, killer, w.eventKillXP(reward.XP))
 
 	itemID := ""
 	firstGuaranteed := false
@@ -475,7 +475,7 @@ func (g *growth) rewardBossKill(w *instance, killer *player, monster *combatMons
 		if rules.CoopRadiusM > 0 && math.Hypot(p.X-monster.x, p.Z-monster.z) > rules.CoopRadiusM+1e-9 {
 			continue
 		}
-		g.grantXP(w, p, reward.XP)
+		g.grantXP(w, p, w.eventKillXP(reward.XP))
 	}
 	itemID := ""
 	if len(reward.Drops) > 0 {

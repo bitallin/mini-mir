@@ -1,0 +1,386 @@
+{
+  "errors": [],
+  "notes": {
+    "draw_calls_by_shot": {
+      "01_realm_select": {
+        "draw_calls": 42,
+        "objects": 204,
+        "primitives": 5108
+      },
+      "02_realm_switch_notice": {
+        "draw_calls": 42,
+        "objects": 209,
+        "primitives": 5118
+      },
+      "03_cross_realm_characters": {
+        "draw_calls": 40,
+        "objects": 217,
+        "primitives": 4742
+      },
+      "04_world_event_banner": {
+        "draw_calls": 137,
+        "objects": 373,
+        "primitives": 106204
+      },
+      "05_event_hunt_bonus": {
+        "draw_calls": 185,
+        "objects": 458,
+        "primitives": 126126
+      },
+      "06_urgent_announcement": {
+        "draw_calls": 181,
+        "objects": 470,
+        "primitives": 126504
+      },
+      "07_event_ended": {
+        "draw_calls": 175,
+        "objects": 434,
+        "primitives": 126650
+      },
+      "08_after_stop_hunt": {
+        "draw_calls": 170,
+        "objects": 436,
+        "primitives": 126556
+      },
+      "09_reconnected_baseline": {
+        "draw_calls": 157,
+        "objects": 388,
+        "primitives": 124946
+      }
+    },
+    "entered": {
+      "active_event": {
+        "display_name": "灰烬潮汐",
+        "id": "event.ash_tide",
+        "remaining_s": 295.623106,
+        "summary": "余烬潮汐漫过古道，击杀怪物获得的经验提升 50%。",
+        "xp_bonus_percent": 50
+      },
+      "announcement_texts": [
+        "灰烬潮汐将至，击杀怪物经验提升"
+      ],
+      "auto_active": false,
+      "banner_texts": [
+        "公告 · 灰烬潮汐将至，击杀怪物经验提升"
+      ],
+      "bulletin": {
+        "announcements": [
+          {
+            "id": "fb471126-ce35-4500-ae6f-6500ee77ed34",
+            "kind": "normal",
+            "text": "灰烬潮汐将至，击杀怪物经验提升"
+          }
+        ],
+        "events": [
+          {
+            "display_name": "灰烬潮汐",
+            "id": "event.ash_tide",
+            "remaining_s": 295.623106,
+            "summary": "余烬潮汐漫过古道，击杀怪物获得的经验提升 50%。",
+            "xp_bonus_percent": 50
+          }
+        ]
+      },
+      "event_views": [
+        {
+          "display_name": "灰烬潮汐",
+          "id": "event.ash_tide",
+          "remaining_s": 295.623106,
+          "summary": "余烬潮汐漫过古道，击杀怪物获得的经验提升 50%。",
+          "xp_bonus_percent": 50
+        }
+      ],
+      "hud": {
+        "auto_active": false,
+        "banner_texts": [
+          "公告 · 灰烬潮汐将至，击杀怪物经验提升"
+        ],
+        "event_views": 1,
+        "map_name": "灰烬古道"
+      },
+      "instance_id": "SGWEJHUGORR363K6JYM5CMIM6D",
+      "instance_slot": 0,
+      "level": 1,
+      "map_id": "map.nightfall_ashroad",
+      "position": [
+        -31.5,
+        19.5
+      ],
+      "realm_id": "realm.p8.live_a_1709",
+      "self_id": "cb9eaff6-34bd-437e-86c9-df3e88c5f01a",
+      "xp": 0
+    },
+    "event_active": {
+      "active_event": [
+        {
+          "display_name": "灰烬潮汐",
+          "id": "event.ash_tide",
+          "remaining_s": 289.099953333333,
+          "summary": "余烬潮汐漫过古道，击杀怪物获得的经验提升 50%。",
+          "xp_bonus_percent": 50
+        }
+      ],
+      "active_xp_amounts": [
+        37
+      ],
+      "announcement_texts": [
+        "灰烬潮汐将至，击杀怪物经验提升"
+      ],
+      "auto_active": true,
+      "bulletin": {
+        "announcements": [
+          {
+            "id": "fb471126-ce35-4500-ae6f-6500ee77ed34",
+            "kind": "normal",
+            "text": "灰烬潮汐将至，击杀怪物经验提升"
+          }
+        ],
+        "events": [
+          {
+            "display_name": "灰烬潮汐",
+            "id": "event.ash_tide",
+            "remaining_s": 289.099953333333,
+            "summary": "余烬潮汐漫过古道，击杀怪物获得的经验提升 50%。",
+            "xp_bonus_percent": 50
+          }
+        ]
+      },
+      "event_views": [
+        {
+          "display_name": "灰烬潮汐",
+          "id": "event.ash_tide",
+          "remaining_s": 289.099953333333,
+          "summary": "余烬潮汐漫过古道，击杀怪物获得的经验提升 50%。",
+          "xp_bonus_percent": 50
+        }
+      ],
+      "first_xp_amount": 37,
+      "hud": {
+        "auto_active": true,
+        "banner_texts": [
+          "月脉回响 · 稀有掉落"
+        ],
+        "event_views": 1,
+        "map_name": "灰烬古道"
+      },
+      "instance_id": "SGWEJHUGORR363K6JYM5CMIM6D",
+      "instance_slot": 0,
+      "level": 1,
+      "map_id": "map.nightfall_ashroad",
+      "position": [
+        -11.9049472808838,
+        19.9403381347656
+      ],
+      "realm_id": "realm.p8.live_a_1709",
+      "self_id": "cb9eaff6-34bd-437e-86c9-df3e88c5f01a",
+      "xp": 37
+    },
+    "frame_time": {
+      "avg": 0.053,
+      "count": 189,
+      "max": 0.144,
+      "p50": 0.05,
+      "p95": 0.071,
+      "p99": 0.142,
+      "peak_draw_calls": 185,
+      "peak_objects": 476,
+      "peak_primitives": 126796,
+      "peak_static_memory_bytes": 158930567,
+      "static_memory_bytes": 156572006
+    },
+    "reconnected": {
+      "announcement_texts": [
+        "紧急：灰烬潮汐将提前平息",
+        "灰烬潮汐将至，击杀怪物经验提升"
+      ],
+      "auto_active": false,
+      "banner_texts": [
+        "紧急公告 · 紧急：灰烬潮汐将提前平息"
+      ],
+      "bulletin": {
+        "announcements": [
+          {
+            "id": "4b2546de-935c-4832-8b57-518306137852",
+            "kind": "urgent",
+            "text": "紧急：灰烬潮汐将提前平息"
+          },
+          {
+            "id": "fb471126-ce35-4500-ae6f-6500ee77ed34",
+            "kind": "normal",
+            "text": "灰烬潮汐将至，击杀怪物经验提升"
+          }
+        ],
+        "events": []
+      },
+      "event_views": [],
+      "hud": {
+        "auto_active": false,
+        "banner_texts": [
+          "紧急公告 · 紧急：灰烬潮汐将提前平息"
+        ],
+        "event_views": 0,
+        "map_name": "灰烬古道"
+      },
+      "instance_id": "Z5CDDDUYUO3ASA3YJUM5DV5V24",
+      "instance_slot": 0,
+      "level": 1,
+      "map_id": "map.nightfall_ashroad",
+      "old_instance": "SGWEJHUGORR363K6JYM5CMIM6D",
+      "position": [
+        -10.8355884552002,
+        19.5465030670166
+      ],
+      "realm_id": "realm.p8.live_a_1709",
+      "recovery_ms": 434,
+      "self_id": "cb9eaff6-34bd-437e-86c9-df3e88c5f01a",
+      "xp": 62
+    },
+    "shots": [
+      "01_realm_select",
+      "02_realm_switch_notice",
+      "03_cross_realm_characters",
+      "04_world_event_banner",
+      "05_event_hunt_bonus",
+      "06_urgent_announcement",
+      "07_event_ended",
+      "08_after_stop_hunt",
+      "09_reconnected_baseline"
+    ],
+    "stopped": {
+      "announcement_texts": [
+        "紧急：灰烬潮汐将提前平息",
+        "灰烬潮汐将至，击杀怪物经验提升"
+      ],
+      "auto_active": false,
+      "banner_texts": [
+        "紧急公告 · 紧急：灰烬潮汐将提前平息",
+        "活动结束 · 灰烬潮汐",
+        "月脉回响 · 稀有掉落"
+      ],
+      "bulletin": {
+        "announcements": [
+          {
+            "id": "4b2546de-935c-4832-8b57-518306137852",
+            "kind": "urgent",
+            "text": "紧急：灰烬潮汐将提前平息"
+          },
+          {
+            "id": "fb471126-ce35-4500-ae6f-6500ee77ed34",
+            "kind": "normal",
+            "text": "灰烬潮汐将至，击杀怪物经验提升"
+          }
+        ],
+        "events": []
+      },
+      "event_views": [],
+      "hud": {
+        "auto_active": false,
+        "banner_texts": [
+          "紧急公告 · 紧急：灰烬潮汐将提前平息",
+          "活动结束 · 灰烬潮汐",
+          "月脉回响 · 稀有掉落"
+        ],
+        "event_views": 0,
+        "map_name": "灰烬古道"
+      },
+      "instance_id": "SGWEJHUGORR363K6JYM5CMIM6D",
+      "instance_slot": 0,
+      "level": 1,
+      "map_id": "map.nightfall_ashroad",
+      "position": [
+        -10.8355884552002,
+        19.5465030670166
+      ],
+      "post_stop_xp_amounts": [
+        25
+      ],
+      "realm_id": "realm.p8.live_a_1709",
+      "self_id": "cb9eaff6-34bd-437e-86c9-df3e88c5f01a",
+      "stopped_xp_amount": 25,
+      "xp": 62
+    },
+    "urgent": {
+      "active_event": [
+        {
+          "display_name": "灰烬潮汐",
+          "id": "event.ash_tide",
+          "remaining_s": 287.859874,
+          "summary": "余烬潮汐漫过古道，击杀怪物获得的经验提升 50%。",
+          "xp_bonus_percent": 50
+        }
+      ],
+      "announcement_texts": [
+        "紧急：灰烬潮汐将提前平息",
+        "灰烬潮汐将至，击杀怪物经验提升"
+      ],
+      "auto_active": true,
+      "banner_texts": [
+        "月脉回响 · 稀有掉落",
+        "紧急公告 · 紧急：灰烬潮汐将提前平息"
+      ],
+      "bulletin": {
+        "announcements": [
+          {
+            "id": "4b2546de-935c-4832-8b57-518306137852",
+            "kind": "urgent",
+            "text": "紧急：灰烬潮汐将提前平息"
+          },
+          {
+            "id": "fb471126-ce35-4500-ae6f-6500ee77ed34",
+            "kind": "normal",
+            "text": "灰烬潮汐将至，击杀怪物经验提升"
+          }
+        ],
+        "events": [
+          {
+            "display_name": "灰烬潮汐",
+            "id": "event.ash_tide",
+            "remaining_s": 287.859874,
+            "summary": "余烬潮汐漫过古道，击杀怪物获得的经验提升 50%。",
+            "xp_bonus_percent": 50
+          }
+        ]
+      },
+      "event_views": [
+        {
+          "display_name": "灰烬潮汐",
+          "id": "event.ash_tide",
+          "remaining_s": 287.859874,
+          "summary": "余烬潮汐漫过古道，击杀怪物获得的经验提升 50%。",
+          "xp_bonus_percent": 50
+        }
+      ],
+      "hud": {
+        "auto_active": true,
+        "banner_texts": [
+          "月脉回响 · 稀有掉落",
+          "紧急公告 · 紧急：灰烬潮汐将提前平息"
+        ],
+        "event_views": 1,
+        "map_name": "灰烬古道"
+      },
+      "instance_id": "SGWEJHUGORR363K6JYM5CMIM6D",
+      "instance_slot": 0,
+      "level": 1,
+      "map_id": "map.nightfall_ashroad",
+      "position": [
+        -11.9049472808838,
+        19.9403381347656
+      ],
+      "realm_id": "realm.p8.live_a_1709",
+      "self_id": "cb9eaff6-34bd-437e-86c9-df3e88c5f01a",
+      "urgent_text": "紧急：灰烬潮汐将提前平息",
+      "xp": 37
+    }
+  },
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass"
+}

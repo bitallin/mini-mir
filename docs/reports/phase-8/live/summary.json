@@ -1,0 +1,215 @@
+{
+  "database": "p8_live_126224",
+  "realms": [
+    "realm.p8.live_a_1709",
+    "realm.p8.live_b_1709"
+  ],
+  "entered": {
+    "realm_id": "realm.p8.live_a_1709",
+    "map_id": "map.nightfall_ashroad",
+    "active_event": {
+      "display_name": "灰烬潮汐",
+      "id": "event.ash_tide",
+      "remaining_s": 295.623106,
+      "summary": "余烬潮汐漫过古道，击杀怪物获得的经验提升 50%。",
+      "xp_bonus_percent": 50
+    },
+    "announcement_texts": [
+      "灰烬潮汐将至，击杀怪物经验提升"
+    ],
+    "banner_texts": [
+      "公告 · 灰烬潮汐将至，击杀怪物经验提升"
+    ]
+  },
+  "online_presence": {
+    "realm_a_players_online": 1,
+    "realm_b_players_online": 0
+  },
+  "event_active": {
+    "first_xp_amount": 37,
+    "active_xp_amounts": [
+      37
+    ]
+  },
+  "urgent_push": {
+    "announcement_texts": [
+      "紧急：灰烬潮汐将提前平息",
+      "灰烬潮汐将至，击杀怪物经验提升"
+    ],
+    "banner_texts": [
+      "月脉回响 · 稀有掉落",
+      "紧急公告 · 紧急：灰烬潮汐将提前平息"
+    ]
+  },
+  "event_stopped": {
+    "stopped_xp_amount": 25,
+    "post_stop_xp_amounts": [
+      25
+    ],
+    "end_banner_texts": [
+      "月脉回响 · 稀有掉落",
+      "紧急公告 · 紧急：灰烬潮汐将提前平息",
+      "活动结束 · 灰烬潮汐"
+    ]
+  },
+  "reconnected": {
+    "recovery_ms": 434,
+    "old_instance": "SGWEJHUGORR363K6JYM5CMIM6D",
+    "instance_id": "Z5CDDDUYUO3ASA3YJUM5DV5V24",
+    "announcement_texts": [
+      "紧急：灰烬潮汐将提前平息",
+      "灰烬潮汐将至，击杀怪物经验提升"
+    ],
+    "banner_texts": [
+      "紧急公告 · 紧急：灰烬潮汐将提前平息"
+    ]
+  },
+  "screenshots": {
+    "01_realm_select": {
+      "width": 960,
+      "height": 540,
+      "bytes": 64947
+    },
+    "02_realm_switch_notice": {
+      "width": 960,
+      "height": 540,
+      "bytes": 66741
+    },
+    "03_cross_realm_characters": {
+      "width": 960,
+      "height": 540,
+      "bytes": 74449
+    },
+    "04_world_event_banner": {
+      "width": 960,
+      "height": 540,
+      "bytes": 297412
+    },
+    "05_event_hunt_bonus": {
+      "width": 960,
+      "height": 540,
+      "bytes": 502355
+    },
+    "06_urgent_announcement": {
+      "width": 960,
+      "height": 540,
+      "bytes": 492587
+    },
+    "07_event_ended": {
+      "width": 960,
+      "height": 540,
+      "bytes": 483851
+    },
+    "08_after_stop_hunt": {
+      "width": 960,
+      "height": 540,
+      "bytes": 485325
+    },
+    "09_reconnected_baseline": {
+      "width": 960,
+      "height": 540,
+      "bytes": 483920
+    }
+  },
+  "client": {
+    "process": {
+      "exit_code": 0,
+      "log": "client-live.log"
+    },
+    "renderer": {
+      "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+      "driver": "opengl3",
+      "method": "gl_compatibility",
+      "viewport": [
+        960.0,
+        540.0
+      ]
+    },
+    "frame_time": {
+      "avg": 0.053,
+      "count": 189,
+      "max": 0.144,
+      "p50": 0.05,
+      "p95": 0.071,
+      "p99": 0.142,
+      "peak_draw_calls": 185,
+      "peak_objects": 476,
+      "peak_primitives": 126796,
+      "peak_static_memory_bytes": 158930567,
+      "static_memory_bytes": 156572006
+    },
+    "draw_calls_by_shot": {
+      "01_realm_select": {
+        "draw_calls": 42,
+        "objects": 204,
+        "primitives": 5108
+      },
+      "02_realm_switch_notice": {
+        "draw_calls": 42,
+        "objects": 209,
+        "primitives": 5118
+      },
+      "03_cross_realm_characters": {
+        "draw_calls": 40,
+        "objects": 217,
+        "primitives": 4742
+      },
+      "04_world_event_banner": {
+        "draw_calls": 137,
+        "objects": 373,
+        "primitives": 106204
+      },
+      "05_event_hunt_bonus": {
+        "draw_calls": 185,
+        "objects": 458,
+        "primitives": 126126
+      },
+      "06_urgent_announcement": {
+        "draw_calls": 181,
+        "objects": 470,
+        "primitives": 126504
+      },
+      "07_event_ended": {
+        "draw_calls": 175,
+        "objects": 434,
+        "primitives": 126650
+      },
+      "08_after_stop_hunt": {
+        "draw_calls": 170,
+        "objects": 436,
+        "primitives": 126556
+      },
+      "09_reconnected_baseline": {
+        "draw_calls": 157,
+        "objects": 388,
+        "primitives": 124946
+      }
+    }
+  },
+  "database_checks": {
+    "announcements": [
+      "realm.p8.live_a_1709:active:2",
+      "realm.p8.live_b_1709:active:1"
+    ],
+    "event": "stopped,2",
+    "audit_a": [
+      "announcement.publish:2",
+      "event.start:1",
+      "event.stop:1"
+    ],
+    "ops_requests": 5,
+    "characters": {
+      "realm_a": 1,
+      "realm_b": 0
+    }
+  },
+  "exit_codes": {
+    "a": 0,
+    "b": 0
+  },
+  "server_restart": {
+    "kill_code": -9,
+    "restart_port_same": true
+  },
+  "result": "pass"
+}

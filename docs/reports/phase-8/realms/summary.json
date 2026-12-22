@@ -1,0 +1,132 @@
+{
+  "database": "p8_realms_995047",
+  "realms": [
+    "realm.p8.realms_a_9700",
+    "realm.p8.realms_b_9700"
+  ],
+  "initial_catalog": [
+    {
+      "api_base": "http://127.0.0.1:41302",
+      "capacity_sessions": 48,
+      "content_version": "6faec30e6e93247e938cd4e050d83183e21e197942606122b70d8b1b6e0b9c5c",
+      "display_name": "晨曦之门",
+      "id": "realm.p8.realms_a_9700",
+      "map_id": "map.nightfall_ashroad",
+      "map_instances": 2,
+      "max_characters_per_account": 4,
+      "max_players_per_map": 24,
+      "players_online": 0,
+      "status": "open"
+    },
+    {
+      "api_base": "http://127.0.0.1:52017",
+      "capacity_sessions": 48,
+      "content_version": "6faec30e6e93247e938cd4e050d83183e21e197942606122b70d8b1b6e0b9c5c",
+      "display_name": "暮色港湾",
+      "id": "realm.p8.realms_b_9700",
+      "map_id": "map.nightfall_ashroad",
+      "map_instances": 2,
+      "max_characters_per_account": 4,
+      "max_players_per_map": 24,
+      "players_online": 0,
+      "status": "open"
+    }
+  ],
+  "content_version": "6faec30e6e93247e938cd4e050d83183e21e197942606122b70d8b1b6e0b9c5c",
+  "account": {
+    "username": "realm_970035",
+    "character_a": "df61e5b8-1457-457e-9977-e148059174a3",
+    "character_b": "4eee7d19-9f11-494a-8513-155b13cd9006",
+    "character_limit": "character_limit",
+    "cross_realm_enter": "character_not_found",
+    "ticket_ws_path": "/world?slot=0"
+  },
+  "ticket_rejection": {
+    "cross_realm": {
+      "code": "ticket_invalid",
+      "type": "rejected"
+    },
+    "forged": {
+      "code": "ticket_invalid",
+      "type": "rejected"
+    }
+  },
+  "maintenance_enter": {
+    "closed_status": 503,
+    "realm_closed_code": "realm_closed",
+    "restored_status": 200
+  },
+  "announcements": {
+    "a_reads_a": [
+      {
+        "expires_at": "2026-12-21T11:55:16Z",
+        "id": "1ca5c812-2b04-4ca1-9577-c049b32d30ce",
+        "kind": "normal",
+        "text": "晨曦之门公告"
+      }
+    ],
+    "a_reads_b": [
+      {
+        "expires_at": "2026-12-21T11:55:16Z",
+        "id": "cdc6ab62-ea81-44ff-ab0b-72406b22c410",
+        "kind": "urgent",
+        "text": "暮色港湾紧急公告"
+      }
+    ],
+    "b_reads_a": [
+      {
+        "expires_at": "2026-12-21T11:55:16Z",
+        "id": "1ca5c812-2b04-4ca1-9577-c049b32d30ce",
+        "kind": "normal",
+        "text": "晨曦之门公告"
+      }
+    ]
+  },
+  "realm_b_killed": -9,
+  "offline_detection_s": 2.47,
+  "restart_maintenance": {
+    "api_base": "http://127.0.0.1:52017",
+    "capacity_sessions": 48,
+    "content_version": "6faec30e6e93247e938cd4e050d83183e21e197942606122b70d8b1b6e0b9c5c",
+    "display_name": "暮色港湾",
+    "id": "realm.p8.realms_b_9700",
+    "map_id": "map.nightfall_ashroad",
+    "map_instances": 2,
+    "max_characters_per_account": 4,
+    "max_players_per_map": 24,
+    "players_online": 0,
+    "status": "maintenance"
+  },
+  "heartbeat_restored": {
+    "api_base": "http://127.0.0.1:52017",
+    "capacity_sessions": 48,
+    "content_version": "6faec30e6e93247e938cd4e050d83183e21e197942606122b70d8b1b6e0b9c5c",
+    "display_name": "暮色港湾",
+    "id": "realm.p8.realms_b_9700",
+    "map_id": "map.nightfall_ashroad",
+    "map_instances": 2,
+    "max_characters_per_account": 4,
+    "max_players_per_map": 24,
+    "players_online": 0,
+    "status": "open"
+  },
+  "offline_entry": {
+    "api_base": "http://127.0.0.1:52017",
+    "capacity_sessions": 48,
+    "content_version": "6faec30e6e93247e938cd4e050d83183e21e197942606122b70d8b1b6e0b9c5c",
+    "display_name": "暮色港湾",
+    "id": "realm.p8.realms_b_9700",
+    "map_id": "map.nightfall_ashroad",
+    "map_instances": 2,
+    "max_characters_per_account": 4,
+    "max_players_per_map": 24,
+    "players_online": 0,
+    "status": "offline"
+  },
+  "db_realm_rows": "2",
+  "exit_codes": {
+    "a": 0,
+    "b": 0
+  },
+  "result": "pass"
+}

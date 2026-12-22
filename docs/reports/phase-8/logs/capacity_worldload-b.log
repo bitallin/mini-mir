@@ -1,0 +1,1 @@
+PASS world load 25 sessions: tick p95 9.838 ms, peak RSS 25064 KiB, 2000 snapshots; /data/nlp/ligen/mini-legend/build/phase8/capacity/realm-b.json

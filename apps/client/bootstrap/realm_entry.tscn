@@ -80,6 +80,22 @@ layout_mode = 2
 mouse_filter = 2
 color = Color(0.66, 0.52, 0.31, 0.45)
 
+[node name="RealmRow" type="HBoxContainer" parent="Center/Card/Margin/Stack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RealmCaption" type="Label" parent="Center/Card/Margin/Stack/RealmRow"]
+layout_mode = 2
+text = "区服"
+
+[node name="RealmList" type="HBoxContainer" parent="Center/Card/Margin/Stack/RealmRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
 [node name="AuthPanel" type="VBoxContainer" parent="Center/Card/Margin/Stack"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -183,6 +199,12 @@ text = "进入灰烬古道"
 unique_name_in_owner = true
 layout_mode = 2
 text = "退出账号"
+
+[node name="RealmNotice" type="Label" parent="Center/Card/Margin/Stack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+autowrap_mode = 2
 
 [node name="Message" type="Label" parent="Center/Card/Margin/Stack"]
 unique_name_in_owner = true

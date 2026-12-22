@@ -15,6 +15,9 @@ const FEEDBACK = preload("res://combat/feedback_settings.gd")
 const VIGNETTE_SHADER = preload("res://combat/combat_vignette.gdshader")
 const UI = preload("res://combat/combat_ui.gd")
 const BAG = preload("res://combat/combat_bag.gd")
+const ATLAS_PAINTER = preload("res://combat/combat_hud_painter.gd")
+
+static var _atlas_building := false
 
 const PAPER := Color("#fff1d6")
 const GOLD := Color("#f3cd7c")
@@ -24,31 +27,56 @@ const MUTED := Color("#8e8578")
 const RED := Color("#b72532")
 const RED_LIGHT := Color("#f06a55")
 const TEAL := Color("#8ee6d1")
+const BLUE := Color("#2864a0")
+const XP_TINT := Color("#937245")
+const JADE := Color("#20bba7")
+const GREEN := Color("#9bd68a")
 const DARK := Color("#11161ae8")
 const DARK_DEEP := Color("#0c1014f2")
 const WARN := Color("#ffb45c")
 const OUTLINE := Color("#0b0c0d")
 
 const IGNORE := Control.MOUSE_FILTER_IGNORE
-const IDENTITY_SIZE := Vector2(292, 92)
-const TARGET_SIZE := Vector2(268, 48)
-const MINIMAP_SIZE := Vector2(132, 132)
-const BAG_SIZE := Vector2(44, 44)
-const PICKUP_SIZE := Vector2(140, 44)
-const SKILL_SIZE := Vector2(60, 60)
-const SKILL_RADIUS := 30.0
-const AUTO_SIZE := Vector2(96, 36)
+# Nightfall 960x540 baseline geometry (docs/reports/phase-2/nightfall/hud.png).
+const SAFE_MARGIN := 12.0
+const HEADER_WIDTH := 936.0
+const IDENTITY_SIZE := Vector2(344, 101)
+const TARGET_SIZE := Vector2(226, 45)
+const MINIMAP_SIZE := Vector2(103, 114)
+const NAV_SIZE := Vector2(244, 43)
+const BAG_SIZE := Vector2(34, 40)
+const ACTIONS_SIZE := Vector2(248, 188)
+const PICKUP_SIZE := Vector2(310, 29)
+const SKILL_SIZE := Vector2(58, 58)
+const SKILL_RADIUS := 29.0
+const AUTO_SIZE := Vector2(40, 40)
 const DUEL_SIZE := Vector2(124, 36)
+const EVENT_SIZE := Vector2(148, 28)
 const DUEL_RANGE := 18.0
-const QUEST_SIZE := Vector2(236, 72)
+const QUEST_SIZE := Vector2(156, 103)
+const RAIL_SIZE := Vector2(31, 174)
+const CHAT_SIZE := Vector2(389, 33)
+const NETWORK_SIZE := Vector2(154, 16)
 const INTERACT_SIZE := Vector2(236, 36)
 const DIALOGUE_SIZE := Vector2(440, 124)
-const STICK_RADIUS := 52.0
-const ATTACK_RADIUS := 46.0
-const MARGIN := 16.0
+const STICK_SIZE := 111.0
+const STICK_RADIUS := 55.5
+const ATTACK_SIZE := 93.0
+const ATTACK_RADIUS := 46.5
 const EDGE_BANDS := 10
 const EDGE_DEPTH := 42.0
 const MINIMAP_PX_PER_M := 8.3
+const TOP_ENTRIES := [
+	["gift", "活动"], ["badge", "赛季"], ["banner", "行会"], ["helm", "角色"],
+	["shop", "商城"], ["bag", "背包"], ["grid", "菜单"],
+]
+const SIDE_ENTRIES := [
+	["flag", "任务"], ["horn", "组队"], ["people", "社交"], ["mail", "邮件"], ["gear", "设置"],
+]
+const SKILL_SLOTS := [
+	[Vector2(125, 67), "flare"], [Vector2(67, 101), "vortex"],
+	[Vector2(30, 156), "slash"], [Vector2(98, 156), "ice"],
+]
 
 var camera: Camera3D
 var reduced_effects := false
@@ -120,6 +148,10 @@ var portals: Array = []
 var duel_opponent_id := ""
 var duel_invite_from := ""
 var duel_invite_name := ""
+var event_views: Array[Dictionary] = []
+var bulletin: Dictionary = {"announcements": [], "events": []}
+var _announcement_seen: Dictionary = {}
+var _active_event_ids: Dictionary = {}
 var dialogue_visible := false
 var dialogue_title := ""
 var dialogue_text := ""
@@ -140,6 +172,8 @@ var _stick_vector := Vector2.ZERO
 var _fonts: Dictionary = {}
 var _styles: Dictionary = {}
 var _banners: Array[Dictionary] = []
+var _quest_collapsed := false
+var _text_queue: Array = []
 var _vignette: ColorRect
 var _vignette_material: ShaderMaterial
 
@@ -159,6 +193,36 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 	resized.connect(_update_vignette)
 	set_process(true)
+	if DisplayServer.get_name() != "headless":
+		_prepare_atlas.call_deferred()
+
+
+func _prepare_atlas() -> void:
+	if _atlas_building or UI.atlas_ready():
+		return
+	_atlas_building = true
+	var job := SubViewport.new()
+	job.size = UI.ATLAS_SIZE
+	job.transparent_bg = true
+	job.disable_3d = true
+	job.gui_disable_input = true
+	job.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(job)
+	var painter: Control = ATLAS_PAINTER.new()
+	painter.position = Vector2.ZERO
+	painter.size = Vector2(UI.ATLAS_SIZE)
+	job.add_child(painter)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(job):
+		_atlas_building = false
+		return
+	var image: Image = job.get_texture().get_image()
+	job.queue_free()
+	_atlas_building = false
+	if image != null and not image.is_empty():
+		UI.install_atlas(image)
+		queue_redraw()
 
 
 func _build_vignette() -> void:
@@ -482,6 +546,90 @@ func clear_transients() -> void:
 	hurt = 0.0
 
 
+func set_bulletin(value: Dictionary, initial := false) -> void:
+	var announcements_raw: Variant = value.get("announcements", [])
+	var events_raw: Variant = value.get("events", [])
+	var announcements: Array = announcements_raw if announcements_raw is Array else []
+	var incoming_events: Array[Dictionary] = []
+	if events_raw is Array:
+		for entry: Variant in events_raw:
+			if not entry is Dictionary:
+				continue
+			var record: Dictionary = entry
+			var id := String(record.get("id", ""))
+			if id.is_empty():
+				continue
+			incoming_events.append({
+				"id": id,
+				"display_name": String(record.get("display_name", "活动")),
+				"summary": String(record.get("summary", "")),
+				"remaining_s": float(record.get("remaining_s", 0.0)),
+				"xp_bonus_percent": int(record.get("xp_bonus_percent", 0)),
+			})
+	var current_ids: Dictionary = {}
+	for entry: Variant in announcements:
+		if entry is Dictionary:
+			var id := String((entry as Dictionary).get("id", ""))
+			if not id.is_empty():
+				current_ids[id] = true
+	if initial:
+		if not announcements.is_empty() and announcements[0] is Dictionary:
+			_show_announcement_banner(announcements[0] as Dictionary)
+		for id: String in current_ids:
+			_announcement_seen[id] = true
+	else:
+		var unseen: Array[Dictionary] = []
+		for entry: Variant in announcements:
+			if not entry is Dictionary:
+				continue
+			var record: Dictionary = entry
+			var id := String(record.get("id", ""))
+			if id.is_empty() or _announcement_seen.has(id):
+				continue
+			_announcement_seen[id] = true
+			unseen.append(record)
+		for index in range(unseen.size() - 1, -1, -1):
+			_show_announcement_banner(unseen[index])
+		for id: String in _announcement_seen.keys():
+			if not current_ids.has(id):
+				_announcement_seen.erase(id)
+	var next_active: Dictionary = {}
+	for entry in incoming_events:
+		next_active[String(entry["id"])] = entry
+	if not initial:
+		for id: String in next_active:
+			if _active_event_ids.has(id):
+				continue
+			var entry: Dictionary = next_active[id]
+			add_banner("活动开启 · %s · 经验 +%d%%" % [
+				String(entry.get("display_name", "活动")), int(entry.get("xp_bonus_percent", 0))], GOLD, 3.2)
+			if ui_audio != null:
+				ui_audio.play("ready")
+		for id: String in _active_event_ids:
+			if next_active.has(id):
+				continue
+			var old_entry: Dictionary = _active_event_ids[id]
+			add_banner("活动结束 · %s" % String(old_entry.get("display_name", "活动")), ASH, 2.8)
+	event_views = incoming_events
+	_active_event_ids = next_active.duplicate(true)
+	bulletin = {"announcements": announcements, "events": incoming_events}
+	queue_redraw()
+
+
+func clear_bulletin() -> void:
+	event_views = []
+	_active_event_ids = {}
+	_announcement_seen = {}
+	bulletin = {"announcements": [], "events": []}
+	queue_redraw()
+
+
+func _show_announcement_banner(entry: Dictionary) -> void:
+	var urgent := String(entry.get("kind", "normal")) == "urgent"
+	var text := ("紧急公告 · " if urgent else "公告 · ") + String(entry.get("text", ""))
+	add_banner(text, WARN if urgent else GOLD, 6.0)
+
+
 func move_vector() -> Vector2:
 	if not online or (has_self and not self_alive) or input_blocked():
 		return Vector2.ZERO
@@ -513,33 +661,71 @@ func _safe_area() -> Rect2:
 
 
 func layout_rects() -> Dictionary:
-	var area := _safe_area()
-	var identity := Rect2(area.position + Vector2(MARGIN, 14.0), IDENTITY_SIZE)
-	var minimap_rect := Rect2(Vector2(area.end.x - MARGIN - MINIMAP_SIZE.x, area.position.y + 14.0), MINIMAP_SIZE)
-	var target := Rect2(Vector2(area.get_center().x - TARGET_SIZE.x * 0.5, area.position.y + 14.0), TARGET_SIZE)
-	var stick_center := Vector2(area.position.x + MARGIN + STICK_RADIUS, area.end.y - MARGIN - STICK_RADIUS)
-	var attack_center := Vector2(area.end.x - MARGIN - ATTACK_RADIUS, area.end.y - MARGIN - ATTACK_RADIUS)
-	var stick := Rect2(stick_center - Vector2(STICK_RADIUS, STICK_RADIUS), Vector2(STICK_RADIUS * 2.0, STICK_RADIUS * 2.0))
-	var attack := Rect2(attack_center - Vector2(ATTACK_RADIUS, ATTACK_RADIUS), Vector2(ATTACK_RADIUS * 2.0, ATTACK_RADIUS * 2.0))
-	var hint := Rect2(Vector2(area.position.x + MARGIN, stick.position.y - 52.0), Vector2(268.0, 42.0))
-	var change_server := Rect2(Vector2(minimap_rect.end.x - 92.0, minimap_rect.end.y + 8.0), Vector2(92.0, 28.0))
-	var bag := Rect2(Vector2(minimap_rect.position.x - 52.0, minimap_rect.position.y + 8.0), BAG_SIZE)
-	var pickup := Rect2(Vector2(attack.end.x - PICKUP_SIZE.x, attack.position.y - 10.0 - PICKUP_SIZE.y), PICKUP_SIZE)
-	var skill := Rect2(Vector2(attack.position.x - 10.0 - SKILL_SIZE.x,
-		attack.position.y + (ATTACK_RADIUS * 2.0 - SKILL_SIZE.y) * 0.5), SKILL_SIZE)
-	var auto_rect := Rect2(Vector2(pickup.position.x - 8.0 - AUTO_SIZE.x,
-		pickup.position.y + (PICKUP_SIZE.y - AUTO_SIZE.y) * 0.5), AUTO_SIZE)
-	var quest_rect := Rect2(Vector2(area.position.x + MARGIN, area.position.y + 114.0), QUEST_SIZE)
-	var duel_rect := Rect2(Vector2(pickup.end.x - DUEL_SIZE.x, pickup.position.y - 8.0 - DUEL_SIZE.y), DUEL_SIZE)
-	var interact := Rect2(Vector2(area.position.x + MARGIN, quest_rect.position.y + QUEST_SIZE.y + 8.0), INTERACT_SIZE)
-	var dialogue := Rect2(Vector2(area.get_center().x - DIALOGUE_SIZE.x * 0.5,
-		area.get_center().y - 32.0), DIALOGUE_SIZE)
+	var frame := _safe_area()
+	var safe := frame.grow(-SAFE_MARGIN)
+	var scale := minf(1.0, safe.size.x / HEADER_WIDTH)
+	var origin := safe.position
+	var header_w := safe.size.x / scale
+	var hr := func(local: Rect2) -> Rect2:
+		return Rect2(origin + local.position * scale, local.size * scale)
+	var identity: Rect2 = hr.call(Rect2(Vector2.ZERO, IDENTITY_SIZE))
+	var target: Rect2 = hr.call(Rect2(Vector2((header_w - TARGET_SIZE.x) * 0.5, 2.0), TARGET_SIZE))
+	var map_local := Rect2(Vector2(header_w - MINIMAP_SIZE.x, 0.0), MINIMAP_SIZE)
+	var minimap_rect: Rect2 = hr.call(map_local)
+	var nav_local := Rect2(Vector2(map_local.position.x - NAV_SIZE.x - 1.0, 0.0), NAV_SIZE)
+	var nav: Rect2 = hr.call(nav_local)
+	var change_local := Rect2(map_local.position + Vector2(0.0, 94.0), Vector2(103.0, 18.0))
+	var change_server: Rect2 = hr.call(change_local)
+	var event_rect := Rect2(Vector2(change_server.position.x - 6.0 - EVENT_SIZE.x,
+		change_server.get_center().y - EVENT_SIZE.y * 0.5), EVENT_SIZE)
+	var nav_slots: Array[Rect2] = []
+	for index in TOP_ENTRIES.size():
+		nav_slots.append(hr.call(Rect2(nav_local.position + Vector2(index * 35.0, 0.0), Vector2(34.0, 40.0))))
+	var bag: Rect2 = nav_slots[5]
+	var quest_rect := Rect2(safe.position + Vector2(0.0, 104.0), QUEST_SIZE)
+	var quest_heading := Rect2(quest_rect.position, Vector2(QUEST_SIZE.x, 25.0))
+	var rail_rect := Rect2(safe.position + Vector2(0.0, 215.0), RAIL_SIZE)
+	var rail_slots: Array[Rect2] = []
+	for index in SIDE_ENTRIES.size():
+		rail_slots.append(Rect2(rail_rect.position + Vector2(0.0, 2.0 + index * 34.0), Vector2(31.0, 34.0)))
+	var stick_rect := Rect2(Vector2(safe.position.x + 50.0, safe.end.y - 162.0), Vector2(STICK_SIZE, STICK_SIZE))
+	var stick_c := stick_rect.get_center()
+	var actions_origin := Vector2(safe.end.x - ACTIONS_SIZE.x, safe.end.y - 222.0)
+	var attack_c := actions_origin + Vector2(178.0, 134.0)
+	var attack := Rect2(attack_c - Vector2(ATTACK_RADIUS, ATTACK_RADIUS), Vector2(ATTACK_RADIUS * 2.0, ATTACK_RADIUS * 2.0))
+	var skill_c := actions_origin + Vector2(125.0, 67.0)
+	var skill := Rect2(skill_c - Vector2(SKILL_RADIUS, SKILL_RADIUS), SKILL_SIZE)
+	var auto_c := actions_origin + Vector2(225.0, 70.0)
+	var auto_rect := Rect2(auto_c - AUTO_SIZE * 0.5, AUTO_SIZE)
+	var aim_c := actions_origin + Vector2(171.0, 23.0)
+	var aim := Rect2(aim_c - Vector2(20.0, 20.0), Vector2(40.0, 40.0))
+	var potion_c := actions_origin + Vector2(225.0, 23.0)
+	var potion := Rect2(potion_c - Vector2(22.5, 22.5), Vector2(45.0, 45.0))
+	var cycle_c := actions_origin + Vector2(228.0, 174.0)
+	var cycle := Rect2(cycle_c - Vector2(14.0, 14.0), Vector2(28.0, 28.0))
+	var actions := Rect2(actions_origin, ACTIONS_SIZE)
+	var chat := Rect2(Vector2(safe.get_center().x - CHAT_SIZE.x * 0.5, safe.end.y - CHAT_SIZE.y - 2.0), CHAT_SIZE)
+	var pickup := Rect2(Vector2(safe.get_center().x - PICKUP_SIZE.x * 0.5, chat.position.y - 34.0), PICKUP_SIZE)
+	var interact := Rect2(Vector2(safe.get_center().x - INTERACT_SIZE.x * 0.5,
+		pickup.position.y - 8.0 - INTERACT_SIZE.y), INTERACT_SIZE)
+	var network := Rect2(Vector2(safe.position.x + 6.0, safe.end.y - 18.0), NETWORK_SIZE)
+	var duel_rect := Rect2(Vector2(safe.end.x - DUEL_SIZE.x,
+		safe.position.y + MINIMAP_SIZE.y * scale + 8.0), DUEL_SIZE)
+	var dialogue := Rect2(Vector2(safe.get_center().x - DIALOGUE_SIZE.x * 0.5,
+		actions_origin.y - DIALOGUE_SIZE.y - 4.0), DIALOGUE_SIZE)
 	return {
-		"area": area, "identity": identity, "target": target, "minimap": minimap_rect,
-		"stick": stick, "stick_center": stick_center, "attack": attack, "attack_center": attack_center,
-		"hint": hint, "change_server": change_server, "bag": bag, "pickup": pickup,
-		"skill": skill, "skill_center": skill.get_center(), "auto": auto_rect, "duel": duel_rect,
-		"quest": quest_rect, "interact": interact, "dialogue": dialogue,
+		"area": frame, "safe": safe, "header_scale": scale, "header_width": header_w,
+		"identity": identity, "target": target, "nav": nav, "minimap": minimap_rect,
+		"change_server": change_server, "event": event_rect, "bag": bag,
+		"bag_size": BAG_SIZE, "nav_slots": nav_slots,
+		"quest": quest_rect, "quest_heading": quest_heading,
+		"rail": rail_rect, "rail_slots": rail_slots,
+		"stick": stick_rect, "stick_center": stick_c,
+		"actions": actions, "attack": attack, "attack_center": attack_c,
+		"skill": skill, "skill_center": skill_c, "auto": auto_rect,
+		"aim": aim, "potion": potion, "cycle": cycle,
+		"pickup": pickup, "interact": interact, "hint": chat, "chat": chat,
+		"network": network, "dialogue": dialogue, "duel": duel_rect,
 	}
 
 
@@ -569,6 +755,15 @@ func _process(delta: float) -> void:
 		if float(entry["age"]) < float(entry["duration"]):
 			kept_banners.append(entry)
 	_banners = kept_banners
+	if not event_views.is_empty():
+		var remaining_events: Array[Dictionary] = []
+		for entry in event_views:
+			entry["remaining_s"] = float(entry.get("remaining_s", 0.0)) - delta
+			if float(entry["remaining_s"]) > 0.0:
+				remaining_events.append(entry)
+		if remaining_events.size() != event_views.size():
+			queue_redraw()
+		event_views = remaining_events
 	if visible:
 		queue_redraw()
 
@@ -840,12 +1035,43 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 		_toggle_bag()
 		return true
 	if change_server_available and _change_server_rect.has_point(point):
-		if ui_audio != null:
-			ui_audio.play("tap")
+		_play_ui("tap")
 		change_server_requested.emit()
 		return true
 	var rects := layout_rects()
+	if (rects["quest_heading"] as Rect2).has_point(point):
+		_quest_collapsed = not _quest_collapsed
+		_play_ui("tap")
+		queue_redraw()
+		return true
+	var nav_slots: Array = rects["nav_slots"]
+	for slot_index in nav_slots.size():
+		if (nav_slots[slot_index] as Rect2).has_point(point):
+			if slot_index == 5:
+				_toggle_bag()
+			else:
+				_play_ui("cancel")
+			return true
+	var rail_slots: Array = rects["rail_slots"]
+	for slot_index in rail_slots.size():
+		if (rail_slots[slot_index] as Rect2).has_point(point):
+			if slot_index == 0:
+				_quest_collapsed = not _quest_collapsed
+				_play_ui("tap")
+				queue_redraw()
+			else:
+				_play_ui("cancel")
+			return true
 	if online and has_self and not input_blocked():
+		if (rects["aim"] as Rect2).has_point(point):
+			_toggle_aim()
+			return true
+		if (rects["cycle"] as Rect2).has_point(point):
+			_tap_cycle()
+			return true
+		if (rects["potion"] as Rect2).has_point(point):
+			_play_ui("cancel")
+			return true
 		if _duel_button_active() and (rects["duel"] as Rect2).has_point(point):
 			_request_duel()
 			return true
@@ -1117,8 +1343,34 @@ func _release_pointer(index: int) -> void:
 		_reset_stick()
 
 
+func _play_ui(clip: String) -> void:
+	if ui_audio != null:
+		ui_audio.play(clip)
+
+
+func _toggle_aim() -> void:
+	if not _can_select() or target_view.is_empty():
+		_play_ui("cancel")
+		return
+	if bool(target_view.get("selected", false)):
+		_request_target("")
+	elif not target_id.is_empty():
+		_request_target(target_id)
+	else:
+		_play_ui("cancel")
+
+
+func _tap_cycle() -> void:
+	if not _can_select():
+		return
+	if _selectable_monsters().is_empty():
+		_play_ui("cancel")
+		return
+	_cycle_target()
+
+
 func _update_stick(point: Vector2) -> void:
-	_stick_vector = ((point - stick_center()) / (STICK_RADIUS * 0.58)).limit_length(1.0)
+	_stick_vector = ((point - stick_center()) / 40.0).limit_length(1.0)
 	if _stick_vector.length() < 0.12:
 		_stick_vector = Vector2.ZERO
 
@@ -1179,6 +1431,14 @@ func _style(fill: Color, edge: Color, radius := 7, border := 1, shadow := true) 
 
 
 func _plate(rect: Rect2, fill: Color, edge: Color, radius := 7, border := 1, shadow := true) -> void:
+	if UI.atlas_ready():
+		if shadow and not reduced_effects:
+			UI.nine_patch(self, "panel_fill", rect.grow(2.0), Color(0.016, 0.024, 0.03, 0.32))
+		if fill.a > 0.0:
+			UI.nine_patch(self, "panel_fill", rect, fill)
+		if edge.a > 0.0:
+			UI.nine_patch(self, "panel_edge", rect, edge)
+		return
 	draw_style_box(_style(fill, edge, radius, border, shadow), rect)
 
 
@@ -1186,10 +1446,50 @@ func _text(font_size: int, pos: Vector2, text: String, tint: Color,
 		align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0, bold := false, outline := 0) -> void:
 	if text.is_empty():
 		return
-	var font: Font = _fonts[700 if bold else 500]
-	if outline > 0:
-		draw_string_outline(font, pos, text, align, width, font_size, outline, Color(OUTLINE, 0.88))
-	draw_string(font, pos, text, align, width, font_size, tint)
+	_text_queue.append({
+		"size": font_size, "pos": pos, "text": text, "tint": tint,
+		"align": align, "width": width, "bold": bold, "outline": outline,
+	})
+
+
+func _text_key(item: Dictionary) -> int:
+	return int(item["size"]) * 10 + (1 if bool(item["bold"]) else 0)
+
+
+func _text_less(a: Dictionary, b: Dictionary) -> bool:
+	var ka := _text_key(a)
+	var kb := _text_key(b)
+	if ka != kb:
+		return ka < kb
+	return bool(a["outline"]) and not bool(b["outline"])
+
+
+func _flush_text() -> void:
+	if _text_queue.is_empty():
+		return
+	var items: Array = _text_queue
+	_text_queue = []
+	var outlined: Array = []
+	var plain: Array = []
+	for item in items:
+		if int(item["outline"]) > 0:
+			outlined.append(item)
+		else:
+			plain.append(item)
+	outlined.sort_custom(_text_less)
+	plain.sort_custom(_text_less)
+	for item in outlined:
+		var font: Font = _fonts[700 if bool(item["bold"]) else 500]
+		draw_string_outline(font, item["pos"], String(item["text"]), int(item["align"]),
+			float(item["width"]), int(item["size"]), int(item["outline"]), Color(OUTLINE, 0.88))
+	for item in plain:
+		var font: Font = _fonts[700 if bool(item["bold"]) else 500]
+		draw_string(font, item["pos"], String(item["text"]), int(item["align"]),
+			float(item["width"]), int(item["size"]), item["tint"])
+	for item in outlined:
+		var font: Font = _fonts[700 if bool(item["bold"]) else 500]
+		draw_string(font, item["pos"], String(item["text"]), int(item["align"]),
+			float(item["width"]), int(item["size"]), item["tint"])
 
 
 func _src_color(base: Color, alpha: float) -> Color:
@@ -1197,6 +1497,7 @@ func _src_color(base: Color, alpha: float) -> Color:
 
 
 func _draw() -> void:
+	_text_queue.clear()
 	if input_blocked():
 		# The bag modal draws its own scrim and panel; gameplay HUD stays hidden.
 		return
@@ -1204,40 +1505,41 @@ func _draw() -> void:
 	var area: Rect2 = rects["area"]
 	if camera != null and is_instance_valid(camera) and has_self:
 		_draw_world_badges(area)
-	_draw_identity(rects["identity"], area)
+		_flush_text()
+	_draw_header(rects)
+	_flush_text()
 	_draw_quest_tracker(rects["quest"], area)
-	if not target_view.is_empty():
-		_draw_target(rects["target"])
-	_draw_minimap(rects["minimap"])
-	if drop_views.is_empty() and not _pickup_button_active() and not _interact_active() and not _duel_button_active():
-		_draw_hint(rects["hint"])
-	_draw_stick(rects["stick_center"])
-	_draw_attack(rects["attack_center"])
-	if not skill_id.is_empty():
-		_draw_skill_button(rects["skill_center"])
-	if online and has_self:
-		_draw_auto_button(rects["auto"])
+	_flush_text()
+	_draw_rail(rects["rail"], rects)
+	_flush_text()
+	_draw_stick(rects["stick"])
+	_draw_actions(rects)
+	_flush_text()
 	if _duel_button_active():
 		_draw_duel_button(rects["duel"])
 	if _interact_active():
 		_draw_interact_button(rects["interact"])
 	if _pickup_button_active():
 		_draw_pickup_button(rects["pickup"])
-	if has_self and has_growth and not input_blocked():
-		_draw_bag_button(rects["bag"])
-	if change_server_available:
-		_draw_change_server(rects["change_server"])
+	if online and has_self and not event_views.is_empty():
+		_draw_event_chip(rects["event"])
+	_flush_text()
+	_draw_footer_chat(rects["chat"], area)
+	_draw_network(rects["network"], area)
+	_flush_text()
 	if camera != null and is_instance_valid(camera):
 		_draw_floaters(area)
+		_flush_text()
 	_draw_banners(area)
+	_flush_text()
 	if dialogue_visible:
 		_draw_dialogue(rects["dialogue"], area)
+		_flush_text()
 	if has_self and not self_alive:
 		_draw_death(area)
 	elif not online:
 		_draw_offline(area)
-
-
+	_flush_text()
 
 
 func _project(world_pos: Vector3) -> Vector2:
@@ -1257,22 +1559,18 @@ func _draw_world_badges(area: Rect2) -> void:
 		var font: Font = _fonts[700]
 		var label_width: float = font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		var plate_width := maxf(74.0, label_width + 18.0)
-		UI.plate(self, Rect2(npc_pos + Vector2(-plate_width * 0.5, -13.0), Vector2(plate_width, 22.0 if title_text.is_empty() else 34.0)),
+		_plate(Rect2(npc_pos + Vector2(-plate_width * 0.5, -13.0), Vector2(plate_width, 22.0 if title_text.is_empty() else 34.0)),
 			Color("#0d1014dc"), _src_color(GOLD if bool(view.get("in_range", false)) else BRASS, 0.72), 5, 1, false)
 		_text(11, npc_pos + Vector2(-90, 3.0), name_text, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
 		if not title_text.is_empty():
 			_text(9, npc_pos + Vector2(-90, 16.0), title_text, ASH, HORIZONTAL_ALIGNMENT_CENTER, 180.0, false, 2)
 		var marker := String(view.get("marker", ""))
 		if marker == "available" or marker == "ready":
-			var diamond := PackedVector2Array([
-				npc_pos + Vector2(0, -37), npc_pos + Vector2(8, -29),
-				npc_pos + Vector2(0, -21), npc_pos + Vector2(-8, -29),
-			])
-			draw_colored_polygon(diamond, GOLD)
+			UI.skin(self, "marker", Rect2(npc_pos + Vector2(-8, -37), Vector2(16, 16)), GOLD)
 			_text(12, npc_pos + Vector2(-8, -25), "!" if marker == "available" else "?", OUTLINE,
 				HORIZONTAL_ALIGNMENT_CENTER, 16.0, true)
 		elif marker == "active":
-			draw_arc(npc_pos + Vector2(0, -29), 5.0, 0.0, TAU, 16, _src_color(BRASS, 0.9), 1.6, true)
+			UI.skin(self, "ring", Rect2(npc_pos + Vector2(-6, -35), Vector2(12, 12)), _src_color(BRASS, 0.9))
 		if bool(view.get("in_range", false)):
 			_text(9, npc_pos + Vector2(-60, 30.0), "E 交谈", TEAL, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
 	for view in portal_views:
@@ -1282,17 +1580,12 @@ func _draw_world_badges(area: Rect2) -> void:
 		var portal_name := String(view.get("name", "传送门"))
 		var portal_in_range := bool(view.get("in_range", false))
 		var portal_width := maxf(92.0, UI.fonts()[700].get_string_size(portal_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0)
-		UI.plate(self, Rect2(portal_pos + Vector2(-portal_width * 0.5, -13.0), Vector2(portal_width, 24.0)),
+		_plate(Rect2(portal_pos + Vector2(-portal_width * 0.5, -13.0), Vector2(portal_width, 24.0)),
 			Color("#0d1014dc"), _src_color(GOLD if portal_in_range else TEAL, 0.75), 5, 1, false)
 		_text(11, portal_pos + Vector2(-90, 3.0), portal_name, GOLD if portal_in_range else TEAL,
 			HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
-		var diamond := PackedVector2Array([
-			portal_pos + Vector2(0, -35), portal_pos + Vector2(7, -27),
-			portal_pos + Vector2(0, -19), portal_pos + Vector2(-7, -27),
-		])
-		draw_colored_polygon(diamond, GOLD if portal_in_range else TEAL)
-		draw_polyline(PackedVector2Array([diamond[0], diamond[1], diamond[2], diamond[3], diamond[0]]),
-			Color("#101418"), 1.2, true)
+		UI.skin(self, "marker", Rect2(portal_pos + Vector2(-8, -35), Vector2(16, 16)),
+			GOLD if portal_in_range else TEAL)
 		if portal_in_range:
 			_text(9, portal_pos + Vector2(-60, 30.0), "E 前往", GOLD, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
 	for view in remote_views:
@@ -1323,21 +1616,12 @@ func _draw_world_badges(area: Rect2) -> void:
 		if warning > 0:
 			var total := maxi(1, int(view.get("telegraph_ticks", 1)))
 			var remaining := clampf(float(warning) / float(total), 0.0, 1.0)
-			draw_rect(bar.grow(2.5), WARN, false, 1.5)
+			_rect_frame(bar.grow(2.5), WARN, 1.5)
 			draw_rect(Rect2(bar.position + Vector2(0, 7.5), Vector2(bar.size.x * (1.0 - remaining), 2.0)), WARN)
 		if focused:
-			var diamond := PackedVector2Array([
-				point + Vector2(0, -15), point + Vector2(4.5, -10.5),
-				point + Vector2(0, -6), point + Vector2(-4.5, -10.5),
-			])
-			draw_colored_polygon(diamond, GOLD)
+			UI.skin(self, "marker", Rect2(point + Vector2(-5, -15), Vector2(10, 10)), GOLD)
 			if bool(target_view.get("selected", false)):
-				var ring := PackedVector2Array([
-					point + Vector2(0, -20), point + Vector2(7.5, -11.5),
-					point + Vector2(0, -3), point + Vector2(-7.5, -11.5),
-					point + Vector2(0, -20),
-				])
-				draw_polyline(ring, GOLD, 1.4, true)
+				UI.skin(self, "ring", Rect2(point + Vector2(-8, -20), Vector2(16, 16)), GOLD)
 	_draw_drop_badges(area, allowed)
 
 
@@ -1368,7 +1652,7 @@ func _draw_drop_badges(_area: Rect2, allowed: Rect2) -> void:
 			label_tint = ASH
 		var label_font: Font = UI.fonts()[700]
 		var label_width: float = label_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		UI.plate(self, Rect2(anchor + Vector2(-label_width * 0.5 - 7.0, 1.0), Vector2(label_width + 14.0, 19.0)),
+		_plate(Rect2(anchor + Vector2(-label_width * 0.5 - 7.0, 1.0), Vector2(label_width + 14.0, 19.0)),
 			Color("#0d1014e6"), UI.alpha(UI.rarity_color(rarity) if rarity != "common" else UI.BRASS, 0.65), 5, 1, false)
 		_text(11, anchor + Vector2(-90, 14), label, label_tint, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
 
@@ -1424,76 +1708,522 @@ func _draw_quest_tracker(rect: Rect2, _area: Rect2) -> void:
 	var definition := _quest_def()
 	var status := String(quest_state.get("status", "available"))
 	var title := String(definition.get("title", "守夜契约"))
-	var edge := GOLD if status == "active" or status == "available" else _src_color(BRASS, 0.75)
-	_plate(rect, Color("#101518e0"), _src_color(edge, 0.78), 7, 1)
-	draw_rect(Rect2(rect.position + Vector2(0, 7), Vector2(3, rect.size.y - 14)), _src_color(GOLD if status != "completed" else TEAL, 0.9))
-	_text(12, rect.position + Vector2(12, 18), title, GOLD if status != "completed" else TEAL, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	var heading := Rect2(rect.position, Vector2(rect.size.x, 25.0))
+	_plate(heading, Color("#171915e9"), _src_color(BRASS, 0.85), 6, 1)
+	UI.glyph(self, "book", Rect2(heading.position + Vector2(7, 3), Vector2(19, 19)), GOLD)
+	_text(12, Vector2(heading.position.x + 36.0, heading.position.y + 18.0), title, GOLD,
+		HORIZONTAL_ALIGNMENT_LEFT, 93.0, true)
+	UI.glyph(self, "chevron", Rect2(heading.position + Vector2(135, 5), Vector2(15, 15)), GOLD,
+		-PI * 0.5 if _quest_collapsed else 0.0)
+	if _quest_collapsed:
+		return
+	var panel := Rect2(rect.position + Vector2(0, 25), Vector2(rect.size.x, rect.size.y - 25.0))
+	_plate(panel, Color("#111714df"), _src_color(Color("#8f7249"), 0.69), 5, 1)
 	var objectives: Array = definition.get("objectives", [])
+	var progress_raw: Array = quest_state.get("progress", [])
+	var reward_value: Variant = definition.get("reward", {})
+	var reward: Dictionary = reward_value if reward_value is Dictionary else {}
+	var reward_xp := int(reward.get("xp", 0))
+	var rows: Array = []
 	if status == "completed":
-		_text(10, rect.position + Vector2(12, 38), "契约已了 · 酬谢已领", TEAL, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
-		_text(9, rect.position + Vector2(12, 57), "与守夜人交谈可回顾旧约", MUTED, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
-		return
-	if status == "available":
-		_text(10, rect.position + Vector2(12, 38), "与守夜人交谈，立下契约", ASH, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
-		_text(9, rect.position + Vector2(12, 57), "营地 · 守夜人·赫克", MUTED, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
-		return
-	var raw_progress: Array = quest_state.get("progress", [])
-	for index in mini(objectives.size(), 2):
-		var objective: Dictionary = objectives[index]
-		var current := int(raw_progress[index]) if index < raw_progress.size() else 0
-		var count := maxi(1, int(objective.get("count", 1)))
+		rows = [["契约已了", "酬谢已领", true], [title, "与守夜人交谈可回顾旧约", false]]
+	elif status == "available":
+		rows = [["与守夜人交谈", "营地 · %s" % _giver_label(definition), true],
+			["契约奖励", "经验 +%d" % reward_xp if reward_xp > 0 else title, false]]
+	else:
+		var first_objective: Dictionary = objectives[0] if not objectives.is_empty() else {}
+		var count := maxi(1, int(first_objective.get("count", 1)))
+		var current := int(progress_raw[0]) if not progress_raw.is_empty() else 0
 		current = mini(current, count)
-		var line := "%s  %d/%d" % [String(objective.get("label", "目标")), current, count]
-		var done := current >= count
-		_text(10, rect.position + Vector2(12, 38 + index * 18), line, TEAL if done else ASH, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
-	if _quest_ready():
-		_text(9, Vector2(rect.end.x - 86, rect.position.y + 18), "返回复命", GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 74.0, true)
-	if not objectives.is_empty() and status == "active":
+		var detail := "%d/%d" % [current, count]
+		if _quest_ready():
+			detail += " · 返回复命"
+		rows = [[String(first_objective.get("label", title)), detail, true],
+			["契约奖励", "经验 +%d" % reward_xp if reward_xp > 0 else title, false]]
+	var active_color := TEAL if status == "completed" else GOLD
+	for index in mini(rows.size(), 2):
+		var row: Array = rows[index]
+		var row_y := float(index) * 39.0
+		var active := bool(row[2])
+		if active:
+			_plate(Rect2(panel.position + Vector2(0, row_y), Vector2(panel.size.x, 39.0)),
+				Color("#5d44262c"), _src_color(Color("#cbad6d"), 0.45), 4, 1, false)
+			draw_rect(Rect2(panel.position + Vector2(1, row_y + 2), Vector2(1, 34)), active_color)
+		var row_tint := active_color if active else PAPER
+		UI.glyph(self, "diamond", Rect2(panel.position + Vector2(6, row_y + 4), Vector2(17, 17)),
+			active_color if active else Color("#aab7bb"))
+		_text(11, Vector2(panel.position.x + 27.0, panel.position.y + row_y + 17.0), String(row[0]), row_tint,
+			HORIZONTAL_ALIGNMENT_LEFT, 122.0, true)
+		_text(10, Vector2(panel.position.x + 27.0, panel.position.y + row_y + 33.0), String(row[1]), ASH,
+			HORIZONTAL_ALIGNMENT_LEFT, 125.0)
+	if status == "active" and not objectives.is_empty():
 		var first: Dictionary = objectives[0]
 		var count := maxi(1, int(first.get("count", 1)))
-		var current := int(raw_progress[0]) if not raw_progress.is_empty() else 0
+		var current := int(progress_raw[0]) if not progress_raw.is_empty() else 0
 		var ratio := clampf(float(mini(current, count)) / float(count), 0.0, 1.0)
-		var bar := Rect2(rect.position + Vector2(12, rect.size.y - 10), Vector2(rect.size.x - 24, 3))
+		var bar := Rect2(panel.position + Vector2(27, 36.5), Vector2(125, 2))
 		draw_rect(bar, Color("#0b0d0fa8"))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), GOLD if ratio < 1.0 else TEAL)
 
 
-func _can_skill_draw() -> bool:
-	return _can_skill()
+func _giver_label(definition: Dictionary) -> String:
+	var giver := String(definition.get("giver_npc", ""))
+	for npc in npcs:
+		if npc is Dictionary and String((npc as Dictionary).get("id", "")) == giver:
+			return String((npc as Dictionary).get("display_name", "守夜人"))
+	return "守夜人·赫克"
 
 
-func _draw_skill_button(center: Vector2) -> void:
-	var definition: Dictionary = skills.get(skill_id, {})
-	var available := _can_skill_draw()
-	var ready := available and self_skill_cd == 0
-	var ratio := clampf(float(self_skill_cd) / float(maxi(1, skill_cooldown_ticks)), 0.0, 1.0)
-	draw_circle(center + Vector2(0, 3.0), SKILL_RADIUS + 4.0, Color(0.01, 0.02, 0.025, 0.36))
-	draw_circle(center, SKILL_RADIUS, Color("#1b2b3a") if ready else Color("#1a2026"))
-	draw_arc(center, SKILL_RADIUS, 0.0, TAU, 44, _src_color(GOLD if ready else MUTED, 0.92), 2.6, true)
-	if ratio > 0.0:
-		draw_arc(center, SKILL_RADIUS + 4.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - ratio), 36,
-			_src_color(TEAL, 0.85), 2.4, true)
-	var ink := PAPER if ready else Color("#7e7a72")
-	if self_skill_cd > 0:
-		_text(11, Vector2(center.x - SKILL_RADIUS, center.y + 4.0), "%.1fs" % (float(self_skill_cd) * 0.05),
-			TEAL, HORIZONTAL_ALIGNMENT_CENTER, SKILL_RADIUS * 2.0, true, 2)
+func _event_bonus_percent() -> int:
+	if event_views.is_empty():
+		return 0
+	return maxi(0, int(event_views[0].get("xp_bonus_percent", 0)))
+
+
+func _rect_frame(rect: Rect2, color: Color, thickness := 1.0) -> void:
+	draw_rect(Rect2(rect.position, Vector2(rect.size.x, thickness)), color)
+	draw_rect(Rect2(rect.position + Vector2(0, rect.size.y - thickness), Vector2(rect.size.x, thickness)), color)
+	draw_rect(Rect2(rect.position + Vector2(0, thickness), Vector2(thickness, rect.size.y - thickness * 2.0)), color)
+	draw_rect(Rect2(rect.position + Vector2(rect.size.x - thickness, thickness),
+		Vector2(thickness, rect.size.y - thickness * 2.0)), color)
+
+
+func _arc_ribbon(center: Vector2, radius: float, width: float, start_angle: float, end_angle: float,
+		color: Color, steps := 24) -> void:
+	var span := end_angle - start_angle
+	if span <= 0.001 or span >= TAU - 0.02:
+		return
+	var count := maxi(2, int(ceil(float(steps) * span / TAU)))
+	var points := PackedVector2Array()
+	var inner := radius - width * 0.5
+	var outer := radius + width * 0.5
+	for index in count + 1:
+		var angle := start_angle + span * float(index) / float(count)
+		points.append(center + Vector2(cos(angle), sin(angle)) * outer)
+	for index in range(count, -1, -1):
+		var angle := start_angle + span * float(index) / float(count)
+		points.append(center + Vector2(cos(angle), sin(angle)) * inner)
+	if points.size() >= 3:
+		draw_colored_polygon(points, color)
+
+
+func _draw_gauge_shape(rect: Rect2, ratio_value: float, color: Color) -> void:
+	draw_rect(rect.grow(1.5), Color("#080a0cf2"))
+	draw_rect(rect.grow(0.5), _src_color(Color("#9c7a4d"), 0.5))
+	draw_rect(rect, Color("#1d1518"))
+	var clamped := clampf(ratio_value, 0.0, 1.0)
+	if clamped > 0.0:
+		var fill := Rect2(rect.position + Vector2(1, 1), Vector2((rect.size.x - 2.0) * clamped, rect.size.y - 2.0))
+		draw_rect(fill, color)
+		draw_rect(Rect2(fill.position, Vector2(fill.size.x, 1.0)), color.lightened(0.22))
+
+
+func _draw_gauge_label(rect: Rect2, label: String, align := HORIZONTAL_ALIGNMENT_CENTER,
+		font_size := 9, inset := 0.0) -> void:
+	if label.is_empty():
+		return
+	var baseline_y := rect.position.y + rect.size.y * 0.5 + float(font_size) * 0.35
+	if align == HORIZONTAL_ALIGNMENT_CENTER:
+		_text(font_size, Vector2(rect.position.x + inset, baseline_y), label, PAPER,
+			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - inset * 2.0, true, 2)
 	else:
-		_text(10, Vector2(center.x - SKILL_RADIUS, center.y + 4.0), String(definition.get("display_name", skill_name)),
-			ink, HORIZONTAL_ALIGNMENT_CENTER, SKILL_RADIUS * 2.0, true, 2)
-	_text(9, Vector2(center.x - SKILL_RADIUS, center.y - SKILL_RADIUS - 5.0), "Q", ASH,
-		HORIZONTAL_ALIGNMENT_CENTER, SKILL_RADIUS * 2.0, true, 2)
+		_text(font_size, Vector2(rect.position.x + inset, baseline_y), label, PAPER,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, false, 2)
 
 
-func _draw_auto_button(rect: Rect2) -> void:
-	var edge := GOLD if auto_active else _src_color(BRASS, 0.9)
-	var fill := Color("#17302ff0") if auto_active else Color("#141a1de6")
-	_plate(rect, fill, edge, 8, 1)
-	var label := "自动战斗中" if auto_active else "自动战斗"
-	_text(11, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5 + 4.0), label,
-		TEAL if auto_active else PAPER, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true, 2)
+func _draw_header(rects: Dictionary) -> void:
+	var safe: Rect2 = rects["safe"]
+	var scale := float(rects["header_scale"])
+	var width := float(rects["header_width"])
+	draw_set_transform(safe.position, 0.0, Vector2(scale, scale))
+	_draw_identity(Rect2(Vector2.ZERO, IDENTITY_SIZE), safe)
+	if not target_view.is_empty():
+		_draw_target(Rect2(Vector2((width - TARGET_SIZE.x) * 0.5, 2.0), TARGET_SIZE))
+	var map_local := Rect2(Vector2(width - MINIMAP_SIZE.x, 0.0), MINIMAP_SIZE)
+	_draw_top_nav(Rect2(Vector2(map_local.position.x - NAV_SIZE.x - 1.0, 0.0), NAV_SIZE))
+	_draw_minimap(map_local)
+	_flush_text()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_identity(rect: Rect2, _area: Rect2) -> void:
+	var origin := rect.position
+	_plate(Rect2(origin + Vector2(42, 4), Vector2(156, 61)), Color("#161615ca"),
+		_src_color(Color("#9c7a4d"), 0.67), 7, 1)
+	var attr := Rect2(origin + Vector2(203, 21), Vector2(141, 39))
+	_plate(attr, DARK, _src_color(Color("#8f7653"), 0.6), 5, 1)
+	var buff := Rect2(origin + Vector2(0, 69), Vector2(198, 29))
+	_plate(buff, Color("#171914d9"), _src_color(Color("#8a7047"), 0.66), 8, 1)
+	# Gauge frames and fills are untextured rects so they batch into one draw call.
+	var hp_ratio := 0.0
+	if has_self:
+		hp_ratio = clampf(float(self_hp) / maxf(1.0, float(self_max_hp)), 0.0, 1.0)
+	var hp_rect := Rect2(origin + Vector2(68, 24), Vector2(129, 11))
+	var hp_label := "%d / %d" % [self_hp, self_max_hp] if has_self else "— / —"
+	_draw_gauge_shape(hp_rect, hp_ratio, RED)
+	var skill_ratio := 0.0
+	var skill_label := "无战技"
+	if not skill_id.is_empty():
+		if self_skill_cd <= 0:
+			skill_ratio = 1.0
+			skill_label = "%s · 就绪" % skill_name
+		else:
+			skill_ratio = clampf(1.0 - float(self_skill_cd) / float(maxi(1, skill_cooldown_ticks)), 0.0, 1.0)
+			skill_label = "%s · %.1fs" % [skill_name, float(self_skill_cd) * 0.05]
+	var skill_rect := Rect2(origin + Vector2(68, 37), Vector2(129, 11))
+	_draw_gauge_shape(skill_rect, skill_ratio, BLUE)
+	var xp_ratio := 0.0
+	var xp_text := "EXP  —"
+	if has_growth:
+		if self_xp_next <= 0:
+			xp_ratio = 1.0
+			xp_text = "EXP  MAX"
+		else:
+			xp_ratio = clampf(float(self_xp) / maxf(1.0, float(self_xp_next)), 0.0, 1.0)
+			xp_text = "EXP  %.1f%%" % (xp_ratio * 100.0)
+	var xp_rect := Rect2(origin + Vector2(68, 50), Vector2(129, 11))
+	_draw_gauge_shape(xp_rect, xp_ratio, XP_TINT)
+	var swing_text := "就绪"
+	if self_swing > 0:
+		swing_text = "%.1fs" % (float(self_swing) * 0.05)
+	elif not has_self or not self_alive:
+		swing_text = "—"
+	var skill_cd_text := "—"
+	if not skill_id.is_empty():
+		skill_cd_text = "就绪" if self_skill_cd <= 0 else "%.1fs" % (float(self_skill_cd) * 0.05)
+	var bonus_percent := _event_bonus_percent()
+	var stats: Array = [
+		["sword", "攻击  %d" % self_attack if has_growth else "攻击  —"],
+		["shield", "生命  %d" % self_max_hp if has_self else "生命  —"],
+		["gem", "加成  +%d%%" % bonus_percent],
+		["bag", "行囊  %d/%d" % [self_bag_count, bag_capacity]],
+	]
+	var states: Array = [
+		["sword", swing_text, "#7b3b19"],
+		["flare", skill_cd_text, "#244a82" if not skill_id.is_empty() and has_self and self_alive else "#30343a"],
+		["auto", "开启" if auto_active else "自动", "#3e612f" if auto_active else "#2b2e28"],
+		["shield", "营地" if in_safe_zone else "野外", "#456b32" if in_safe_zone else "#7a4b19"],
+		["gem", "+%d%%" % bonus_percent if bonus_percent > 0 else "—", "#244a82" if bonus_percent > 0 else "#2b2e28"],
+	]
+	for index in states.size():
+		var state: Array = states[index]
+		var bx := 5.0 + float(index) * 34.0
+		_plate(Rect2(buff.position + Vector2(bx, 0), Vector2(24, 24)), Color(String(state[2])),
+			_src_color(BRASS, 0.75), 6, 1, false)
+	# Atlas quads: portrait, crest, shield, stat and buff icons.
+	var portrait_center := origin + Vector2(32.5, 32.5)
+	UI.skin(self, "portrait", Rect2(portrait_center - Vector2(32.5, 32.5), Vector2(65, 65)))
+	UI.glyph(self, "shield", Rect2(origin + Vector2(45, 49), Vector2(14, 16)), GOLD)
+	UI.glyph(self, "sword", Rect2(origin + Vector2(209, 7), Vector2(18, 17)), GOLD)
+	for index in stats.size():
+		var stat: Array = stats[index]
+		var stat_pos := Vector2(7.0 + (index % 2) * 69.0, 3.0 + floori(index / 2.0) * 15.0)
+		UI.glyph(self, String(stat[0]), Rect2(attr.position + stat_pos, Vector2(13, 13)), ASH)
+	for index in states.size():
+		var state: Array = states[index]
+		var bx := 5.0 + float(index) * 34.0
+		var fill_color := Color(String(state[2]))
+		UI.glyph(self, String(state[0]), Rect2(buff.position + Vector2(bx + 3.0, 0), Vector2(18, 18)),
+			fill_color.lightened(0.68))
+	UI.glyph(self, "chevron", Rect2(buff.position + Vector2(177, 6), Vector2(18, 17)), GOLD)
+	# Text block uses consecutive font draws so it batches.
+	_text(14, origin + Vector2(71, 17), self_name if not self_name.is_empty() else "守夜人", PAPER,
+		HORIZONTAL_ALIGNMENT_LEFT, 82.0, true)
+	_text(11, origin + Vector2(153, 16), "Lv.%d" % self_level if has_growth else "Lv.1",
+		GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 39.0)
+	_draw_gauge_label(hp_rect, hp_label)
+	_draw_gauge_label(skill_rect, skill_label)
+	_draw_gauge_label(xp_rect, xp_text, HORIZONTAL_ALIGNMENT_LEFT, 9, 4.0)
+	var headline := self_weapon_name if not self_weapon_name.is_empty() else "守夜人"
+	var headline_tint := GOLD
+	if self_weapon_rarity != "common" and not self_weapon_name.is_empty():
+		headline_tint = UI.rarity_color(self_weapon_rarity)
+	_text(11, origin + Vector2(228, 19), headline, headline_tint, HORIZONTAL_ALIGNMENT_LEFT, 113.0, true)
+	for index in stats.size():
+		var stat: Array = stats[index]
+		var stat_pos := Vector2(7.0 + (index % 2) * 69.0, 3.0 + floori(index / 2.0) * 15.0)
+		_text(9, attr.position + stat_pos + Vector2(17, 10), String(stat[1]), PAPER,
+			HORIZONTAL_ALIGNMENT_LEFT, 52.0)
+	for index in states.size():
+		var state: Array = states[index]
+		var bx := 5.0 + float(index) * 34.0
+		_text(9, buff.position + Vector2(bx - 2.0, 26.5), String(state[1]), PAPER,
+			HORIZONTAL_ALIGNMENT_CENTER, 28.0, false, 2)
+
+
+func _draw_top_nav(rect: Rect2) -> void:
+	for index in TOP_ENTRIES.size():
+		var glyph_name := String(TOP_ENTRIES[index][0])
+		var bounds := Rect2(rect.position + Vector2(index * 35.0, 0.0), Vector2(34.0, 40.0))
+		if glyph_name == "bag" and bag_open():
+			_plate(bounds.grow(-1.0), Color("#2a2116a8"), _src_color(GOLD, 0.75), 5, 1, false)
+	for index in TOP_ENTRIES.size():
+		var entry: Array = TOP_ENTRIES[index]
+		var bounds := Rect2(rect.position + Vector2(index * 35.0, 0.0), Vector2(34.0, 40.0))
+		var glyph_name := String(entry[0])
+		UI.glyph(self, glyph_name, Rect2(bounds.position + Vector2(5, 0), Vector2(24, 24)), GOLD)
+		if glyph_name == "gift" and not event_views.is_empty():
+			var pulse := 0.65 + 0.35 * sin(float(Time.get_ticks_msec()) * 0.006)
+			UI.skin(self, "dot", Rect2(bounds.position + Vector2(23.5, 0.5), Vector2(7, 7)), _src_color(WARN, pulse))
+		if glyph_name == "bag" and self_bag_count > 1:
+			var badge := bounds.position + Vector2(27, 4)
+			UI.skin(self, "dot", Rect2(badge - Vector2(8, 8), Vector2(16, 16)), Color("#0b0d0ff2"))
+	for index in TOP_ENTRIES.size():
+		var entry: Array = TOP_ENTRIES[index]
+		var bounds := Rect2(rect.position + Vector2(index * 35.0, 0.0), Vector2(34.0, 40.0))
+		var glyph_name := String(entry[0])
+		_text(10, Vector2(bounds.position.x, bounds.position.y + 34.0), String(entry[1]), PAPER,
+			HORIZONTAL_ALIGNMENT_CENTER, bounds.size.x)
+		if glyph_name == "bag" and self_bag_count > 1:
+			var badge := bounds.position + Vector2(27, 4)
+			_text(9, Vector2(badge.x - 8.0, badge.y + 3.5), str(self_bag_count), GOLD,
+				HORIZONTAL_ALIGNMENT_CENTER, 16.0, true)
+
+
+func _draw_rail(rect: Rect2, _rects: Dictionary) -> void:
+	_plate(rect, Color("#171713e9"), BRASS, 14, 1)
+	for index in SIDE_ENTRIES.size():
+		var entry: Array = SIDE_ENTRIES[index]
+		var bounds := Rect2(rect.position + Vector2(0.0, 2.0 + index * 34.0), Vector2(31.0, 34.0))
+		UI.glyph(self, String(entry[0]), Rect2(bounds.position + Vector2(5.5, 0), Vector2(20, 20)), GOLD)
+	for index in SIDE_ENTRIES.size():
+		var entry: Array = SIDE_ENTRIES[index]
+		var bounds := Rect2(rect.position + Vector2(0.0, 2.0 + index * 34.0), Vector2(31.0, 34.0))
+		_text(10, Vector2(bounds.position.x, bounds.position.y + 29.0), String(entry[1]), PAPER,
+			HORIZONTAL_ALIGNMENT_CENTER, bounds.size.x)
+
+
+func _draw_target(rect: Rect2) -> void:
+	var origin := rect.position
+	var warning := int(target_view.get("warning", 0))
+	_plate(Rect2(origin + Vector2(14, 2), Vector2(211, 35)), Color("#1e1a16b8"),
+		_src_color(Color("#8c6841"), 0.28), 6, 1)
+	var hp_ratio := clampf(float(target_view.get("hp", 0)) / maxf(1.0, float(target_view.get("max_hp", 1))), 0.0, 1.0)
+	var gauge_rect := Rect2(origin + Vector2(16, 21), Vector2(209, 14))
+	_draw_gauge_shape(gauge_rect, hp_ratio, RED)
+	if warning > 0:
+		_rect_frame(gauge_rect.grow(1.8), WARN, 1.5)
+	UI.glyph(self, "elite", Rect2(origin + Vector2(-1, 0), Vector2(38, 38)),
+		WARN if warning > 0 else GOLD)
+	_text(11, origin + Vector2(40, 15), "%.1fm" % float(target_view.get("distance", 0.0)), GOLD,
+		HORIZONTAL_ALIGNMENT_LEFT, 36.0)
+	_text(12, origin + Vector2(79, 15), String(target_view.get("name", "敌人")),
+		WARN if warning > 0 else PAPER, HORIZONTAL_ALIGNMENT_CENTER, 70.0, true)
+	var class_text := "【首领】" if bool(target_view.get("boss", false)) else "【魔物】"
+	var class_tint := RED_LIGHT if bool(target_view.get("boss", false)) else ASH
+	if warning > 0:
+		class_text = "蓄力 %.1fs" % (float(warning) * 0.05)
+		class_tint = WARN
+	_text(11, origin + Vector2(149, 15), class_text, class_tint, HORIZONTAL_ALIGNMENT_CENTER, 54.0, true)
+	_draw_gauge_label(gauge_rect,
+		"%d / %d" % [int(target_view.get("hp", 0)), int(target_view.get("max_hp", 1))],
+		HORIZONTAL_ALIGNMENT_CENTER, 10)
+	_text(9, origin + Vector2(192, 31), "%d%%" % int(round(hp_ratio * 100.0)), GOLD,
+		HORIZONTAL_ALIGNMENT_RIGHT, 29.0, true, 2)
+
+
+func _draw_minimap(rect: Rect2) -> void:
+	var radar := Rect2(rect.position + Vector2(4.5, 2.0), Vector2(94, 94))
+	var center := radar.get_center()
+	UI.skin(self, "map_base", radar)
+	var inner_r := 43.0
+	if minimap != null and has_self and not layout.is_empty():
+		var mm: Dictionary = layout.get("minimap", {})
+		var origin: Array = mm.get("origin_px", [384.0, 288.0])
+		var meters_per_px := float(mm.get("meters_per_px", 0.125))
+		var texture_size := Vector2(minimap.get_size())
+		var source_center := Vector2(float(origin[0]) + self_world_xz.x / meters_per_px,
+			float(origin[1]) + self_world_xz.y / meters_per_px)
+		var source_half := inner_r / MINIMAP_PX_PER_M / meters_per_px
+		var points := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		var colors := PackedColorArray()
+		var segments := 44
+		points.append(center)
+		uvs.append(source_center / texture_size)
+		colors.append(Color(0.94, 0.96, 0.95, 0.95))
+		for index in segments + 1:
+			var angle := TAU * float(index % segments) / float(segments)
+			var dir := Vector2(cos(angle), sin(angle))
+			points.append(center + dir * inner_r)
+			uvs.append((source_center + dir * source_half) / texture_size)
+			colors.append(Color(0.94, 0.96, 0.95, 0.95))
+		draw_polygon(points, colors, uvs, minimap)
+		# Atlas markers (same texture as the map ring) batch together.
+		for view in monster_views:
+			var pos_xz: Vector3 = view["world_pos"]
+			if int(view.get("hp", 0)) <= 0:
+				continue
+			var offset := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * MINIMAP_PX_PER_M
+			if offset.length() > inner_r - 3.0:
+				continue
+			var focused := String(view.get("id", "")) == target_id
+			var dot_size := 7.0 if focused else 5.6
+			var tint := GOLD if focused else Color("#ff5b46")
+			UI.skin(self, "dot", Rect2(center + offset - Vector2(dot_size, dot_size) * 0.5,
+				Vector2(dot_size, dot_size)), tint)
+		for view in portal_views:
+			var pos_xz: Vector3 = view.get("world_pos", Vector3.ZERO)
+			var offset := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * MINIMAP_PX_PER_M
+			if offset.length() > inner_r - 4.0:
+				continue
+			var tint := GOLD if bool(view.get("in_range", false)) else TEAL
+			UI.skin(self, "marker", Rect2(center + offset - Vector2(4.4, 4.4), Vector2(8.8, 8.8)), tint)
+		for view in drop_views:
+			var pos_xz: Vector3 = view.get("world_pos", Vector3.ZERO)
+			var offset := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * MINIMAP_PX_PER_M
+			if offset.length() > inner_r - 4.0:
+				continue
+			UI.quality_seal(self, center + offset, 5.0, String(view.get("rarity", "common")))
+		var dir := self_facing.normalized()
+		if dir.length_squared() < 0.5:
+			dir = Vector2(0, -1)
+		var side := Vector2(-dir.y, dir.x)
+		var arrow := PackedVector2Array([
+			center + dir * 6.2, center - dir * 3.6 + side * 3.6,
+			center - dir * 1.4, center - dir * 3.6 - side * 3.6,
+		])
+		draw_colored_polygon(arrow, Color("#0a1114"))
+		draw_colored_polygon(PackedVector2Array([
+			center + dir * 5.0, center - dir * 2.6 + side * 2.6,
+			center - dir * 0.8, center - dir * 2.6 - side * 2.6,
+		]), TEAL)
+	var n_rect := Rect2(rect.position + Vector2(45, -1), Vector2(13, 13))
+	_plate(n_rect, DARK, BRASS, 7, 1, false)
+	var bar := Rect2(rect.position + Vector2(0, 94), Vector2(103, 18))
+	_plate(bar, Color("#141a1de6"), _src_color(BRASS, 0.9), 6, 1, false)
+	UI.glyph(self, "chevron", Rect2(bar.position + Vector2(86, 3), Vector2(14, 14)), GOLD)
+	var label := map_name
+	if change_server_available and not change_server_label.is_empty():
+		label = change_server_label
+	_text(10, Vector2(n_rect.position.x, n_rect.position.y + 10.0), "N", PAPER,
+		HORIZONTAL_ALIGNMENT_CENTER, 13.0, true)
+	if minimap == null or not has_self or layout.is_empty():
+		_text(10, Vector2(radar.position.x, center.y + 4.0), map_name, MUTED,
+			HORIZONTAL_ALIGNMENT_CENTER, radar.size.x)
+	_text(10, Vector2(bar.position.x + 4.0, bar.position.y + 13.0), label, PAPER,
+		HORIZONTAL_ALIGNMENT_LEFT, 80.0)
+
+
+func _hint_text() -> String:
+	if not online:
+		return status_text
+	if not has_self:
+		return "正在读取角色状态"
+	if not self_alive:
+		return "倒下后将在营地余烬旁重生"
 	if auto_active:
-		var dot := rect.position + Vector2(rect.size.x - 10.0, 10.0)
-		draw_circle(dot, 3.0, TEAL)
+		return "自动战斗中 · 移动或普攻可手动接管"
+	if _pickup_button_active():
+		return "发现掉落 · 点击光柱或按 F 拾取"
+	if in_safe_zone:
+		return "穿过断门进入古道，营火旁不会受袭"
+	if not target_view.is_empty():
+		if bool(target_view.get("selected", false)):
+			return "已锁定目标 · 点目标条解除 · 按住普攻"
+		return "按住普攻连击 · 点击怪物锁定目标"
+	return "沿石路前进，点击怪物或按 Tab 锁定目标"
+
+
+func _draw_footer_chat(rect: Rect2, _area: Rect2) -> void:
+	for index in 2:
+		var button := Rect2(rect.position + Vector2(index * 31.0, 0.0), Vector2(28.0, 33.0))
+		_plate(button, Color("#171915e0"), _src_color(BRASS, 0.85), 7, 1, false)
+	var body := Rect2(rect.position + Vector2(62.0, 0.0), Vector2(327.0, 33.0))
+	_plate(body, Color("#181b15e0"), _src_color(BRASS, 0.9), 8, 1)
+	var fold := Rect2(rect.position + Vector2(360.0, 0.0), Vector2(29.0, 33.0))
+	_plate(fold, Color("#171915e0"), _src_color(BRASS, 0.85), 7, 1, false)
+	for index in 2:
+		var button := Rect2(rect.position + Vector2(index * 31.0, 0.0), Vector2(28.0, 33.0))
+		UI.glyph(self, "mic" if index == 1 else "chat",
+			Rect2(button.position + Vector2(3, 5.5), Vector2(22, 22)), GOLD)
+	UI.glyph(self, "chevron", Rect2(fold.position + Vector2(6, 7), Vector2(17, 17)), GOLD, PI)
+	_text(10, body.position + Vector2(7, 13.5), "【探索】", GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0)
+	_text(10, body.position + Vector2(48, 13.5), "%s · 探索与讨伐" % map_name, PAPER,
+		HORIZONTAL_ALIGNMENT_LEFT, 268.0)
+	_text(10, body.position + Vector2(7, 28.5), "【守夜】", GREEN, HORIZONTAL_ALIGNMENT_LEFT, -1.0)
+	_text(10, body.position + Vector2(48, 28.5), _hint_text(), PAPER, HORIZONTAL_ALIGNMENT_LEFT, 268.0)
+
+
+func _draw_network(rect: Rect2, _area: Rect2) -> void:
+	var origin := rect.position
+	UI.glyph(self, "signal", Rect2(origin, Vector2(16, 16)), PAPER)
+	UI.glyph(self, "wifi", Rect2(origin + Vector2(24, 0), Vector2(15, 16)), PAPER)
+	UI.glyph(self, "battery", Rect2(origin + Vector2(79, 0), Vector2(20, 16)), PAPER)
+	var status_tint := GREEN if online else RED_LIGHT
+	UI.glyph(self, "signal", Rect2(origin + Vector2(108, 0), Vector2(12, 16)), status_tint)
+	var clock := Time.get_time_string_from_system().substr(0, 5)
+	_text(10, origin + Vector2(46, 12.5), clock, PAPER, HORIZONTAL_ALIGNMENT_LEFT, 33.0)
+	_text(10, origin + Vector2(123, 12.5), "在线" if online else "离线", status_tint,
+		HORIZONTAL_ALIGNMENT_LEFT, 31.0)
+
+
+func _draw_actions(rects: Dictionary) -> void:
+	var origin: Vector2 = (rects["actions"] as Rect2).position
+	var slots: Array = []
+	for index in range(1, SKILL_SLOTS.size()):
+		var slot: Array = SKILL_SLOTS[index]
+		slots.append([origin + (slot[0] as Vector2), String(slot[1])])
+	var skill_center: Vector2 = rects["skill_center"]
+	var attack_center: Vector2 = rects["attack_center"]
+	var auto_center: Vector2 = (rects["auto"] as Rect2).get_center()
+	var aim_center: Vector2 = (rects["aim"] as Rect2).get_center()
+	var potion_center: Vector2 = (rects["potion"] as Rect2).get_center()
+	var cycle_center: Vector2 = (rects["cycle"] as Rect2).get_center()
+	var skill_ready := self_skill_cd == 0
+	# All round-button skins and glyphs share one atlas texture and batch together.
+	for entry in slots:
+		UI.skin(self, "locked", Rect2((entry[0] as Vector2) - Vector2(SKILL_RADIUS, SKILL_RADIUS), SKILL_SIZE))
+	UI.skin(self, "skill" if skill_ready else "skill_dim",
+		Rect2(skill_center - Vector2(SKILL_RADIUS, SKILL_RADIUS), SKILL_SIZE))
+	UI.skin(self, "round_gold" if not target_view.is_empty() and bool(target_view.get("selected", false))
+		else ("round_dim" if _can_select() else "round_off"), rects["aim"])
+	UI.skin(self, "round_off", rects["potion"])
+	UI.skin(self, "round_teal" if auto_active else "round_dim", rects["auto"])
+	UI.skin(self, "round_dim" if _can_select() else "round_off", rects["cycle"])
+	UI.skin(self, "attack" if _can_attack() else "round_off",
+		Rect2(attack_center - Vector2(ATTACK_RADIUS, ATTACK_RADIUS), Vector2(ATTACK_RADIUS * 2.0, ATTACK_RADIUS * 2.0)))
+	for entry in slots:
+		UI.glyph(self, String(entry[1]), Rect2((entry[0] as Vector2) - Vector2(15, 15), Vector2(30, 30)),
+			_src_color(MUTED, 0.42))
+	UI.glyph(self, "flare", Rect2(skill_center + Vector2(-14, -17), Vector2(28, 28)),
+		Color("#ffd9a0") if _can_skill() else Color("#7e7a72"))
+	UI.glyph(self, "aim", Rect2(aim_center - Vector2(10, 10), Vector2(20, 20)),
+		GOLD if not target_view.is_empty() and bool(target_view.get("selected", false))
+		else (PAPER if _can_select() else MUTED))
+	UI.glyph(self, "potion", Rect2(potion_center - Vector2(10, 10), Vector2(20, 20)), _src_color(MUTED, 0.55))
+	UI.glyph(self, "auto", Rect2(auto_center + Vector2(-9, -14), Vector2(18, 18)),
+		TEAL if auto_active else PAPER)
+	UI.glyph(self, "cycle", Rect2(cycle_center - Vector2(9, 9), Vector2(18, 18)), PAPER if _can_select() else MUTED)
+	UI.glyph(self, "sword", Rect2(attack_center - Vector2(30, 30), Vector2(60, 60)),
+		Color("#ffe2b0") if _can_attack() else Color("#77736e"))
+	if auto_active:
+		UI.skin(self, "dot", Rect2(auto_center + Vector2(9, -17), Vector2(8, 8)), TEAL)
+	if attack_down and _can_attack():
+		UI.skin(self, "dot", Rect2(attack_center - Vector2(ATTACK_RADIUS - 4.2, ATTACK_RADIUS - 4.2),
+			Vector2((ATTACK_RADIUS - 4.2) * 2.0, (ATTACK_RADIUS - 4.2) * 2.0)), Color("#8a3a22"))
+	# Cooldown / swing ribbons and the skill caption plate.
+	var skill_ratio := clampf(float(self_skill_cd) / float(maxi(1, skill_cooldown_ticks)), 0.0, 1.0)
+	if skill_ratio > 0.0 and skill_ratio < 0.999:
+		_arc_ribbon(skill_center, SKILL_RADIUS - 2.2, 2.4, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - skill_ratio),
+			_src_color(TEAL, 0.9), 32)
+	var swing_ratio := clampf(float(self_swing) / float(maxi(1, swing_ticks)), 0.0, 1.0)
+	if swing_ratio > 0.0 and swing_ratio < 0.999:
+		_arc_ribbon(attack_center, ATTACK_RADIUS - 2.0, 2.4, -PI * 0.5, -PI * 0.5 + TAU * swing_ratio,
+			_src_color(GOLD, 0.9), 32)
+	var plate_rect := Rect2(skill_center + Vector2(-17, 13), Vector2(34, 13))
+	_plate(plate_rect, Color("#0b0c0bf2"), _src_color(Color("#ab8956"), 0.6), 6, 1, false)
+	var caption := skill_name
+	var caption_tint := PAPER
+	if self_skill_cd > 0:
+		caption = "%.1fs" % (float(self_skill_cd) * 0.05)
+		caption_tint = TEAL
+	_text(9, Vector2(plate_rect.position.x, plate_rect.position.y + 9.5), caption, caption_tint,
+		HORIZONTAL_ALIGNMENT_CENTER, plate_rect.size.x, true, 2)
+	_text(9, Vector2(skill_center.x - 25.0, skill_center.y - 13.0), "Q", ASH,
+		HORIZONTAL_ALIGNMENT_LEFT, 14.0, true, 2)
+	_text(9, Vector2(auto_center.x - 19.0, auto_center.y + 15.0), "开启" if auto_active else "自动",
+		TEAL if auto_active else PAPER, HORIZONTAL_ALIGNMENT_CENTER, 38.0, true, 2)
 
 
 func _draw_interact_button(rect: Rect2) -> void:
@@ -1563,246 +2293,10 @@ func _draw_dialogue(rect: Rect2, _area: Rect2) -> void:
 	_text(9, Vector2(rect.end.x - 150, rect.end.y - 9), "点击继续 · E", MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 136.0, false)
 
 
-func _draw_identity(rect: Rect2, _area: Rect2) -> void:
-	_plate(rect, DARK, _src_color(BRASS, 0.9), 8, 1)
-	var emblem := rect.position + Vector2(32, 33)
-	UI.crest(self, emblem, 23.0)
-	var x := rect.position.x + 62.0
-	var width := rect.size.x - 62.0 - 12.0
-	var top := rect.position.y
-	var bar := Rect2(x, top + 27.0, width, 15.0)
-	draw_rect(bar.grow(1.5), Color("#090b0df2"))
-	draw_rect(bar, Color("#211418"))
-	var ratio := 0.0
-	if has_self:
-		ratio = clampf(float(self_hp) / maxf(1.0, float(self_max_hp)), 0.0, 1.0)
-		if ratio > 0.0:
-			var fill := Rect2(bar.position + Vector2(1, 1), Vector2((bar.size.x - 2.0) * ratio, bar.size.y - 2.0))
-			draw_rect(fill, RED if ratio > 0.3 else Color("#d0443d"))
-	var xp_bar := Rect2(x, top + 47.0, width, 5.0)
-	var xp_ratio := 0.0
-	if has_growth:
-		draw_rect(xp_bar.grow(1.0), Color("#090b0df2"))
-		draw_rect(xp_bar, Color("#1a2226"))
-		xp_ratio = 1.0 if self_xp_next <= 0 else clampf(float(self_xp) / maxf(1.0, float(self_xp_next)), 0.0, 1.0)
-		if xp_ratio > 0.0:
-			draw_rect(Rect2(xp_bar.position, Vector2(xp_bar.size.x * xp_ratio, xp_bar.size.y)),
-				GOLD if self_xp_next <= 0 else TEAL)
-	var status := "营地安全区 · 休整"
-	var status_tint := Color("#a9d68d")
-	if not online:
-		status = status_text
-		status_tint = WARN
-	elif has_self and not self_alive:
-		status = "魂归营地 · 等待重生"
-		status_tint = RED_LIGHT
-	elif has_self and not in_safe_zone:
-		status = "%s · 野外警戒" % map_name
-		status_tint = GOLD
-	# Text runs are grouped by font size/weight to keep 2D batching tight.
-	_text(15, Vector2(x, top + 21.0), self_name, PAPER, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	if has_growth:
-		_text(11, Vector2(x, top + 20.0), "Lv.%d" % self_level, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, width, true)
-		if has_self:
-			_text(11, Vector2(bar.position.x, bar.position.y + 11.5), "%d / %d" % [self_hp, self_max_hp],
-				PAPER, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, true)
-		else:
-			_text(11, Vector2(bar.position.x, bar.position.y + 11.5), "— / —",
-				MUTED, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, true)
-		var weapon_line := "攻击 %d" % self_attack
-		if not self_weapon_name.is_empty():
-			weapon_line += " · " + self_weapon_name
-		_text(11, Vector2(x, top + 81.0), weapon_line,
-			UI.rarity_color(self_weapon_rarity) if self_weapon_rarity != "common" else GOLD,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-		var xp_label := "经验 %d / %d" % [self_xp, self_xp_next] if self_xp_next > 0 else "已达最高等级"
-		_text(9, Vector2(x, top + 63.0), xp_label, ASH)
-		_text(9, Vector2(x, top + 63.0), status, status_tint, HORIZONTAL_ALIGNMENT_RIGHT, width)
-	else:
-		_text(10, Vector2(x + 64.0, top + 20.0), map_name + " · 巡逻", ASH)
-		if has_self:
-			_text(11, Vector2(bar.position.x, bar.position.y + 11.5), "%d / %d" % [self_hp, self_max_hp],
-				PAPER, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, true)
-		else:
-			_text(11, Vector2(bar.position.x, bar.position.y + 11.5), "— / —",
-				MUTED, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, false)
-		_text(10, Vector2(x + 12.0, top + 64.0), status, status_tint, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
-		_text(10, Vector2(x, top + 82.0), map_name + " · 巡逻", ASH)
-
-
-func _draw_target(rect: Rect2) -> void:
-	_plate(rect, DARK, _src_color(Color("#c57a52"), 0.9), 8, 1)
-	var focused_warning := int(target_view.get("warning", 0))
-	var crest := rect.position + Vector2(21, 24)
-	if bool(target_view.get("selected", false)):
-		var halo := PackedVector2Array([
-			crest + Vector2(0, -12.5), crest + Vector2(10.5, 0),
-			crest + Vector2(0, 12.5), crest + Vector2(-10.5, 0), crest + Vector2(0, -12.5),
-		])
-		draw_polyline(halo, GOLD, 1.4, true)
-	draw_colored_polygon(PackedVector2Array([
-		crest + Vector2(0, -10), crest + Vector2(8, 0), crest + Vector2(0, 10), crest + Vector2(-8, 0),
-	]), _src_color(WARN if focused_warning > 0 else RED_LIGHT, 0.95))
-	draw_colored_polygon(PackedVector2Array([
-		crest + Vector2(0, -5), crest + Vector2(4, 0), crest + Vector2(0, 5), crest + Vector2(-4, 0),
-	]), Color("#2a1114"))
-	var x := rect.position.x + 38.0
-	_text(14, Vector2(x, rect.position.y + 19.0), String(target_view.get("name", "敌人")),
-		WARN if focused_warning > 0 else PAPER, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	var detail := "距离 %.1f m" % float(target_view.get("distance", 0.0))
-	var detail_tint := ASH
-	if focused_warning > 0:
-		detail = "蓄力 %.1fs" % (float(focused_warning) * 0.05)
-		detail_tint = WARN
-	_text(10, Vector2(rect.position.x, rect.position.y + 18.0), detail, detail_tint,
-		HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 12.0, focused_warning > 0)
-	var bar := Rect2(x, rect.position.y + 26.0, rect.size.x - x - 12.0 + rect.position.x, 13.0)
-	draw_rect(bar.grow(1.2), Color("#090b0df2"))
-	draw_rect(bar, Color("#211418"))
-	var ratio := clampf(float(target_view.get("hp", 0)) / maxf(1.0, float(target_view.get("max_hp", 1))), 0.0, 1.0)
-	if ratio > 0.0:
-		var fill := Rect2(bar.position + Vector2(1, 1), Vector2((bar.size.x - 2.0) * ratio, bar.size.y - 2.0))
-		draw_rect(fill, RED)
-	if focused_warning > 0:
-		draw_rect(bar.grow(2.0), WARN, false, 1.5)
-	_text(10, Vector2(bar.position.x, bar.position.y + 10.5),
-		"%d / %d" % [int(target_view.get("hp", 0)), int(target_view.get("max_hp", 1))],
-		PAPER, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, true)
-
-
-func _draw_minimap(rect: Rect2) -> void:
-	_plate(rect, DARK, _src_color(BRASS, 0.95), 10, 1)
-	var inner := rect.grow(-5.0)
-	draw_style_box(_style(Color("#121b1bd9"), Color("#3d3830"), 7, 1, false), inner)
-	if minimap != null and has_self and not layout.is_empty():
-		var mm: Dictionary = layout.get("minimap", {})
-		var origin: Array = mm.get("origin_px", [384.0, 288.0])
-		var meters_per_px := float(mm.get("meters_per_px", 0.125))
-		var source_half := Vector2(inner.size.x, inner.size.y) * 0.5 / MINIMAP_PX_PER_M / meters_per_px
-		var center_px := Vector2(float(origin[0]) + self_world_xz.x / meters_per_px,
-			float(origin[1]) + self_world_xz.y / meters_per_px)
-		var src := Rect2(center_px - source_half, source_half * 2.0)
-		draw_texture_rect_region(minimap, inner, src, Color(0.92, 0.96, 0.95, 0.92), false, true)
-		for view in monster_views:
-			var pos_xz: Vector3 = view["world_pos"]
-			if int(view.get("hp", 0)) <= 0:
-				continue
-			var delta := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * MINIMAP_PX_PER_M
-			var point := inner.get_center() + delta
-			if not inner.grow(-3.0).has_point(point):
-				continue
-			var focused := String(view.get("id", "")) == target_id
-			draw_circle(point, 3.2 if focused else 2.6, GOLD if focused else Color("#ff5b46"))
-		for view in drop_views:
-			var pos_xz: Vector3 = view.get("world_pos", Vector3.ZERO)
-			var delta := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * MINIMAP_PX_PER_M
-			var point := inner.get_center() + delta
-			if not inner.grow(-3.0).has_point(point):
-				continue
-			var rarity := String(view.get("rarity", "common"))
-			UI.quality_seal(self, point, 5.0, rarity)
-		for view in portal_views:
-			var pos_xz: Vector3 = view.get("world_pos", Vector3.ZERO)
-			var delta := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * MINIMAP_PX_PER_M
-			var point := inner.get_center() + delta
-			if not inner.grow(-3.0).has_point(point):
-				continue
-			var portal_tint := GOLD if bool(view.get("in_range", false)) else TEAL
-			var marker := PackedVector2Array([
-				point + Vector2(0, -4.2), point + Vector2(4.2, 0),
-				point + Vector2(0, 4.2), point + Vector2(-4.2, 0),
-			])
-			draw_colored_polygon(marker, portal_tint)
-			draw_polyline(PackedVector2Array([marker[0], marker[1], marker[2], marker[3], marker[0]]),
-				Color("#0a1114"), 1.0, true)
-		var center := inner.get_center()
-		var dir := self_facing.normalized()
-		if dir.length_squared() < 0.5:
-			dir = Vector2(0, -1)
-		var side := Vector2(-dir.y, dir.x)
-		var arrow := PackedVector2Array([
-			center + dir * 6.2, center - dir * 3.6 + side * 3.6, center - dir * 1.4, center - dir * 3.6 - side * 3.6,
-		])
-		draw_colored_polygon(arrow, Color("#0a1114"))
-		draw_polyline(PackedVector2Array([arrow[0], arrow[1], arrow[2], arrow[3], arrow[0]]), TEAL, 1.6, true)
-		_text(9, inner.position + Vector2(6, 14), "北", GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
-	else:
-		_text(10, inner.position + Vector2(0, inner.size.y * 0.5 + 4.0), map_name,
-			MUTED, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
-
-
-func _draw_hint(rect: Rect2) -> void:
-	_plate(rect, Color("#101518d9"), _src_color(BRASS, 0.55), 7, 1)
-	draw_rect(Rect2(rect.position + Vector2(0, 7), Vector2(3, rect.size.y - 14)), _src_color(GOLD, 0.9))
-	var hint := "沿石路前进，点击怪物或按 Tab 锁定目标"
-	if not online:
-		hint = status_text
-	elif not has_self:
-		hint = "正在读取角色状态"
-	elif not self_alive:
-		hint = "倒下后将在营地余烬旁重生"
-	elif auto_active:
-		hint = "自动战斗中 · 移动或普攻可手动接管"
-	elif _pickup_button_active():
-		hint = "发现掉落 · 点击光柱或按 F 拾取"
-	elif in_safe_zone:
-		hint = "穿过断门进入古道，营火旁不会受袭"
-	elif not target_view.is_empty():
-		if bool(target_view.get("selected", false)):
-			hint = "已锁定目标 · 点目标条解除 · 按住普攻"
-		else:
-			hint = "按住普攻连击 · 点击怪物锁定目标"
-	_text(12, rect.position + Vector2(12, 17), "%s · 探索与讨伐" % map_name, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	_text(10, rect.position + Vector2(12, 34), hint, ASH, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
-
-
-func _draw_stick(center: Vector2) -> void:
-	var active := _stick_finger != -1 or _mouse_stick
-	draw_circle(center, STICK_RADIUS, Color("#0d1317c8"))
-	draw_arc(center, STICK_RADIUS, 0.0, TAU, 48, _src_color(GOLD if active else BRASS, 0.85), 2.2, true)
-	var ticks := PackedVector2Array()
-	for index in 4:
-		var angle := float(index) * PI * 0.5
-		var direction := Vector2(cos(angle), sin(angle))
-		ticks.append(center + direction * (STICK_RADIUS - 8.0))
-		ticks.append(center + direction * (STICK_RADIUS - 3.0))
-	draw_multiline(ticks, _src_color(BRASS, 0.65), 2.0, true)
-	var knob := center + _stick_vector * (STICK_RADIUS * 0.56)
-	draw_circle(knob + Vector2(0, 1.5), 21.0, Color(0.01, 0.02, 0.025, 0.35))
-	draw_circle(knob, 20.0, Color("#233033f2") if not active else Color("#304348f7"))
-	draw_arc(knob, 20.0, 0.0, TAU, 32, _src_color(GOLD if active else ASH, 0.9), 2.0, true)
-
-
-func _draw_attack(center: Vector2) -> void:
-	var available := _can_attack()
-	var ratio := clampf(float(self_swing) / float(maxi(1, swing_ticks)), 0.0, 1.0)
-	draw_circle(center + Vector2(0, 3.0), ATTACK_RADIUS + 4.0, Color(0.01, 0.02, 0.025, 0.36))
-	var fill := Color("#4e171f") if available else Color("#24282b")
-	if attack_down and available:
-		fill = Color("#7e252b")
-	draw_circle(center, ATTACK_RADIUS, fill)
-	draw_arc(center, ATTACK_RADIUS, 0.0, TAU, 48, _src_color(GOLD if available else MUTED, 0.92), 3.0, true)
-	if ratio > 0.0:
-		draw_arc(center, ATTACK_RADIUS + 4.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 40,
-			_src_color(GOLD, 0.85), 2.6, true)
-	# Leaf-spear glyph.
-	var ink := PAPER if available else Color("#77736e")
-	draw_colored_polygon(PackedVector2Array([
-		center + Vector2(15, -24), center + Vector2(21, -16), center + Vector2(2, -1),
-		center + Vector2(-5, -6),
-	]), ink)
-	draw_line(center + Vector2(-6, -5), center + Vector2(-17, 7), ink, 3.0, true)
-	_text(15, Vector2(center.x - ATTACK_RADIUS, center.y + 25.0), "普攻",
-		ink, HORIZONTAL_ALIGNMENT_CENTER, ATTACK_RADIUS * 2.0, true)
-	if ratio > 0.0:
-		_text(10, Vector2(center.x, center.y + ATTACK_RADIUS + 18.0),
-			"%.1fs" % (float(self_swing) * 0.05), GOLD, HORIZONTAL_ALIGNMENT_CENTER, 0.0, true)
-
-
-func _draw_change_server(rect: Rect2) -> void:
-	_plate(rect, Color("#141a1de6"), _src_color(BRASS, 0.8), 6, 1)
-	_text(10, Vector2(rect.position.x, rect.position.y + 19.0), change_server_label, PAPER,
-		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+func _draw_stick(rect: Rect2) -> void:
+	UI.skin(self, "stick", rect)
+	var knob_center := rect.get_center() + _stick_vector * 27.0
+	UI.skin(self, "thumb", Rect2(knob_center - Vector2(24.5, 24.5), Vector2(49, 49)))
 
 
 func _draw_pickup_button(rect: Rect2) -> void:
@@ -1824,7 +2318,7 @@ func _draw_pickup_button(rect: Rect2) -> void:
 	var fill := UI.rarity_fill(rarity)
 	if pending:
 		fill = Color("#152424e6")
-	_plate(rect, fill, edge, 8, 1)
+	_plate(rect, fill, edge, 11, 1)
 	var label := ""
 	var label_tint := PAPER
 	if pending:
@@ -1834,26 +2328,10 @@ func _draw_pickup_button(rect: Rect2) -> void:
 		label = "归属他人"
 		label_tint = MUTED
 	else:
-		label = "拾取 · %s" % String(view.get("name", "武器"))
+		label = "拾取 · %s  [F]" % String(view.get("name", "武器"))
 		label_tint = UI.rarity_color(rarity) if rarity != "common" else PAPER
-	_text(12, Vector2(rect.position.x, rect.position.y + 27.0), label, label_tint,
+	_text(11, Vector2(rect.position.x, rect.position.y + 19.0), label, label_tint,
 		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true, 2)
-
-
-func _draw_bag_button(rect: Rect2) -> void:
-	var edge := GOLD if bag_open() else _src_color(BRASS, 0.9)
-	var fill := Color("#1d2428f0") if bag_open() else Color("#141a1de6")
-	_plate(rect, fill, edge, 8, 1)
-	var ink := GOLD if bag_open() else PAPER
-	UI.bag_glyph(self, Rect2(rect.position + Vector2(rect.size.x * 0.5 - 12.0, 2.0), Vector2(24.0, 24.0)), ink)
-	_text(9, Vector2(rect.position.x, rect.position.y + 39.0), "行囊", ink,
-		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true)
-	if self_bag_count > 1:
-		var badge := rect.position + Vector2(rect.size.x - 4.0, 4.0)
-		draw_circle(badge, 8.0, Color("#0b0d0ff2"))
-		draw_arc(badge, 8.0, 0.0, TAU, 20, GOLD, 1.2, true)
-		_text(9, Vector2(badge.x - 8.0, badge.y + 3.5), str(self_bag_count), GOLD,
-			HORIZONTAL_ALIGNMENT_CENTER, 16.0, true)
 
 
 func _draw_floaters(area: Rect2) -> void:
@@ -1877,12 +2355,40 @@ func _draw_floaters(area: Rect2) -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 4)
 
 
+func _banner_lines(text: String, width: float) -> Array[String]:
+	var lines: Array[String] = []
+	var font: Font = _fonts.get(700, null)
+	if font == null:
+		lines.append(text)
+		return lines
+	var current := ""
+	var index := 0
+	while index < text.length():
+		var next := current + text.substr(index, 1)
+		if not current.is_empty() and font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > width:
+			lines.append(current)
+			current = text.substr(index, 1)
+			if lines.size() == 3:
+				var last := lines[2]
+				while not last.is_empty() and font.get_string_size(last + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > width:
+					last = last.substr(0, last.length() - 1)
+				lines[2] = last + "…"
+				return lines
+		else:
+			current = next
+		index += 1
+	if not current.is_empty() and lines.size() < 3:
+		lines.append(current)
+	return lines
+
+
 func _banner_rects(area: Rect2) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	var width := 300.0
-	var height := 38.0
-	var y := area.position.y + 76.0
-	for _entry in _banners:
+	var y := area.position.y + 116.0
+	for entry in _banners:
+		var lines := _banner_lines(String(entry.get("text", "")), width - 24.0)
+		var height := maxf(38.0, 14.0 + float(lines.size()) * 16.0)
 		rects.append(Rect2(area.get_center().x - width * 0.5, y, width, height))
 		y += height + 6.0
 	return rects
@@ -1937,8 +2443,35 @@ func _draw_banners(area: Rect2) -> void:
 		_plate(rect, Color(0.055, 0.07, 0.08, 0.88 * alpha), _src_color(GOLD, 0.75 * alpha), 8, 1)
 		var tint: Color = entry["color"]
 		tint.a = alpha
-		_text(14, Vector2(rect.position.x, rect.position.y + 24.0), String(entry["text"]), tint,
-			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true)
+		var lines := _banner_lines(String(entry["text"]), rect.size.x - 24.0)
+		var start_y := rect.position.y + (rect.size.y - float(lines.size()) * 16.0) * 0.5 + 13.0
+		for line_index in lines.size():
+			_text(13, Vector2(rect.position.x, start_y + float(line_index) * 16.0), lines[line_index], tint,
+				HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true)
+
+
+func _draw_event_chip(rect: Rect2) -> void:
+	if event_views.is_empty():
+		return
+	var entry: Dictionary = event_views[0]
+	var remaining := maxi(0, int(ceil(float(entry.get("remaining_s", 0.0)))))
+	var label := "%s · +%d%% · %02d:%02d" % [
+		String(entry.get("display_name", "活动")), int(entry.get("xp_bonus_percent", 0)),
+		remaining / 60, remaining % 60]
+	var font: Font = _fonts[700]
+	var max_width := rect.size.x - 22.0
+	if font != null and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x > max_width:
+		var name := String(entry.get("display_name", "活动"))
+		var suffix := " · +%d%% · %02d:%02d" % [
+			int(entry.get("xp_bonus_percent", 0)), remaining / 60, remaining % 60]
+		while name.length() > 1 and font.get_string_size(name + suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x > max_width:
+			name = name.substr(0, name.length() - 1)
+		label = name + suffix
+	_plate(rect, Color("#17130fe6"), _src_color(GOLD, 0.85), 7, 1)
+	var pulse := 0.62 + 0.38 * sin(float(Time.get_ticks_msec()) * 0.006)
+	draw_circle(rect.position + Vector2(11.0, rect.size.y * 0.5), 3.2, _src_color(WARN, pulse))
+	_text(9, Vector2(rect.position.x + 19.0, rect.position.y + rect.size.y * 0.5 + 3.2), label, PAPER,
+		HORIZONTAL_ALIGNMENT_LEFT, max_width, true)
 
 
 func _draw_death(area: Rect2) -> void:

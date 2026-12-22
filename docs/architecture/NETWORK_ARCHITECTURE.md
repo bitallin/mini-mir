@@ -79,6 +79,14 @@ PostgreSQL 保存角色 ID 和续接令牌 SHA-256 摘要，并在同一检查�
 - **持久化与审计**：Schema v7（`migrations/007_maps_audit.sql`）为 `position_checkpoints` 增加可空 `map_id` 并回填，新增 `settlement_audit` 表保存 `transfer`/`boss_kill`/`duel` 结算（`kind`、主体/目标、胜败者、掉落/物品、`detail JSONB`、地图/槽位、时间）；转图时检查点事务更新角色地图/位置、清空源图 `combat_state` 并在同一事务写审计，提交后旧源图围栏拒绝继续写入。角色票据读取按 `map_id` 定位，保证重启/重连从目标地图槽位恢复。
 - **观测**：`GET /metrics` 维度不变，仍按地图槽位/会话/检查点统计；`tools/phase7/check.py` 的 `journey`/`arena` 记录实际快照字节、会话、Tick 与检查点指标；本地两地图 2 客户端 BOSS/决斗 39.6 s 场景未替代多客户端同屏或双图压力测试。
 
+## Phase 8 区服目录、公告与活动协议（2026-12-21）
+
+- **区服目录**：`GET /api/v1/realms` 返回 `id/display_name/status/players_online/max_players_per_map/map_instances/capacity_sessions/api_base/map_id/content_version/max_characters_per_account`；`status` 由心跳与运营状态推导 `open|maintenance|offline`；无库本地模式返回合成目录。`GET /api/v1/realms/{realm}/announcements` 公开只读返回活跃公告。
+- **欢迎基线 `bulletin`（协议 2 加法）**：`welcome` 增加可选 `bulletin:{announcements:[{id,text,kind}],events:[{id,display_name,summary,remaining_s,xp_bonus_percent}]}`，最多 3 条公告/4 个活动；旧服务端无字段按空基类处理。`remaining_s` 为整数秒（0–86400，服务端向上取整），活动加成 1–200；客户端 `_parse_bulletin` 严格拒绝畸形/重复/超长/越界并发出 `bulletin_received`，网络拒绝重置状态。
+- **在线推送**：服务端仅在欢迎基线与内容变化时发送顶层 `{"type":"bulletin","announcements":[...],"events":[...]}`（不携带 `bulletin` 包裹键）；内容来自 500 ms 异步 DB feed 轮询，经每槽位命令队列在实例线程应用并按指纹去重；活动本地到期在 Tick 内移除并广播；公告/活动不进 `snapshot` 与 10 Hz 字节预算。无离线推送/已读回执/跨区广播。
+- **运营 HTTP API**：`/api/v1/ops/auth/login|logout`（Bearer 会话 12 h）、`/api/v1/ops/realms`、`GET /api/v1/ops/realms/{realm}/state|audit|settlements`、`POST /api/v1/ops/realms/{realm}/announcements`、`POST .../announcements/{id}/revoke`、`POST .../events/{event}/start|stop`、`POST .../status`。请求 JSON 带 `request_id`（8–64 安全字符）、公告 `text/kind/duration_s`、活动 `duration_s`、状态 `status`；响应包含 `replayed` 布尔值；错误统一 `{"error":{"code","message"}}`，区分 400 校验、401 会话、403 角色/区服授权、404 资源、409 冲突（`announcement_limit/event_active/event_inactive/announcement_revoked/request_reused`）、503 存储不可用。
+- **持久化**：Schema v8（`migrations/008_realms_ops.sql`）新增多区服与运营/公告/活动/幂等/审计表；运营变更事务锁区服行，同事务写 `ops_requests` 结果与 `ops_audit`，失败/超时回滚可重试；审计查询倒序支持 limit 1–200；结算查询按 kind 过滤。协议仍为 2，仅增加上述加法字段。
+
 ## 后续协议与演进
 
 | 消息 | 初始化字段与职责 |

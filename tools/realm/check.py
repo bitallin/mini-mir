@@ -307,6 +307,18 @@ async def scenario_api(args, output: Path, database_url: str, container: str) ->
             require(maintenance_exit == 0, "maintenance server did not stop cleanly")
         finally:
             await maintenance.stop()
+        # Phase 8 keeps explicit maintenance across restarts, so this Phase 5
+        # fixture must reset the shared test realm before later scenarios.
+        restore = ServerProcess(args, "api-restore-server", output, database_url, extra=["-realm-status", "open"])
+        try:
+            restore_port = await restore.start()
+            restore_base = f"http://127.0.0.1:{restore_port}"
+            status, data = await asyncio.to_thread(api_request, restore_base, "GET", "/api/v1/realms")
+            require(status == 200 and data["realms"][0]["status"] == "open",
+                    f"realm restore did not return status open: {status} {data}")
+            require(await restore.stop() == 0, "realm restore server did not stop cleanly")
+        finally:
+            await restore.stop()
         return {
             "result": "pass",
             "realm": realm,

@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_check_legacy_snapshot()
 	_check_phase6_protocol()
 	_check_phase7_protocol()
+	_check_phase8_bulletin()
 	if errors.is_empty():
 		print("PASS world connection validation")
 		quit(0)
@@ -332,6 +333,127 @@ func _check_phase6_protocol() -> void:
 		_fail("combatless snapshot leaked Phase 6 state")
 	no_combat_link.free()
 	event_link.free()
+
+
+
+func _check_phase8_bulletin() -> void:
+	var link = _new_link()
+	link.ticket_mode = true
+	link.call("_set_state", WorldConnection.State.JOINING)
+	var received := [0]
+	link.bulletin_received.connect(func() -> void: received[0] += 1)
+	var welcome := {
+		"type": "welcome", "protocol": 2, "self_id": "1", "generation": 1,
+		"map_id": "map.test", "bounds_m": [40, 40], "realm_id": "realm.test",
+		"character_name": "行者", "instance_slot": 0,
+		"bulletin": {
+			"announcements": [{"id": "notice-1", "text": "今夜灰烬潮汐将至", "kind": "normal"}],
+			"events": [{
+				"id": "event.ash_tide", "display_name": "灰烬潮汐", "summary": "击杀经验提升",
+				"remaining_s": 120, "xp_bonus_percent": 50,
+			}],
+		},
+		"baseline": _snapshot(1),
+	}
+	link.call("_handle_message", welcome, 1000)
+	if link.state != WorldConnection.State.ONLINE or received[0] != 1:
+		_fail("welcome with bulletin did not go online or emit bulletin_received")
+	var announcements: Array = link.bulletin.get("announcements", [])
+	var events: Array = link.bulletin.get("events", [])
+	if announcements.size() != 1 or String(announcements[0].get("text", "")) != "今夜灰烬潮汐将至":
+		_fail("welcome bulletin announcements not parsed: %s" % [link.bulletin])
+	if events.size() != 1 or String(events[0].get("id", "")) != "event.ash_tide" or \
+			int(events[0].get("remaining_s", 0)) != 120 or int(events[0].get("xp_bonus_percent", 0)) != 50:
+		_fail("welcome bulletin events not parsed: %s" % [link.bulletin])
+	# An incremental bulletin replaces the active set without touching server_tick.
+	var update := {
+		"type": "bulletin",
+		"announcements": [{"id": "notice-2", "text": "营地补给已送达", "kind": "urgent"}],
+		"events": [],
+	}
+	link.call("_handle_message", update, 2000)
+	if received[0] != 2 or not (link.bulletin.get("events", []) as Array).is_empty():
+		_fail("bulletin update did not replace state and emit")
+	if String(link.bulletin["announcements"][0].get("kind", "")) != "urgent" or link.server_tick != 1:
+		_fail("bulletin update mutated snapshot state or lost kind")
+	# Malformed bulletin messages reject the connection instead of partially applying.
+	var reject_link = _new_link()
+	reject_link.ticket_mode = true
+	reject_link.call("_set_state", WorldConnection.State.JOINING)
+	reject_link.call("_handle_message", welcome, 1000)
+	if reject_link.state != WorldConnection.State.ONLINE:
+		_fail("valid bulletin welcome was rejected")
+	reject_link.call("_handle_message", {
+		"type": "bulletin", "announcements": [], "events": [{
+			"id": "event.ash_tide", "display_name": "灰烬潮汐", "summary": "x",
+			"remaining_s": -1, "xp_bonus_percent": 50,
+		}],
+	}, 2000)
+	if reject_link.state != WorldConnection.State.REJECTED or reject_link.rejection_code != "invalid_bulletin":
+		_fail("negative bulletin remaining_s was not rejected")
+	var cases: Array[Dictionary] = [
+		{"label": "non-dictionary bulletin", "value": []},
+		{"label": "missing arrays", "value": {"announcements": [], "events": {}}},
+		{"label": "too many announcements", "value": {
+			"announcements": [
+				{"id": "a", "text": "1", "kind": "normal"}, {"id": "b", "text": "2", "kind": "normal"},
+				{"id": "c", "text": "3", "kind": "normal"}, {"id": "d", "text": "4", "kind": "normal"},
+			], "events": [],
+		}},
+		{"label": "duplicate announcement id", "value": {
+			"announcements": [
+				{"id": "a", "text": "1", "kind": "normal"}, {"id": "a", "text": "2", "kind": "normal"},
+			], "events": [],
+		}},
+		{"label": "empty announcement text", "value": {
+			"announcements": [{"id": "a", "text": "", "kind": "normal"}], "events": [],
+		}},
+		{"label": "overlong announcement text", "value": {
+			"announcements": [{"id": "a", "text": "字".repeat(121), "kind": "normal"}], "events": [],
+		}},
+		{"label": "unknown announcement kind", "value": {
+			"announcements": [{"id": "a", "text": "x", "kind": "hint"}], "events": [],
+		}},
+		{"label": "non-string summary", "value": {
+			"announcements": [], "events": [{
+				"id": "event.ash_tide", "display_name": "灰烬潮汐", "summary": 7,
+				"remaining_s": 30, "xp_bonus_percent": 50,
+			}],
+		}},
+		{"label": "zero xp bonus", "value": {
+			"announcements": [], "events": [{
+				"id": "event.ash_tide", "display_name": "灰烬潮汐", "summary": "x",
+				"remaining_s": 30, "xp_bonus_percent": 0,
+			}],
+		}},
+		{"label": "non-numeric remaining", "value": {
+			"announcements": [], "events": [{
+				"id": "event.ash_tide", "display_name": "灰烬潮汐", "summary": "x",
+				"remaining_s": "30", "xp_bonus_percent": 50,
+			}],
+		}},
+		{"label": "duplicate event id", "value": {
+			"announcements": [], "events": [
+				{"id": "event.ash_tide", "display_name": "甲", "summary": "x", "remaining_s": 30, "xp_bonus_percent": 50},
+				{"id": "event.ash_tide", "display_name": "乙", "summary": "y", "remaining_s": 30, "xp_bonus_percent": 50},
+			],
+		}},
+	]
+	for entry in cases:
+		if not reject_link.call("_parse_bulletin", entry["value"]).is_empty():
+			_fail("malformed bulletin accepted: " + String(entry["label"]))
+	reject_link.free()
+	# A legacy welcome without a bulletin stays accepted with an empty bulletin.
+	var legacy = _new_link()
+	legacy.ticket_mode = true
+	legacy.call("_set_state", WorldConnection.State.JOINING)
+	var legacy_welcome := welcome.duplicate(true)
+	legacy_welcome.erase("bulletin")
+	legacy.call("_handle_message", legacy_welcome, 1000)
+	if legacy.state != WorldConnection.State.ONLINE or not (legacy.bulletin.get("events", []) as Array).is_empty():
+		_fail("welcome without bulletin was rejected or leaked bulletin state")
+	legacy.free()
+	link.free()
 
 
 func _check_phase7_protocol() -> void:

@@ -50,6 +50,10 @@ func fetch_realms() -> Dictionary:
 	return await _request("GET", "/api/v1/realms")
 
 
+func fetch_announcements(realm_id: String) -> Dictionary:
+	return await _request("GET", "/api/v1/realms/%s/announcements" % realm_id.uri_encode())
+
+
 func list_characters() -> Dictionary:
 	return await _request("GET", "/api/v1/characters", null, session_token)
 

@@ -13,6 +13,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -37,6 +38,8 @@ type accountAPI struct {
 	realmStatus    string
 	mapID          string
 	contentVersion string
+	apiBase        string
+	mapInstances   int
 	layout         mapLayout
 	layouts        map[string]mapLayout
 	hub            *realmHub
@@ -137,6 +140,7 @@ func registerAccountAPI(mux *http.ServeMux, api *accountAPI) {
 		api.realmStatus = realmStatusOpen
 	}
 	mux.HandleFunc("GET /api/v1/realms", api.handleRealms)
+	mux.HandleFunc("GET /api/v1/realms/{realm}/announcements", api.handleRealmAnnouncements)
 	mux.HandleFunc("POST /api/v1/accounts", api.handleRegister)
 	mux.HandleFunc("POST /api/v1/auth/login", api.handleLogin)
 	mux.HandleFunc("POST /api/v1/auth/logout", api.handleLogout)
@@ -214,21 +218,112 @@ func (api *accountAPI) layoutForMap(mapID string) (mapLayout, bool) {
 	return mapLayout{}, false
 }
 
-func (api *accountAPI) handleRealms(w http.ResponseWriter, _ *http.Request) {
-	instances := 0
+func (api *accountAPI) effectiveMapInstances() int {
+	if api.mapInstances > 0 {
+		return api.mapInstances
+	}
+	if api.hub == nil {
+		return 1
+	}
+	count := 0
+	for _, endpoint := range api.hub.endpoints {
+		if endpoint != nil && (endpoint.mapID == "" || endpoint.mapID == api.mapID) {
+			count++
+		}
+	}
+	if count == 0 {
+		count = 1
+	}
+	return count
+}
+
+func (api *accountAPI) localRealmJSON(now time.Time) map[string]any {
+	instances := api.effectiveMapInstances()
 	online := 0
 	if api.hub != nil {
-		instances = len(api.hub.endpoints)
 		online = api.hub.onlinePlayers()
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"realms": []map[string]any{{
-			"id": api.realmID, "display_name": api.realmName, "status": api.realmStatus,
-			"map_id": api.mapID, "content_version": api.contentVersion,
-			"players_online": online, "max_players_per_map": maxWorldSessions,
-			"map_instances": instances, "capacity_sessions": instances * maxWorldSessions,
-		}},
-	})
+	return map[string]any{
+		"id": api.realmID, "display_name": api.realmName, "status": api.realmStatus,
+		"map_id": api.mapID, "content_version": api.contentVersion,
+		"players_online": online, "max_players_per_map": maxWorldSessions,
+		"map_instances": instances, "capacity_sessions": instances * maxWorldSessions,
+		"api_base": api.apiBase, "max_characters_per_account": maxCharactersPerAccount,
+	}
+}
+
+func (api *accountAPI) handleRealms(w http.ResponseWriter, r *http.Request) {
+	now := time.Now()
+	if api.store != nil {
+		records, err := api.store.listRealms(r.Context())
+		if err != nil {
+			writeAPIError(w, http.StatusServiceUnavailable, "storage_unavailable", "realm directory storage is unavailable")
+			return
+		}
+		realms := make([]map[string]any, 0, len(records)+1)
+		ownSeen := false
+		for _, record := range records {
+			entry := realmCatalogJSON(record, now)
+			if record.ID == api.realmID {
+				ownSeen = true
+				online := record.PlayersOnline
+				if api.hub != nil {
+					online = api.hub.onlinePlayers()
+				}
+				status := record.Status
+				if status != realmStatusMaintenance {
+					status = realmStatusOpen
+				}
+				entry["status"] = status
+				entry["players_online"] = online
+				entry["api_base"] = record.APIBase
+			}
+			realms = append(realms, entry)
+		}
+		if !ownSeen {
+			realms = append(realms, api.localRealmJSON(now))
+			sort.Slice(realms, func(i, j int) bool {
+				return realms[i]["id"].(string) < realms[j]["id"].(string)
+			})
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"realms": realms})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"realms": []map[string]any{api.localRealmJSON(now)}})
+}
+
+func (api *accountAPI) handleRealmAnnouncements(w http.ResponseWriter, r *http.Request) {
+	realmID := r.PathValue("realm")
+	if !validActionID(realmID) || len(realmID) > 64 {
+		writeAPIError(w, http.StatusNotFound, "realm_not_found", "realm does not exist")
+		return
+	}
+	if api.store == nil {
+		if realmID != api.realmID {
+			writeAPIError(w, http.StatusNotFound, "realm_not_found", "realm does not exist")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"realm_id": realmID, "announcements": []any{}})
+		return
+	}
+	if _, err := api.store.getRealm(r.Context(), realmID); err != nil {
+		writeOpsError(w, err)
+		return
+	}
+	now := time.Now()
+	records, err := api.store.listActiveAnnouncements(r.Context(), realmID, now)
+	if err != nil {
+		writeAPIError(w, http.StatusServiceUnavailable, "storage_unavailable", "announcement storage is unavailable")
+		return
+	}
+	announcements := make([]map[string]any, 0, len(records))
+	for _, record := range records {
+		announcements = append(announcements, map[string]any{
+			"id": record.ID, "text": record.Text, "kind": record.Kind,
+			"expires_at": record.ExpiresAt.UTC().Format(time.RFC3339),
+		})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"realm_id": realmID, "announcements": announcements})
 }
 
 func (api *accountAPI) sessionResponse(account accountRecord, token string, expiresAt time.Time) map[string]any {
@@ -414,7 +509,19 @@ func (api *accountAPI) handleEnterCharacter(w http.ResponseWriter, r *http.Reque
 		writeAPIError(w, http.StatusNotFound, "character_not_found", "character does not belong to this account")
 		return
 	}
-	if api.realmStatus != realmStatusOpen {
+	status := api.realmStatus
+	if api.store != nil {
+		stored, err := api.store.realmStatus(r.Context(), api.realmID)
+		switch {
+		case err == nil:
+			status = stored
+		case errors.Is(err, errRealmNotFound):
+		default:
+			writeAPIError(w, http.StatusServiceUnavailable, "storage_unavailable", "realm directory storage is unavailable")
+			return
+		}
+	}
+	if status != realmStatusOpen {
 		writeAPIError(w, http.StatusServiceUnavailable, "realm_closed", "realm is under maintenance")
 		return
 	}

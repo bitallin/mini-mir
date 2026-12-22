@@ -613,9 +613,9 @@ type provisionedSession struct {
 	wsPath   string
 }
 
-func provisionAccount(client *http.Client, base, suffix string, index int) (provisionedSession, error) {
+func provisionAccount(client *http.Client, base, prefix, suffix string, index int) (provisionedSession, error) {
 	var result provisionedSession
-	username := fmt.Sprintf("load_%s_%02d", suffix, index)
+	username := fmt.Sprintf("load_%s%s_%02d", prefix, suffix, index)
 	if len(username) > 24 {
 		return result, errors.New("generated username exceeds protocol limit")
 	}
@@ -1032,6 +1032,9 @@ func run(args []string) (map[string]any, error) {
 	mapID := flags.String("map", "map.phase0_fixture", "compiled map ID to load")
 	instances := flags.Int("instances", 1, "map instances (slots) hosted by the server")
 	accounts := flags.Bool("accounts", false, "register accounts, create characters and enter through world tickets")
+	realmID := flags.String("realm-id", "", "realm identifier passed to the spawned server")
+	realmName := flags.String("realm-name", "", "realm display name passed to the spawned server")
+	accountPrefix := flags.String("account-prefix", "", "prefix inserted into provisioned account usernames")
 	pattern := flags.String("pattern", "rotate", "movement pattern: rotate, route, loop or auto")
 	stagger := flags.Duration("stagger", 350*time.Millisecond, "initial movement delay between route followers")
 	if err := flags.Parse(args); err != nil {
@@ -1086,8 +1089,15 @@ func run(args []string) (map[string]any, error) {
 	}
 
 	sink := &logSink{addr: make(chan string, 1)}
-	cmd := exec.Command(*serverBin, "-addr", "127.0.0.1:0", "-content", *contentPath,
-		"-map", *mapID, "-instances", strconv.Itoa(*instances))
+	serverArgs := []string{"-addr", "127.0.0.1:0", "-content", *contentPath,
+		"-map", *mapID, "-instances", strconv.Itoa(*instances)}
+	if *realmID != "" {
+		serverArgs = append(serverArgs, "-realm-id", *realmID)
+	}
+	if *realmName != "" {
+		serverArgs = append(serverArgs, "-realm-name", *realmName)
+	}
+	cmd := exec.Command(*serverBin, serverArgs...)
 	if *databaseURL != "" {
 		cmd.Env = append(os.Environ(), "DATABASE_URL="+*databaseURL)
 	}
@@ -1147,7 +1157,7 @@ func run(args []string) (map[string]any, error) {
 		endpoint := "ws://" + addr + "/world"
 		ticket := ""
 		if *accounts {
-			entry, err := provisionAccount(httpClient, base, suffix, index)
+			entry, err := provisionAccount(httpClient, base, *accountPrefix, suffix, index)
 			if err != nil {
 				for _, existing := range clients {
 					existing.cancel()
@@ -1416,6 +1426,7 @@ func run(args []string) (map[string]any, error) {
 		"cpus":             runtime.NumCPU(),
 		"persistence":      persistence,
 		"map_id":           *mapID,
+		"realm_id":         *realmID,
 		"instances":        *instances,
 		"accounts":         *accounts,
 		"pattern":          *pattern,

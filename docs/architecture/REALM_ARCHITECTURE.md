@@ -37,3 +37,12 @@
 
 - 单进程 `realmHub` 继续索引扁平地图 endpoint，新增按目标地图的槽位预占/释放/完成：传送时先在目标图占用槽位，随后源图检查点事务把 `characters.map_id`、目标位置、清空源图 `combat_state`、`position_checkpoints.map_id` 与 `settlement_audit(kind="transfer")` 原子提交，并同时保存目标图/槽位所有权；提交成功才通知并关闭源连接，客户端重新经账号 `/enter` 取票按新 `map_id` 进入。数据库地图围栏阻止源图在迁移后继续保存，提交前中断则保留源图状态并释放预占。
 - Schema v7 新增 `settlement_audit` 记录转图、BOSS 击杀（贡献、掉落/物品）与决斗（死亡/认输、胜败者）结果，随检查点事务与角色/地图/掉落/领取幂等落库；`tools/phase7/check.py` 以真实 PostgreSQL 16 验证行锁阻塞检查点后 SIGKILL 保持源图且无审计、迁移后重启恢复目标图、双向回程与审计行；`phase7probe` 验证双人决斗与 BOSS 竞夺审计落库。Phase 7 仅做安全区传送与单区服多地图，不引入跨区服/跨图现场保留。
+
+
+## Phase 8 补充：多区服目录、活动公告与运营审计（2026-12-21）
+
+- **目录与心跳**：Schema v8 `realms` 保存 `realm_id/display_name/status/api_base/map_id/content_version/map_instances/max_players_per_map/players_online/heartbeat_at/updated_at`。进程启动时注册自身（不覆盖既有显式状态），每 500 ms 更新在线人数与心跳；目录读取全部行按 ID 排序，2500 ms 无心跳推导 `offline`，`maintenance` 优先且重启保持并阻止角色进入（`realm_closed`）。`-api-base` 必须是无路径/查询/片段的 http(s) 基址；无目录行的旧库回退本地单区服合成目录。当前为单数据库共享目录，无服务发现/多数据库联邦。
+- **隔离边界**：账号/会话全局，角色列表/创建上限/进入/存档/票据/世界握手与所有玩法状态仍绑定 `realm_id`；同账号可在不同区服各建角色。A 区服票据与伪造票据在 B 区服世界 WebSocket 被 `ticket_invalid` 拒绝。
+- **活动与公告**：`event.schema.json`/`content/events` 编译活动显示摘要与服务端规则；窗口存 `realm_events`（运营启停、revision、起止时间），首个效果 `xp_bonus` 仅作用于怪物击杀经验（含 BOSS 贡献者），多活动相加封顶 200%。`announcements` 存单行 1–60 字符公告（normal/urgent、TTL 30–86400 s、活跃上限 3、撤销保留）；公开只读接口列出活跃公告。`realmHub.watchRealmFeed` 异步轮询 DB 并在指纹变化时把 `bulletin` 推送给在线连接，`welcome.bulletin` 提供进入/重连基线，不占战斗快照带宽。
+- **运营权限与审计**：`ops_accounts/ops_realm_grants/ops_sessions` 提供离线 CLI 建号、PBKDF2 210,000 次口令、viewer/operator/admin 等级与按区服授权（admin 全局），运营 API 覆盖目录/状态/审计/结算/公告/活动/区服状态。变更+`ops_audit`+`ops_requests` 幂等键在区服行锁同一事务提交，`request_id` 同载荷重放返回 `replayed:true`，异载荷 409；`cmd/opsadmin` 与 `/api/v1/ops/...` 是唯一写入口，玩家会话不能访问。
+- **验证与边界**：`phase8` 的 `realms/ops/live/release/capacity` 覆盖目录离线 2.47 s、跨区拒绝、响应丢失重试、表锁超时回滚、公告/活动真实 HUD 与重连基线、v7→v8 迁移/备份恢复/拒绝新版本、双区服 50 会话并发。未实现运营 Web 后台、跨服活动/合服、自动循环排期、公告归档清理或生产级主备/灰度，按 [Phase 8 设备与人工验收清单](../reports/PHASE_8_DEVICE_CHECKLIST.md) 验收。

@@ -39,7 +39,10 @@ var pickupSlotSchema string
 //go:embed migrations/007_maps_audit.sql
 var mapsAuditSchema string
 
-const databaseSchemaVersion = 7
+//go:embed migrations/008_realms_ops.sql
+var realmsOpsSchema string
+
+const databaseSchemaVersion = 8
 
 var (
 	errExpiredSession = errors.New("unknown resume token")
@@ -214,7 +217,7 @@ func (s *postgresStore) migrate(ctx context.Context) error {
 	migrations := []struct {
 		version int
 		schema  string
-	}{{1, initialSchema}, {2, combatSchema}, {3, growthSchema}, {4, accountsSchema}, {5, questSchema}, {6, pickupSlotSchema}, {7, mapsAuditSchema}}
+	}{{1, initialSchema}, {2, combatSchema}, {3, growthSchema}, {4, accountsSchema}, {5, questSchema}, {6, pickupSlotSchema}, {7, mapsAuditSchema}, {8, realmsOpsSchema}}
 	for _, migration := range migrations {
 		if latest >= migration.version {
 			continue

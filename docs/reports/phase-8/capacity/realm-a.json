@@ -1,0 +1,282 @@
+{
+  "accounts": true,
+  "auto": {
+    "auto_events_enabled": 25,
+    "auto_events_stopped": 0,
+    "clients_with_kill": 8,
+    "clients_with_pickup": 7,
+    "clients_with_skill_swing": 25,
+    "denied": 0,
+    "kills": 9,
+    "loot": 9,
+    "pickups": 8,
+    "player_deaths": 0,
+    "skill_swings": 35
+  },
+  "cpus": 128,
+  "duration_s": 8,
+  "go_version": "go1.27.5",
+  "input_hz": 10,
+  "instance_slots": {
+    "0": 24,
+    "1": 1
+  },
+  "instances": 2,
+  "map_id": "map.nightfall_ashroad",
+  "os": "linux/amd64",
+  "pattern": "auto",
+  "persistence": "postgres",
+  "realm_id": "realm.p8.cap_a_4751",
+  "rejected": {},
+  "requested": 25,
+  "route_distance_m": 0,
+  "server": {
+    "checkpoints": {
+      "completed": 374,
+      "failed": 0,
+      "pending": 0,
+      "pending_peak": 24,
+      "queue_length": 0,
+      "queue_wait_ms": {
+        "count": 374,
+        "max_ms": 51.847,
+        "p50_ms": 4.396,
+        "p95_ms": 33.406,
+        "p99_ms": 45.637,
+        "window": 374
+      },
+      "queued": 374,
+      "retries": 0,
+      "save_ms": {
+        "count": 374,
+        "max_ms": 13.216,
+        "p50_ms": 2.045,
+        "p95_ms": 4.541,
+        "p99_ms": 6.357,
+        "window": 374
+      },
+      "total_ms": {
+        "count": 374,
+        "max_ms": 53.777,
+        "p50_ms": 7.042,
+        "p95_ms": 34.996,
+        "p99_ms": 47.945,
+        "window": 374
+      }
+    },
+    "command_queue": 0,
+    "cpu_seconds_measure": 3.62,
+    "cpu_seconds_total": 6.56,
+    "instances": [
+      {
+        "checkpoints": {
+          "completed": 358,
+          "failed": 0,
+          "pending": 0,
+          "pending_peak": 23,
+          "queue_length": 0,
+          "queue_wait_ms": {
+            "count": 358,
+            "max_ms": 51.847,
+            "p50_ms": 5.038,
+            "p95_ms": 33.428,
+            "p99_ms": 45.637,
+            "window": 358
+          },
+          "queued": 358,
+          "retries": 0,
+          "save_ms": {
+            "count": 358,
+            "max_ms": 8.449,
+            "p50_ms": 2.006,
+            "p95_ms": 4.228,
+            "p99_ms": 6.071,
+            "window": 358
+          },
+          "total_ms": {
+            "count": 358,
+            "max_ms": 53.777,
+            "p50_ms": 7.485,
+            "p95_ms": 35.349,
+            "p99_ms": 47.945,
+            "window": 358
+          }
+        },
+        "command_queue": 0,
+        "map_id": "map.nightfall_ashroad",
+        "sessions": 24,
+        "slot": 0,
+        "tick": {
+          "count": 239,
+          "max_ms": 18.845,
+          "overruns": 0,
+          "p50_ms": 1.18,
+          "p95_ms": 10.175,
+          "p99_ms": 11.427,
+          "window": 239
+        }
+      },
+      {
+        "checkpoints": {
+          "completed": 16,
+          "failed": 0,
+          "pending": 0,
+          "pending_peak": 1,
+          "queue_length": 0,
+          "queue_wait_ms": {
+            "count": 16,
+            "max_ms": 0.136,
+            "p50_ms": 0.096,
+            "p95_ms": 0.136,
+            "p99_ms": 0.136,
+            "window": 16
+          },
+          "queued": 16,
+          "retries": 0,
+          "save_ms": {
+            "count": 16,
+            "max_ms": 13.216,
+            "p50_ms": 3.454,
+            "p95_ms": 13.216,
+            "p99_ms": 13.216,
+            "window": 16
+          },
+          "total_ms": {
+            "count": 16,
+            "max_ms": 13.247,
+            "p50_ms": 3.56,
+            "p95_ms": 13.247,
+            "p99_ms": 13.247,
+            "window": 16
+          }
+        },
+        "command_queue": 0,
+        "map_id": "map.nightfall_ashroad",
+        "sessions": 1,
+        "slot": 1,
+        "tick": {
+          "count": 239,
+          "max_ms": 29.213,
+          "overruns": 0,
+          "p50_ms": 0.063,
+          "p95_ms": 0.192,
+          "p99_ms": 1.168,
+          "window": 239
+        }
+      }
+    ],
+    "log": [
+      "2026/12/21 11:46:03 PostgreSQL character persistence enabled (2 map instances across 1 map(s))",
+      "2026/12/21 11:46:03 listening on 127.0.0.1:46809",
+      "2026/12/21 11:46:15 world shutdown completed"
+    ],
+    "peak_rss_kib": 24164,
+    "rss_kib": 20192,
+    "sessions": 25,
+    "shutdown_clean": true,
+    "tick": {
+      "count": 478,
+      "max_ms": 29.213,
+      "overruns": 0,
+      "p50_ms": 0.159,
+      "p95_ms": 9.704,
+      "p99_ms": 11.273,
+      "window": 478
+    }
+  },
+  "sessions": 25,
+  "snapshots": {
+    "breakdown_mean_bytes": {
+      "combat_players": 2009,
+      "drops": 11.7,
+      "events": 424.2,
+      "events_mean": 2.02,
+      "monsters": 474.3,
+      "other": 239.7,
+      "players": 2586,
+      "total": 5744.9
+    },
+    "bytes": {
+      "p50": 4131,
+      "p95": 11184,
+      "max": 13472
+    },
+    "downstream_kib_s": {
+      "p50": 58.11,
+      "p95": 58.59,
+      "max": 58.79
+    },
+    "interval_ms": {
+      "p50": 99.99,
+      "p95": 105.85,
+      "p99": 108.11,
+      "max": 110.17
+    },
+    "players_per_sample": {
+      "max": 24,
+      "mean": 23.08,
+      "min": 1
+    },
+    "received": 2000,
+    "slots": {
+      "0": {
+        "bytes": {
+          "p50": 4244,
+          "p95": 11186,
+          "max": 13472
+        },
+        "downstream_kib_s": {
+          "p50": 58.29,
+          "p95": 58.29,
+          "max": 58.29
+        },
+        "players_per_sample": {
+          "p50": 24,
+          "p95": 24,
+          "max": 24
+        },
+        "received": 1920
+      },
+      "1": {
+        "bytes": {
+          "p50": 1379,
+          "p95": 1700,
+          "max": 2147
+        },
+        "downstream_kib_s": {
+          "p50": 12.26,
+          "p95": 12.26,
+          "max": 12.26
+        },
+        "players_per_sample": {
+          "p50": 1,
+          "p95": 1,
+          "max": 1
+        },
+        "received": 80
+      }
+    },
+    "spread": {
+      "0": {
+        "at_spawn_samples": 0,
+        "distance_from_spawn_m": {
+          "p50": 23.95,
+          "p95": 24.6,
+          "max": 24.61
+        },
+        "sample_count": 24
+      },
+      "1": {
+        "at_spawn_samples": 0,
+        "distance_from_spawn_m": {
+          "p50": 18.87,
+          "p95": 18.87,
+          "max": 18.87
+        },
+        "sample_count": 1
+      }
+    },
+    "total_bytes": 11489857
+  },
+  "warmup_s": 2
+}

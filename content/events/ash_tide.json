@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "event.ash_tide",
+  "display_name": "灰烬潮汐",
+  "summary": "余烬潮汐漫过古道，击杀怪物获得的经验提升 50%。",
+  "duration_seconds": 300,
+  "effect": {
+    "kind": "xp_bonus",
+    "percent": 50
+  }
+}

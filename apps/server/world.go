@@ -35,6 +35,7 @@ type mapLayout struct {
 	Quests          []questRules          `json:"-"`
 	WorldQuests     map[string]questRules `json:"-"`
 	Portals         []portalRules         `json:"-"`
+	Events          map[string]eventRules `json:"-"`
 }
 
 func (l mapLayout) mapID() string {
@@ -67,6 +68,7 @@ func loadWorldConfigs(path string, mapIDs []string) (map[string]worldConfig, err
 		NPCs           map[string][]npcRules     `json:"npcs,omitempty"`
 		Quests         map[string][]questRules   `json:"quests,omitempty"`
 		Portals        map[string][]portalRules  `json:"portals,omitempty"`
+		Events         map[string]eventRules     `json:"events,omitempty"`
 	}
 	if err := json.Unmarshal(raw, &bundle); err != nil {
 		return nil, err
@@ -76,6 +78,11 @@ func loadWorldConfigs(path string, mapIDs []string) (map[string]worldConfig, err
 	}
 	if len(mapIDs) == 0 {
 		return nil, fmt.Errorf("no maps requested")
+	}
+	for id, rules := range bundle.Events {
+		if err := validateEventRules(id, rules); err != nil {
+			return nil, err
+		}
 	}
 	allQuests := make(map[string]questRules)
 	for _, mapQuests := range bundle.Quests {
@@ -140,6 +147,7 @@ func loadWorldConfigs(path string, mapIDs []string) (map[string]worldConfig, err
 		if err := validatePortalRules(layout); err != nil {
 			return nil, err
 		}
+		layout.Events = bundle.Events
 		configs[mapID] = worldConfig{bundle.ContentVersion, layout}
 	}
 	return configs, nil
@@ -178,17 +186,18 @@ type savedPosition struct {
 }
 
 type welcome struct {
-	Type          string     `json:"type"`
-	Protocol      int        `json:"protocol"`
-	RealmID       string     `json:"realm_id"`
-	MapID         string     `json:"map_id"`
-	Bounds        [2]float64 `json:"bounds_m"`
-	SelfID        string     `json:"self_id"`
-	CharacterName string     `json:"character_name,omitempty"`
-	InstanceSlot  int        `json:"instance_slot"`
-	Generation    uint64     `json:"generation"`
-	ResumeToken   string     `json:"resume_token,omitempty"`
-	Baseline      snapshot   `json:"baseline"`
+	Type          string       `json:"type"`
+	Protocol      int          `json:"protocol"`
+	RealmID       string       `json:"realm_id"`
+	MapID         string       `json:"map_id"`
+	Bounds        [2]float64   `json:"bounds_m"`
+	SelfID        string       `json:"self_id"`
+	CharacterName string       `json:"character_name,omitempty"`
+	InstanceSlot  int          `json:"instance_slot"`
+	Generation    uint64       `json:"generation"`
+	ResumeToken   string       `json:"resume_token,omitempty"`
+	Baseline      snapshot     `json:"baseline"`
+	Bulletin      bulletinView `json:"bulletin"`
 }
 
 type peer struct {
@@ -196,6 +205,7 @@ type peer struct {
 	cancel     context.CancelFunc
 	state      chan snapshot
 	notice     chan any
+	bulletin   chan bulletinMessage
 	combatView map[string]string
 }
 
@@ -229,29 +239,33 @@ type player struct {
 }
 
 type instance struct {
-	id               string
-	realmID          string
-	mapID            string
-	layout           mapLayout
-	hub              *realmHub
-	slot             int
-	combat           *combat
-	growth           *growth
-	quests           *questSystem
-	automation       *automation
-	duels            *duelSystem
-	portals          map[string]portalRules
-	endpoint         *worldEndpoint
-	pendingAudits    []settlementAudit
-	tick             uint64
-	nextID           uint64
-	players          map[string]*player // keyed by opaque resume token
-	writes           chan checkpoint
-	checkpoints      *checkpointMetrics
-	savedMapVersion  uint64
-	savedDropVersion uint64
-	nextMapSaveTick  uint64
-	pendingPickup    *activePickup
+	id                string
+	realmID           string
+	mapID             string
+	layout            mapLayout
+	hub               *realmHub
+	slot              int
+	combat            *combat
+	growth            *growth
+	quests            *questSystem
+	automation        *automation
+	duels             *duelSystem
+	portals           map[string]portalRules
+	events            map[string]eventRules
+	feedAnnouncements []announcementView
+	feedEvents        []activeFeedEvent
+	feedFingerprint   string
+	endpoint          *worldEndpoint
+	pendingAudits     []settlementAudit
+	tick              uint64
+	nextID            uint64
+	players           map[string]*player // keyed by opaque resume token
+	writes            chan checkpoint
+	checkpoints       *checkpointMetrics
+	savedMapVersion   uint64
+	savedDropVersion  uint64
+	nextMapSaveTick   uint64
+	pendingPickup     *activePickup
 }
 
 func (w *instance) notePlayerAdded(p *player) {
@@ -288,12 +302,12 @@ func (w *instance) realmLabel() string {
 	return testRealm
 }
 
-func (w *instance) attachWelcome(current *player, token string) welcome {
+func (w *instance) attachWelcome(current *player, token string, now time.Time) welcome {
 	return welcome{
 		Type: "welcome", Protocol: protocolVersion, RealmID: w.realmLabel(), MapID: w.mapID,
 		Bounds: w.layout.Bounds, SelfID: current.ID, CharacterName: current.Name,
 		InstanceSlot: w.slot, Generation: current.generation, ResumeToken: token,
-		Baseline: w.snapshotFor(current),
+		Baseline: w.snapshotFor(current), Bulletin: w.bulletinAt(now),
 	}
 }
 
@@ -339,7 +353,7 @@ func (w *instance) attachStored(p *peer, token string, record storedPlayer, now 
 	if w.combat != nil {
 		w.combat.resetFighterForConnection(current)
 	}
-	return w.attachWelcome(current, token), ""
+	return w.attachWelcome(current, token, now), ""
 }
 
 // attachTicket binds an account-owned character to this map instance. The key
@@ -394,12 +408,16 @@ func (w *instance) attachTicket(p *peer, key string, info ticketInfo, record sto
 	if w.combat != nil {
 		w.combat.resetFighterForConnection(current)
 	}
-	return w.attachWelcome(current, ""), ""
+	return w.attachWelcome(current, "", now), ""
 }
 
 func newInstance(layout mapLayout) *instance {
 	w := &instance{id: rand.Text(), realmID: testRealm, mapID: layout.mapID(), layout: layout,
-		players: make(map[string]*player), portals: make(map[string]portalRules)}
+		players: make(map[string]*player), portals: make(map[string]portalRules),
+		events: make(map[string]eventRules, len(layout.Events))}
+	for id, rules := range layout.Events {
+		w.events[id] = rules
+	}
 	for _, portal := range layout.Portals {
 		w.portals[portal.ID] = portal
 	}
@@ -456,7 +474,7 @@ func (w *instance) attachWithCreation(p *peer, token string, createIfMissing boo
 		w.combat.resetFighterForConnection(current)
 	}
 
-	return w.attachWelcome(current, token), ""
+	return w.attachWelcome(current, token, now), ""
 }
 
 func (w *instance) applyInput(token string, source *peer, seq uint64, dx, dz float64, now time.Time) {
@@ -500,6 +518,7 @@ func (w *instance) prune(now time.Time) {
 
 func (w *instance) step(now time.Time) {
 	w.tick++
+	w.pruneFeed(now)
 	w.prune(now)
 	if w.automation != nil {
 		w.automation.drive(w)

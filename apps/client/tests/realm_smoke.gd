@@ -167,6 +167,9 @@ func _enter_and_wait_world(create_character: bool) -> bool:
 		await process_frame
 	entry.enter_button.pressed.emit()
 	if not await _wait(_world_exists, "entry did not open the online world"):
+		_fail("message=%s busy=%s selected=%s api=%s chars=%d" % [
+			entry.message_label.text, str(entry.busy), entry.selected_character,
+			entry.client.api_base, entry.characters.size()])
 		return false
 	world = root.get_node_or_null("OnlineWorld") as OnlineWorld
 	link = world.connection

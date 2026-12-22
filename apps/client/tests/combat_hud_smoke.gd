@@ -46,6 +46,7 @@ func _initialize() -> void:
 	await _check_growth_interaction()
 	await _check_phase6_controls()
 	await _check_phase7_controls()
+	await _check_phase8_bulletin()
 	await _check_visual_states()
 	if errors.is_empty():
 		print("PASS combat HUD %dx%d notch=%s" % [int(size.x), int(size.y), notch])
@@ -90,59 +91,111 @@ func _check_layout() -> void:
 		expected = Rect2(Vector2.ZERO, Vector2(size.x - 44, size.y))
 	if not area.is_equal_approx(expected):
 		_fail("safe area %s differs from expected %s" % [area, expected])
+	var safe: Rect2 = rects["safe"]
+	if not safe.is_equal_approx(area.grow(-12.0)):
+		_fail("safe frame %s is not the 12px-inset design frame %s" % [safe, area.grow(-12.0)])
+	var scale := float(rects["header_scale"])
 	var identity: Rect2 = rects["identity"]
 	var target: Rect2 = rects["target"]
+	var nav: Rect2 = rects["nav"]
 	var minimap: Rect2 = rects["minimap"]
 	var stick: Rect2 = rects["stick"]
 	var attack: Rect2 = rects["attack"]
-	var hint: Rect2 = rects["hint"]
+	var chat: Rect2 = rects["chat"]
 	var change: Rect2 = rects["change_server"]
 	var bag: Rect2 = rects["bag"]
 	var pickup: Rect2 = rects["pickup"]
 	var skill: Rect2 = rects["skill"]
 	var auto_rect: Rect2 = rects["auto"]
 	var duel: Rect2 = rects["duel"]
+	var event_rect: Rect2 = rects["event"]
 	var quest: Rect2 = rects["quest"]
+	var quest_heading: Rect2 = rects["quest_heading"]
+	var rail: Rect2 = rects["rail"]
 	var interact: Rect2 = rects["interact"]
 	var dialogue: Rect2 = rects["dialogue"]
+	var network: Rect2 = rects["network"]
+	var actions: Rect2 = rects["actions"]
+	var aim: Rect2 = rects["aim"]
+	var potion: Rect2 = rects["potion"]
+	var cycle: Rect2 = rects["cycle"]
 	var named := {
-		"identity": identity, "target": target, "minimap": minimap,
-		"stick": stick, "attack": attack, "hint": hint, "change_server": change,
+		"identity": identity, "target": target, "nav": nav, "minimap": minimap,
+		"stick": stick, "attack": attack, "chat": chat, "change_server": change,
 		"bag": bag, "pickup": pickup, "skill": skill, "auto": auto_rect, "duel": duel,
-		"quest": quest, "interact": interact, "dialogue": dialogue,
+		"event": event_rect, "quest": quest, "quest_heading": quest_heading,
+		"rail": rail, "interact": interact, "dialogue": dialogue, "network": network,
+		"actions": actions, "aim": aim, "potion": potion, "cycle": cycle,
 	}
 	for name: String in named:
 		var rect: Rect2 = named[name]
-		if not _rect_inside(rect, area):
-			_fail("%s %s leaves safe area %s" % [name, rect, area])
-	for pair in [["identity", "target"], ["target", "minimap"], ["stick", "attack"], ["identity", "hint"],
-			["minimap", "change_server"], ["bag", "minimap"], ["bag", "target"], ["bag", "identity"],
-			["pickup", "attack"], ["pickup", "hint"], ["pickup", "stick"], ["pickup", "target"],
-			["skill", "attack"], ["skill", "pickup"], ["skill", "hint"], ["skill", "stick"],
-			["auto", "pickup"], ["auto", "skill"], ["auto", "target"], ["auto", "minimap"],
-			["duel", "pickup"], ["duel", "auto"], ["duel", "minimap"], ["duel", "change_server"],
-			["duel", "hint"], ["duel", "quest"], ["duel", "interact"], ["duel", "stick"],
-			["duel", "target"], ["duel", "dialogue"],
-			["quest", "identity"], ["quest", "interact"], ["quest", "hint"], ["quest", "stick"],
-			["interact", "hint"], ["interact", "dialogue"], ["dialogue", "hint"], ["dialogue", "stick"]]:
-		if _overlaps(named[pair[0]], named[pair[1]]):
-			_fail("%s overlaps %s" % [pair[0], pair[1]])
-	if identity.position.y > area.position.y + 20.0 or minimap.position.y > area.position.y + 20.0:
-		_fail("top cards do not respect top margin")
-	if absf(area.end.x - attack.end.x - 16.0) > 1.0 or absf(area.end.y - attack.end.y - 16.0) > 1.0:
-		_fail("attack button drifts away from the bottom-right safe corner")
-	if absf(stick.position.x - area.position.x - 16.0) > 1.0 or absf(area.end.y - stick.end.y - 16.0) > 1.0:
-		_fail("joystick drifts away from the bottom-left safe corner")
-	if hint.end.y > stick.position.y:
-		_fail("hint overlaps the joystick column")
-	if target.get_center().x < area.get_center().x - 1.0 or target.get_center().x > area.get_center().x + 1.0:
-		_fail("target card is not centered in the safe area")
-	if absf(change.end.x - minimap.end.x) > 1.0:
-		_fail("change-server control is not right-aligned under the minimap")
-	if absf(bag.end.x + 8.0 - minimap.position.x) > 1.0:
-		_fail("bag button is not docked 8px left of the minimap")
-	if absf(pickup.end.x - attack.end.x) > 1.0 or absf(attack.position.y - 10.0 - pickup.end.y) > 1.0:
-		_fail("pickup button is not stacked above the attack button")
+		if not _rect_inside(rect, safe):
+			_fail("%s %s leaves safe frame %s" % [name, rect, safe])
+	if not _rect_inside(bag, nav):
+		_fail("bag button is not a top-nav shortcut")
+	if not _rect_inside(change, minimap):
+		_fail("map line control is not inside the minimap group")
+	if not _rect_inside(quest_heading, quest):
+		_fail("quest heading is not the journal header")
+	if (rects["nav_slots"] as Array).size() != 7:
+		_fail("top nav should contain 7 shortcuts")
+	if (rects["rail_slots"] as Array).size() != 5:
+		_fail("left rail should contain 5 shortcuts")
+	if absf(identity.position.x - safe.position.x) > 1.0 or absf(identity.position.y - safe.position.y) > 1.0:
+		_fail("identity is not anchored to the top-left safe corner")
+	if absf(minimap.end.x - safe.end.x) > 1.0 or absf(minimap.position.y - safe.position.y) > 1.0:
+		_fail("minimap is not anchored to the top-right safe corner")
+	if absf(nav.end.x + scale - minimap.position.x) > 1.0:
+		_fail("nav row is not docked left of the minimap")
+	if absf(change.end.x - minimap.end.x) > 1.0 or absf(change.position.x - minimap.position.x) > 1.0:
+		_fail("map line control is not right-aligned under the minimap")
+	if absf(target.get_center().x - safe.get_center().x) > 1.0:
+		_fail("target card is not centred in the safe frame")
+	if absf(target.position.y - safe.position.y - 2.0 * scale) > 1.5:
+		_fail("target card does not sit at the header's 2px offset")
+	if absf(stick.size.x - 111.0) > 0.5:
+		_fail("joystick diameter is not the designed 111px")
+	if absf(attack.size.x - 93.0) > 0.5:
+		_fail("attack diameter is not the designed 93px")
+	if absf(skill.size.x - 58.0) > 0.5:
+		_fail("skill diameter is not the designed 58px")
+	var stick_center: Vector2 = rects["stick_center"]
+	var attack_center: Vector2 = rects["attack_center"]
+	if attack_center.distance_to(safe.end - Vector2(70.0, 88.0)) > 1.0:
+		_fail("attack button drifts from the baseline bottom-right anchor")
+	if stick_center.distance_to(safe.position + Vector2(105.5, safe.size.y - 106.5)) > 1.0:
+		_fail("joystick drifts from the baseline bottom-left anchor")
+	if absf(chat.get_center().x - safe.get_center().x) > 1.0 or absf(chat.end.y - (safe.end.y - 2.0)) > 1.0:
+		_fail("footer chat is not centred on the bottom safe edge")
+	if absf(pickup.get_center().x - safe.get_center().x) > 1.0 or absf(chat.position.y - pickup.end.y - 5.0) > 1.0:
+		_fail("pickup bar is not the 310x29 reward slot above the chat")
+	if absf(network.position.x - safe.position.x - 6.0) > 1.0 or absf(network.end.y - (safe.end.y - 2.0)) > 1.0:
+		_fail("network/status row is not anchored to the bottom-left safe edge")
+	if absf(interact.get_center().x - safe.get_center().x) > 1.0 or interact.end.y > pickup.position.y:
+		_fail("interact prompt is not centred above the pickup bar")
+	var groups := {
+		"identity": identity, "target": target, "nav": nav, "minimap": minimap,
+		"event": event_rect, "quest": quest, "rail": rail, "stick": stick,
+		"actions": actions, "duel": duel, "interact": interact, "pickup": pickup,
+		"chat": chat, "network": network, "dialogue": dialogue,
+	}
+	var names: Array = groups.keys()
+	for first in names.size():
+		for second in range(first + 1, names.size()):
+			var a_name: String = names[first]
+			var b_name: String = names[second]
+			if _overlaps(groups[a_name], groups[b_name]):
+				_fail("%s overlaps %s" % [a_name, b_name])
+	var circles := [
+		["attack", attack_center, 46.5], ["skill", skill.get_center(), 29.0],
+		["auto", auto_rect.get_center(), 20.0], ["aim", aim.get_center(), 20.0],
+		["potion", potion.get_center(), 22.5], ["cycle", cycle.get_center(), 14.0],
+	]
+	for pair in [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [2, 3], [2, 5]]:
+		var a: Array = circles[pair[0]]
+		var b: Array = circles[pair[1]]
+		if (a[1] as Vector2).distance_to(b[1]) < float(a[2]) + float(b[2]) - 0.5:
+			_fail("%s circle overlaps %s circle" % [a[0], b[0]])
 
 
 func _push_touch(index: int, pressed: bool, point: Vector2) -> void:
@@ -868,6 +921,95 @@ func _check_phase7_controls() -> void:
 		if UI.denial_text(pair[0]) != pair[1]:
 			_fail("Phase 7 denial copy mismatch for %s: %s" % [pair[0], UI.denial_text(pair[0])])
 	hud.set_online(false, "连接已断开")
+	await process_frame
+
+
+
+func _banner_texts() -> Array[String]:
+	var texts: Array[String] = []
+	var banners: Variant = hud.get("_banners")
+	if banners is Array:
+		for entry: Variant in banners:
+			if entry is Dictionary:
+				texts.append(String((entry as Dictionary).get("text", "")))
+	return texts
+
+
+func _check_phase8_bulletin() -> void:
+	hud.set_online(true)
+	hud.set_self_state({
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"skill": "", "skill_cd": 0, "auto": false, "duel": "",
+	}, 18, 60, Vector2(-4, 18), Vector2(1, 0), false)
+	hud.clear_bulletin()
+	hud.clear_transients()
+	var bulletin := {
+		"announcements": [{"id": "notice-1", "text": "今夜灰烬潮汐将至，守夜人已燃起营火", "kind": "normal"}],
+		"events": [{
+			"id": "event.ash_tide", "display_name": "灰烬潮汐", "summary": "击杀经验提升",
+			"remaining_s": 125, "xp_bonus_percent": 50,
+		}],
+	}
+	hud.set_bulletin(bulletin, true)
+	await process_frame
+	var views: Array = hud.get("event_views")
+	if views.size() != 1 or String((views[0] as Dictionary).get("id", "")) != "event.ash_tide":
+		_fail("initial event bulletin did not populate the event chip: %s" % [views])
+	var texts := _banner_texts()
+	var saw_announcement := false
+	for text in texts:
+		if text.contains("公告") and text.contains("灰烬潮汐"):
+			saw_announcement = true
+	if not saw_announcement:
+		_fail("initial announcement banner missing: %s" % [texts])
+	# An active event with no update must not replay its start banner.
+	hud.clear_transients()
+	hud.set_bulletin(bulletin, false)
+	await process_frame
+	for text in _banner_texts():
+		if text.contains("活动开启"):
+			_fail("unchanged bulletin replayed event start banner: %s" % [text])
+	# Countdown decreases locally and the chip disappears at zero.
+	hud._process(5.0)
+	await process_frame
+	views = hud.get("event_views")
+	if views.is_empty() or absf(float((views[0] as Dictionary).get("remaining_s", 0.0)) - 120.0) > 0.2:
+		_fail("event chip countdown did not decrease: %s" % [views])
+	hud._process(200.0)
+	await process_frame
+	if not (hud.get("event_views") as Array).is_empty():
+		_fail("expired event chip stayed visible")
+	# A fresh urgent announcement adds a banner; stopping the event adds an end banner.
+	hud.set_bulletin({
+		"announcements": [
+			{"id": "notice-2", "text": "营地补给已送达，行囊整理后继续守夜", "kind": "urgent"},
+			{"id": "notice-1", "text": "今夜灰烬潮汐将至，守夜人已燃起营火", "kind": "normal"},
+		],
+		"events": [{
+			"id": "event.ash_tide", "display_name": "灰烬潮汐", "summary": "击杀经验提升",
+			"remaining_s": 90, "xp_bonus_percent": 50,
+		}],
+	}, false)
+	await process_frame
+	var saw_urgent := false
+	for text in _banner_texts():
+		if text.contains("紧急公告") and text.contains("补给"):
+			saw_urgent = true
+	if not saw_urgent:
+		_fail("urgent announcement banner missing: %s" % [_banner_texts()])
+	hud.clear_transients()
+	hud.set_bulletin({"announcements": [], "events": []}, false)
+	await process_frame
+	if not (hud.get("event_views") as Array).is_empty():
+		_fail("stopped event bulletin kept the event chip")
+	var saw_end := false
+	for text in _banner_texts():
+		if text.contains("活动结束"):
+			saw_end = true
+	if not saw_end:
+		_fail("event end banner missing: %s" % [_banner_texts()])
+	hud.clear_bulletin()
+	hud.clear_transients()
 	await process_frame
 
 

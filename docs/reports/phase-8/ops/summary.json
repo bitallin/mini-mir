@@ -1,0 +1,151 @@
+{
+  "database": "p8_ops_556784",
+  "realms": [
+    "realm.p8.ops_a_7737",
+    "realm.p8.ops_b_7737"
+  ],
+  "opsadmin": {
+    "operator": {
+      "id": "aec8543e-236a-42ef-80bc-b3ae01b8a7f2",
+      "realms": [
+        "realm.p8.ops_a_7737"
+      ],
+      "role": "operator",
+      "username": "p8op_773741"
+    },
+    "viewer": {
+      "id": "18e71e69-7e35-4257-999a-41bb22bc11d2",
+      "realms": [
+        "realm.p8.ops_a_7737"
+      ],
+      "role": "viewer",
+      "username": "p8v_773741"
+    },
+    "admin": {
+      "id": "c3e232a8-bed3-426e-8fad-58a9aa0af10e",
+      "realms": [],
+      "role": "admin",
+      "username": "p8a_773741"
+    },
+    "viewer_b": {
+      "id": "9fe46beb-f4ca-486e-80a6-a8e66071f59e",
+      "realms": [
+        "realm.p8.ops_b_7737"
+      ],
+      "role": "viewer",
+      "username": "p8vb_773741"
+    },
+    "grants": {
+      "operator": "1",
+      "viewer": "1",
+      "admin": "0"
+    },
+    "password_row": "32,16,210000",
+    "duplicate_error": "opsadmin: operator username \"p8op_773741\" already exists",
+    "missing_grant_error": "opsadmin: viewer/operator accounts require at least one -realms grant",
+    "missing_realm_error": "opsadmin: realm \"realm.missing\" is not registered"
+  },
+  "announcements_before_proxy": {
+    "ids": [
+      "0f1774ae-1b43-420c-a282-40274c5df8d1",
+      "d8e168e1-3ee6-4e4a-8cd9-f608ab2df524",
+      "c6e98a5a-6447-436c-be0c-8fa471177403",
+      "9d766120-6c34-4312-89e4-887bf1058e92"
+    ],
+    "active": 3,
+    "audit": 5
+  },
+  "response_loss": {
+    "client_error": "RemoteDisconnected:Remote end closed connection without response",
+    "backend_status": 201,
+    "announcement_id": "efa35ee1-9af2-448e-924a-2a76f46d2755",
+    "replay_status": 200,
+    "replay_replayed": true,
+    "proxy_forwarded": 0,
+    "proxy_dropped": 1
+  },
+  "lock_rollback": {
+    "timeout_error": "TimeoutError:timed out",
+    "lock_seconds": 2.74,
+    "announcement_id": "2b28b6fc-da63-4b5b-afea-933ec60959e5",
+    "retry_replayed": true
+  },
+  "state_after_announcements": {
+    "announcements": [
+      {
+        "id": "2b28b6fc-da63-4b5b-afea-933ec60959e5",
+        "realm_id": "realm.p8.ops_a_7737",
+        "text": "锁超时回滚",
+        "kind": "normal",
+        "status": "active",
+        "created_at": "2026-12-21T11:45:28.834958Z",
+        "expires_at": "2026-12-21T11:55:28.834958Z"
+      },
+      {
+        "id": "efa35ee1-9af2-448e-924a-2a76f46d2755",
+        "realm_id": "realm.p8.ops_a_7737",
+        "text": "响应丢失后重试",
+        "kind": "normal",
+        "status": "active",
+        "created_at": "2026-12-21T11:45:24.430245Z",
+        "expires_at": "2026-12-21T11:55:24.430245Z"
+      },
+      {
+        "id": "9d766120-6c34-4312-89e4-887bf1058e92",
+        "realm_id": "realm.p8.ops_a_7737",
+        "text": "公告四：名额已满",
+        "kind": "normal",
+        "status": "active",
+        "created_at": "2026-12-21T11:45:24.251327Z",
+        "expires_at": "2026-12-21T11:55:24.251327Z"
+      }
+    ],
+    "definitions": [
+      {
+        "id": "event.ash_tide",
+        "display_name": "灰烬潮汐",
+        "summary": "余烬潮汐漫过古道，击杀怪物获得的经验提升 50%。",
+        "duration_seconds": 300,
+        "xp_bonus_percent": 50
+      }
+    ]
+  },
+  "events": {
+    "state_revision": 3,
+    "audit_actions": 3,
+    "replay_replayed": true,
+    "conflicts": [
+      "event_active",
+      "event_inactive"
+    ]
+  },
+  "realm_status": {
+    "previous": "open",
+    "maintenance": "maintenance",
+    "restored": "open"
+  },
+  "totals": {
+    "announcements": "6",
+    "announcements_active": "3",
+    "ops_audit_a": "12",
+    "ops_requests_a": "12",
+    "ops_audit_b": "2",
+    "ops_requests_b": "2"
+  },
+  "exit_codes": {
+    "a": 0,
+    "b": 0
+  },
+  "audit_actions": [
+    "announcement.publish",
+    "announcement.revoke",
+    "announcement.publish",
+    "announcement.revoke",
+    "announcement.publish",
+    "announcement.revoke",
+    "announcement.publish",
+    "announcement.publish",
+    "announcement.publish"
+  ],
+  "result": "pass"
+}

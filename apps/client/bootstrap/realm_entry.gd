@@ -16,6 +16,10 @@ static var pending_return: Dictionary = {}
 @onready var auth_panel: VBoxContainer = %AuthPanel
 @onready var character_panel: VBoxContainer = %CharacterPanel
 @onready var realm_label: Label = %RealmLabel
+@onready var realm_row: HBoxContainer = %RealmRow
+@onready var realm_list: HBoxContainer = %RealmList
+@onready var realm_notice: Label = %RealmNotice
+@onready var realm_caption: Label = $Center/Card/Margin/Stack/RealmRow/RealmCaption
 @onready var account_label: Label = %AccountLabel
 @onready var character_list: VBoxContainer = %CharacterList
 @onready var character_name_input: LineEdit = %CharacterName
@@ -27,12 +31,18 @@ static var pending_return: Dictionary = {}
 var client: AccountClient
 var busy := false
 var characters: Array = []
+var realms: Array = []
+var realm_buttons: Dictionary = {}
 var selected_character := ""
+var selected_realm_id := ""
+var current_realm: Dictionary = {}
 var account_name := ""
-var realm_text := "夜幕边境 · 同服在线"
+var realm_text := "夜色边境 · 同服在线"
 var _character_group: ButtonGroup
+var _realm_group: ButtonGroup
 var _active_server_url := ""
 var _realm_loaded := false
+var _realm_loading := false
 
 
 func _ready() -> void:
@@ -142,27 +152,199 @@ func _apply_theme() -> void:
 	account_label.add_theme_color_override("font_color", UI.ASH)
 	realm_label.add_theme_font_size_override("font_size", 12)
 	realm_label.add_theme_color_override("font_color", UI.GOLD)
+	realm_caption.add_theme_font_override("font", font_medium)
+	realm_caption.add_theme_font_size_override("font_size", 10)
+	realm_caption.add_theme_color_override("font_color", UI.ASH)
+	realm_notice.add_theme_font_override("font", font_medium)
+	realm_notice.add_theme_font_size_override("font_size", 11)
+	realm_notice.add_theme_color_override("font_color", UI.GOLD)
 	var footer: Label = %Footer
 	footer.add_theme_font_size_override("font_size", 9)
 	footer.add_theme_color_override("font_color", UI.MUTED)
 
 
-func _load_realm() -> void:
-	if _realm_loaded or client == null or client.api_base.is_empty():
+func _find_realm(realm_id: String) -> Dictionary:
+	for entry: Variant in realms:
+		if entry is Dictionary and String((entry as Dictionary).get("id", "")) == realm_id:
+			return entry as Dictionary
+	return {}
+
+
+func _realm_status_short(status: String, online: int) -> String:
+	match status:
+		"open":
+			return "在线 %d" % online
+		"maintenance":
+			return "维护中"
+		_:
+			return "离线"
+
+
+func _sync_selected_realm() -> void:
+	if not selected_realm_id.is_empty():
+		for entry: Variant in realms:
+			if entry is Dictionary and String((entry as Dictionary).get("id", "")) == selected_realm_id:
+				current_realm = entry as Dictionary
+				return
+	selected_realm_id = ""
+	current_realm = {}
+	for entry: Variant in realms:
+		if entry is Dictionary and String((entry as Dictionary).get("status", "")) == "open":
+			current_realm = entry as Dictionary
+			selected_realm_id = String(current_realm.get("id", ""))
+			return
+	if not realms.is_empty() and realms[0] is Dictionary:
+		current_realm = realms[0] as Dictionary
+		selected_realm_id = String(current_realm.get("id", ""))
+
+
+func _update_realm_header() -> void:
+	if current_realm.is_empty():
+		realm_text = "夜色边境 · 同服在线"
+		realm_label.text = realm_text
+		(%Subtitle as Label).text = "夜色边境 · 同服在线"
 		return
+	var display_name := String(current_realm.get("display_name", "夜色边境"))
+	var status := String(current_realm.get("status", "open"))
+	var status_text := "开放"
+	if status == "maintenance":
+		status_text = "维护中"
+	elif status != "open":
+		status_text = "离线"
+	realm_text = "%s · %s · 在线 %d" % [display_name, status_text, int(current_realm.get("players_online", 0))]
+	realm_label.text = realm_text
+	(%Subtitle as Label).text = "%s · 同服在线" % display_name
+
+
+func _rebuild_realm_list() -> void:
+	for child in realm_list.get_children():
+		realm_list.remove_child(child)
+		child.queue_free()
+	realm_buttons = {}
+	realm_row.visible = realms.size() > 1
+	if not realm_row.visible:
+		return
+	_realm_group = ButtonGroup.new()
+	for entry: Variant in realms:
+		if not entry is Dictionary:
+			continue
+		var realm: Dictionary = entry
+		var id := String(realm.get("id", ""))
+		if id.is_empty():
+			continue
+		var status := String(realm.get("status", "open"))
+		var button := Button.new()
+		button.toggle_mode = true
+		button.button_group = _realm_group
+		button.text = "%s · %s" % [
+			String(realm.get("display_name", id)),
+			_realm_status_short(status, int(realm.get("players_online", 0))),
+		]
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_override("font", UI.fonts()[500])
+		button.add_theme_font_size_override("font_size", 11)
+		button.add_theme_color_override("font_color", UI.MUTED if status in ["maintenance", "offline"] else UI.PAPER)
+		button.add_theme_color_override("font_pressed_color", UI.GOLD)
+		button.add_theme_color_override("font_hover_color", UI.GOLD)
+		button.add_theme_stylebox_override("normal", UI.box(Color("#0d1417e6"), UI.alpha(UI.BRASS, 0.55), 7, 1, false))
+		button.add_theme_stylebox_override("hover", UI.box(Color("#162125f0"), UI.TEAL, 7, 1, false))
+		button.add_theme_stylebox_override("pressed", UI.box(Color("#2b2518"), UI.GOLD, 7, 1, false))
+		button.add_theme_stylebox_override("focus", UI.box(Color("#162125f0"), UI.GOLD, 7, 1, false))
+		button.custom_minimum_size = Vector2(0.0, 30.0)
+		button.pressed.connect(func() -> void: _select_realm(id))
+		realm_list.add_child(button)
+		realm_buttons[id] = button
+		if id == selected_realm_id:
+			button.button_pressed = true
+
+
+func _refresh_realm_buttons() -> void:
+	for id: String in realm_buttons:
+		var button: Variant = realm_buttons[id]
+		if button is Button and is_instance_valid(button):
+			(button as Button).set_pressed_no_signal(id == selected_realm_id)
+
+
+func _select_realm(realm_id: String) -> void:
+	if busy:
+		return
+	if realm_id == selected_realm_id and not current_realm.is_empty():
+		return
+	var realm := _find_realm(realm_id)
+	if realm.is_empty():
+		return
+	var base := str(realm.get("api_base", "")).strip_edges()
+	if not base.is_empty():
+		var normalized := base.trim_suffix("/")
+		if normalized != client.api_base and not client.configure(normalized):
+			_show_message("区服地址无效，无法切换", UI.RED_LIGHT)
+			_refresh_realm_buttons()
+			return
+		if not base.is_empty():
+			server_url.text = normalized
+	selected_realm_id = realm_id
+	current_realm = realm
+	_refresh_realm_buttons()
+	_update_realm_header()
+	_show_message("已切换区服 · %s" % String(realm.get("display_name", "")), UI.TEAL)
+	if not client.session_token.is_empty():
+		selected_character = ""
+		characters = []
+		_rebuild_character_list()
+		await _load_characters()
+	await _load_announcements()
+
+
+func _load_realm(force := false) -> void:
+	if _realm_loading or (not force and _realm_loaded) or client == null or client.api_base.is_empty():
+		return
+	_realm_loading = true
+	var requested_base := client.api_base
 	var result := await client.fetch_realms()
-	if bool(result.get("ok", false)):
-		_realm_loaded = true
-		var data: Dictionary = result.get("data", {})
-		var realms: Variant = data.get("realms", [])
-		if realms is Array and not realms.is_empty() and realms[0] is Dictionary:
-			var realm: Dictionary = realms[0]
-			var status := "开放" if str(realm.get("status", "")) == "open" else "维护中"
-			realm_text = "%s · %s · 在线 %d" % [
-				str(realm.get("display_name", "夜色边境")), status, int(realm.get("players_online", 0)),
-			]
-			realm_label.text = realm_text
-			(%Subtitle as Label).text = "%s · 同服在线" % str(realm.get("display_name", "夜色边境"))
+	_realm_loading = false
+	if client == null or client.api_base != requested_base:
+		return
+	if not bool(result.get("ok", false)):
+		return
+	var data: Dictionary = result.get("data", {})
+	var raw: Variant = data.get("realms", [])
+	if not raw is Array or (raw as Array).is_empty():
+		return
+	_realm_loaded = true
+	realms = raw
+	_sync_selected_realm()
+	_rebuild_realm_list()
+	_update_realm_header()
+	await _load_announcements()
+
+
+func _set_realm_notice(items: Array) -> void:
+	if items.is_empty() or not items[0] is Dictionary:
+		realm_notice.visible = false
+		realm_notice.text = ""
+		return
+	var record: Dictionary = items[0]
+	var urgent := String(record.get("kind", "normal")) == "urgent"
+	realm_notice.text = ("紧急公告 · " if urgent else "公告 · ") + String(record.get("text", ""))
+	realm_notice.add_theme_color_override("font_color", UI.WARN if urgent else UI.GOLD)
+	realm_notice.visible = true
+
+
+func _load_announcements() -> void:
+	if client == null or client.api_base.is_empty() or selected_realm_id.is_empty():
+		_set_realm_notice([])
+		return
+	var base := client.api_base
+	var realm_id := selected_realm_id
+	var result := await client.fetch_announcements(realm_id)
+	if client == null or client.api_base != base or selected_realm_id != realm_id:
+		return
+	if not bool(result.get("ok", false)):
+		_set_realm_notice([])
+		return
+	var data: Dictionary = result.get("data", {})
+	var raw: Variant = data.get("announcements", [])
+	_set_realm_notice(raw if raw is Array else [])
 
 
 func _set_busy(value: bool) -> void:
@@ -176,6 +358,16 @@ func _set_busy(value: bool) -> void:
 func _show_message(text: String, tint := UI.ASH) -> void:
 	message_label.text = text
 	message_label.add_theme_color_override("font_color", tint)
+
+
+func _reset_catalog() -> void:
+	_realm_loaded = false
+	realms = []
+	selected_realm_id = ""
+	current_realm = {}
+	_rebuild_realm_list()
+	_update_realm_header()
+	_set_realm_notice([])
 
 
 func _show_auth_panel() -> void:
@@ -199,9 +391,12 @@ func _on_login() -> void:
 	if busy:
 		return
 	var url := server_url.text.strip_edges()
+	var changed := url.trim_suffix("/") != client.api_base
 	if not client.configure(url):
 		_show_message("请输入有效的服务器地址，例如 http://127.0.0.1:8080", UI.RED_LIGHT)
 		return
+	if changed:
+		_reset_catalog()
 	var user := username.text.strip_edges()
 	var secret := password.text
 	if user.is_empty() or secret.is_empty():
@@ -225,9 +420,12 @@ func _on_register() -> void:
 	if busy:
 		return
 	var url := server_url.text.strip_edges()
+	var changed := url.trim_suffix("/") != client.api_base
 	if not client.configure(url):
 		_show_message("请输入有效的服务器地址，例如 http://127.0.0.1:8080", UI.RED_LIGHT)
 		return
+	if changed:
+		_reset_catalog()
 	var user := username.text.strip_edges()
 	var secret := password.text
 	if not _valid_username(user):

@@ -59,6 +59,7 @@ var _configured := false
 var online := false
 var self_id := ""
 var _needs_resync := false
+var _bulletin_resync := false
 var _last_event_seq := 0
 var _last_attack_press := 0
 var _focus_id := ""
@@ -128,10 +129,12 @@ func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary
 	_spawn_portal_nodes()
 	_build_audio_and_hud()
 	connection.snapshot_received.connect(_on_snapshot)
+	connection.bulletin_received.connect(_on_bulletin)
 	connection.state_changed.connect(_on_connection_state)
 	_last_attack_press = hud.attack_press_count
 	if online:
 		_apply_snapshot(true)
+		_apply_bulletin(true)
 	_configured = true
 
 
@@ -558,6 +561,8 @@ func detach() -> void:
 		return
 	if connection.snapshot_received.is_connected(_on_snapshot):
 		connection.snapshot_received.disconnect(_on_snapshot)
+	if connection.bulletin_received.is_connected(_on_bulletin):
+		connection.bulletin_received.disconnect(_on_bulletin)
 	if connection.state_changed.is_connected(_on_connection_state):
 		connection.state_changed.disconnect(_on_connection_state)
 
@@ -587,10 +592,12 @@ func _on_connection_state() -> void:
 		online = true
 		self_id = String(connection.self_id)
 		_needs_resync = true
+		_bulletin_resync = true
 		hud.set_online(true)
 		return
 	online = false
 	_needs_resync = false
+	_bulletin_resync = false
 	_clear_entities()
 	connection.move_intent = Vector2.ZERO
 	connection.attack_held = false
@@ -619,6 +626,20 @@ func _on_snapshot() -> void:
 		_apply_snapshot(false)
 
 
+func _apply_bulletin(first: bool) -> void:
+	if hud == null or connection == null:
+		return
+	hud.set_bulletin(connection.bulletin, first)
+
+
+func _on_bulletin() -> void:
+	if not _configured or hud == null or connection == null or not online:
+		return
+	var initial := _bulletin_resync
+	_bulletin_resync = false
+	hud.set_bulletin(connection.bulletin, initial)
+
+
 func _clear_entities() -> void:
 	for entry in players.values():
 		var actor: Node3D = entry["actor"]
@@ -642,6 +663,8 @@ func _clear_entities() -> void:
 	_focus_id = ""
 	_self_prev = {}
 	_self_hp_prev = -1
+	hud.clear_bulletin()
+	hud.clear_transients()
 	hud.set_self_state({}, 18, 60, Vector2.ZERO, Vector2(1, 0), false)
 	hud.set_pickup_pending(false)
 	hud.close_dialogue()
@@ -1774,7 +1797,7 @@ func _update_hud(_delta: float) -> void:
 				"hp": int(state.get("hp", 0)), "max_hp": int(state.get("max_hp", 1)),
 				"world_pos": display, "height_m": float(entry["actor"].height_m),
 				"warning": int(state.get("warning", 0)), "telegraph_ticks": int(entry["telegraph_ticks"]),
-				"state": String(state.get("state", "idle")),
+				"state": String(state.get("state", "idle")), "boss": config.has("boss"),
 			}
 			views.append(view)
 			if distance <= 7.5 and distance < nearest_distance:
@@ -1804,7 +1827,7 @@ func _update_hud(_delta: float) -> void:
 			"hp": int(state.get("hp", 0)), "max_hp": int(state.get("max_hp", 1)),
 			"distance": Vector2(display.x - self_display.x, display.z - self_display.z).length(),
 			"warning": int(state.get("warning", 0)),
-			"selected": selected == focus,
+			"selected": selected == focus, "boss": config.has("boss"),
 		}
 	elif not views.is_empty() and players.has(self_id):
 		# Prefer the nearest visible monster even before the HUD focus range.

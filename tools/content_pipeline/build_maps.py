@@ -1089,8 +1089,49 @@ def load_portal_content(schema_dir, portal_dir, source_records):
     return portals_client, portals_server
 
 
+def load_event_content(schema_dir, event_dir):
+    if event_dir is None:
+        return {}
+    schema = Draft202012Validator(read_json(schema_dir / "event.schema.json"))
+    Draft202012Validator.check_schema(schema.schema)
+    events = {}
+    for path in sorted(Path(event_dir).glob("*.json")):
+        record = read_json(path)
+        try:
+            schema.validate(record)
+        except ValidationError as exc:
+            raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
+        if record["id"] != "event." + path.stem:
+            raise ValueError(f"{path}: id {record['id']!r} must match file name")
+        if record["id"] in events:
+            raise ValueError(f"{path}: duplicate event ID {record['id']}")
+        if record["effect"]["kind"] != "xp_bonus":
+            raise ValueError(f"{path}: unsupported event effect {record['effect']['kind']!r}")
+        events[record["id"]] = record
+    if not events:
+        raise ValueError(f"{event_dir}: no event definitions")
+    client = {}
+    server = {}
+    for event_id in sorted(events):
+        record = events[event_id]
+        client[event_id] = {
+            "display_name": record["display_name"],
+            "summary": record["summary"],
+            "xp_bonus_percent": record["effect"]["percent"],
+        }
+        server[event_id] = {
+            "id": record["id"],
+            "display_name": record["display_name"],
+            "summary": record["summary"],
+            "duration_seconds": record["duration_seconds"],
+            "xp_bonus_percent": record["effect"]["percent"],
+        }
+    return client, server
+
+
 def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None, monster_dir=None,
-                 item_dir=None, growth_dir=None, skill_dir=None, npc_dir=None, quest_dir=None, portal_dir=None):
+                 item_dir=None, growth_dir=None, skill_dir=None, npc_dir=None, quest_dir=None,
+                 portal_dir=None, event_dir=None):
     schema = read_json(schema_path)
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
@@ -1179,6 +1220,10 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     portals_server = {}
     if portal_dir is not None:
         portals_client, portals_server = load_portal_content(Path(schema_path).parent, portal_dir, source_records)
+    events_client = {}
+    events_server = {}
+    if event_dir is not None:
+        events_client, events_server = load_event_content(Path(schema_path).parent, event_dir)
 
     fingerprint = {
         "schema_version": 1,
@@ -1201,6 +1246,9 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if portals_client or portals_server:
         fingerprint["portals_client"] = portals_client
         fingerprint["portals_server"] = portals_server
+    if events_client or events_server:
+        fingerprint["events_client"] = events_client
+        fingerprint["events_server"] = events_server
     version = hashlib.sha256(json_bytes(fingerprint)).hexdigest()
     client = {"schema_version": 1, "content_version": version, "maps": client_maps}
     server = {"schema_version": 1, "content_version": version, "maps": server_maps}
@@ -1219,6 +1267,9 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if portals_client:
         client["portals"] = portals_client
         server["portals"] = portals_server
+    if events_client:
+        client["events"] = events_client
+        server["events"] = events_server
     return client, server
 
 
@@ -1238,6 +1289,7 @@ def main():
     parser.add_argument("--npcs", type=Path, help="NPC definition directory")
     parser.add_argument("--quests", type=Path, help="quest definition directory")
     parser.add_argument("--portals", type=Path, help="portal definition directory")
+    parser.add_argument("--events", type=Path, help="scheduled event definition directory")
     args = parser.parse_args()
 
     try:
@@ -1245,7 +1297,7 @@ def main():
                                       combat_dir=args.combat, monster_dir=args.monsters,
                                       item_dir=args.items, growth_dir=args.growth,
                                       skill_dir=args.skills, npc_dir=args.npcs, quest_dir=args.quests,
-                                      portal_dir=args.portals)
+                                      portal_dir=args.portals, event_dir=args.events)
         write_bundle(args.client_output, client)
         write_bundle(args.server_output, server)
     except (KeyError, OSError, ValueError, SchemaError) as exc:
