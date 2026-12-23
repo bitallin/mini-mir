@@ -1,0 +1,66 @@
+{
+  "errors": [],
+  "notes": {
+    "draw_calls_by_shot": {
+      "30_fullbag_full": {
+        "draw_calls": 149,
+        "objects": 860,
+        "primitives": 128731
+      },
+      "31_fullbag_split_denied": {
+        "draw_calls": 321,
+        "objects": 761,
+        "primitives": 163550
+      },
+      "32_fullbag_recovered": {
+        "draw_calls": 143,
+        "objects": 801,
+        "primitives": 128611
+      }
+    },
+    "fullbag": {
+      "capacity": 16,
+      "denied_drop": "drop.2",
+      "denied_reason": "bag_full",
+      "discarded_item": "item.greater_potion",
+      "first_drop": "drop.1",
+      "full_entries": 16,
+      "recovered_entries": 16,
+      "recovered_items": [
+        "item.moss_iron_spear",
+        "item.ashhide_vest",
+        "item.ashhide_helm",
+        "item.ashhide_boots",
+        "item.ashhide_belt",
+        "item.ashbead_amulet",
+        "item.ashhide_bracer",
+        "item.emberforged_bracer",
+        "item.ashcopper_ring",
+        "item.ashcopper_ring",
+        "item.emberforged_medal",
+        "item.health_potion",
+        "item.ember_dust",
+        "item.night_tome",
+        "item.cryptbone_blade",
+        "item.ashcopper_ring"
+      ],
+      "split_denied_reason": "bag_full",
+      "supply_entries": 15
+    },
+    "shots": [
+      "30_fullbag_full",
+      "31_fullbag_split_denied",
+      "32_fullbag_recovered"
+    ]
+  },
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass"
+}

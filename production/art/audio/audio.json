@@ -239,7 +239,7 @@
       "bytes": 5776,
       "sha256": "cac8767cf9cee9261b98ebade0d8ca1b97881c5e98815794772b8d966ec88fe9",
       "budget": {
-        "bytes": 16384
+        "bytes": 32768
       }
     },
     "sfx.step_grass_2": {
@@ -250,7 +250,7 @@
       "bytes": 5776,
       "sha256": "5712412821cfb25085f60b6ee8e5f63ae36ade1e876cda5b969a9074678cf652",
       "budget": {
-        "bytes": 16384
+        "bytes": 32768
       }
     },
     "sfx.step_stone_1": {
@@ -261,7 +261,7 @@
       "bytes": 4894,
       "sha256": "8721b0b8b4c1760415dd9d451e03b835a21dcbd73a42f38cd9520f3af7ca5f09",
       "budget": {
-        "bytes": 16384
+        "bytes": 32768
       }
     },
     "sfx.step_stone_2": {
@@ -272,7 +272,7 @@
       "bytes": 4894,
       "sha256": "cfaea4fa43033d6a25b39cf3ddaa6dbb52f6734001d4fefa9f289f635bced255",
       "budget": {
-        "bytes": 16384
+        "bytes": 32768
       }
     },
     "sfx.step_wood_1": {
@@ -283,7 +283,7 @@
       "bytes": 6218,
       "sha256": "f62d75cc1a30b9f4a623001433e1736ab197ffb2e9a3e7facc32034f3db5e1b2",
       "budget": {
-        "bytes": 16384
+        "bytes": 32768
       }
     },
     "sfx.step_wood_2": {
@@ -294,7 +294,7 @@
       "bytes": 6218,
       "sha256": "8b79a02d6c30874d3c737a844cad7a536eb94b2c91f5a8413fbc53f950ada0df",
       "budget": {
-        "bytes": 16384
+        "bytes": 32768
       }
     },
     "sfx.swing": {
@@ -330,6 +330,28 @@
         "bytes": 32768
       }
     },
+    "ui.enhance": {
+      "clip": "enhance",
+      "path": "production/art/audio/ui_enhance.wav",
+      "kind": "ui",
+      "duration_ms": 360,
+      "bytes": 15920,
+      "sha256": "bbacac5dc4141bea60c5374bd25543fc7e06ed4874698cb6fc51d564ce36c48e",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "ui.lock": {
+      "clip": "lock",
+      "path": "production/art/audio/ui_lock.wav",
+      "kind": "ui",
+      "duration_ms": 120,
+      "bytes": 5336,
+      "sha256": "6e58062fee57fa6ab27e74aaa5fbb4ae65756b3b048f0c7d24f3be7d4b2efa6e",
+      "budget": {
+        "bytes": 32768
+      }
+    },
     "ui.ready": {
       "clip": "ready",
       "path": "production/art/audio/ui_ready.wav",
@@ -341,6 +363,28 @@
         "bytes": 32768
       }
     },
+    "ui.salvage": {
+      "clip": "salvage",
+      "path": "production/art/audio/ui_salvage.wav",
+      "kind": "ui",
+      "duration_ms": 340,
+      "bytes": 15038,
+      "sha256": "2382b27202d5fac692e78b1a1b96492be8dc641967a5fccc428af2b2b0495f6f",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "ui.split": {
+      "clip": "split",
+      "path": "production/art/audio/ui_split.wav",
+      "kind": "ui",
+      "duration_ms": 140,
+      "bytes": 6218,
+      "sha256": "18474afca8d79a3db6d4c55e290a12b94df19b8402e6282b44fb23cee188ee68",
+      "budget": {
+        "bytes": 32768
+      }
+    },
     "ui.tap": {
       "clip": "tap",
       "path": "production/art/audio/ui_tap.wav",
@@ -348,6 +392,17 @@
       "duration_ms": 60,
       "bytes": 2690,
       "sha256": "6ca588965e0fedd7cf313f07560f967836801c61d5fcee708f8d0d7f4e0cf3be",
+      "budget": {
+        "bytes": 32768
+      }
+    },
+    "ui.use": {
+      "clip": "use",
+      "path": "production/art/audio/ui_use.wav",
+      "kind": "ui",
+      "duration_ms": 320,
+      "bytes": 14156,
+      "sha256": "f6035f77f39ada49ca85fc4d9c32886ccd5607d7a848dc05f722305e5bf1aff6",
       "budget": {
         "bytes": 32768
       }

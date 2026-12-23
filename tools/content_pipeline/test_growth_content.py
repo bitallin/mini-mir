@@ -31,6 +31,7 @@ class GrowthContentTests(unittest.TestCase):
         self.skills.mkdir()
         repo = Path(__file__).resolve().parents[2]
         self.schema = repo / "shared/schemas/map.schema.json"
+        self.affix_dir = repo / "content/affixes"
         self.detail = json.loads((repo / "content/maps/nightfall_ashroad.json").read_text(encoding="utf-8"))
         self.fixture = json.loads((repo / "content/maps/phase0_fixture.json").read_text(encoding="utf-8"))
         legacy_monsters = {"ash_hound", "barkkin", "crown_lord"}
@@ -41,11 +42,9 @@ class GrowthContentTests(unittest.TestCase):
         }
         self.combat_record = json.loads(
             (repo / "content/combat/ashroad_slice.json").read_text(encoding="utf-8"))
-        legacy_items = {"moss_iron_spear", "lost_moonspine", "crown_moonspine"}
         self.item_records = {
             path.stem: json.loads(path.read_text(encoding="utf-8"))
             for path in sorted((repo / "content/items").glob("*.json"))
-            if path.stem in legacy_items
         }
         self.growth_record = json.loads(
             (repo / "content/growth/ashroad_slice.json").read_text(encoding="utf-8"))
@@ -57,7 +56,8 @@ class GrowthContentTests(unittest.TestCase):
             for entry in slot["roster"]:
                 asset_ids.add(entry["asset"])
         for record in self.item_records.values():
-            asset_ids.add(record["asset"])
+            if "asset" in record:
+                asset_ids.add(record["asset"])
         for asset_id in sorted(asset_ids):
             model = asset_id.split(".")[1] + ".glb"
             (self.assets / model).write_bytes(b"fixture-" + asset_id.encode())
@@ -89,7 +89,7 @@ class GrowthContentTests(unittest.TestCase):
     def compile(self, growth=True):
         kwargs = dict(combat_dir=self.combat, monster_dir=self.monsters, skill_dir=self.skills)
         if growth:
-            kwargs.update(item_dir=self.items, growth_dir=self.growth)
+            kwargs.update(item_dir=self.items, growth_dir=self.growth, affix_dir=self.affix_dir)
         return compile_maps(self.schema, self.maps, self.manifests, self.assets, **kwargs)
 
     def write_growth(self, record):
@@ -101,20 +101,28 @@ class GrowthContentTests(unittest.TestCase):
         self.assertEqual(client["content_version"], server["content_version"])
         self.assertEqual(set(client["growth"]), {"map.nightfall_ashroad"})
         public = client["growth"]["map.nightfall_ashroad"]
-        self.assertEqual(set(public), {"id", "pickup_range_m", "bag_capacity", "items"})
+        self.assertEqual(set(public), {"id", "pickup_range_m", "bag_capacity", "slots", "affix_counts", "affixes", "items",
+                                       "currencies", "bag_expand", "salvage", "enhance", "sets"})
         self.assertEqual(public["id"], "growth.ashroad_slice")
         self.assertEqual(public["pickup_range_m"], 1.8)
-        self.assertEqual(public["bag_capacity"], 6)
-        self.assertEqual(set(public["items"]), {"item.moss_iron_spear", "item.lost_moonspine", "item.crown_moonspine"})
+        self.assertEqual(public["bag_capacity"], 200)
+        self.assertLessEqual({
+            "item.moss_iron_spear", "item.lost_moonspine", "item.crown_moonspine",
+            "item.ember_dust", "item.moon_shard", "item.health_potion",
+            "item.greater_potion", "item.night_tome",
+        }, set(public["items"]))
+        self.assertEqual(len(public["items"]), len(self.item_records))
         self.assertEqual(public["items"]["item.lost_moonspine"], {
-            "display_name": "失落月脊", "asset": "asset.lost_moonspine",
-            "rarity": "rare", "attack_bonus": 20, "starter": False,
+            "display_name": "失落月脊", "kind": "equipment", "asset": "asset.lost_moonspine", "slot": "weapon",
+            "rarity": "rare", "attack_bonus": 20, "defense_bonus": 0, "max_hp_bonus": 0,
+            "tier": 1, "level_req": 1, "starter": False,
         })
         public_text = json.dumps(client["growth"], ensure_ascii=False)
-        for hidden in ("xp_to_next", "ownership_ticks", "max_ground_drops", "weight", "monsters"):
+        for hidden in ("xp_to_next", "ownership_ticks", "max_ground_drops", "weight", "monsters", "max_level"):
             self.assertNotIn(hidden, public_text)
         authority = server["growth"]["map.nightfall_ashroad"]
-        self.assertEqual(set(authority), {"id", "map", "player", "first_drop", "items", "monsters"})
+        self.assertEqual(set(authority), {"id", "map", "player", "first_drop", "slots", "affix_counts", "affixes", "items", "monsters",
+                                          "currencies", "bag_expand", "salvage", "enhance", "sets"})
         self.assertEqual(authority["first_drop"], "item.lost_moonspine")
         self.assertEqual(authority["monsters"]["monster.ash_hound"]["xp"], 25)
         self.assertEqual(authority["monsters"]["monster.ash_hound"]["drops"][0]["weight"], 12)
@@ -132,7 +140,7 @@ class GrowthContentTests(unittest.TestCase):
         updated, _ = self.compile()
         self.assertNotEqual(updated["content_version"], client["content_version"])
         self.assertNotIn("barkkin", json.dumps(client["growth"]))
-        self.assertNotIn("xp", json.dumps(client["growth"]))
+        self.assertNotIn("xp_to_next", json.dumps(client["growth"]))
 
     def test_invalid_growth_references_and_relationships_are_rejected(self):
         def expect(pattern, mutate):

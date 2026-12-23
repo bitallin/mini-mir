@@ -7,6 +7,9 @@ tables below so the whole continent can be regenerated from parameters.
 
 import math
 
+import equipment_content
+import inventory_content
+
 REQUIRED_CREATURE_PALETTE = [
     "base", "base_dark", "base_light", "armor", "armor_dark", "armor_light",
     "trim", "cloth", "cloth_dark", "bone", "bone_light", "glow", "eye",
@@ -449,8 +452,9 @@ def weapon_assets():
             "import": {"format": "glb", "y_up": True, "fps": 30, "generate_lods": True},
         }
         items[slug] = {
-            "schema_version": 1, "id": f"item.{slug}", "display_name": name, "asset": asset_id,
-            "slot": "weapon", "rarity": tier, "attack_bonus": bonus, "starter": False,
+            "schema_version": 1, "id": f"item.{slug}", "display_name": name, "kind": "equipment",
+            "asset": asset_id, "slot": "weapon", "rarity": tier, "attack_bonus": bonus,
+            "starter": False,
         }
         if slug in TRADE_PEERS:
             items[slug]["trade_peer"] = f"item.{TRADE_PEERS[slug]}"
@@ -1449,7 +1453,7 @@ PLAYER_COMBAT = {
 
 PLAYER_GROWTH = {
     "base_max_hp": 120, "max_hp_per_level": 20, "base_attack": 60, "attack_per_level": 8,
-    "max_level": 26, "xp_to_next": XP_TO_NEXT, "pickup_range_m": 1.8, "bag_capacity": 6,
+    "max_level": 26, "xp_to_next": XP_TO_NEXT, "pickup_range_m": 1.8, "bag_capacity": inventory_content.BAG_CAPACITY,
     "ownership_ticks": 600, "max_ground_drops": 24, "starter_item": "item.moss_iron_spear",
 }
 
@@ -1519,9 +1523,13 @@ def combat_and_growth(maps, rewards):
                 monster_rewards[key] = rewards[key]
         theme = SLUG_THEME.get(slug, "embermoon_wilds" if slug == "embermoon_wilds" else "embermoon_city")
         first_key = FIRST_DROP.get(theme, FIRST_DROP.get(slug, "item.lost_moonspine"))
+        player_growth = dict(PLAYER_GROWTH)
+        if safe:
+            player_growth["supply_kit"] = list(equipment_content.SUPPLY_KIT) + inventory_content.supply_kit()
         growth[slug] = {
             "schema_version": 1, "id": f"growth.{slug}", "map": map_id,
-            "player": dict(PLAYER_GROWTH), "first_drop": first_key, "monsters": monster_rewards,
+            "player": player_growth, "first_drop": first_key, "monsters": monster_rewards,
+            **inventory_content.growth_rules(),
         }
     return combat, growth
 
@@ -1655,6 +1663,23 @@ def all_npcs_and_quests():
     return npcs, quests
 
 
+def merge_equipment_drops(rewards):
+    for monster_id, extras in equipment_content.EQUIPMENT_DROPS.items():
+        reward = rewards.get(monster_id)
+        if reward is None:
+            continue
+        existing = {entry["item"] for entry in reward["drops"]}
+        total = sum(entry["weight"] for entry in reward["drops"])
+        for item_id, weight in extras:
+            if item_id in existing:
+                continue
+            if total + weight > 100:
+                raise ValueError(f"{monster_id}: equipment drops exceed 100 total weight")
+            reward["drops"].append({"item": item_id, "weight": weight})
+            existing.add(item_id)
+            total += weight
+
+
 def build_all():
     creature_specs, creature_textures, creature_registry = creature_assets()
     weapon_specs, weapon_textures, weapon_registry, weapon_items = weapon_assets()
@@ -1664,8 +1689,8 @@ def build_all():
     registry = {**creature_registry, "ash_hound_alpha": alpha_entry, **weapon_registry}
     items = {
         "moss_iron_spear": {"schema_version": 1, "id": "item.moss_iron_spear", "display_name": "苔铁叶矛",
-                            "asset": "asset.moss_iron_spear", "slot": "weapon", "rarity": "common",
-                            "attack_bonus": 0, "starter": True},
+                            "kind": "equipment", "asset": "asset.moss_iron_spear", "slot": "weapon",
+                            "rarity": "common", "attack_bonus": 0, "starter": True},
         **weapon_items,
     }
     # Existing legacy items remain in content/items; only new items are emitted here.
@@ -1674,6 +1699,7 @@ def build_all():
     maps = all_map_records()
     rewards = growth_rewards()
     rewards.update(WILD_REWARD_OVERRIDES)
+    merge_equipment_drops(rewards)
     combat, growth = combat_and_growth(maps, rewards)
     styles = {slug: make_map_style(slug) for slug in maps}
     portals = all_portals()

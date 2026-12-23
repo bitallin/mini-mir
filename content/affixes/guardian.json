@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "affix.guardian",
+  "display_name": "护佑",
+  "stat": "defense",
+  "min": 1,
+  "max": 4,
+  "slots": [
+    "necklace",
+    "bracelet",
+    "ring",
+    "medal"
+  ],
+  "weight": 24
+}

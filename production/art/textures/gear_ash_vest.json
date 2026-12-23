@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.gear_ash_vest",
+  "textures": [
+    {
+      "name": "gear_ash_vest_gearashcloth_albedo.png",
+      "material": "GearAshCloth",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 501,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "gear_ash_vest_gearashcloth_orm.png",
+      "material": "GearAshCloth",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 504,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "gear_ash_vest_gearashtrim_albedo.png",
+      "material": "GearAshTrim",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 508,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "gear_ash_vest_gearashtrim_orm.png",
+      "material": "GearAshTrim",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 511,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

@@ -41,7 +41,8 @@
         "monster",
         "equipment",
         "environment",
-        "feedback"
+        "feedback",
+        "gear"
       ]
     },
     "version": {
@@ -72,7 +73,8 @@
       "enum": [
         "feet_between",
         "grip",
-        "base_center"
+        "base_center",
+        "character_space"
       ]
     },
     "units": {

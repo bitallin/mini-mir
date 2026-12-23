@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c7d1e8"/><stop offset="0.45" stop-color="#7b86a8"/><stop offset="1" stop-color="#3d4560"/></linearGradient><linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7d1e8"/><stop offset="1" stop-color="#3d4560"/></linearGradient><radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#b48cff" stop-opacity="0.85"/><stop offset="1" stop-color="#b48cff" stop-opacity="0"/></radialGradient></defs>
+<circle cx="64" cy="64" r="54" fill="url(#g)"/>
+<circle cx="64.0" cy="64.0" r="40.0" fill="#3d4560" stroke="140f12" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64.0" cy="64.0" r="40.0" fill="url(#m)" stroke="140f12" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64.0" cy="64.0" r="31.0" fill="none" stroke="#d6c38a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M74,42 C56,42 46,54 50,68 C54,80 68,84 82,78 C68,78 60,70 60,60 C60,52 66,46 74,42 Z" fill="#b48cff" stroke="140f12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="80.0" cy="50.0" r="4.0" fill="#c7d1e8" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M32,52 C38,36 52,26 68,26" fill="none" stroke="#c7d1e8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

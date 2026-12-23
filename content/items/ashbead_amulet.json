@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "item.ashbead_amulet",
+  "display_name": "烬珠项链",
+  "kind": "equipment",
+  "asset": "asset.gear_ash_amulet",
+  "slot": "necklace",
+  "rarity": "common",
+  "attack_bonus": 2,
+  "defense_bonus": 1,
+  "max_hp_bonus": 0,
+  "tier": 1,
+  "level_req": 1,
+  "starter": false,
+  "set_id": "set.ashhide"
+}

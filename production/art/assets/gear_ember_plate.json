@@ -1,0 +1,48 @@
+{
+  "id": "asset.gear_ember_plate",
+  "display_name": "余烬锻甲",
+  "category": "gear",
+  "version": 1,
+  "seed": 502,
+  "purpose": "equipment_base_gear",
+  "generator": "gear",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "character_space",
+  "attachment_socket": "character_space",
+  "slot": "armor",
+  "style": "plate",
+  "materials": [
+    "GearEmberMetal",
+    "GearEmberCloth"
+  ],
+  "palette": {
+    "base": "6f737b",
+    "base_dark": "383b42",
+    "base_light": "a8adb8",
+    "trim": "d39a4e",
+    "glow": "ff8a3c",
+    "leather": "3a2922",
+    "deep": "17120f"
+  },
+  "geometry": {
+    "chest_half_width_m": 0.235,
+    "chest_half_depth_m": 0.158,
+    "waist_half_width_m": 0.185,
+    "waist_half_depth_m": 0.132,
+    "bottom_z_m": 0.92,
+    "top_z_m": 1.4,
+    "shoulder_pad_m": 0.072,
+    "trim_width_m": 0.032
+  },
+  "budget": {
+    "triangles": 1500,
+    "materials": 2,
+    "bytes": 460000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.82
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

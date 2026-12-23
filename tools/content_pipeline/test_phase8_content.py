@@ -21,7 +21,7 @@ class Phase8ContentTests(unittest.TestCase):
         (self.assets / "maps").mkdir(parents=True)
         self.manifests = self.root / "manifests"
         self.manifests.mkdir()
-        directories = ("monsters", "combat", "items", "growth", "skills", "npcs", "quests", "portals", "events")
+        directories = ("monsters", "combat", "items", "growth", "affixes", "skills", "npcs", "quests", "portals", "events")
         for directory in directories:
             (self.root / directory).mkdir()
         for path in sorted((repo / "content/maps").glob("*.json")):
@@ -43,7 +43,9 @@ class Phase8ContentTests(unittest.TestCase):
                     asset_ids.add(landmark["asset"])
         for directory in ("monsters", "items", "npcs"):
             for path in sorted((repo / "content" / directory).glob("*.json")):
-                asset_ids.add(json.loads(path.read_text(encoding="utf-8"))["asset"])
+                record = json.loads(path.read_text(encoding="utf-8"))
+                if "asset" in record:
+                    asset_ids.add(record["asset"])
         for asset_id in sorted(asset_ids):
             suffix = asset_id.split(".")[1]
             model = suffix + ".glb"
@@ -68,7 +70,7 @@ class Phase8ContentTests(unittest.TestCase):
             skill_dir=self.root / "skills", item_dir=self.root / "items",
             growth_dir=self.root / "growth", npc_dir=self.root / "npcs",
             quest_dir=self.root / "quests", portal_dir=self.root / "portals",
-            event_dir=self.root / "events",
+            event_dir=self.root / "events", affix_dir=self.root / "affixes",
         )
 
     def _write_event(self, name, record):
@@ -145,6 +147,7 @@ class Phase8ContentTests(unittest.TestCase):
             skill_dir=self.root / "skills", item_dir=self.root / "items",
             growth_dir=self.root / "growth", npc_dir=self.root / "npcs",
             quest_dir=self.root / "quests", portal_dir=self.root / "portals",
+            affix_dir=self.root / "affixes",
         )
         self.assertNotIn("events", client)
         self.assertNotIn("events", server)

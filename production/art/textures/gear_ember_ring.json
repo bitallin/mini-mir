@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.gear_ember_ring",
+  "textures": [
+    {
+      "name": "gear_ember_ring_gearembermetal_albedo.png",
+      "material": "GearEmberMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 512,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "gear_ember_ring_gearembermetal_orm.png",
+      "material": "GearEmberMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 515,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "gear_ember_ring_gearemberglow_albedo.png",
+      "material": "GearEmberGlow",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "crystal",
+        "seed": 519,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "gear_ember_ring_gearemberglow_orm.png",
+      "material": "GearEmberGlow",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 522,
+        "roughness": [
+          0.18,
+          0.4
+        ],
+        "metallic": [
+          0.05,
+          0.18
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

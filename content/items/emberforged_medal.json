@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "item.emberforged_medal",
+  "display_name": "余烬军功章",
+  "kind": "equipment",
+  "asset": "asset.gear_ember_medal",
+  "slot": "medal",
+  "rarity": "rare",
+  "attack_bonus": 3,
+  "defense_bonus": 3,
+  "max_hp_bonus": 0,
+  "tier": 1,
+  "level_req": 2,
+  "starter": false,
+  "affix_pool": [
+    "affix.keen",
+    "affix.guardian",
+    "affix.precise"
+  ],
+  "set_id": "set.emberforge"
+}

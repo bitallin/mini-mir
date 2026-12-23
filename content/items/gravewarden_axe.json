@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.gravewarden_axe",
   "display_name": "守墓战斧",
+  "kind": "equipment",
   "asset": "asset.gravewarden_axe",
   "slot": "weapon",
   "rarity": "rare",

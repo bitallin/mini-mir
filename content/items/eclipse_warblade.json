@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.eclipse_warblade",
   "display_name": "蚀月战刃",
+  "kind": "equipment",
   "asset": "asset.eclipse_warblade",
   "slot": "weapon",
   "rarity": "rare",

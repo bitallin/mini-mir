@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.bogfang_cleaver",
   "display_name": "沼牙劈刀",
+  "kind": "equipment",
   "asset": "asset.bogfang_cleaver",
   "slot": "weapon",
   "rarity": "rare",

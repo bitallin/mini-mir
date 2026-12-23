@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "affix.precise",
+  "display_name": "精准",
+  "stat": "attack",
+  "min": 1,
+  "max": 4,
+  "slots": [
+    "necklace",
+    "bracelet",
+    "ring",
+    "medal"
+  ],
+  "weight": 24
+}

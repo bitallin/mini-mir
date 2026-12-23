@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.karon_forgehammer",
   "display_name": "卡戎熔炉锤",
+  "kind": "equipment",
   "asset": "asset.karon_forgehammer",
   "slot": "weapon",
   "rarity": "epic",

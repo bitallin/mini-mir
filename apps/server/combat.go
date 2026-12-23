@@ -239,23 +239,30 @@ type monsterState struct {
 }
 
 type combatEvent struct {
-	Seq     uint64  `json:"seq"`
-	Tick    uint64  `json:"tick"`
-	Kind    string  `json:"kind"`
-	Source  string  `json:"source,omitempty"`
-	Target  string  `json:"target,omitempty"`
-	Amount  int     `json:"amount,omitempty"`
-	X       float64 `json:"x"`
-	Z       float64 `json:"z"`
-	AimX    float64 `json:"aim_x,omitempty"`
-	AimZ    float64 `json:"aim_z,omitempty"`
-	Item    string  `json:"item,omitempty"`
-	Drop    string  `json:"drop,omitempty"`
-	Request string  `json:"request,omitempty"`
-	Reason  string  `json:"reason,omitempty"`
-	Level   int     `json:"level,omitempty"`
-	Skill   string  `json:"skill,omitempty"`
-	Quest   string  `json:"quest,omitempty"`
+	Seq     uint64   `json:"seq"`
+	Tick    uint64   `json:"tick"`
+	Kind    string   `json:"kind"`
+	Source  string   `json:"source,omitempty"`
+	Target  string   `json:"target,omitempty"`
+	Amount  int      `json:"amount,omitempty"`
+	X       float64  `json:"x"`
+	Z       float64  `json:"z"`
+	AimX    float64  `json:"aim_x,omitempty"`
+	AimZ    float64  `json:"aim_z,omitempty"`
+	Item    string   `json:"item,omitempty"`
+	Drop    string   `json:"drop,omitempty"`
+	Request string   `json:"request,omitempty"`
+	Reason  string   `json:"reason,omitempty"`
+	Level   int      `json:"level,omitempty"`
+	Skill   string   `json:"skill,omitempty"`
+	Quest   string   `json:"quest,omitempty"`
+	Slot    string   `json:"slot,omitempty"`
+	Items   []string `json:"items,omitempty"`
+	Count   int      `json:"count,omitempty"`
+	Gold    int      `json:"gold,omitempty"`
+	Moon    int      `json:"moon_essence,omitempty"`
+	Capacity int     `json:"capacity,omitempty"`
+	Enhance int      `json:"enhance,omitempty"`
 }
 
 type combatSnapshot struct {
@@ -529,6 +536,14 @@ type actionInput struct {
 	NPCID     string
 	PortalID  string
 	Enabled   bool
+	Slot      string
+	Count     int
+	HasCount  bool
+	Locked    bool
+	HasLocked bool
+	IncludePerfect    bool
+	HasIncludePerfect bool
+	Items     []string
 }
 
 func manualTakeoverAction(input actionInput) bool {
@@ -537,7 +552,7 @@ func manualTakeoverAction(input actionInput) bool {
 		return input.Held
 	case "target":
 		return input.Target != ""
-	case "pickup", "equip", "discard", "skill", "portal", "duel":
+	case "pickup", "equip", "unequip", "discard", "skill", "portal", "duel":
 		return true
 	default:
 		return false
@@ -615,11 +630,47 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 		}
 	case "equip":
 		if w.growth != nil {
-			w.growth.equip(w, p, f, input.ItemID)
+			w.growth.equip(w, p, f, input.ItemID, input.Slot)
+		}
+	case "unequip":
+		if w.growth != nil {
+			w.growth.unequip(w, p, f, input.ItemID, input.Slot)
 		}
 	case "discard":
 		if w.growth != nil {
-			w.growth.discard(w, p, f, input.ItemID)
+			w.growth.discard(w, p, f, input.ItemID, input.Count, input.HasCount)
+		}
+	case "lock":
+		if w.growth != nil {
+			w.growth.lockItem(w, p, f, input.ItemID, input.Locked)
+		}
+	case "seen":
+		if w.growth != nil {
+			w.growth.markSeen(w, p, f, input.ItemID)
+		}
+	case "use":
+		if w.growth != nil {
+			w.growth.useItem(w, p, f, input.ItemID, input.RequestID)
+		}
+	case "split":
+		if w.growth != nil {
+			w.growth.splitStack(w, p, f, input.ItemID, input.Count, input.RequestID)
+		}
+	case "sort":
+		if w.growth != nil {
+			w.growth.sortBag(w, p, f)
+		}
+	case "salvage":
+		if w.growth != nil {
+			w.growth.salvageItems(w, p, f, input.Items, input.IncludePerfect, input.RequestID)
+		}
+	case "expand":
+		if w.growth != nil {
+			w.growth.expandBag(w, p, f, input.RequestID)
+		}
+	case "enhance":
+		if w.growth != nil {
+			w.growth.enhanceItem(w, p, f, input.ItemID, input.RequestID)
 		}
 	default:
 		f.attackHeld = false
@@ -1061,6 +1112,11 @@ func (c *combat) hurtPlayer(w *instance, target *player, amount int, source stri
 	f := target.fighter
 	if f == nil || !f.alive || amount <= 0 {
 		return
+	}
+	if c.growth != nil {
+		if defense := c.growth.defense(target); defense > 0 {
+			amount = max(1, int(math.Round(float64(amount)*100.0/float64(100+defense))))
+		}
 	}
 	f.hp = max(0, f.hp-amount)
 	f.version++

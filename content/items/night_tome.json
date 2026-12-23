@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.night_tome",
+  "display_name": "守夜札记",
+  "kind": "special",
+  "rarity": "rare",
+  "stack_max": 20,
+  "use": {
+    "xp": 120
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.gear_ember_plate",
+  "textures": [
+    {
+      "name": "gear_ember_plate_gearembermetal_albedo.png",
+      "material": "GearEmberMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 502,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "gear_ember_plate_gearembermetal_orm.png",
+      "material": "GearEmberMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 505,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "gear_ember_plate_gearembercloth_albedo.png",
+      "material": "GearEmberCloth",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 509,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "gear_ember_plate_gearembercloth_orm.png",
+      "material": "GearEmberCloth",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 512,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    }
+  ]
+}

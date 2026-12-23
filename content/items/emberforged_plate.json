@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "item.emberforged_plate",
+  "display_name": "余烬锻甲",
+  "kind": "equipment",
+  "asset": "asset.gear_ember_plate",
+  "slot": "armor",
+  "rarity": "rare",
+  "attack_bonus": 0,
+  "defense_bonus": 9,
+  "max_hp_bonus": 24,
+  "tier": 2,
+  "level_req": 4,
+  "starter": false,
+  "affix_pool": [
+    "affix.stalwart",
+    "affix.vital",
+    "affix.bulwark"
+  ],
+  "set_id": "set.emberforge"
+}

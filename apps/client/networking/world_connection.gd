@@ -12,9 +12,13 @@ const PROTOCOL := 2
 const INPUT_INTERVAL_MS := 100
 const ACTION_INTERVAL_MS := 100
 const MONSTER_STATES := ["idle", "chase", "windup", "recover", "return", "dead"]
-const BRIEF_GROWTH_KEYS := ["level", "item"]
+const BRIEF_GROWTH_KEYS := ["level", "item", "gear"]
 const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "dodge", "death", "respawn",
-	"xp", "loot", "pickup", "equip", "discard", "levelup", "skill_swing", "talk", "auto", "enrage", "duel"]
+	"xp", "loot", "pickup", "equip", "unequip", "discard", "levelup", "skill_swing", "talk", "auto", "enrage", "duel",
+	"use", "lock", "seen", "split", "sort", "salvage", "expand", "enhance"]
+const EQUIPMENT_SLOTS := ["weapon", "helmet", "armor", "necklace", "bracelet_1", "bracelet_2",
+	"ring_1", "ring_2", "belt", "boots", "medal"]
+const AFFIX_STATS := ["attack", "defense", "max_hp"]
 const QUEST_STATES := ["available", "active", "completed"]
 const HANDSHAKE_LIMIT_MS := 3500
 const SNAPSHOT_LIMIT_MS := 4000
@@ -69,7 +73,17 @@ var _attack_tap := false
 var _pending_target := ""
 var _target_pending := false
 var _pending_equip := ""
+var _pending_equip_slot := ""
+var _pending_unequip := ""
+var _pending_unequip_slot := ""
 var _pending_discard := ""
+var _pending_discard_count := 0
+var _pending_lock := ""
+var _pending_lock_value := false
+var _pending_seen := ""
+var _pending_sort := false
+var _pending_inventory: Array[Dictionary] = []
+var _inflight_ops: Dictionary = {}
 var _pickup_request_id := ""
 var _pickup_drop_id := ""
 var _pickup_sent := false
@@ -308,6 +322,9 @@ func _handle_message(message: Dictionary, now: int) -> void:
 		_pending_duel = ""
 		_duel_pending = false
 		_pending_auto_set = false
+		_pending_inventory.clear()
+		for request_id: String in _inflight_ops:
+			_pending_inventory.append((_inflight_ops[request_id] as Dictionary).duplicate(true))
 		if pickup_pending:
 			_pickup_deadline = now + PICKUP_TIMEOUT_MS
 		_next_input_at = now
@@ -385,10 +402,23 @@ func request_pickup(drop_id: String) -> bool:
 	return true
 
 
-func request_equip(item_id: String) -> bool:
+func request_equip(item_id: String, slot := "") -> bool:
 	if state != State.ONLINE or item_id.is_empty() or item_id.length() > 64:
 		return false
+	if slot.length() > 64:
+		return false
 	_pending_equip = item_id
+	_pending_equip_slot = slot
+	return true
+
+
+func request_unequip(item_id: String, slot := "") -> bool:
+	if state != State.ONLINE or item_id.is_empty() or item_id.length() > 64:
+		return false
+	if slot.length() > 64:
+		return false
+	_pending_unequip = item_id
+	_pending_unequip_slot = slot
 	return true
 
 
@@ -396,10 +426,96 @@ func pending_drop_id() -> String:
 	return _pickup_drop_id if pickup_pending else ""
 
 
-func request_discard(item_id: String) -> bool:
+func request_discard(item_id: String, count := 0) -> bool:
 	if state != State.ONLINE or item_id.is_empty() or item_id.length() > 64:
 		return false
+	if count < 0 or count > 999:
+		return false
 	_pending_discard = item_id
+	_pending_discard_count = count
+	return true
+
+
+func request_lock(item_id: String, locked: bool) -> bool:
+	if state != State.ONLINE or item_id.is_empty() or item_id.length() > 64:
+		return false
+	_pending_lock = item_id
+	_pending_lock_value = locked
+	return true
+
+
+func request_seen(item_id: String) -> bool:
+	if state != State.ONLINE or item_id.is_empty() or item_id.length() > 64:
+		return false
+	_pending_seen = item_id
+	return true
+
+
+func request_sort() -> bool:
+	if state != State.ONLINE:
+		return false
+	_pending_sort = true
+	return true
+
+
+func request_use(item_id: String) -> bool:
+	return _queue_inventory_op({"action": "use", "item_id": item_id}, item_id, true)
+
+
+func request_expand() -> bool:
+	return _queue_inventory_op({"action": "expand"}, "", true)
+
+
+func request_enhance(item_id: String) -> bool:
+	return _queue_inventory_op({"action": "enhance", "item_id": item_id}, item_id, true)
+
+
+func request_split(item_id: String, count: int) -> bool:
+	if count < 1 or count > 999:
+		return false
+	return _queue_inventory_op({"action": "split", "item_id": item_id, "count": count}, item_id, true)
+
+
+func request_salvage(item_ids: Array, include_perfect := false) -> bool:
+	if item_ids.is_empty() or item_ids.size() > 200:
+		return false
+	var cleaned: Array[String] = []
+	var seen: Dictionary = {}
+	for value: Variant in item_ids:
+		if not value is String:
+			return false
+		var id := String(value)
+		if id.is_empty() or id.length() > 64 or seen.has(id):
+			return false
+		seen[id] = true
+		cleaned.append(id)
+	return _queue_inventory_op({
+		"action": "salvage", "items": cleaned, "include_perfect": include_perfect,
+	}, "", true)
+
+
+func _inventory_signature(action: Dictionary) -> String:
+	var copy := action.duplicate(true)
+	copy.erase("request_id")
+	return JSON.stringify(copy, "", true)
+
+
+func _queue_inventory_op(action: Dictionary, item_id: String, needs_request_id: bool) -> bool:
+	if state != State.ONLINE or _pending_inventory.size() >= 8 or _inflight_ops.size() >= 16:
+		return false
+	var signature := _inventory_signature(action)
+	for pending in _pending_inventory:
+		if _inventory_signature(pending) == signature:
+			return false
+	for request_id: String in _inflight_ops:
+		if _inventory_signature(_inflight_ops[request_id] as Dictionary) == signature:
+			return false
+	if needs_request_id:
+		var request_id := _new_request_id()
+		action["request_id"] = request_id
+		var pending := action.duplicate(true)
+		_inflight_ops[request_id] = pending
+	_pending_inventory.append(action)
 	return true
 
 
@@ -444,6 +560,12 @@ func _new_request_id() -> String:
 	return Crypto.new().generate_random_bytes(16).hex_encode()
 
 
+func event_request_op(request_id: String) -> String:
+	if not _inflight_ops.has(request_id):
+		return ""
+	return String((_inflight_ops[request_id] as Dictionary).get("action", ""))
+
+
 func _clear_pickup() -> void:
 	pickup_pending = false
 	_pickup_sent = false
@@ -468,9 +590,20 @@ func _send_pickup(drop_id: String, request_id: String, now: int) -> bool:
 		"drop_id": drop_id, "request_id": request_id}, now)
 
 
-func _send_item_action(action: String, item_id: String, now: int) -> bool:
+func _send_item_action(action: String, item_id: String, now: int, slot := "") -> bool:
 	_action_seq += 1
-	return _send({"type": "action", "action_seq": _action_seq, "action": action, "item_id": item_id}, now)
+	var message := {"type": "action", "action_seq": _action_seq, "action": action, "item_id": item_id}
+	if not slot.is_empty():
+		message["slot"] = slot
+	return _send(message, now)
+
+
+func _send_inventory(action: Dictionary, now: int) -> bool:
+	var message: Dictionary = action.duplicate(true)
+	_action_seq += 1
+	message["type"] = "action"
+	message["action_seq"] = _action_seq
+	return _send(message, now)
 
 
 func _send_auto(enabled: bool, now: int) -> bool:
@@ -532,16 +665,54 @@ func _pump_action(now: int) -> void:
 		if not _send_pickup(_pickup_drop_id, _pickup_request_id, now):
 			return
 		_pickup_sent = true
+	if not _pending_inventory.is_empty():
+		var next_action: Dictionary = _pending_inventory[0]
+		if not _send_inventory(next_action, now):
+			return
+		_pending_inventory.remove_at(0)
+	if not _pending_lock.is_empty():
+		var lock_id := _pending_lock
+		_action_seq += 1
+		if not _send({"type": "action", "action_seq": _action_seq, "action": "lock",
+				"item_id": lock_id, "locked": _pending_lock_value}, now):
+			return
+		_pending_lock = ""
+	if not _pending_seen.is_empty():
+		var seen_id := _pending_seen
+		_action_seq += 1
+		if not _send({"type": "action", "action_seq": _action_seq, "action": "seen", "item_id": seen_id}, now):
+			return
+		_pending_seen = ""
+	if _pending_sort:
+		_action_seq += 1
+		if not _send({"type": "action", "action_seq": _action_seq, "action": "sort"}, now):
+			return
+		_pending_sort = false
 	if not _pending_equip.is_empty():
 		var equip_id := _pending_equip
-		if not _send_item_action("equip", equip_id, now):
+		var equip_slot := _pending_equip_slot
+		if not _send_item_action("equip", equip_id, now, equip_slot):
 			return
 		_pending_equip = ""
+		_pending_equip_slot = ""
+	if not _pending_unequip.is_empty():
+		var unequip_id := _pending_unequip
+		var unequip_slot := _pending_unequip_slot
+		if not _send_item_action("unequip", unequip_id, now, unequip_slot):
+			return
+		_pending_unequip = ""
+		_pending_unequip_slot = ""
 	if not _pending_discard.is_empty():
 		var discard_id := _pending_discard
-		if not _send_item_action("discard", discard_id, now):
+		var discard_count := _pending_discard_count
+		_action_seq += 1
+		var discard_message := {"type": "action", "action_seq": _action_seq, "action": "discard", "item_id": discard_id}
+		if discard_count > 0:
+			discard_message["count"] = discard_count
+		if not _send(discard_message, now):
 			return
 		_pending_discard = ""
+		_pending_discard_count = 0
 	if _attack_tap and not _attack_sent_held:
 		_attack_tap = false
 		if not _send_action(true, now):
@@ -619,6 +790,12 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 		var kind := String(event.get("kind", ""))
 		if (kind == "pickup" or kind == "denied") and pickup_pending and String(event.get("request", "")) == _pickup_request_id:
 			_clear_pickup()
+		var event_request := String(event.get("request", ""))
+		if not event_request.is_empty() and _inflight_ops.has(event_request):
+			if kind == "denied" or kind == event_request_op(event_request):
+				_inflight_ops.erase(event_request)
+			elif kind in ["use", "split", "salvage", "expand", "enhance"]:
+				_inflight_ops.erase(event_request)
 	server_tick = incoming_tick
 	ack_input_seq = int(packet.get("ack_input_seq", 0))
 	ack_action_seq = int(packet.get("ack_action_seq", 0)) if has_combat else 0
@@ -783,10 +960,23 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			"request": str(record.get("request", "")), "reason": str(record.get("reason", "")),
 			"level": maxi(0, int(record.get("level", 0))),
 			"skill": str(record.get("skill", "")), "quest": str(record.get("quest", "")),
+			"slot": str(record.get("slot", "")), "items": [],
+			"count": maxi(0, int(record.get("count", 0))),
+			"gold": maxi(0, int(record.get("gold", 0))),
+			"moon_essence": maxi(0, int(record.get("moon_essence", 0))),
+			"capacity": maxi(0, int(record.get("capacity", 0))),
+			"enhance": maxi(0, int(record.get("enhance", 0))),
 		}
-		for key in ["item", "drop", "request", "reason", "skill", "quest"]:
+		for key in ["item", "drop", "request", "reason", "skill", "quest", "slot"]:
 			if String(parsed[key]).length() > 64:
 				return -1
+		var raw_items: Variant = record.get("items", [])
+		if not raw_items is Array or (raw_items as Array).size() > 32:
+			return -1
+		for value: Variant in raw_items:
+			if not value is String or String(value).is_empty() or String(value).length() > 64:
+				return -1
+			(parsed["items"] as Array).append(String(value))
 		parsed_events.append(parsed)
 	return 1 if effective_growth else 0
 
@@ -894,16 +1084,40 @@ func _accept_growth(raw: Variant) -> Dictionary:
 	var xp := int(growth.get("xp", -1))
 	var xp_next := int(growth.get("xp_next", -1))
 	var attack := int(growth.get("attack", 0))
+	var defense := int(growth.get("defense", 0))
+	var max_hp := int(growth.get("max_hp", 0))
 	var equipped_value: Variant = growth.get("equipped", "")
 	var raw_bag: Variant = growth.get("bag", [])
-	if level < 1 or level > 1000 or xp < 0 or xp_next < 0 or attack < 1:
+	if level < 1 or level > 1000 or xp < 0 or xp_next < 0 or attack < 1 or defense < 0 or max_hp < 0:
 		return {}
 	if (xp_next == 0 and xp != 0) or (xp_next > 0 and xp >= xp_next):
 		return {}
-	if not equipped_value is String or String(equipped_value).is_empty() or String(equipped_value).length() > 64:
+	if not equipped_value is String or String(equipped_value).length() > 64:
 		return {}
-	if not raw_bag is Array or (raw_bag as Array).is_empty() or (raw_bag as Array).size() > 64:
+	if not raw_bag is Array or (raw_bag as Array).is_empty() or (raw_bag as Array).size() > 400:
 		return {}
+	var bag_capacity := 0
+	if growth.has("bag_capacity"):
+		var raw_capacity: Variant = growth.get("bag_capacity")
+		if not raw_capacity is int and not raw_capacity is float:
+			return {}
+		bag_capacity = int(raw_capacity)
+		if bag_capacity < 1 or bag_capacity > 400 or (raw_bag as Array).size() > bag_capacity:
+			return {}
+	var currencies: Dictionary = {}
+	var raw_currencies: Variant = growth.get("currencies", {})
+	if not raw_currencies is Dictionary or (raw_currencies as Dictionary).size() > 4:
+		return {}
+	for key_value: Variant in (raw_currencies as Dictionary).keys():
+		if not key_value is String:
+			return {}
+		var currency := String(key_value)
+		var value: Variant = (raw_currencies as Dictionary).get(key_value)
+		if currency.is_empty() or currency.length() > 32 or not (value is int or value is float):
+			return {}
+		if int(value) < 0 or int(value) > 1000000000:
+			return {}
+		currencies[currency] = int(value)
 	var bag: Array[Dictionary] = []
 	var seen: Dictionary = {}
 	for entry: Variant in raw_bag:
@@ -914,15 +1128,84 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		var item := str(record.get("item", ""))
 		if id.is_empty() or id.length() > 64 or item.is_empty() or item.length() > 64 or seen.has(id):
 			return {}
+		var raw_count: Variant = record.get("count", 1)
+		if not raw_count is int and not raw_count is float:
+			return {}
+		var count := int(raw_count)
+		if count < 1 or count > 999:
+			return {}
+		var raw_locked: Variant = record.get("locked", false)
+		var raw_new: Variant = record.get("new", false)
+		if not raw_locked is bool or not raw_new is bool:
+			return {}
+		var raw_enhance: Variant = record.get("enhance", 0)
+		if not raw_enhance is int and not raw_enhance is float:
+			return {}
+		var enhance := int(raw_enhance)
+		if enhance < 0 or enhance > 20:
+			return {}
+		var raw_affixes: Variant = record.get("affixes", [])
+		if not raw_affixes is Array or (raw_affixes as Array).size() > 4:
+			return {}
+		var affixes: Array[Dictionary] = []
+		var affix_ids: Dictionary = {}
+		for affix_value: Variant in raw_affixes:
+			if not affix_value is Dictionary:
+				return {}
+			var affix: Dictionary = affix_value
+			var affix_id := str(affix.get("id", ""))
+			var stat := str(affix.get("stat", ""))
+			var value := int(affix.get("value", 0))
+			if affix_id.is_empty() or affix_id.length() > 64 or affix_ids.has(affix_id):
+				return {}
+			if not AFFIX_STATS.has(stat) or value < 1 or value > 100:
+				return {}
+			affix_ids[affix_id] = true
+			affixes.append({"id": affix_id, "stat": stat, "value": value})
+		var perfect_value: Variant = record.get("perfect", false)
+		if not perfect_value is bool:
+			return {}
+		var perfect := bool(perfect_value)
+		if affixes.is_empty() and perfect:
+			return {}
 		seen[id] = true
-		bag.append({"id": id, "item": item})
+		bag.append({
+			"id": id, "item": item, "count": count, "affixes": affixes, "perfect": perfect,
+			"locked": bool(raw_locked), "new": bool(raw_new), "enhance": enhance,
+		})
 	var equipped := String(equipped_value)
-	if not seen.has(equipped):
+	if not equipped.is_empty() and not seen.has(equipped):
 		return {}
+	var equipment: Dictionary = {}
+	var raw_equipment: Variant = growth.get("equipment", {})
+	if not raw_equipment is Dictionary:
+		return {}
+	for key_value: Variant in (raw_equipment as Dictionary).keys():
+		var key := str(key_value)
+		var instance_value: Variant = (raw_equipment as Dictionary).get(key_value)
+		if not EQUIPMENT_SLOTS.has(key) or not instance_value is String:
+			return {}
+		var instance := String(instance_value)
+		if instance.is_empty() or instance.length() > 64 or not seen.has(instance):
+			return {}
+		if equipment.values().has(instance):
+			return {}
+		equipment[key] = instance
+	if equipment.is_empty() and not equipped.is_empty():
+		equipment["weapon"] = equipped
+	if equipped.is_empty():
+		if equipment.has("weapon"):
+			return {}
+	else:
+		if String(equipment.get("weapon", "")) != equipped:
+			return {}
 	return {
 		"level": level, "xp": xp, "xp_next": xp_next, "attack": attack,
-		"equipped": equipped, "bag": bag,
+		"defense": defense, "max_hp": max_hp, "equipped": equipped,
+		"equipment": equipment, "bag": bag, "currencies": currencies,
+		"bag_capacity": bag_capacity,
 	}
+
 
 func _accept_growth_brief(raw: Variant) -> Dictionary:
 	if not raw is Dictionary:
@@ -933,10 +1216,22 @@ func _accept_growth_brief(raw: Variant) -> Dictionary:
 	if level < 1 or level > 1000 or not item_value is String:
 		return {}
 	var item := String(item_value)
-	if item.is_empty() or item.length() > 64:
+	if item.length() > 64:
 		return {}
-	return {"level": level, "item": item}
-
+	var gear: Dictionary = {}
+	var raw_gear: Variant = growth.get("gear", {})
+	if not raw_gear is Dictionary:
+		return {}
+	for key_value: Variant in (raw_gear as Dictionary).keys():
+		var key := str(key_value)
+		var value: Variant = (raw_gear as Dictionary).get(key_value)
+		if not EQUIPMENT_SLOTS.has(key) or not value is String:
+			return {}
+		var asset_item := String(value)
+		if asset_item.is_empty() or asset_item.length() > 64:
+			return {}
+		gear[key] = asset_item
+	return {"level": level, "item": item, "gear": gear}
 
 func _retry(now: int) -> void:
 	_socket = null
@@ -951,7 +1246,16 @@ func _reject(code: String) -> void:
 	_clear_state()
 	_clear_pickup()
 	_pending_equip = ""
+	_pending_equip_slot = ""
+	_pending_unequip = ""
+	_pending_unequip_slot = ""
 	_pending_discard = ""
+	_pending_discard_count = 0
+	_pending_lock = ""
+	_pending_seen = ""
+	_pending_sort = false
+	_pending_inventory.clear()
+	_inflight_ops.clear()
 	_pending_skill = ""
 	_pending_interact = ""
 	_pending_portal = ""
@@ -981,6 +1285,10 @@ func _clear_state() -> void:
 	ack_action_seq = 0
 	_attack_sent_held = false
 	_attack_tap = false
+	_pending_inventory.clear()
+	_pending_sort = false
+	_pending_lock = ""
+	_pending_seen = ""
 	_pending_target = ""
 	_target_pending = false
 	_pending_portal = ""

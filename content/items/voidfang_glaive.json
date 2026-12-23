@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.voidfang_glaive",
   "display_name": "虚牙长戟",
+  "kind": "equipment",
   "asset": "asset.voidfang_glaive",
   "slot": "weapon",
   "rarity": "rare",

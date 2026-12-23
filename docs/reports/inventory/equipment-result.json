@@ -1,0 +1,1610 @@
+{
+  "result": "pass",
+  "summary": {
+    "result": "pass",
+    "shots": {
+      "standard": [
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/00_city_start.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/01_supply_dialogue.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/02_panel_initial.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/03_preview_armor.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/04_equipped_armor_panel.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/05_empty_slot_target.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/06_dual_rings.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/07_affix_detail.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/08_affix_equipped.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/09_level_gate.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/10_equipped_selected.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/11_after_unequip.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/12_full_loadout_panel.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/13_world_full_loadout.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/14_discard_confirm.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/20_resumed_panel.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots/21_resumed_world.png"
+      ],
+      "low": [
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots-low/20_resumed_panel.png",
+        "/data/nlp/ligen/mini-legend/build/reports/equipment-check/shots-low/21_resumed_world.png"
+      ]
+    },
+    "initial": {
+      "supply": {
+        "bag_size": 15,
+        "dialogue_text": "军需补给已备齐：烬皮胸甲、烬皮盔、烬皮靴 等 17 件补给已入行囊，状态已经补满。",
+        "event": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 10347,
+          "capacity": 0,
+          "count": 0,
+          "drop": "",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "",
+          "items": [
+            "item.ashhide_vest",
+            "item.ashhide_helm",
+            "item.ashhide_boots",
+            "item.ashhide_belt",
+            "item.ashbead_amulet",
+            "item.ashhide_bracer",
+            "item.emberforged_bracer",
+            "item.ashcopper_ring",
+            "item.ashcopper_ring",
+            "item.emberforged_medal",
+            "item.health_potion",
+            "item.health_potion",
+            "item.health_potion",
+            "item.greater_potion",
+            "item.ember_dust",
+            "item.ember_dust",
+            "item.night_tome"
+          ],
+          "kind": "talk",
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "supplied",
+          "request": "",
+          "seq": 1,
+          "skill": "",
+          "slot": "",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "npc.quartermaster_bran",
+          "tick": 206,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        "kit_instances": [
+          1,
+          10
+        ],
+        "rare_bracer": {
+          "affixes": [
+            {
+              "id": "affix.guardian",
+              "stat": "defense",
+              "value": 2
+            }
+          ],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.7",
+          "item": "item.emberforged_bracer",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        }
+      },
+      "growth": {
+        "attack": 75,
+        "bag": [
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "starter",
+            "item": "item.moss_iron_spear",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.1",
+            "item": "item.ashhide_vest",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.2",
+            "item": "item.ashhide_helm",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.3",
+            "item": "item.ashhide_boots",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.4",
+            "item": "item.ashhide_belt",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.5",
+            "item": "item.ashbead_amulet",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.6",
+            "item": "item.ashhide_bracer",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [
+              {
+                "id": "affix.guardian",
+                "stat": "defense",
+                "value": 2
+              }
+            ],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.7",
+            "item": "item.emberforged_bracer",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.8",
+            "item": "item.ashcopper_ring",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.9",
+            "item": "item.ashcopper_ring",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 3,
+            "enhance": 0,
+            "id": "bag.1",
+            "item": "item.health_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.2",
+            "item": "item.greater_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.3",
+            "item": "item.ember_dust",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.4",
+            "item": "item.night_tome",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          }
+        ],
+        "bag_capacity": 200,
+        "currencies": {
+          "gold": 0,
+          "moon_essence": 0
+        },
+        "defense": 23,
+        "equipment": {
+          "armor": "kit.1",
+          "belt": "kit.4",
+          "boots": "kit.3",
+          "bracelet_1": "kit.7",
+          "bracelet_2": "kit.6",
+          "helmet": "kit.2",
+          "necklace": "kit.5",
+          "ring_1": "kit.8",
+          "ring_2": "kit.9",
+          "weapon": "starter"
+        },
+        "equipped": "starter",
+        "level": 1,
+        "max_hp": 202,
+        "xp": 0,
+        "xp_next": 60
+      },
+      "equipment": {
+        "armor": "kit.1",
+        "belt": "kit.4",
+        "boots": "kit.3",
+        "bracelet_1": "kit.7",
+        "bracelet_2": "kit.6",
+        "helmet": "kit.2",
+        "necklace": "kit.5",
+        "ring_1": "kit.8",
+        "ring_2": "kit.9",
+        "weapon": "starter"
+      },
+      "bag": [
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "starter",
+          "item": "item.moss_iron_spear",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.1",
+          "item": "item.ashhide_vest",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.2",
+          "item": "item.ashhide_helm",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.3",
+          "item": "item.ashhide_boots",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.4",
+          "item": "item.ashhide_belt",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.5",
+          "item": "item.ashbead_amulet",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.6",
+          "item": "item.ashhide_bracer",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [
+            {
+              "id": "affix.guardian",
+              "stat": "defense",
+              "value": 2
+            }
+          ],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.7",
+          "item": "item.emberforged_bracer",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.8",
+          "item": "item.ashcopper_ring",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.9",
+          "item": "item.ashcopper_ring",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 3,
+          "enhance": 0,
+          "id": "bag.1",
+          "item": "item.health_potion",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "bag.2",
+          "item": "item.greater_potion",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 2,
+          "enhance": 0,
+          "id": "bag.3",
+          "item": "item.ember_dust",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "bag.4",
+          "item": "item.night_tome",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        }
+      ],
+      "events": {
+        "armor": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 11957,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.1",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "item.ashhide_vest",
+          "items": [],
+          "kind": "equip",
+          "latency_ms": 65,
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 3,
+          "skill": "",
+          "slot": "armor",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 239,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        "bracer": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 14081,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.7",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "item.emberforged_bracer",
+          "items": [],
+          "kind": "equip",
+          "latency_ms": 147,
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 9,
+          "skill": "",
+          "slot": "bracelet_1",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 280,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        "discard": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 19363,
+          "capacity": 0,
+          "count": 1,
+          "drop": "kit.10",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "item.emberforged_medal",
+          "items": [],
+          "kind": "discard",
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 26,
+          "skill": "",
+          "slot": "",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 387,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        "level_denial": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 15137,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.10",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "",
+          "items": [],
+          "kind": "denied",
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "level_too_low",
+          "request": "",
+          "seq": 11,
+          "skill": "",
+          "slot": "",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 303,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        "not_equipped": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 15347,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.10",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "",
+          "items": [],
+          "kind": "denied",
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "not_equipped",
+          "request": "",
+          "seq": 13,
+          "skill": "",
+          "slot": "",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 307,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        "ring_1": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 12882,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.8",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "item.ashcopper_ring",
+          "items": [],
+          "kind": "equip",
+          "latency_ms": 128,
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 5,
+          "skill": "",
+          "slot": "ring_1",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 256,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        "ring_2": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 13170,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.9",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "item.ashcopper_ring",
+          "items": [],
+          "kind": "equip",
+          "latency_ms": 82,
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 7,
+          "skill": "",
+          "slot": "ring_2",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 263,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        "unequip": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 15958,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.1",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "item.ashhide_vest",
+          "items": [],
+          "kind": "unequip",
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 14,
+          "skill": "",
+          "slot": "armor",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 319,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        "wrong_slot": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 15253,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.1",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "",
+          "items": [],
+          "kind": "denied",
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "wrong_slot",
+          "request": "",
+          "seq": 12,
+          "skill": "",
+          "slot": "",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 305,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        }
+      },
+      "fill_events": [
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 16791,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.2",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "item.ashhide_helm",
+          "items": [],
+          "kind": "equip",
+          "latency_ms": 151,
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 17,
+          "skill": "",
+          "slot": "helmet",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 334,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 17088,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.3",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "item.ashhide_boots",
+          "items": [],
+          "kind": "equip",
+          "latency_ms": 138,
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 19,
+          "skill": "",
+          "slot": "boots",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 340,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 17327,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.4",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "item.ashhide_belt",
+          "items": [],
+          "kind": "equip",
+          "latency_ms": 79,
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 21,
+          "skill": "",
+          "slot": "belt",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 346,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 17589,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.5",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "item.ashbead_amulet",
+          "items": [],
+          "kind": "equip",
+          "latency_ms": 83,
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 23,
+          "skill": "",
+          "slot": "necklace",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 351,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 17891,
+          "capacity": 0,
+          "count": 0,
+          "drop": "kit.6",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "IK456VY67VCWIIR73I2YGPGT7L",
+          "item": "item.ashhide_bracer",
+          "items": [],
+          "kind": "equip",
+          "latency_ms": 89,
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 25,
+          "skill": "",
+          "slot": "bracelet_2",
+          "source": "744fe96c-8f1d-495b-a044-42fe53906e64",
+          "target": "",
+          "tick": 357,
+          "x": 11.9441120707709,
+          "z": -5.5601887217777
+        }
+      ],
+      "world_frames": {
+        "avg_fps": 13.3,
+        "avg_ms": 75.3,
+        "count": 119,
+        "max_ms": 135.6,
+        "p50_ms": 73.8,
+        "p95_ms": 109.86,
+        "p99_ms": 120.13,
+        "peak_draw_calls": 370,
+        "peak_objects": 909,
+        "peak_primitives": 107454,
+        "peak_static_memory_bytes": 170587580,
+        "static_memory_bytes": 168249423,
+        "texture_memory_bytes": 40279710,
+        "video_memory_bytes": 49544162
+      },
+      "panel_frames": {
+        "avg_fps": 13.4,
+        "avg_ms": 74.67,
+        "count": 100,
+        "max_ms": 135.6,
+        "p50_ms": 72.22,
+        "p95_ms": 109.86,
+        "p99_ms": 120.13,
+        "peak_draw_calls": 369,
+        "peak_objects": 870,
+        "peak_primitives": 106952,
+        "peak_static_memory_bytes": 170544796,
+        "static_memory_bytes": 168176031,
+        "texture_memory_bytes": 40279710,
+        "video_memory_bytes": 50984702
+      },
+      "draw_calls_by_shot": {
+        "00_city_start": {
+          "draw_calls": 113,
+          "objects": 733,
+          "primitives": 66321
+        },
+        "01_supply_dialogue": {
+          "draw_calls": 127,
+          "objects": 919,
+          "primitives": 68239
+        },
+        "02_panel_initial": {
+          "draw_calls": 303,
+          "objects": 724,
+          "primitives": 102852
+        },
+        "03_preview_armor": {
+          "draw_calls": 302,
+          "objects": 771,
+          "primitives": 103186
+        },
+        "04_equipped_armor_panel": {
+          "draw_calls": 311,
+          "objects": 751,
+          "primitives": 103506
+        },
+        "05_empty_slot_target": {
+          "draw_calls": 284,
+          "objects": 656,
+          "primitives": 100958
+        },
+        "06_dual_rings": {
+          "draw_calls": 322,
+          "objects": 764,
+          "primitives": 103644
+        },
+        "07_affix_detail": {
+          "draw_calls": 320,
+          "objects": 786,
+          "primitives": 103900
+        },
+        "08_affix_equipped": {
+          "draw_calls": 334,
+          "objects": 794,
+          "primitives": 104424
+        },
+        "09_level_gate": {
+          "draw_calls": 335,
+          "objects": 837,
+          "primitives": 104950
+        },
+        "10_equipped_selected": {
+          "draw_calls": 331,
+          "objects": 789,
+          "primitives": 104414
+        },
+        "11_after_unequip": {
+          "draw_calls": 320,
+          "objects": 785,
+          "primitives": 103806
+        },
+        "12_full_loadout_panel": {
+          "draw_calls": 368,
+          "objects": 853,
+          "primitives": 106862
+        },
+        "13_world_full_loadout": {
+          "draw_calls": 165,
+          "objects": 892,
+          "primitives": 70609
+        },
+        "14_discard_confirm": {
+          "draw_calls": 370,
+          "objects": 909,
+          "primitives": 107454
+        }
+      },
+      "audio": {
+        "discard_tap": true,
+        "equip_ready": true,
+        "unequip_cancel": true
+      },
+      "renderer": {
+        "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+        "driver": "opengl3",
+        "method": "gl_compatibility",
+        "viewport": [
+          960.0,
+          540.0
+        ]
+      }
+    },
+    "resume": {
+      "growth": {
+        "attack": 75,
+        "bag": [
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "starter",
+            "item": "item.moss_iron_spear",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.1",
+            "item": "item.ashhide_vest",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.2",
+            "item": "item.ashhide_helm",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.3",
+            "item": "item.ashhide_boots",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.4",
+            "item": "item.ashhide_belt",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.5",
+            "item": "item.ashbead_amulet",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.6",
+            "item": "item.ashhide_bracer",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [
+              {
+                "id": "affix.guardian",
+                "stat": "defense",
+                "value": 2
+              }
+            ],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.7",
+            "item": "item.emberforged_bracer",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.8",
+            "item": "item.ashcopper_ring",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.9",
+            "item": "item.ashcopper_ring",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 3,
+            "enhance": 0,
+            "id": "bag.1",
+            "item": "item.health_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.2",
+            "item": "item.greater_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.3",
+            "item": "item.ember_dust",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.4",
+            "item": "item.night_tome",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          }
+        ],
+        "bag_capacity": 200,
+        "currencies": {
+          "gold": 0,
+          "moon_essence": 0
+        },
+        "defense": 23,
+        "equipment": {
+          "armor": "kit.1",
+          "belt": "kit.4",
+          "boots": "kit.3",
+          "bracelet_1": "kit.7",
+          "bracelet_2": "kit.6",
+          "helmet": "kit.2",
+          "necklace": "kit.5",
+          "ring_1": "kit.8",
+          "ring_2": "kit.9",
+          "weapon": "starter"
+        },
+        "equipped": "starter",
+        "level": 1,
+        "max_hp": 202,
+        "xp": 0,
+        "xp_next": 60
+      },
+      "equipment": {
+        "armor": "kit.1",
+        "belt": "kit.4",
+        "boots": "kit.3",
+        "bracelet_1": "kit.7",
+        "bracelet_2": "kit.6",
+        "helmet": "kit.2",
+        "necklace": "kit.5",
+        "ring_1": "kit.8",
+        "ring_2": "kit.9",
+        "weapon": "starter"
+      },
+      "bag": [
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "starter",
+          "item": "item.moss_iron_spear",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.1",
+          "item": "item.ashhide_vest",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.2",
+          "item": "item.ashhide_helm",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.3",
+          "item": "item.ashhide_boots",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.4",
+          "item": "item.ashhide_belt",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.5",
+          "item": "item.ashbead_amulet",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.6",
+          "item": "item.ashhide_bracer",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [
+            {
+              "id": "affix.guardian",
+              "stat": "defense",
+              "value": 2
+            }
+          ],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.7",
+          "item": "item.emberforged_bracer",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.8",
+          "item": "item.ashcopper_ring",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.9",
+          "item": "item.ashcopper_ring",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 3,
+          "enhance": 0,
+          "id": "bag.1",
+          "item": "item.health_potion",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "bag.2",
+          "item": "item.greater_potion",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 2,
+          "enhance": 0,
+          "id": "bag.3",
+          "item": "item.ember_dust",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "bag.4",
+          "item": "item.night_tome",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        }
+      ],
+      "world_gear_signature": "asset.gear_ash_amulet|asset.gear_ash_belt|asset.gear_ash_boots|asset.gear_ash_bracer|asset.gear_ash_helm|asset.gear_ash_ring|asset.gear_ash_vest",
+      "preview_gear_signature": "asset.gear_ash_amulet|asset.gear_ash_belt|asset.gear_ash_boots|asset.gear_ash_bracer|asset.gear_ash_helm|asset.gear_ash_ring|asset.gear_ash_vest",
+      "frames": {
+        "avg_fps": 20.2,
+        "avg_ms": 49.42,
+        "count": 41,
+        "max_ms": 147.3,
+        "p50_ms": 16.67,
+        "p95_ms": 140.45,
+        "p99_ms": 142.84,
+        "peak_draw_calls": 1026,
+        "peak_objects": 1185,
+        "peak_primitives": 106660,
+        "peak_static_memory_bytes": 169438118,
+        "static_memory_bytes": 167102593,
+        "texture_memory_bytes": 38619470,
+        "video_memory_bytes": 49324338
+      },
+      "renderer": {
+        "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+        "driver": "opengl3",
+        "method": "gl_compatibility",
+        "viewport": [
+          960.0,
+          540.0
+        ]
+      }
+    },
+    "low": {
+      "equipment": {
+        "armor": "kit.1",
+        "belt": "kit.4",
+        "boots": "kit.3",
+        "bracelet_1": "kit.7",
+        "bracelet_2": "kit.6",
+        "helmet": "kit.2",
+        "necklace": "kit.5",
+        "ring_1": "kit.8",
+        "ring_2": "kit.9",
+        "weapon": "starter"
+      },
+      "growth": {
+        "attack": 75,
+        "bag": [
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "starter",
+            "item": "item.moss_iron_spear",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.1",
+            "item": "item.ashhide_vest",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.2",
+            "item": "item.ashhide_helm",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.3",
+            "item": "item.ashhide_boots",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.4",
+            "item": "item.ashhide_belt",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.5",
+            "item": "item.ashbead_amulet",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.6",
+            "item": "item.ashhide_bracer",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [
+              {
+                "id": "affix.guardian",
+                "stat": "defense",
+                "value": 2
+              }
+            ],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.7",
+            "item": "item.emberforged_bracer",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.8",
+            "item": "item.ashcopper_ring",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.9",
+            "item": "item.ashcopper_ring",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 3,
+            "enhance": 0,
+            "id": "bag.1",
+            "item": "item.health_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.2",
+            "item": "item.greater_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.3",
+            "item": "item.ember_dust",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.4",
+            "item": "item.night_tome",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          }
+        ],
+        "bag_capacity": 200,
+        "currencies": {
+          "gold": 0,
+          "moon_essence": 0
+        },
+        "defense": 23,
+        "equipment": {
+          "armor": "kit.1",
+          "belt": "kit.4",
+          "boots": "kit.3",
+          "bracelet_1": "kit.7",
+          "bracelet_2": "kit.6",
+          "helmet": "kit.2",
+          "necklace": "kit.5",
+          "ring_1": "kit.8",
+          "ring_2": "kit.9",
+          "weapon": "starter"
+        },
+        "equipped": "starter",
+        "level": 1,
+        "max_hp": 202,
+        "xp": 0,
+        "xp_next": 60
+      },
+      "frames": {
+        "avg_fps": 24.6,
+        "avg_ms": 40.57,
+        "count": 43,
+        "max_ms": 146.06,
+        "p50_ms": 16.67,
+        "p95_ms": 128.45,
+        "p99_ms": 140.5,
+        "peak_draw_calls": 978,
+        "peak_objects": 1137,
+        "peak_primitives": 68258,
+        "peak_static_memory_bytes": 169475100,
+        "static_memory_bytes": 167139575,
+        "texture_memory_bytes": 30325070,
+        "video_memory_bytes": 41030558
+      },
+      "renderer": {
+        "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+        "driver": "opengl3",
+        "method": "gl_compatibility",
+        "viewport": [
+          960.0,
+          540.0
+        ]
+      }
+    },
+    "persisted": {
+      "character_id": "744fe96c-8f1d-495b-a044-42fe53906e64",
+      "map_id": "map.embermoon_city",
+      "equipment": {
+        "belt": "kit.4",
+        "armor": "kit.1",
+        "boots": "kit.3",
+        "helmet": "kit.2",
+        "ring_1": "kit.8",
+        "ring_2": "kit.9",
+        "weapon": "starter",
+        "necklace": "kit.5",
+        "bracelet_1": "kit.7",
+        "bracelet_2": "kit.6"
+      },
+      "bag_ids": [
+        "starter",
+        "kit.1",
+        "kit.2",
+        "kit.3",
+        "kit.4",
+        "kit.5",
+        "kit.6",
+        "kit.7",
+        "kit.8",
+        "kit.9",
+        "bag.1",
+        "bag.2",
+        "bag.3",
+        "bag.4"
+      ],
+      "supply_kit_granted": true,
+      "rare_bracer": {
+        "id": "kit.7",
+        "item": "item.emberforged_bracer",
+        "affixes": [
+          {
+            "id": "affix.guardian",
+            "stat": "defense",
+            "value": 2
+          }
+        ]
+      }
+    },
+    "environment": {
+      "timestamp_utc": "2026-12-23T10:11:54+00:00",
+      "godot": "4.7.2.stable.official.ed1daf0bf",
+      "server": "build/bin/mini-legend-server",
+      "content": "/data/nlp/ligen/mini-legend/build/server-content/maps.json",
+      "python": "3.11.15",
+      "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+      "kernel": "3.10.0-1160.95.1.el7.x86_64",
+      "cpu_count": 128,
+      "display": ":99",
+      "renderer": "Godot gl_compatibility under Xvfb (Mesa llvmpipe software rasterizer)"
+    }
+  },
+  "seconds": 32.08,
+  "environment": {
+    "timestamp_utc": "2026-12-23T10:11:54+00:00",
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "server": "build/bin/mini-legend-server",
+    "content": "/data/nlp/ligen/mini-legend/build/server-content/maps.json",
+    "python": "3.11.15",
+    "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+    "kernel": "3.10.0-1160.95.1.el7.x86_64",
+    "cpu_count": 128,
+    "display": ":99",
+    "renderer": "Godot gl_compatibility under Xvfb (Mesa llvmpipe software rasterizer)"
+  }
+}

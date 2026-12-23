@@ -39,3 +39,14 @@
 [audio.json](../../production/art/audio/audio.json) 登记 31 条原创程序化音频（15 个 `sfx.*` 战斗提示音 + 3 个 `sfx.skill_*` 职业技能音 + 2 个 `sfx.boss_*` 领主预警音 + 6 个 `sfx.step_*` 脚步地面音（草地/石面/木板各 2 个变体） + 3 个 `ui.*` 界面操作音 + 1 个 4 s 循环 `ambience.gate` + 1 个 8 s 循环 `music.nightfall`；`sfx.deny` 覆盖权威拒绝/距离不足）的 `kind` 类型、生成器、格式、时长、字节预算、SHA-256 与循环 `loop` 声明；`build_sound.py` 用标准库重建单声道 16-bit PCM WAV（环境/音乐循环以圆形平滑、整周期分音/LFO 与回卷衰减保持接缝连续，脚步按表面使用独立合成器与固定变体参数），`audio_manifest.py`/`check-audio.py` 校验 `<kind>_<clip>.wav` 命名、ID、WAV 头、负载长度、格式、哈希、预算与循环声明。`make content` 通过 [sync_runtime.py](../../tools/content_pipeline/sync_runtime.py) 从账本选取 21 条运行时白名单（环境、音乐、战斗/技能/领主/脚步/界面）校验来源字节与 SHA-256 后复制到生成目录 `apps/client/assets/combat/audio/` 并写入 `apps/client/generated/combat_audio.json`；正式客户端由 [combat_audio.gd](../../apps/client/combat/combat_audio.gd) 等脚本按权威快照差分播放 `SFX`/`UI`/`Ambience`/`Music` 四条总线并按关键提示避让。`make content-test` 同时运行账本/生成器可复现测试与运行时同步测试。详见[程序化音效](../reports/PHASE_2_SFX.md)。
 
 下一步：把同一清单与暂存发布方式扩展到 HUD 矢量/字体制品，并补字体授权与手绘/法线/自发光贴图；评估动画导出优化、纹理压缩/mipmap 与移动 GPU 实测；完成人工美术/制作签收与正式运行时资源扩展。
+
+## 角色空间装备资产（gear / character_space，2026-12-23）
+
+- **契约**：`asset.schema.json`/`asset-manifest.schema.json` 类别新增 `gear`、来源新增 `character_space`；`catalog.py` 校验 `gear` 必须 `attachment_socket="character_space"`、`slot` 为 8 类防具/饰品之一、包围盒位于角色空间（y −0.05..2.2、x/z ±1）、2 材质与 LOD0/LOD1 预算。
+- **生成器**：`production/generators/gear.py` 按 `production/art/assets/gear_*.json` 参数化生成 15 件原创角色空间网格（胸甲 3 风格、头盔、靴子、腰带、项链、护腕、戒指、勋章），使用 `asset_toolkit` 构建、显式 `_LOD1` 减面与确定性清单；`content/assets/gear_*.json` 注册稳定 ID/来源/权利/预览，`docs/reports/phase-2/assets/equipment-gear.png` 由 `apps/client/tests/equipment_preview.gd` 渲染三套角色外显接触表（1600×1000）。
+- **验证**：资产构建发布 72 件资产（含 15 件 gear）通过；`assets_smoke.gd` 增加 `gear` 类别无骨骼/≤2 材质检查；资产管线 37 项测试通过（518.17 s）；客户端 `combat_actor.gd` 以 `set_gear_assets` 按排序去重签名增量挂载，标准/低档分别使用 LOD0/LOD1。
+
+## 背包图标与 UI 音效（2026-12-23）
+
+- **原创矢量图标**：`tools/content_pipeline/inventory_content.py` 维护 40 个物品/材料/消耗图形与 10 个货币/UI 图标规格，`generate_inventory_content.py` 确定性生成 `apps/client/combat/icons/items/<slug>.svg`（无外部素材/授权依赖）；`tools/content_pipeline/test_inventory_content.py` 校验重复生成逐字节一致、文件集合与物品 `icon`/货币 `icon` 引用一致。
+- **程序化 UI 音效**：`production/art/audio/audio.json` 增加 `ui.use`（-8 dB）/`ui.lock`（-10 dB）/`ui.split`（-10 dB）/`ui.salvage`（-7 dB）/`ui.enhance`（-6 dB），`build_sound.py` 生成 WAV 与账本，`sync_runtime.py` 同步 26 条运行时音频及清单，`combat_audio.gd` 在 `UI` 总线按音量表播放；`production/art/audio` 7 项测试与 `make content-test` 通过。

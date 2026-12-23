@@ -37,7 +37,7 @@ MAPS ?= nightfall_ashroad crown_sanctum embermoon_city embermoon_wilds bonecrypt
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset map-scene phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle warrior-prototype warrior-prototype-test content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check phase7-e2e phase7-check phase7probe-build worldload-build opsadmin-build phase8-e2e phase8-check continentprobe-build continent-e2e continent-check
+.PHONY: check doctor asset map-scene phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle warrior-prototype warrior-prototype-test content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check phase7-e2e phase7-check phase7probe-build worldload-build opsadmin-build phase8-e2e phase8-check continentprobe-build continent-e2e continent-check equipment-e2e equipment-check inventory-e2e inventory-visual inventory-check
 check: doctor content-test phase2-asset-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -93,7 +93,7 @@ content: asset phase2-assets map-scene
 	"$(PYTHON_BIN)" tools/content_pipeline/build_maps.py "$(MAP_SCHEMA)" content/maps "$(OUT)/content-manifests" "$(ASSET_DIR)" \
 		"$(CLIENT)/generated/maps.json" "$(OUT)/server-content/maps.json" \
 		--combat content/combat --monsters content/monsters \
-		--items content/items --growth content/growth \
+		--items content/items --growth content/growth --affixes content/affixes \
 		--skills content/skills --npcs content/npcs --quests content/quests --portals content/portals \
 			--events content/events
 	for map in $(MAPS); do \
@@ -275,3 +275,35 @@ growth-check: client-import server-build
 # Phase 4 local gate (no physical device): see docs/reports/PHASE_4_GROWTH.md.
 phase4-check:
 	tools/development/phase4-check.sh
+
+# Equipment system slice: character panel, gear exterior, affixes, persistence.
+EQUIPMENT_ARGS ?=
+equipment-e2e: client-import server-build
+	mkdir -p "$(abspath $(OUT))/equipment"
+	xvfb-run -a -s '-screen 0 1280x720x24' "$(PYTHON_BIN)" tools/equipment/check.py \
+		--godot "$(GODOT_BIN)" --project "$(CLIENT)" --server "$(SERVER)" --content "$(SERVER_CONTENT)" \
+		--output "$(abspath $(OUT))/equipment" $(EQUIPMENT_ARGS)
+
+equipment-check:
+	"$(PYTHON_BIN)" -m unittest discover -s tools/content_pipeline -p 'test_equipment_content.py'
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test ./... -run 'TestEquipment' -count=1
+
+# Inventory system slice: capacity, stacking, filters, compare, salvage, enhance,
+# currencies, persistence and idempotency.
+INVENTORY_ARGS ?=
+inventory-e2e: client-import server-build
+	mkdir -p "$(abspath $(OUT))/inventory-check"
+	xvfb-run -a -s '-screen 0 1280x800x24' "$(PYTHON_BIN)" tools/inventory/check.py \
+		--godot "$(GODOT_BIN)" --project "$(CLIENT)" --server "$(SERVER)" --content "$(SERVER_CONTENT)" \
+		--output "$(abspath $(OUT))/inventory-check" $(INVENTORY_ARGS)
+
+inventory-visual: client-import
+	mkdir -p "$(abspath $(OUT))/inventory-visual"
+	xvfb-run -a -s '-screen 0 2400x1080x24' "$(PYTHON_BIN)" tools/inventory/visual.py \
+		--godot "$(GODOT_BIN)" --project "$(CLIENT)" \
+		--output "$(abspath $(OUT))/inventory-visual"
+
+inventory-check:
+	"$(PYTHON_BIN)" -m unittest discover -s tools/content_pipeline -p 'test_inventory_content.py'
+	"$(PYTHON_BIN)" -m unittest discover -s tools/content_pipeline -p 'test_growth_content.py'
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test ./... -run 'TestInventory' -count=1

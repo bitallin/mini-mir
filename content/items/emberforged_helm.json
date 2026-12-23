@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "item.emberforged_helm",
+  "display_name": "余烬锻盔",
+  "kind": "equipment",
+  "asset": "asset.gear_ember_helm",
+  "slot": "helmet",
+  "rarity": "rare",
+  "attack_bonus": 0,
+  "defense_bonus": 6,
+  "max_hp_bonus": 16,
+  "tier": 2,
+  "level_req": 4,
+  "starter": false,
+  "affix_pool": [
+    "affix.stalwart",
+    "affix.vital",
+    "affix.bulwark"
+  ],
+  "set_id": "set.emberforge"
+}

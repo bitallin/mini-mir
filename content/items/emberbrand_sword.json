@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.emberbrand_sword",
   "display_name": "余烬烙剑",
+  "kind": "equipment",
   "asset": "asset.emberbrand_sword",
   "slot": "weapon",
   "rarity": "rare",

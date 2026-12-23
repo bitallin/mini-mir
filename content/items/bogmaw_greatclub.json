@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.bogmaw_greatclub",
   "display_name": "沼喉巨棒",
+  "kind": "equipment",
   "asset": "asset.bogmaw_greatclub",
   "slot": "weapon",
   "rarity": "epic",

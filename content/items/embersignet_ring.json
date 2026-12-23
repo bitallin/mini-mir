@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "item.embersignet_ring",
+  "display_name": "余烬徽戒",
+  "kind": "equipment",
+  "asset": "asset.gear_ember_ring",
+  "slot": "ring",
+  "rarity": "rare",
+  "attack_bonus": 4,
+  "defense_bonus": 1,
+  "max_hp_bonus": 0,
+  "tier": 2,
+  "level_req": 4,
+  "starter": false,
+  "affix_pool": [
+    "affix.keen",
+    "affix.butcher",
+    "affix.stalwart",
+    "affix.vital"
+  ],
+  "set_id": "set.emberforge"
+}

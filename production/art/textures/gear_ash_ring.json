@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.gear_ash_ring",
+  "textures": [
+    {
+      "name": "gear_ash_ring_gearashtrim_albedo.png",
+      "material": "GearAshTrim",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 511,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "gear_ash_ring_gearashtrim_orm.png",
+      "material": "GearAshTrim",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 514,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "gear_ash_ring_gearashgem_albedo.png",
+      "material": "GearAshGem",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "crystal",
+        "seed": 518,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "gear_ash_ring_gearashgem_orm.png",
+      "material": "GearAshGem",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 521,
+        "roughness": [
+          0.18,
+          0.4
+        ],
+        "metallic": [
+          0.05,
+          0.18
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

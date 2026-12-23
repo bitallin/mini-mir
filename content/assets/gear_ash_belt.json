@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "asset.gear_ash_belt",
+  "display_name": "烬皮腰带",
+  "category": "gear",
+  "version": 1,
+  "generator": "production/generators/gear.py",
+  "source": "production/art/assets/gear_ash_belt.json",
+  "texture_spec": "production/art/textures/gear_ash_belt.json",
+  "model": "gear_ash_belt.glb",
+  "manifest": "gear_ash_belt.json",
+  "origin": "character_space",
+  "units": "m",
+  "provenance": {
+    "author": "Mini Legend",
+    "license": "internal-original",
+    "usage": "Mini Legend runtime, previews and production review",
+    "restrictions": "Generated from the checked-in specification; no external art, textures or third-party models",
+    "external_sources": []
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null,
+    "notes": "基础装备外显：普通腰带样板（belt/belt）；待美术评审"
+  },
+  "preview": "docs/reports/phase-2/assets/equipment-gear.png",
+  "import": {
+    "format": "glb",
+    "y_up": true,
+    "fps": 30,
+    "generate_lods": true
+  }
+}

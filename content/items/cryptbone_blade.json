@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.cryptbone_blade",
   "display_name": "蚀骨长刃",
+  "kind": "equipment",
   "asset": "asset.cryptbone_blade",
   "slot": "weapon",
   "rarity": "rare",

@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.erinys_moonblade",
   "display_name": "厄里倪斯月刃",
+  "kind": "equipment",
   "asset": "asset.erinys_moonblade",
   "slot": "weapon",
   "rarity": "epic",

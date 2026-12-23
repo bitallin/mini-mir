@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "affix.butcher",
+  "display_name": "屠戮",
+  "stat": "attack",
+  "min": 4,
+  "max": 9,
+  "slots": [
+    "weapon",
+    "ring",
+    "medal"
+  ],
+  "weight": 18
+}

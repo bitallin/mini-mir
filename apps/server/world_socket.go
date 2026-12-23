@@ -281,6 +281,11 @@ type actionMessage struct {
 	NPCID     *string `json:"npc_id,omitempty"`
 	PortalID  *string `json:"portal_id,omitempty"`
 	Enabled   *bool   `json:"enabled,omitempty"`
+	Slot      *string `json:"slot,omitempty"`
+	Count     *int    `json:"count,omitempty"`
+	Locked    *bool   `json:"locked,omitempty"`
+	IncludePerfect *bool    `json:"include_perfect,omitempty"`
+	Items     []string `json:"items,omitempty"`
 }
 
 type joinResult struct {
@@ -550,6 +555,22 @@ func (h *worldEndpoint) readInputs(conn *websocket.Conn, p *peer, token string) 
 			if request.Enabled != nil {
 				input.Enabled = *request.Enabled
 			}
+			if request.Slot != nil {
+				input.Slot = *request.Slot
+			}
+			if request.Count != nil {
+				input.Count = *request.Count
+				input.HasCount = true
+			}
+			if request.Locked != nil {
+				input.Locked = *request.Locked
+				input.HasLocked = true
+			}
+			if request.IncludePerfect != nil {
+				input.IncludePerfect = *request.IncludePerfect
+				input.HasIncludePerfect = true
+			}
+			input.Items = append([]string(nil), request.Items...)
 			select {
 			case <-p.ctx.Done():
 				return
@@ -569,39 +590,104 @@ func validAction(a actionMessage) bool {
 	if a.Type != "action" || a.ActionSeq == 0 {
 		return false
 	}
+	noItems := len(a.Items) == 0
 	switch a.Action {
 	case "attack":
 		return a.Held != nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
-			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil && a.Slot == nil &&
+			a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems
 	case "target":
 		return a.Held == nil && a.Target != nil && len(*a.Target) <= 64 &&
-			a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
-			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil
-	case "equip", "discard":
+			a.ItemID == nil && a.DropID == nil && a.RequestID == nil && a.SkillID == nil && a.NPCID == nil &&
+			a.PortalID == nil && a.Enabled == nil && a.Slot == nil && a.Count == nil && a.Locked == nil &&
+			a.IncludePerfect == nil && noItems
+	case "equip", "unequip":
 		return a.Held == nil && a.Target == nil && a.ItemID != nil && validActionID(*a.ItemID) &&
-			a.DropID == nil && a.RequestID == nil &&
-			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil
+			(a.Slot == nil || validActionID(*a.Slot)) && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil &&
+			a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems
+	case "discard":
+		return a.Held == nil && a.Target == nil && a.ItemID != nil && validActionID(*a.ItemID) &&
+			a.DropID == nil && a.RequestID == nil && a.Slot == nil && a.SkillID == nil && a.NPCID == nil &&
+			a.PortalID == nil && a.Enabled == nil && a.Locked == nil && a.IncludePerfect == nil && noItems &&
+			(a.Count == nil || (*a.Count >= 1 && *a.Count <= 999))
 	case "pickup":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID != nil && a.RequestID != nil &&
-			validActionID(*a.DropID) && validActionID(*a.RequestID) &&
-			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil
+			validActionID(*a.DropID) && validActionID(*a.RequestID) && a.Slot == nil && a.SkillID == nil &&
+			a.NPCID == nil && a.PortalID == nil && a.Enabled == nil && a.Count == nil && a.Locked == nil &&
+			a.IncludePerfect == nil && noItems
 	case "skill":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
-			a.SkillID != nil && validActionID(*a.SkillID) && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil
+			a.SkillID != nil && validActionID(*a.SkillID) && a.NPCID == nil && a.PortalID == nil &&
+			a.Enabled == nil && a.Slot == nil && a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems
 	case "interact":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
-			a.SkillID == nil && a.NPCID != nil && validActionID(*a.NPCID) && a.PortalID == nil && a.Enabled == nil
+			a.SkillID == nil && a.NPCID != nil && validActionID(*a.NPCID) && a.PortalID == nil &&
+			a.Enabled == nil && a.Slot == nil && a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems
 	case "portal":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
-			a.SkillID == nil && a.NPCID == nil && a.PortalID != nil && validActionID(*a.PortalID) && a.Enabled == nil
+			a.SkillID == nil && a.NPCID == nil && a.PortalID != nil && validActionID(*a.PortalID) &&
+			a.Enabled == nil && a.Slot == nil && a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems
 	case "duel":
 		return a.Held == nil && a.Target != nil && len(*a.Target) <= 64 &&
-			(*a.Target == "" || validActionID(*a.Target)) &&
-			a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
-			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil
+			(*a.Target == "" || validActionID(*a.Target)) && a.ItemID == nil && a.DropID == nil &&
+			a.RequestID == nil && a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil &&
+			a.Slot == nil && a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems
 	case "auto":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
-			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled != nil
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled != nil && a.Slot == nil &&
+			a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems
+	case "lock":
+		return a.Held == nil && a.Target == nil && a.ItemID != nil && validActionID(*a.ItemID) &&
+			a.Locked != nil && a.DropID == nil && a.RequestID == nil && a.Slot == nil && a.SkillID == nil &&
+			a.NPCID == nil && a.PortalID == nil && a.Enabled == nil && a.Count == nil &&
+			a.IncludePerfect == nil && noItems
+	case "seen":
+		return a.Held == nil && a.Target == nil && a.ItemID != nil && validActionID(*a.ItemID) &&
+			a.Locked == nil && a.DropID == nil && a.RequestID == nil && a.Slot == nil && a.SkillID == nil &&
+			a.NPCID == nil && a.PortalID == nil && a.Enabled == nil && a.Count == nil &&
+			a.IncludePerfect == nil && noItems
+	case "use":
+		return a.Held == nil && a.Target == nil && a.ItemID != nil && validActionID(*a.ItemID) &&
+			a.RequestID != nil && validActionID(*a.RequestID) && a.Locked == nil && a.DropID == nil &&
+			a.Slot == nil && a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil &&
+			a.Count == nil && a.IncludePerfect == nil && noItems
+	case "split":
+		return a.Held == nil && a.Target == nil && a.ItemID != nil && validActionID(*a.ItemID) &&
+			a.RequestID != nil && validActionID(*a.RequestID) && a.Count != nil && *a.Count >= 1 &&
+			*a.Count <= 999 && a.Locked == nil && a.DropID == nil && a.Slot == nil && a.SkillID == nil &&
+			a.NPCID == nil && a.PortalID == nil && a.Enabled == nil && a.IncludePerfect == nil && noItems
+	case "sort":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.Slot == nil && a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil &&
+			a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems
+	case "salvage":
+		if a.Held != nil || a.Target != nil || a.ItemID != nil || a.DropID != nil || a.SkillID != nil ||
+			a.NPCID != nil || a.PortalID != nil || a.Enabled != nil || a.Slot != nil || a.Count != nil ||
+			a.Locked != nil || a.RequestID == nil || !validActionID(*a.RequestID) {
+			return false
+		}
+		if len(a.Items) == 0 || len(a.Items) > 200 {
+			return false
+		}
+		seen := make(map[string]bool, len(a.Items))
+		for _, id := range a.Items {
+			if !validActionID(id) || seen[id] {
+				return false
+			}
+			seen[id] = true
+		}
+		return true
+	case "expand":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID != nil &&
+			validActionID(*a.RequestID) && a.Slot == nil && a.SkillID == nil && a.NPCID == nil &&
+			a.PortalID == nil && a.Enabled == nil && a.Count == nil && a.Locked == nil &&
+			a.IncludePerfect == nil && noItems
+	case "enhance":
+		return a.Held == nil && a.Target == nil && a.ItemID != nil && validActionID(*a.ItemID) &&
+			a.RequestID != nil && validActionID(*a.RequestID) && a.Locked == nil && a.DropID == nil &&
+			a.Slot == nil && a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil &&
+			a.Count == nil && a.IncludePerfect == nil && noItems
 	default:
 		return false
 	}

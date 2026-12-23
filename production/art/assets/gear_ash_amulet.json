@@ -1,0 +1,43 @@
+{
+  "id": "asset.gear_ash_amulet",
+  "display_name": "烬珠项链",
+  "category": "gear",
+  "version": 1,
+  "seed": 509,
+  "purpose": "equipment_base_gear",
+  "generator": "gear",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "character_space",
+  "attachment_socket": "character_space",
+  "slot": "necklace",
+  "style": "amulet",
+  "materials": [
+    "GearAshTrim",
+    "GearAshGem"
+  ],
+  "palette": {
+    "base": "6b5a48",
+    "base_dark": "3b3028",
+    "base_light": "9a8468",
+    "trim": "b89a62",
+    "glow": "e6a85c",
+    "leather": "3a2a22",
+    "deep": "171310"
+  },
+  "geometry": {
+    "neck_radius_m": 0.125,
+    "pendant_z_m": 1.25,
+    "pendant_size_m": 0.052
+  },
+  "budget": {
+    "triangles": 1500,
+    "materials": 2,
+    "bytes": 460000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.82
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

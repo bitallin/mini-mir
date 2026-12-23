@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "id": "item.moon_shard",
+  "display_name": "月银碎片",
+  "kind": "material",
+  "rarity": "rare",
+  "stack_max": 999
+}

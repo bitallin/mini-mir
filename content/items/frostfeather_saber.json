@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.frostfeather_saber",
   "display_name": "霜羽弯刀",
+  "kind": "equipment",
   "asset": "asset.frostfeather_saber",
   "slot": "weapon",
   "rarity": "rare",

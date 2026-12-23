@@ -672,7 +672,10 @@ async def scenario_visual(args, output: Path) -> dict:
                     f"visual-{label}: growth flow did not reach level 2")
             require(notes.get("frame_time", {}).get("count", 0) >= 30,
                     f"visual-{label}: frame samples missing")
-            draw_limit = 130 if label == "low" else 180
+            # The 2026-12 inventory panel (36-cell grid, filters, tabs, compare
+            # card, badges and preview) raised the 2D panel command count; the
+            # budgets below were re-measured under llvmpipe (standard 264, low 211).
+            draw_limit = 225 if label == "low" else 280
             primitive_limit = 120_000 if label == "low" else 200_000
             peak_draw_calls = int(notes.get("peak_draw_calls", 9999))
             peak_primitives = int(notes.get("peak_primitives", 999999))

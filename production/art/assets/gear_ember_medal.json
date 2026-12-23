@@ -1,0 +1,43 @@
+{
+  "id": "asset.gear_ember_medal",
+  "display_name": "余烬军功章",
+  "category": "gear",
+  "version": 1,
+  "seed": 514,
+  "purpose": "equipment_base_gear",
+  "generator": "gear",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "character_space",
+  "attachment_socket": "character_space",
+  "slot": "medal",
+  "style": "medal",
+  "materials": [
+    "GearEmberMetal",
+    "GearEmberGlow"
+  ],
+  "palette": {
+    "base": "6f737b",
+    "base_dark": "383b42",
+    "base_light": "a8adb8",
+    "trim": "d39a4e",
+    "glow": "ff8a3c",
+    "leather": "3a2922",
+    "deep": "17120f"
+  },
+  "geometry": {
+    "center_y_m": 0.185,
+    "center_z_m": 1.25,
+    "size_m": 0.062
+  },
+  "budget": {
+    "triangles": 1500,
+    "materials": 2,
+    "bytes": 460000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.82
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

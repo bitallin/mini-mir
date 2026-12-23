@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -773,7 +774,7 @@ func TestCombatOutputIsDeterministic(t *testing.T) {
 		t.Fatalf("deterministic runs differ: %d vs %d", len(first), len(second))
 	}
 	for i := range first {
-		if first[i] != second[i] {
+		if !reflect.DeepEqual(first[i], second[i]) {
 			t.Fatalf("event %d differs: %+v vs %+v", i, first[i], second[i])
 		}
 	}

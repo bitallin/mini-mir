@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.frostroc_talon",
   "display_name": "霜鹏利爪",
+  "kind": "equipment",
   "asset": "asset.frostroc_talon",
   "slot": "weapon",
   "rarity": "epic",

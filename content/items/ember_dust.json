@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "id": "item.ember_dust",
+  "display_name": "余烬尘",
+  "kind": "material",
+  "rarity": "common",
+  "stack_max": 999
+}

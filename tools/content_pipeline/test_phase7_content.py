@@ -27,7 +27,7 @@ class Phase7ContentTests(unittest.TestCase):
         legacy_files = {
             "monsters": {"ash_hound.json", "barkkin.json", "crown_lord.json"},
             "combat": {"ashroad_slice.json", "crown_sanctum.json"},
-            "items": {"moss_iron_spear.json", "lost_moonspine.json", "crown_moonspine.json"},
+            "items": None,
             "growth": {"ashroad_slice.json", "crown_sanctum.json"},
             "skills": {"flame_wheel.json"},
             "npcs": {"waywatcher.json"},
@@ -39,7 +39,7 @@ class Phase7ContentTests(unittest.TestCase):
                 (self.maps / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
         for directory in ("monsters", "combat", "items", "growth", "skills", "npcs", "quests", "portals"):
             for path in sorted((repo / "content" / directory).glob("*.json")):
-                if path.name in legacy_files[directory]:
+                if legacy_files[directory] is None or path.name in legacy_files[directory]:
                     (self.root / directory / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
         asset_ids = set()
         for path in sorted((repo / "content/assets").glob("*.json")):
@@ -55,7 +55,9 @@ class Phase7ContentTests(unittest.TestCase):
                     asset_ids.add(landmark["asset"])
         for directory in ("monsters", "items", "npcs"):
             for path in sorted((self.root / directory).glob("*.json")):
-                asset_ids.add(json.loads(path.read_text(encoding="utf-8"))["asset"])
+                record = json.loads(path.read_text(encoding="utf-8"))
+                if "asset" in record:
+                    asset_ids.add(record["asset"])
         for asset_id in sorted(asset_ids):
             suffix = asset_id.split(".")[1]
             model = suffix + ".glb"
@@ -71,6 +73,8 @@ class Phase7ContentTests(unittest.TestCase):
                 target = self.assets / scene
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(b"fixture-map-scene-" + record["id"].encode())
+        import shutil
+        shutil.copytree(repo / "content/affixes", self.root / "affixes")
         self.schema = repo / "shared/schemas/map.schema.json"
 
     def compile(self):
@@ -80,6 +84,7 @@ class Phase7ContentTests(unittest.TestCase):
             skill_dir=self.root / "skills", item_dir=self.root / "items",
             growth_dir=self.root / "growth", npc_dir=self.root / "npcs",
             quest_dir=self.root / "quests", portal_dir=self.root / "portals",
+            affix_dir=self.root / "affixes",
         )
 
     def test_crown_sanctum_boss_portals_epic_item_and_reserved_boss_slot(self):
@@ -134,7 +139,8 @@ class Phase7ContentTests(unittest.TestCase):
         public_growth = client["growth"]["map.crown_sanctum"]["items"]
         self.assertEqual(public_growth["item.crown_moonspine"]["rarity"], "epic")
         self.assertEqual(set(public_growth["item.crown_moonspine"]), {
-            "display_name", "asset", "rarity", "attack_bonus", "starter",
+            "display_name", "kind", "asset", "slot", "rarity", "attack_bonus", "defense_bonus",
+            "max_hp_bonus", "tier", "level_req", "starter",
         })
 
     def test_partial_boss_mapping_and_invalid_portals_are_rejected(self):

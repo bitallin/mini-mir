@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.gear_moon_plate",
+  "textures": [
+    {
+      "name": "gear_moon_plate_gearmoonmetal_albedo.png",
+      "material": "GearMoonMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 503,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "gear_moon_plate_gearmoonmetal_orm.png",
+      "material": "GearMoonMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 506,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "gear_moon_plate_gearmooncloth_albedo.png",
+      "material": "GearMoonCloth",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 510,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "gear_moon_plate_gearmooncloth_orm.png",
+      "material": "GearMoonCloth",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 513,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    }
+  ]
+}

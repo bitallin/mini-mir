@@ -1,0 +1,1040 @@
+{
+  "result": "pass",
+  "summary": {
+    "result": "pass",
+    "shots": {
+      "standard": [
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/00_city_start.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/01_supply_dialogue.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/02_supplied_world.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/03_bag_initial.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/04_filter_material.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/05_compare_affix.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/06_set_bonus.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/07_locked_protection.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/08_batch_salvage.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/09_expanded.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/10_enhanced.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/11_after_tome.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/12_split_mode.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/13_sorted_merged.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/14_discard_confirm.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/15_city_panel_closed.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/16_wilds_potion.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/17_city_return.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/18_final_panel.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/20_resumed_panel.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots/21_resumed_world.png"
+      ],
+      "low": [
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots-low/20_resumed_panel.png",
+        "/data/nlp/ligen/mini-legend/build/reports/inventory-check/shots-low/21_resumed_world.png"
+      ]
+    },
+    "initial": {
+      "supply": {
+        "bag_size": 15,
+        "dialogue_text": "军需补给已备齐：烬皮胸甲、烬皮盔、烬皮靴 等 17 件补给已入行囊，状态已经补满。",
+        "event": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 10374,
+          "capacity": 0,
+          "count": 0,
+          "drop": "",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "SXJWG46YQPRMFNZYVLEVO3IRJU",
+          "item": "",
+          "items": [
+            "item.ashhide_vest",
+            "item.ashhide_helm",
+            "item.ashhide_boots",
+            "item.ashhide_belt",
+            "item.ashbead_amulet",
+            "item.ashhide_bracer",
+            "item.emberforged_bracer",
+            "item.ashcopper_ring",
+            "item.ashcopper_ring",
+            "item.emberforged_medal",
+            "item.health_potion",
+            "item.health_potion",
+            "item.health_potion",
+            "item.greater_potion",
+            "item.ember_dust",
+            "item.ember_dust",
+            "item.night_tome"
+          ],
+          "kind": "talk",
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "supplied",
+          "request": "",
+          "seq": 1,
+          "skill": "",
+          "slot": "",
+          "source": "041d9108-3546-42ed-9df0-a176dc35a423",
+          "target": "npc.quartermaster_bran",
+          "tick": 206,
+          "x": 12.1838072793289,
+          "z": -5.72420107820421
+        },
+        "kit_entries": [
+          1,
+          10
+        ],
+        "rare_bracer": {
+          "affixes": [
+            {
+              "id": "affix.keen",
+              "stat": "attack",
+              "value": 2
+            }
+          ],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.7",
+          "item": "item.emberforged_bracer",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        "stacked_counts": {
+          "item.ember_dust": 2,
+          "item.greater_potion": 1,
+          "item.health_potion": 3,
+          "item.night_tome": 1
+        }
+      },
+      "growth": {
+        "attack": 68,
+        "bag": [
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "starter",
+            "item": "item.moss_iron_spear",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.2",
+            "item": "item.ashhide_helm",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 1,
+            "id": "kit.1",
+            "item": "item.ashhide_vest",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.4",
+            "item": "item.ashhide_belt",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.3",
+            "item": "item.ashhide_boots",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.2",
+            "item": "item.greater_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.1",
+            "item": "item.health_potion",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.5",
+            "item": "item.moon_shard",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 6,
+            "enhance": 0,
+            "id": "bag.3",
+            "item": "item.ember_dust",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          }
+        ],
+        "bag_capacity": 220,
+        "currencies": {
+          "gold": 8,
+          "moon_essence": 2
+        },
+        "defense": 14,
+        "equipment": {
+          "armor": "kit.1",
+          "belt": "kit.4",
+          "boots": "kit.3",
+          "helmet": "kit.2",
+          "weapon": "starter"
+        },
+        "equipped": "starter",
+        "level": 2,
+        "max_hp": 193,
+        "xp": 60,
+        "xp_next": 100
+      },
+      "equipment": {
+        "armor": "kit.1",
+        "belt": "kit.4",
+        "boots": "kit.3",
+        "helmet": "kit.2",
+        "weapon": "starter"
+      },
+      "bag": [
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "starter",
+          "item": "item.moss_iron_spear",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.2",
+          "item": "item.ashhide_helm",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 1,
+          "id": "kit.1",
+          "item": "item.ashhide_vest",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.4",
+          "item": "item.ashhide_belt",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.3",
+          "item": "item.ashhide_boots",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "bag.2",
+          "item": "item.greater_potion",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 2,
+          "enhance": 0,
+          "id": "bag.1",
+          "item": "item.health_potion",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 2,
+          "enhance": 0,
+          "id": "bag.5",
+          "item": "item.moon_shard",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 6,
+          "enhance": 0,
+          "id": "bag.3",
+          "item": "item.ember_dust",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        }
+      ],
+      "audio": {
+        "cancel": true,
+        "enhance": true,
+        "lock": true,
+        "ready": true,
+        "salvage": true,
+        "split": true,
+        "tap": true,
+        "use": true
+      },
+      "wilds_potion": {
+        "event": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 12,
+          "arrival_ms": 44312,
+          "capacity": 0,
+          "count": 2,
+          "drop": "bag.1",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "RDMO3OZN4JYFUV55F26MVDZZLI",
+          "item": "item.health_potion",
+          "items": [],
+          "kind": "use",
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "",
+          "request": "a252fe0b8b0b10687623e29fdefa80a0",
+          "seq": 6,
+          "skill": "",
+          "slot": "",
+          "source": "041d9108-3546-42ed-9df0-a176dc35a423",
+          "target": "",
+          "tick": 885,
+          "x": -32.429176268459,
+          "z": -11.8831298695507
+        },
+        "healed_hp": 193,
+        "hurt_hp": 181,
+        "stack_after": 2,
+        "stack_before": 3
+      },
+      "world_frames": {
+        "avg_fps": 18.6,
+        "avg_ms": 53.83,
+        "count": 966,
+        "max_ms": 142.74,
+        "p50_ms": 49.82,
+        "p95_ms": 81.28,
+        "p99_ms": 118.01,
+        "peak_draw_calls": 615,
+        "peak_objects": 919,
+        "peak_primitives": 161058,
+        "peak_static_memory_bytes": 209789418,
+        "static_memory_bytes": 163528268,
+        "texture_memory_bytes": 35124234,
+        "video_memory_bytes": 44351650
+      },
+      "draw_calls_by_shot": {
+        "00_city_start": {
+          "draw_calls": 113,
+          "objects": 733,
+          "primitives": 66321
+        },
+        "01_supply_dialogue": {
+          "draw_calls": 127,
+          "objects": 919,
+          "primitives": 68239
+        },
+        "02_supplied_world": {
+          "draw_calls": 125,
+          "objects": 886,
+          "primitives": 68261
+        },
+        "03_bag_initial": {
+          "draw_calls": 303,
+          "objects": 724,
+          "primitives": 102852
+        },
+        "04_filter_material": {
+          "draw_calls": 227,
+          "objects": 609,
+          "primitives": 100264
+        },
+        "05_compare_affix": {
+          "draw_calls": 300,
+          "objects": 780,
+          "primitives": 102964
+        },
+        "06_set_bonus": {
+          "draw_calls": 336,
+          "objects": 782,
+          "primitives": 105712
+        },
+        "07_locked_protection": {
+          "draw_calls": 339,
+          "objects": 799,
+          "primitives": 106050
+        },
+        "08_batch_salvage": {
+          "draw_calls": 320,
+          "objects": 774,
+          "primitives": 105690
+        },
+        "09_expanded": {
+          "draw_calls": 302,
+          "objects": 686,
+          "primitives": 103554
+        },
+        "10_enhanced": {
+          "draw_calls": 327,
+          "objects": 787,
+          "primitives": 105722
+        },
+        "11_after_tome": {
+          "draw_calls": 296,
+          "objects": 680,
+          "primitives": 103062
+        },
+        "12_split_mode": {
+          "draw_calls": 303,
+          "objects": 717,
+          "primitives": 104710
+        },
+        "13_sorted_merged": {
+          "draw_calls": 309,
+          "objects": 756,
+          "primitives": 106052
+        },
+        "14_discard_confirm": {
+          "draw_calls": 312,
+          "objects": 772,
+          "primitives": 106084
+        },
+        "15_city_panel_closed": {
+          "draw_calls": 147,
+          "objects": 876,
+          "primitives": 69841
+        },
+        "16_wilds_potion": {
+          "draw_calls": 320,
+          "objects": 759,
+          "primitives": 161058
+        },
+        "17_city_return": {
+          "draw_calls": 149,
+          "objects": 813,
+          "primitives": 71361
+        },
+        "18_final_panel": {
+          "draw_calls": 326,
+          "objects": 745,
+          "primitives": 106572
+        }
+      },
+      "renderer": {
+        "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+        "driver": "opengl3",
+        "method": "gl_compatibility",
+        "viewport": [
+          960.0,
+          540.0
+        ]
+      }
+    },
+    "resume": {
+      "growth": {
+        "attack": 68,
+        "bag": [
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "starter",
+            "item": "item.moss_iron_spear",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.2",
+            "item": "item.ashhide_helm",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 1,
+            "id": "kit.1",
+            "item": "item.ashhide_vest",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.4",
+            "item": "item.ashhide_belt",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.3",
+            "item": "item.ashhide_boots",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.2",
+            "item": "item.greater_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.1",
+            "item": "item.health_potion",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.5",
+            "item": "item.moon_shard",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 6,
+            "enhance": 0,
+            "id": "bag.3",
+            "item": "item.ember_dust",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          }
+        ],
+        "bag_capacity": 220,
+        "currencies": {
+          "gold": 8,
+          "moon_essence": 2
+        },
+        "defense": 14,
+        "equipment": {
+          "armor": "kit.1",
+          "belt": "kit.4",
+          "boots": "kit.3",
+          "helmet": "kit.2",
+          "weapon": "starter"
+        },
+        "equipped": "starter",
+        "level": 2,
+        "max_hp": 193,
+        "xp": 60,
+        "xp_next": 100
+      },
+      "equipment": {
+        "armor": "kit.1",
+        "belt": "kit.4",
+        "boots": "kit.3",
+        "helmet": "kit.2",
+        "weapon": "starter"
+      },
+      "bag": [
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "starter",
+          "item": "item.moss_iron_spear",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.2",
+          "item": "item.ashhide_helm",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 1,
+          "id": "kit.1",
+          "item": "item.ashhide_vest",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.4",
+          "item": "item.ashhide_belt",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.3",
+          "item": "item.ashhide_boots",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "bag.2",
+          "item": "item.greater_potion",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 2,
+          "enhance": 0,
+          "id": "bag.1",
+          "item": "item.health_potion",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 2,
+          "enhance": 0,
+          "id": "bag.5",
+          "item": "item.moon_shard",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 6,
+          "enhance": 0,
+          "id": "bag.3",
+          "item": "item.ember_dust",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        }
+      ],
+      "world_gear_count": 4,
+      "frames": {
+        "avg_fps": 20.3,
+        "avg_ms": 49.18,
+        "count": 52,
+        "max_ms": 143.68,
+        "p50_ms": 16.67,
+        "p95_ms": 135.82,
+        "p99_ms": 142.83,
+        "peak_draw_calls": 1050,
+        "peak_objects": 1211,
+        "peak_primitives": 106780,
+        "peak_static_memory_bytes": 169451424,
+        "static_memory_bytes": 167098643,
+        "texture_memory_bytes": 34949472,
+        "video_memory_bytes": 44176888
+      },
+      "renderer": {
+        "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+        "driver": "opengl3",
+        "method": "gl_compatibility",
+        "viewport": [
+          960.0,
+          540.0
+        ]
+      }
+    },
+    "low": {
+      "equipment": {
+        "armor": "kit.1",
+        "belt": "kit.4",
+        "boots": "kit.3",
+        "helmet": "kit.2",
+        "weapon": "starter"
+      },
+      "growth": {
+        "attack": 68,
+        "bag": [
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "starter",
+            "item": "item.moss_iron_spear",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.2",
+            "item": "item.ashhide_helm",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 1,
+            "id": "kit.1",
+            "item": "item.ashhide_vest",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.4",
+            "item": "item.ashhide_belt",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.3",
+            "item": "item.ashhide_boots",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.2",
+            "item": "item.greater_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.1",
+            "item": "item.health_potion",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.5",
+            "item": "item.moon_shard",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 6,
+            "enhance": 0,
+            "id": "bag.3",
+            "item": "item.ember_dust",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          }
+        ],
+        "bag_capacity": 220,
+        "currencies": {
+          "gold": 8,
+          "moon_essence": 2
+        },
+        "defense": 14,
+        "equipment": {
+          "armor": "kit.1",
+          "belt": "kit.4",
+          "boots": "kit.3",
+          "helmet": "kit.2",
+          "weapon": "starter"
+        },
+        "equipped": "starter",
+        "level": 2,
+        "max_hp": 193,
+        "xp": 60,
+        "xp_next": 100
+      },
+      "frames": {
+        "avg_fps": 26.5,
+        "avg_ms": 37.69,
+        "count": 60,
+        "max_ms": 147.14,
+        "p50_ms": 20.83,
+        "p95_ms": 133.33,
+        "p99_ms": 138.79,
+        "peak_draw_calls": 991,
+        "peak_objects": 1152,
+        "peak_primitives": 68741,
+        "peak_static_memory_bytes": 169421602,
+        "static_memory_bytes": 167068821,
+        "texture_memory_bytes": 26655072,
+        "video_memory_bytes": 35883108
+      },
+      "renderer": {
+        "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+        "driver": "opengl3",
+        "method": "gl_compatibility",
+        "viewport": [
+          960.0,
+          540.0
+        ]
+      }
+    },
+    "retry": {
+      "result": "pass",
+      "retry": {
+        "bag_size": 14,
+        "confirmations": 1,
+        "duplicate_confirmation": true,
+        "generation_after": 2,
+        "generation_before": 1,
+        "level": 2,
+        "pending_while_offline": true,
+        "request_id": "cb2c8e59ec657530fc131734980f0da1",
+        "tome_removed": true,
+        "use_event_tick": 476,
+        "xp": 60
+      },
+      "proxy": {
+        "detected": true,
+        "hold_seconds": 0.45,
+        "resume_hold_seconds": 0.35,
+        "forward_to_cut_ms": 451,
+        "cut_to_resume_ms": 352
+      }
+    },
+    "fullbag": {
+      "result": "pass",
+      "fullbag": {
+        "capacity": 16,
+        "denied_drop": "drop.2",
+        "denied_reason": "bag_full",
+        "discarded_item": "item.greater_potion",
+        "first_drop": "drop.1",
+        "full_entries": 16,
+        "recovered_entries": 16,
+        "recovered_items": [
+          "item.moss_iron_spear",
+          "item.ashhide_vest",
+          "item.ashhide_helm",
+          "item.ashhide_boots",
+          "item.ashhide_belt",
+          "item.ashbead_amulet",
+          "item.ashhide_bracer",
+          "item.emberforged_bracer",
+          "item.ashcopper_ring",
+          "item.ashcopper_ring",
+          "item.emberforged_medal",
+          "item.health_potion",
+          "item.ember_dust",
+          "item.night_tome",
+          "item.cryptbone_blade",
+          "item.ashcopper_ring"
+        ],
+        "split_denied_reason": "bag_full",
+        "supply_entries": 15
+      }
+    },
+    "persisted": {
+      "character_id": "041d9108-3546-42ed-9df0-a176dc35a423",
+      "map_id": "map.embermoon_city",
+      "equipment": {
+        "belt": "kit.4",
+        "armor": "kit.1",
+        "boots": "kit.3",
+        "helmet": "kit.2",
+        "weapon": "starter"
+      },
+      "bag_ids": [
+        "starter",
+        "kit.2",
+        "kit.1",
+        "kit.4",
+        "kit.3",
+        "bag.2",
+        "bag.1",
+        "bag.5",
+        "bag.3"
+      ],
+      "bag": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "kit.2",
+          "item": "item.ashhide_helm"
+        },
+        {
+          "id": "kit.1",
+          "item": "item.ashhide_vest",
+          "enhance": 1
+        },
+        {
+          "id": "kit.4",
+          "item": "item.ashhide_belt"
+        },
+        {
+          "id": "kit.3",
+          "item": "item.ashhide_boots"
+        },
+        {
+          "id": "bag.2",
+          "new": true,
+          "item": "item.greater_potion",
+          "count": 1
+        },
+        {
+          "id": "bag.1",
+          "item": "item.health_potion",
+          "count": 2
+        },
+        {
+          "id": "bag.5",
+          "new": true,
+          "item": "item.moon_shard",
+          "count": 2
+        },
+        {
+          "id": "bag.3",
+          "item": "item.ember_dust",
+          "count": 6
+        }
+      ],
+      "currencies": {
+        "gold": 8,
+        "moon_essence": 2
+      },
+      "bag_capacity": 220,
+      "bag_next": 7,
+      "ops_count": 8,
+      "op_kinds": [
+        "enhance",
+        "expand",
+        "salvage",
+        "split",
+        "use"
+      ],
+      "supply_kit_granted": true
+    },
+    "environment": {
+      "timestamp_utc": "2026-12-23T11:04:01+00:00",
+      "godot": "4.7.2.stable.official.ed1daf0bf",
+      "server": "build/bin/mini-legend-server",
+      "content": "/data/nlp/ligen/mini-legend/build/server-content/maps.json",
+      "python": "3.11.15",
+      "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+      "kernel": "3.10.0-1160.95.1.el7.x86_64",
+      "cpu_count": 128,
+      "display": ":99",
+      "renderer": "Godot gl_compatibility under Xvfb (Mesa llvmpipe software rasterizer)"
+    }
+  },
+  "seconds": 116.92,
+  "environment": {
+    "timestamp_utc": "2026-12-23T11:04:01+00:00",
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "server": "build/bin/mini-legend-server",
+    "content": "/data/nlp/ligen/mini-legend/build/server-content/maps.json",
+    "python": "3.11.15",
+    "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+    "kernel": "3.10.0-1160.95.1.el7.x86_64",
+    "cpu_count": 128,
+    "display": ":99",
+    "renderer": "Godot gl_compatibility under Xvfb (Mesa llvmpipe software rasterizer)"
+  }
+}

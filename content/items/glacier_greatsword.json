@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.glacier_greatsword",
   "display_name": "冰川巨剑",
+  "kind": "equipment",
   "asset": "asset.glacier_greatsword",
   "slot": "weapon",
   "rarity": "rare",

@@ -24,31 +24,133 @@ const (
 	eventEquip   = "equip"
 	eventDiscard = "discard"
 	eventLevelUp = "levelup"
+	eventUnequip = "unequip"
+	eventUse     = "use"
+	eventLock    = "lock"
+	eventSeen    = "seen"
+	eventSplit   = "split"
+	eventSort    = "sort"
+	eventSalvage = "salvage"
+	eventExpand  = "expand"
+	eventEnhance = "enhance"
+
+	slotWeapon    = "weapon"
+	defaultBagCap = 24
+
+	kindEquipment  = "equipment"
+	kindConsumable = "consumable"
+	kindMaterial   = "material"
+	kindSpecial    = "special"
+
+	maxBagCapacity      = 400
+	inventoryOpLogLimit = 32
 )
 
+type itemUseRules struct {
+	HealHP  int `json:"heal_hp,omitempty"`
+	HealPct int `json:"heal_pct,omitempty"`
+	XP      int `json:"xp,omitempty"`
+}
+
 type itemRules struct {
+	ID           string        `json:"id"`
+	DisplayName  string        `json:"display_name"`
+	Kind         string        `json:"kind,omitempty"`
+	Asset        string        `json:"asset,omitempty"`
+	Slot         string        `json:"slot,omitempty"`
+	Rarity       string        `json:"rarity"`
+	AttackBonus  int           `json:"attack_bonus"`
+	DefenseBonus int           `json:"defense_bonus,omitempty"`
+	MaxHPBonus   int           `json:"max_hp_bonus,omitempty"`
+	Tier         int           `json:"tier,omitempty"`
+	LevelReq     int           `json:"level_req,omitempty"`
+	Starter      bool          `json:"starter"`
+	TradePeer    string        `json:"trade_peer,omitempty"`
+	AffixPool    []string      `json:"affix_pool,omitempty"`
+	SetID        string        `json:"set_id,omitempty"`
+	StackMax     int           `json:"stack_max,omitempty"`
+	Use          *itemUseRules `json:"use,omitempty"`
+}
+
+type currencyRules struct {
 	ID          string `json:"id"`
 	DisplayName string `json:"display_name"`
-	Asset       string `json:"asset"`
-	Slot        string `json:"slot"`
-	Rarity      string `json:"rarity"`
-	AttackBonus int    `json:"attack_bonus"`
-	Starter     bool   `json:"starter"`
-	TradePeer   string `json:"trade_peer,omitempty"`
+	Icon        string `json:"icon"`
+}
+
+type itemCountRule struct {
+	Item      string `json:"item"`
+	Count     int    `json:"count"`
+	TierCount int    `json:"tier_count,omitempty"`
+}
+
+type salvageRule struct {
+	Gold       int              `json:"gold"`
+	TierGold   int              `json:"tier_gold"`
+	Currencies map[string]int   `json:"currencies,omitempty"`
+	Items      []itemCountRule  `json:"items"`
+}
+
+type enhanceCostRule struct {
+	Gold       int             `json:"gold"`
+	Currencies map[string]int  `json:"currencies,omitempty"`
+	Items      []itemCountRule `json:"items"`
+}
+
+type enhanceRules struct {
+	CapByTier       []int             `json:"cap_by_tier"`
+	PercentPerLevel int               `json:"percent_per_level"`
+	MinGain         int               `json:"min_gain"`
+	Costs           []enhanceCostRule `json:"costs"`
+}
+
+type bagExpandRules struct {
+	Step        int              `json:"step"`
+	MaxCapacity int              `json:"max_capacity"`
+	Costs       []map[string]int `json:"costs"`
+}
+
+type setBonusRule struct {
+	Pieces  int `json:"pieces"`
+	Attack  int `json:"attack,omitempty"`
+	Defense int `json:"defense,omitempty"`
+	MaxHP   int `json:"max_hp,omitempty"`
+}
+
+type setRules struct {
+	DisplayName string         `json:"display_name"`
+	Bonuses     []setBonusRule `json:"bonuses"`
+}
+
+type affixRules struct {
+	ID          string   `json:"id"`
+	DisplayName string   `json:"display_name"`
+	Stat        string   `json:"stat"`
+	Min         int      `json:"min"`
+	Max         int      `json:"max"`
+	Slots       []string `json:"slots"`
+	Weight      int      `json:"weight"`
+}
+
+type slotRules struct {
+	Key      string `json:"key"`
+	Category string `json:"category"`
+	Label    string `json:"label"`
 }
 
 type growthPlayerRules struct {
-	BaseMaxHP      int     `json:"base_max_hp"`
-	MaxHPPerLevel  int     `json:"max_hp_per_level"`
-	BaseAttack     int     `json:"base_attack"`
-	AttackPerLevel int     `json:"attack_per_level"`
-	MaxLevel       int     `json:"max_level"`
-	XPToNext       []int   `json:"xp_to_next"`
-	PickupRangeM   float64 `json:"pickup_range_m"`
-	BagCapacity    int     `json:"bag_capacity"`
-	OwnershipTicks int     `json:"ownership_ticks"`
-	MaxGroundDrops int     `json:"max_ground_drops"`
-	StarterItem    string  `json:"starter_item"`
+	BaseMaxHP      int      `json:"base_max_hp"`
+	MaxHPPerLevel  int      `json:"max_hp_per_level"`
+	BaseAttack     int      `json:"base_attack"`
+	AttackPerLevel int      `json:"attack_per_level"`
+	MaxLevel       int      `json:"max_level"`
+	XPToNext       []int    `json:"xp_to_next"`
+	PickupRangeM   float64  `json:"pickup_range_m"`
+	BagCapacity    int      `json:"bag_capacity"`
+	OwnershipTicks int      `json:"ownership_ticks"`
+	MaxGroundDrops int      `json:"max_ground_drops"`
+	StarterItem    string   `json:"starter_item"`
+	SupplyKit      []string `json:"supply_kit,omitempty"`
 }
 
 type growthDropRule struct {
@@ -62,19 +164,53 @@ type monsterReward struct {
 }
 
 type growthProfile struct {
-	ID        string                   `json:"id"`
-	Map       string                   `json:"map"`
-	Player    growthPlayerRules        `json:"player"`
-	FirstDrop string                   `json:"first_drop"`
-	Items     map[string]itemRules     `json:"items"`
-	Monsters  map[string]monsterReward `json:"monsters"`
+	ID          string                   `json:"id"`
+	Map         string                   `json:"map"`
+	Player      growthPlayerRules        `json:"player"`
+	FirstDrop   string                   `json:"first_drop"`
+	Slots       []slotRules              `json:"slots,omitempty"`
+	Affixes     map[string]affixRules    `json:"affixes,omitempty"`
+	AffixCounts map[string]int           `json:"affix_counts,omitempty"`
+	Items       map[string]itemRules     `json:"items"`
+	Monsters    map[string]monsterReward `json:"monsters"`
+	Currencies  []currencyRules          `json:"currencies,omitempty"`
+	BagExpand   *bagExpandRules          `json:"bag_expand,omitempty"`
+	Salvage     map[string]salvageRule   `json:"salvage,omitempty"`
+	Enhance     *enhanceRules            `json:"enhance,omitempty"`
+	Sets        map[string]setRules      `json:"sets,omitempty"`
 }
 
 // ownedItem is one weapon instance in a character's bag. Its instance ID is the
 // drop ID that created it, so every reward remains traceable to its claim.
+type ownedAffix struct {
+	ID    string `json:"id"`
+	Stat  string `json:"stat"`
+	Value int    `json:"value"`
+}
+
 type ownedItem struct {
-	ID   string `json:"id"`
-	Item string `json:"item"`
+	ID      string       `json:"id"`
+	Item    string       `json:"item"`
+	Count   int          `json:"count,omitempty"`
+	Affixes []ownedAffix `json:"affixes,omitempty"`
+	Perfect bool         `json:"perfect,omitempty"`
+	Locked  bool         `json:"locked,omitempty"`
+	New     bool         `json:"new,omitempty"`
+	Enhance int          `json:"enhance,omitempty"`
+}
+
+type inventoryOp struct {
+	RequestID string   `json:"request_id"`
+	Op        string   `json:"op"`
+	Payload   string   `json:"payload"`
+	Item      string   `json:"item,omitempty"`
+	Drop      string   `json:"drop,omitempty"`
+	Count     int      `json:"count,omitempty"`
+	Gold      int      `json:"gold,omitempty"`
+	Moon      int      `json:"moon_essence,omitempty"`
+	Capacity  int      `json:"capacity,omitempty"`
+	Enhance   int      `json:"enhance,omitempty"`
+	Items     []string `json:"items,omitempty"`
 }
 
 type pickupRecord struct {
@@ -84,12 +220,18 @@ type pickupRecord struct {
 }
 
 type playerProgressState struct {
-	Level            int            `json:"level"`
-	XP               int            `json:"xp"`
-	Bag              []ownedItem    `json:"bag"`
-	Equipped         string         `json:"equipped"`
-	FirstDropGranted bool           `json:"first_drop_granted,omitempty"`
-	Pickups          []pickupRecord `json:"pickups,omitempty"`
+	Level            int               `json:"level"`
+	XP               int               `json:"xp"`
+	Bag              []ownedItem       `json:"bag"`
+	Equipped         string            `json:"equipped"`
+	Equipment        map[string]string `json:"equipment,omitempty"`
+	FirstDropGranted bool              `json:"first_drop_granted,omitempty"`
+	SupplyKitGranted bool              `json:"supply_kit_granted,omitempty"`
+	Pickups          []pickupRecord    `json:"pickups,omitempty"`
+	Currencies       map[string]int    `json:"currencies,omitempty"`
+	BagCapacity      int               `json:"bag_capacity,omitempty"`
+	BagNext          uint64            `json:"bag_next,omitempty"`
+	Ops              []inventoryOp     `json:"inventory_ops,omitempty"`
 }
 
 type dropState struct {
@@ -107,22 +249,34 @@ type mapGrowthState struct {
 }
 
 type ownedItemState struct {
-	ID   string `json:"id"`
-	Item string `json:"item"`
+	ID      string       `json:"id"`
+	Item    string       `json:"item"`
+	Count   int          `json:"count,omitempty"`
+	Affixes []ownedAffix `json:"affixes,omitempty"`
+	Perfect bool         `json:"perfect,omitempty"`
+	Locked  bool         `json:"locked,omitempty"`
+	New     bool         `json:"new,omitempty"`
+	Enhance int          `json:"enhance,omitempty"`
 }
 
 type playerGrowthState struct {
-	Level    int              `json:"level"`
-	XP       int              `json:"xp"`
-	XPNext   int              `json:"xp_next"`
-	Attack   int              `json:"attack"`
-	Equipped string           `json:"equipped"`
-	Bag      []ownedItemState `json:"bag"`
+	Level       int               `json:"level"`
+	XP          int               `json:"xp"`
+	XPNext      int               `json:"xp_next"`
+	Attack      int               `json:"attack"`
+	Defense     int               `json:"defense"`
+	MaxHP       int               `json:"max_hp"`
+	Equipped    string            `json:"equipped"`
+	Equipment   map[string]string `json:"equipment"`
+	Bag         []ownedItemState  `json:"bag"`
+	Currencies  map[string]int    `json:"currencies"`
+	BagCapacity int               `json:"bag_capacity"`
 }
 
 type playerGrowthBrief struct {
-	Level int    `json:"level"`
-	Item  string `json:"item"`
+	Level int               `json:"level"`
+	Item  string            `json:"item"`
+	Gear  map[string]string `json:"gear,omitempty"`
 }
 
 type dropView struct {
@@ -139,13 +293,15 @@ type pickupRequest struct {
 }
 
 type activePickup struct {
-	token       string
-	characterID string
-	requestID   string
-	dropID      string
-	item        string
-	original    dropState
-	index       int
+	token         string
+	characterID   string
+	requestID     string
+	dropID        string
+	item          string
+	original      dropState
+	index         int
+	bagBefore     []ownedItem
+	bagNextBefore uint64
 }
 
 type progressState struct {
@@ -153,8 +309,20 @@ type progressState struct {
 	xp               int
 	bag              []ownedItem
 	equipped         string
+	equipment        map[string]string
 	firstDropGranted bool
+	supplyKitGranted bool
 	pickups          []pickupRecord
+	currencies       map[string]int
+	bagCapacity      int
+	bagNext          uint64
+	ops              []inventoryOp
+}
+
+type playerStats struct {
+	Attack  int
+	Defense int
+	MaxHP   int
 }
 
 type groundDrop struct {
@@ -171,6 +339,86 @@ type growth struct {
 	dropVersion uint64
 }
 
+var defaultEquipmentSlots = []slotRules{
+	{Key: "weapon", Category: "weapon", Label: "武器"},
+	{Key: "helmet", Category: "helmet", Label: "头盔"},
+	{Key: "armor", Category: "armor", Label: "衣服"},
+	{Key: "necklace", Category: "necklace", Label: "项链"},
+	{Key: "bracelet_1", Category: "bracelet", Label: "手镯·左"},
+	{Key: "bracelet_2", Category: "bracelet", Label: "手镯·右"},
+	{Key: "ring_1", Category: "ring", Label: "戒指·左"},
+	{Key: "ring_2", Category: "ring", Label: "戒指·右"},
+	{Key: "belt", Category: "belt", Label: "腰带"},
+	{Key: "boots", Category: "boots", Label: "靴子"},
+	{Key: "medal", Category: "medal", Label: "勋章"},
+}
+
+func validItemSlot(slot string) bool {
+	switch slot {
+	case "weapon", "armor", "helmet", "necklace", "bracelet", "ring", "belt", "boots", "medal":
+		return true
+	default:
+		return false
+	}
+}
+
+func validAffixStat(stat string) bool {
+	return stat == "attack" || stat == "defense" || stat == "max_hp"
+}
+
+func itemLevelReq(item itemRules) int {
+	if item.LevelReq <= 0 {
+		return 1
+	}
+	return item.LevelReq
+}
+
+func itemTier(item itemRules) int {
+	if item.Tier <= 0 {
+		return 1
+	}
+	return item.Tier
+}
+
+func (g *growth) slotDefs() []slotRules {
+	if g != nil && g.profile != nil && len(g.profile.Slots) > 0 {
+		return g.profile.Slots
+	}
+	return defaultEquipmentSlots
+}
+
+func slotCategoryOf(key string, slots []slotRules) (string, bool) {
+	for _, slot := range slots {
+		if slot.Key == key {
+			return slot.Category, true
+		}
+	}
+	return "", false
+}
+
+func (g *growth) slotsForCategory(category string) []string {
+	var keys []string
+	for _, slot := range g.slotDefs() {
+		if slot.Category == category {
+			keys = append(keys, slot.Key)
+		}
+	}
+	return keys
+}
+
+func (g *growth) affixCount(rarity string) int {
+	counts := map[string]int{"common": 0, "rare": 1, "epic": 2}
+	if g != nil && g.profile != nil && g.profile.AffixCounts != nil {
+		for key, value := range g.profile.AffixCounts {
+			counts[key] = value
+		}
+	}
+	if count, ok := counts[rarity]; ok && count > 0 {
+		return count
+	}
+	return 0
+}
+
 func validateGrowthProfile(profile *growthProfile) error {
 	if profile == nil {
 		return nil
@@ -181,7 +429,7 @@ func validateGrowthProfile(profile *growthProfile) error {
 	player := profile.Player
 	if player.BaseMaxHP <= 0 || player.MaxHPPerLevel < 0 || player.BaseAttack <= 0 || player.AttackPerLevel < 0 ||
 		player.MaxLevel < 1 || len(player.XPToNext) != player.MaxLevel-1 ||
-		player.PickupRangeM <= 0 || player.BagCapacity < 1 || player.BagCapacity > 6 ||
+		player.PickupRangeM <= 0 || player.BagCapacity < 1 || player.BagCapacity > maxBagCapacity ||
 		player.OwnershipTicks <= 0 || player.MaxGroundDrops < 1 {
 		return fmt.Errorf("growth profile %s has invalid player rules", profile.ID)
 	}
@@ -190,17 +438,112 @@ func validateGrowthProfile(profile *growthProfile) error {
 			return fmt.Errorf("growth profile %s has a non-positive xp threshold", profile.ID)
 		}
 	}
+	slots := profile.Slots
+	if len(slots) == 0 {
+		slots = defaultEquipmentSlots
+	}
+	seenSlots := make(map[string]bool, len(slots))
+	hasWeaponSlot := false
+	for _, slot := range slots {
+		if slot.Key == "" || slot.Label == "" || !validItemSlot(slot.Category) || seenSlots[slot.Key] {
+			return fmt.Errorf("growth profile %s has an invalid equipment slot", profile.ID)
+		}
+		seenSlots[slot.Key] = true
+		if slot.Category == "weapon" {
+			hasWeaponSlot = true
+		}
+	}
+	if !hasWeaponSlot {
+		return fmt.Errorf("growth profile %s has no weapon slot", profile.ID)
+	}
+	for id, rule := range profile.Affixes {
+		if id != rule.ID || id == "" || rule.DisplayName == "" || !validAffixStat(rule.Stat) ||
+			rule.Min < 1 || rule.Max < rule.Min || rule.Max > 100 || rule.Weight < 1 || rule.Weight > 100 || len(rule.Slots) == 0 {
+			return fmt.Errorf("growth profile %s has invalid affix %s", profile.ID, id)
+		}
+		seen := make(map[string]bool, len(rule.Slots))
+		for _, slot := range rule.Slots {
+			if !validItemSlot(slot) || seen[slot] {
+				return fmt.Errorf("growth profile %s affix %s has invalid slots", profile.ID, id)
+			}
+			seen[slot] = true
+		}
+	}
+	counts := map[string]int{"common": 0, "rare": 1, "epic": 2}
+	if profile.AffixCounts != nil {
+		for key, value := range profile.AffixCounts {
+			if key != "common" && key != "rare" && key != "epic" {
+				return fmt.Errorf("growth profile %s has unknown affix count %s", profile.ID, key)
+			}
+			if value < 0 || value > 4 {
+				return fmt.Errorf("growth profile %s has invalid affix count", profile.ID)
+			}
+			counts[key] = value
+		}
+	}
+	if counts["common"] > counts["rare"] || counts["rare"] > counts["epic"] {
+		return fmt.Errorf("growth profile %s affix counts must be non-decreasing", profile.ID)
+	}
 	if len(profile.Items) == 0 {
 		return fmt.Errorf("growth profile %s has no items", profile.ID)
 	}
 	starters := 0
 	for id, item := range profile.Items {
-		if id != item.ID || id == "" || item.DisplayName == "" || item.Asset == "" || item.Slot != "weapon" ||
-			(item.Rarity != growthRarityCommon && item.Rarity != growthRarityRare && item.Rarity != growthRarityEpic) || item.AttackBonus < 0 {
+		if id != item.ID || id == "" || item.DisplayName == "" ||
+			(item.Rarity != growthRarityCommon && item.Rarity != growthRarityRare && item.Rarity != growthRarityEpic) {
 			return fmt.Errorf("growth profile %s has invalid item %s", profile.ID, id)
 		}
-		if item.Starter {
-			starters++
+		switch itemKindOf(item) {
+		case kindEquipment:
+			if item.Asset == "" || !validItemSlot(item.Slot) ||
+				item.AttackBonus < 0 || item.DefenseBonus < 0 || item.MaxHPBonus < 0 ||
+				item.Tier < 0 || item.Tier > 10 || item.LevelReq < 0 || item.LevelReq > 50 ||
+				item.StackMax != 0 || item.Use != nil {
+				return fmt.Errorf("growth profile %s has invalid item %s", profile.ID, id)
+			}
+			if item.Starter {
+				starters++
+				if item.Slot != slotWeapon || itemLevelReq(item) != 1 {
+					return fmt.Errorf("growth profile %s starter item must be a level-1 weapon", profile.ID)
+				}
+			}
+			seenAffixes := make(map[string]bool, len(item.AffixPool))
+			for _, affixID := range item.AffixPool {
+				rule, ok := profile.Affixes[affixID]
+				if !ok || seenAffixes[affixID] {
+					return fmt.Errorf("growth profile %s item %s has invalid affix %s", profile.ID, id, affixID)
+				}
+				allowed := false
+				for _, slot := range rule.Slots {
+					if slot == item.Slot {
+						allowed = true
+						break
+					}
+				}
+				if !allowed {
+					return fmt.Errorf("growth profile %s item %s affix %s does not allow slot %s", profile.ID, id, affixID, item.Slot)
+				}
+				seenAffixes[affixID] = true
+			}
+			if len(item.AffixPool) > 0 && len(profile.Affixes) == 0 {
+				return fmt.Errorf("growth profile %s item %s has affixes without definitions", profile.ID, id)
+			}
+		case kindConsumable, kindMaterial, kindSpecial:
+			if item.StackMax < 1 || item.StackMax > 999 || item.Slot != "" || item.Asset != "" ||
+				item.Starter || item.TradePeer != "" || len(item.AffixPool) != 0 || item.SetID != "" ||
+				item.AttackBonus != 0 || item.DefenseBonus != 0 || item.MaxHPBonus != 0 ||
+				item.Tier != 0 || item.LevelReq != 0 {
+				return fmt.Errorf("growth profile %s has invalid item %s", profile.ID, id)
+			}
+			if itemKindOf(item) == kindMaterial {
+				if item.Use != nil {
+					return fmt.Errorf("growth profile %s material item %s must not define use", profile.ID, id)
+				}
+			} else if item.Use == nil || !validUseRules(*item.Use) {
+				return fmt.Errorf("growth profile %s item %s has invalid use rules", profile.ID, id)
+			}
+		default:
+			return fmt.Errorf("growth profile %s item %s has invalid kind", profile.ID, id)
 		}
 	}
 	if starters != 1 {
@@ -222,6 +565,15 @@ func validateGrowthProfile(profile *growthProfile) error {
 	if _, ok := profile.Items[profile.FirstDrop]; !ok || profile.FirstDrop == player.StarterItem {
 		return fmt.Errorf("growth profile %s first_drop is invalid", profile.ID)
 	}
+	if len(player.SupplyKit) > 32 || supplyKitSlots(profile, player.SupplyKit) > player.BagCapacity {
+		return fmt.Errorf("growth profile %s supply_kit does not fit the bag", profile.ID)
+	}
+	for _, kitItem := range player.SupplyKit {
+		item, ok := profile.Items[kitItem]
+		if !ok || itemLevelReq(item) > player.MaxLevel {
+			return fmt.Errorf("growth profile %s supply_kit has invalid item %s", profile.ID, kitItem)
+		}
+	}
 	if len(profile.Monsters) == 0 && len(profile.FirstDrop) == 0 {
 		return fmt.Errorf("growth profile %s has no monster rewards", profile.ID)
 	}
@@ -232,7 +584,8 @@ func validateGrowthProfile(profile *growthProfile) error {
 		seen := make(map[string]bool, len(reward.Drops))
 		weight := 0
 		for _, drop := range reward.Drops {
-			if _, ok := profile.Items[drop.Item]; !ok || seen[drop.Item] || drop.Weight <= 0 || drop.Weight > 100 {
+			item, ok := profile.Items[drop.Item]
+			if !ok || seen[drop.Item] || drop.Weight <= 0 || drop.Weight > 100 || itemLevelReq(item) > player.MaxLevel {
 				return fmt.Errorf("growth profile %s monster %s has invalid drop rule", profile.ID, monsterID)
 			}
 			seen[drop.Item] = true
@@ -242,7 +595,7 @@ func validateGrowthProfile(profile *growthProfile) error {
 			return fmt.Errorf("growth profile %s monster %s drop weights exceed 100", profile.ID, monsterID)
 		}
 	}
-	return nil
+	return validateInventoryRules(profile)
 }
 
 func randomSeed() int64 {
@@ -263,36 +616,100 @@ func newGrowth(profile *growthProfile, c *combat) *growth {
 func (g *growth) ensureProgress(p *player) *progressState {
 	if p.progress == nil {
 		p.progress = &progressState{
-			level:    1,
-			bag:      []ownedItem{{ID: starterInstanceID, Item: g.profile.Player.StarterItem}},
-			equipped: starterInstanceID,
+			level:     1,
+			bag:       []ownedItem{{ID: starterInstanceID, Item: g.profile.Player.StarterItem}},
+			equipped:  starterInstanceID,
+			equipment: map[string]string{slotWeapon: starterInstanceID},
 		}
 	}
-	return p.progress
+	progress := p.progress
+	if progress.equipment == nil {
+		progress.equipment = make(map[string]string)
+	}
+	if progress.equipped != progress.equipment[slotWeapon] {
+		if progress.equipped == "" {
+			delete(progress.equipment, slotWeapon)
+		} else {
+			progress.equipment[slotWeapon] = progress.equipped
+		}
+	}
+	return progress
+}
+
+func (g *growth) ownedItemForInstance(progress *progressState, instance string) (ownedItem, bool) {
+	for _, owned := range progress.bag {
+		if owned.ID == instance {
+			return owned, true
+		}
+	}
+	return ownedItem{}, false
 }
 
 func (g *growth) itemForInstance(progress *progressState, instance string) (itemRules, bool) {
-	for _, owned := range progress.bag {
-		if owned.ID == instance {
-			item, ok := g.profile.Items[owned.Item]
-			return item, ok
+	owned, ok := g.ownedItemForInstance(progress, instance)
+	if !ok {
+		return itemRules{}, false
+	}
+	item, ok := g.profile.Items[owned.Item]
+	return item, ok
+}
+
+func (g *growth) stats(p *player) playerStats {
+	progress := g.ensureProgress(p)
+	stats := playerStats{
+		Attack: g.profile.Player.BaseAttack + (progress.level-1)*g.profile.Player.AttackPerLevel,
+		MaxHP:  g.profile.Player.BaseMaxHP + (progress.level-1)*g.profile.Player.MaxHPPerLevel,
+	}
+	keys := make([]string, 0, len(progress.equipment))
+	for key := range progress.equipment {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		instance := progress.equipment[key]
+		owned, ok := g.ownedItemForInstance(progress, instance)
+		if !ok {
+			continue
+		}
+		item, ok := g.profile.Items[owned.Item]
+		if !ok || itemKindOf(item) != kindEquipment {
+			continue
+		}
+		attack, defense, maxHP := g.enhancedBonuses(item, owned.Enhance)
+		stats.Attack += attack
+		stats.Defense += defense
+		stats.MaxHP += maxHP
+		for _, affix := range owned.Affixes {
+			switch affix.Stat {
+			case "attack":
+				stats.Attack += affix.Value
+			case "defense":
+				stats.Defense += affix.Value
+			case "max_hp":
+				stats.MaxHP += affix.Value
+			}
 		}
 	}
-	return itemRules{}, false
+	setAttack, setDefense, setMaxHP, _ := g.setBonuses(progress)
+	stats.Attack += setAttack
+	stats.Defense += setDefense
+	stats.MaxHP += setMaxHP
+	return stats
 }
 
 func (g *growth) maxHP(p *player) int {
-	progress := g.ensureProgress(p)
-	return g.profile.Player.BaseMaxHP + (progress.level-1)*g.profile.Player.MaxHPPerLevel
+	return g.stats(p).MaxHP
 }
 
 func (g *growth) attack(p *player) int {
-	progress := g.ensureProgress(p)
-	attack := g.profile.Player.BaseAttack + (progress.level-1)*g.profile.Player.AttackPerLevel
-	if item, ok := g.itemForInstance(progress, progress.equipped); ok {
-		attack += item.AttackBonus
+	return g.stats(p).Attack
+}
+
+func (g *growth) defense(p *player) int {
+	if g == nil || p == nil {
+		return 0
 	}
-	return attack
+	return g.stats(p).Defense
 }
 
 func (g *growth) xpNext(level int) int {
@@ -306,23 +723,195 @@ func (g *growth) playerSnapshot(p *player) *playerGrowthState {
 	progress := g.ensureProgress(p)
 	bag := make([]ownedItemState, 0, len(progress.bag))
 	for _, owned := range progress.bag {
-		bag = append(bag, ownedItemState{ID: owned.ID, Item: owned.Item})
+		bag = append(bag, ownedItemState{
+			ID: owned.ID, Item: owned.Item, Count: owned.Count,
+			Affixes: append([]ownedAffix(nil), owned.Affixes...), Perfect: owned.Perfect,
+			Locked: owned.Locked, New: owned.New, Enhance: owned.Enhance,
+		})
 	}
+	equipment := make(map[string]string, len(progress.equipment))
+	for key, instance := range progress.equipment {
+		if instance != "" {
+			equipment[key] = instance
+		}
+	}
+	currencies := make(map[string]int, len(g.profile.Currencies))
+	for _, currency := range g.profile.Currencies {
+		currencies[currency.ID] = g.currency(progress, currency.ID)
+	}
+	stats := g.stats(p)
 	return &playerGrowthState{
 		Level: progress.level, XP: progress.xp, XPNext: g.xpNext(progress.level),
-		Attack: g.attack(p), Equipped: progress.equipped, Bag: bag,
+		Attack: stats.Attack, Defense: stats.Defense, MaxHP: stats.MaxHP,
+		Equipped: progress.equipped, Equipment: equipment, Bag: bag,
+		Currencies: currencies, BagCapacity: g.capacity(progress),
 	}
 }
 
 // playerBrief carries the public exterior another player needs (level and the
-// equipped weapon) without exposing their bag or experience.
+// equipped gear) without exposing their bag or experience.
 func (g *growth) playerBrief(p *player) *playerGrowthBrief {
 	progress := g.ensureProgress(p)
-	item := g.profile.Player.StarterItem
-	if equipped, ok := g.itemForInstance(progress, progress.equipped); ok {
-		item = equipped.ID
+	item := ""
+	gear := make(map[string]string, len(progress.equipment))
+	for key, instance := range progress.equipment {
+		owned, ok := g.ownedItemForInstance(progress, instance)
+		if !ok {
+			continue
+		}
+		gear[key] = owned.Item
+		if key == slotWeapon {
+			item = owned.Item
+		}
 	}
-	return &playerGrowthBrief{Level: progress.level, Item: item}
+	return &playerGrowthBrief{Level: progress.level, Item: item, Gear: gear}
+}
+
+func (g *growth) isEquipped(progress *progressState, instance string) bool {
+	for _, equipped := range progress.equipment {
+		if equipped == instance {
+			return true
+		}
+	}
+	return false
+}
+
+func (g *growth) equippedSlot(progress *progressState, instance string) string {
+	keys := make([]string, 0, len(progress.equipment))
+	for key, equipped := range progress.equipment {
+		if equipped == instance {
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+	if len(keys) == 0 {
+		return ""
+	}
+	return keys[0]
+}
+
+func (g *growth) resolveEquipSlot(progress *progressState, instance string, item itemRules, preferred string) (string, bool) {
+	keys := g.slotsForCategory(item.Slot)
+	if len(keys) == 0 {
+		return "", false
+	}
+	if preferred != "" {
+		category, ok := slotCategoryOf(preferred, g.slotDefs())
+		if !ok || category != item.Slot {
+			return "", false
+		}
+		return preferred, true
+	}
+	if slot := g.equippedSlot(progress, instance); slot != "" {
+		if category, ok := slotCategoryOf(slot, g.slotDefs()); ok && category == item.Slot {
+			return slot, true
+		}
+	}
+	for _, key := range keys {
+		if progress.equipment[key] == "" {
+			return key, true
+		}
+	}
+	return keys[0], true
+}
+
+func (g *growth) rollItemAffixes(item itemRules) ([]ownedAffix, bool) {
+	if len(item.AffixPool) == 0 || len(g.profile.Affixes) == 0 {
+		return nil, false
+	}
+	count := g.affixCount(item.Rarity)
+	if count <= 0 {
+		return nil, false
+	}
+	pool := make([]affixRules, 0, len(item.AffixPool))
+	for _, id := range item.AffixPool {
+		if rule, ok := g.profile.Affixes[id]; ok {
+			pool = append(pool, rule)
+		}
+	}
+	if len(pool) == 0 {
+		return nil, false
+	}
+	if count > len(pool) {
+		count = len(pool)
+	}
+	affixes := make([]ownedAffix, 0, count)
+	perfect := true
+	for len(affixes) < count {
+		total := 0
+		for _, rule := range pool {
+			total += rule.Weight
+		}
+		pick := g.rng.Intn(total)
+		chosen := 0
+		for index, rule := range pool {
+			pick -= rule.Weight
+			if pick < 0 {
+				chosen = index
+				break
+			}
+		}
+		rule := pool[chosen]
+		pool = append(pool[:chosen], pool[chosen+1:]...)
+		value := rule.Min
+		if rule.Max > rule.Min {
+			value += g.rng.Intn(rule.Max - rule.Min + 1)
+		}
+		if value != rule.Max {
+			perfect = false
+		}
+		affixes = append(affixes, ownedAffix{ID: rule.ID, Stat: rule.Stat, Value: value})
+	}
+	return affixes, perfect
+}
+
+func (g *growth) validateOwnedAffixes(item itemRules, affixes []ownedAffix, perfect bool) error {
+	if len(affixes) == 0 {
+		if perfect {
+			return fmt.Errorf("item without affixes marked perfect")
+		}
+		return nil
+	}
+	if len(item.AffixPool) == 0 {
+		return fmt.Errorf("item %s cannot carry affixes", item.ID)
+	}
+	maxCount := g.affixCount(item.Rarity)
+	if maxCount <= 0 || len(affixes) > maxCount || len(affixes) > len(item.AffixPool) {
+		return fmt.Errorf("item %s has too many affixes", item.ID)
+	}
+	allowed := make(map[string]bool, len(item.AffixPool))
+	for _, id := range item.AffixPool {
+		allowed[id] = true
+	}
+	seen := make(map[string]bool, len(affixes))
+	allMax := true
+	for _, affix := range affixes {
+		if !allowed[affix.ID] || seen[affix.ID] {
+			return fmt.Errorf("item %s has an invalid affix %s", item.ID, affix.ID)
+		}
+		rule, ok := g.profile.Affixes[affix.ID]
+		if !ok || rule.Stat != affix.Stat || affix.Value < rule.Min || affix.Value > rule.Max {
+			return fmt.Errorf("item %s has an out-of-range affix %s", item.ID, affix.ID)
+		}
+		slotOK := false
+		for _, slot := range rule.Slots {
+			if slot == item.Slot {
+				slotOK = true
+				break
+			}
+		}
+		if !slotOK {
+			return fmt.Errorf("item %s affix %s does not allow its slot", item.ID, affix.ID)
+		}
+		if affix.Value != rule.Max {
+			allMax = false
+		}
+		seen[affix.ID] = true
+	}
+	if perfect != allMax {
+		return fmt.Errorf("item %s perfect flag is inconsistent", item.ID)
+	}
+	return nil
 }
 
 func (g *growth) snapshotDrops(w *instance, viewer *player) []dropView {
@@ -617,7 +1206,20 @@ func (g *growth) queuePickup(w *instance, p *player, f *fighter, requestID, drop
 	p.pickupRequest = &pickupRequest{RequestID: requestID, DropID: dropID}
 }
 
-func (g *growth) equip(w *instance, p *player, f *fighter, itemID string) {
+func (g *growth) adjustMaxHP(p *player, f *fighter, oldMax int) {
+	if f == nil {
+		return
+	}
+	newMax := g.maxHP(p)
+	f.maxHP = newMax
+	if f.alive {
+		f.hp = min(newMax, max(1, f.hp+(newMax-oldMax)))
+	} else {
+		f.hp = 0
+	}
+}
+
+func (g *growth) equip(w *instance, p *player, f *fighter, itemID, preferredSlot string) {
 	if !f.alive {
 		g.deny(p, "dead", "", "")
 		return
@@ -628,12 +1230,77 @@ func (g *growth) equip(w *instance, p *player, f *fighter, itemID string) {
 		g.deny(p, "not_owned", "", "")
 		return
 	}
-	if progress.equipped == owned.ID {
+	item, ok := g.profile.Items[owned.Item]
+	if !ok {
+		g.deny(p, "not_owned", "", "")
 		return
 	}
-	progress.equipped = owned.ID
+	if itemKindOf(item) != kindEquipment {
+		g.deny(p, "not_equipment", itemID, "")
+		return
+	}
+	if progress.level < itemLevelReq(item) {
+		g.deny(p, "level_too_low", itemID, "")
+		return
+	}
+	slot, ok := g.resolveEquipSlot(progress, owned.ID, item, preferredSlot)
+	if !ok {
+		g.deny(p, "wrong_slot", itemID, "")
+		return
+	}
+	if progress.equipment[slot] == owned.ID {
+		return
+	}
+	oldMax := g.maxHP(p)
+	for key, equipped := range progress.equipment {
+		if equipped == owned.ID {
+			delete(progress.equipment, key)
+		}
+	}
+	progress.equipment[slot] = owned.ID
+	if slot == slotWeapon {
+		progress.equipped = owned.ID
+	}
+	g.adjustMaxHP(p, f, oldMax)
 	f.version++
-	g.combat.emitEvent(combatEvent{Kind: eventEquip, Source: p.ID, Item: owned.Item, Drop: owned.ID, X: p.X, Z: p.Z})
+	g.combat.emitEvent(combatEvent{
+		Kind: eventEquip, Source: p.ID, Item: owned.Item, Drop: owned.ID, Slot: slot, X: p.X, Z: p.Z,
+	})
+}
+
+func (g *growth) unequip(w *instance, p *player, f *fighter, itemID, slotHint string) {
+	if !f.alive {
+		g.deny(p, "dead", "", "")
+		return
+	}
+	progress := g.ensureProgress(p)
+	owned, ok := g.findOwned(progress, itemID)
+	if !ok {
+		g.deny(p, "not_owned", "", "")
+		return
+	}
+	slot := ""
+	if slotHint != "" {
+		if progress.equipment[slotHint] == owned.ID {
+			slot = slotHint
+		}
+	} else {
+		slot = g.equippedSlot(progress, owned.ID)
+	}
+	if slot == "" {
+		g.deny(p, "not_equipped", itemID, "")
+		return
+	}
+	oldMax := g.maxHP(p)
+	delete(progress.equipment, slot)
+	if slot == slotWeapon {
+		progress.equipped = ""
+	}
+	g.adjustMaxHP(p, f, oldMax)
+	f.version++
+	g.combat.emitEvent(combatEvent{
+		Kind: eventUnequip, Source: p.ID, Item: owned.Item, Drop: owned.ID, Slot: slot, X: p.X, Z: p.Z,
+	})
 }
 
 // trade exchanges one unequipped bag weapon for its catalogued peer at a trade NPC.
@@ -644,18 +1311,21 @@ func (g *growth) trade(w *instance, p *player, f *fighter, npcID string) {
 	}
 	progress := g.ensureProgress(p)
 	for index, owned := range progress.bag {
-		if owned.ID == progress.equipped {
+		if g.isEquipped(progress, owned.ID) || owned.Locked {
 			continue
 		}
 		item, ok := g.profile.Items[owned.Item]
-		if !ok || item.TradePeer == "" {
+		if !ok || itemKindOf(item) != kindEquipment || item.TradePeer == "" {
 			continue
 		}
 		peer, ok := g.profile.Items[item.TradePeer]
 		if !ok || peer.ID == item.ID {
 			continue
 		}
+		affixes, perfect := g.rollItemAffixes(peer)
 		progress.bag[index].Item = peer.ID
+		progress.bag[index].Affixes = affixes
+		progress.bag[index].Perfect = perfect
 		f.version++
 		g.combat.emitEvent(combatEvent{
 			Kind: eventTalk, Source: p.ID, Target: npcID, Reason: "traded",
@@ -668,35 +1338,115 @@ func (g *growth) trade(w *instance, p *player, f *fighter, npcID string) {
 	})
 }
 
-func (g *growth) discard(w *instance, p *player, f *fighter, itemID string) {
+func (g *growth) discard(w *instance, p *player, f *fighter, itemID string, count int, hasCount bool) {
 	if !f.alive {
 		g.deny(p, "dead", "", "")
 		return
 	}
 	progress := g.ensureProgress(p)
-	index := -1
-	for i, owned := range progress.bag {
-		if owned.ID == itemID {
-			index = i
-			break
-		}
-	}
+	index := g.bagIndex(progress, itemID)
 	if index < 0 {
 		g.deny(p, "not_owned", "", "")
 		return
 	}
-	if progress.bag[index].Item == g.profile.Player.StarterItem {
+	owned := progress.bag[index]
+	item, ok := g.profile.Items[owned.Item]
+	if !ok {
+		g.deny(p, "not_owned", "", "")
+		return
+	}
+	if item.Starter {
 		g.deny(p, "protected", itemID, "")
 		return
 	}
-	if progress.equipped == itemID {
+	if g.isEquipped(progress, itemID) {
 		g.deny(p, "equipped", itemID, "")
 		return
 	}
-	item := progress.bag[index].Item
-	progress.bag = append(progress.bag[:index], progress.bag[index+1:]...)
+	if owned.Locked {
+		g.deny(p, "locked", itemID, "")
+		return
+	}
+	total := ownedCountOf(owned)
+	remove := total
+	if hasCount {
+		if count < 1 || count > total {
+			g.deny(p, "invalid_count", itemID, "")
+			return
+		}
+		remove = count
+	}
+	if remove >= total {
+		progress.bag = append(progress.bag[:index], progress.bag[index+1:]...)
+	} else {
+		progress.bag[index].Count = total - remove
+	}
 	f.version++
-	g.combat.emitEvent(combatEvent{Kind: eventDiscard, Source: p.ID, Item: item, Drop: itemID, X: p.X, Z: p.Z})
+	g.combat.emitEvent(combatEvent{
+		Kind: eventDiscard, Source: p.ID, Item: owned.Item, Drop: itemID, Count: remove, X: p.X, Z: p.Z,
+	})
+}
+
+// grantSupplyKit issues the content-defined one-time starter kit from a supply
+// NPC. It returns the granted item definition IDs; false means unavailable or
+// already granted or not enough bag space.
+func (g *growth) grantSupplyKit(p *player, f *fighter) ([]string, bool) {
+	if g == nil || p == nil || len(g.profile.Player.SupplyKit) == 0 {
+		return nil, false
+	}
+	progress := g.ensureProgress(p)
+	if progress.supplyKitGranted {
+		return nil, false
+	}
+	// Dry-run the entire kit on a bag copy so a partial grant can never happen.
+	sim := &progressState{
+		bag: copyOwnedItems(progress.bag), currencies: copyCurrencies(progress.currencies),
+		bagCapacity: progress.bagCapacity, bagNext: progress.bagNext,
+	}
+	for _, itemID := range g.profile.Player.SupplyKit {
+		item, ok := g.profile.Items[itemID]
+		if !ok {
+			continue
+		}
+		if itemKindOf(item) == kindEquipment {
+			if !g.canFit(sim, itemID, 1) {
+				return nil, false
+			}
+			sim.bag = append(sim.bag, ownedItem{ID: fmt.Sprintf("sim.%d", len(sim.bag)), Item: itemID})
+		} else if !g.addToBag(sim, itemID, "", 1, false) {
+			return nil, false
+		}
+	}
+	granted := make([]string, 0, len(g.profile.Player.SupplyKit))
+	for index, itemID := range g.profile.Player.SupplyKit {
+		item, ok := g.profile.Items[itemID]
+		if !ok {
+			continue
+		}
+		if itemKindOf(item) != kindEquipment {
+			if !g.addToBag(progress, itemID, "", 1, true) {
+				return nil, false
+			}
+		} else {
+			instance := fmt.Sprintf("kit.%d", index+1)
+			if g.bagIndex(progress, instance) >= 0 {
+				instance = fmt.Sprintf("kit.%d.%d", index+1, len(progress.bag)+1)
+			}
+			for g.bagIndex(progress, instance) >= 0 {
+				instance = g.nextBagID(progress)
+			}
+			affixes, perfect := g.rollItemAffixes(item)
+			progress.bag = append(progress.bag, ownedItem{
+				ID: instance, Item: itemID, Affixes: affixes, Perfect: perfect, New: true,
+			})
+		}
+		granted = append(granted, itemID)
+	}
+	progress.supplyKitGranted = true
+	if f != nil {
+		f.version++
+	}
+	return granted, true
 }
 
 func (g *growth) findOwned(progress *progressState, instance string) (ownedItem, bool) {
@@ -781,7 +1531,7 @@ func (g *growth) tryStartPickup(w *instance, token string, p *player, request *p
 		return false
 	}
 	progress := g.ensureProgress(p)
-	if len(progress.bag) >= g.profile.Player.BagCapacity {
+	if !g.canFit(progress, drop.Item, 1) {
 		g.deny(p, "bag_full", request.DropID, request.RequestID)
 		return false
 	}
@@ -791,7 +1541,25 @@ func (g *growth) tryStartPickup(w *instance, token string, p *player, request *p
 	}
 	original := drop.dropState
 	index := g.removeDrop(drop)
-	progress.bag = append(progress.bag, ownedItem{ID: original.ID, Item: original.Item})
+	item := g.profile.Items[original.Item]
+	bagBefore := copyOwnedItems(progress.bag)
+	bagNextBefore := progress.bagNext
+	instance := ownedItem{ID: original.ID, Item: original.Item, New: true}
+	if itemKindOf(item) == kindEquipment {
+		instance.Affixes, instance.Perfect = g.rollItemAffixes(item)
+	}
+	if !g.addToBagOwned(progress, instance, 1) {
+		// Capacity cannot change between the check above and this insertion, but
+		// restore the drop defensively so no item can ever be lost.
+		drop := &groundDrop{original}
+		g.drops = append(g.drops, nil)
+		copy(g.drops[index+1:], g.drops[index:])
+		g.drops[index] = drop
+		g.dropByID[drop.ID] = drop
+		g.dropVersion++
+		g.deny(p, "bag_full", request.DropID, request.RequestID)
+		return false
+	}
 	progress.pickups = append(progress.pickups, pickupRecord{
 		RequestID: request.RequestID, DropID: original.ID, Item: original.Item,
 	})
@@ -803,6 +1571,7 @@ func (g *growth) tryStartPickup(w *instance, token string, p *player, request *p
 	w.pendingPickup = &activePickup{
 		token: token, characterID: p.ID, requestID: request.RequestID, dropID: original.ID,
 		item: original.Item, original: original, index: index,
+		bagBefore: bagBefore, bagNextBefore: bagNextBefore,
 	}
 	return true
 }
@@ -824,10 +1593,15 @@ func (g *growth) rollbackPickup(w *instance, active *activePickup) {
 	p := w.players[active.token]
 	if p != nil && p.progress != nil {
 		progress := p.progress
-		for i, owned := range progress.bag {
-			if owned.ID == active.dropID {
-				progress.bag = append(progress.bag[:i], progress.bag[i+1:]...)
-				break
+		if active.bagBefore != nil {
+			progress.bag = copyOwnedItems(active.bagBefore)
+			progress.bagNext = active.bagNextBefore
+		} else {
+			for i, owned := range progress.bag {
+				if owned.ID == active.dropID {
+					progress.bag = append(progress.bag[:i], progress.bag[i+1:]...)
+					break
+				}
 			}
 		}
 		for i, record := range progress.pickups {
@@ -857,14 +1631,43 @@ func (g *growth) rollbackPickup(w *instance, active *activePickup) {
 	}
 }
 
+func copyOwnedItems(items []ownedItem) []ownedItem {
+	out := make([]ownedItem, 0, len(items))
+	for _, owned := range items {
+		out = append(out, ownedItem{
+			ID: owned.ID, Item: owned.Item, Count: owned.Count,
+			Affixes: append([]ownedAffix(nil), owned.Affixes...), Perfect: owned.Perfect,
+			Locked: owned.Locked, New: owned.New, Enhance: owned.Enhance,
+		})
+	}
+	return out
+}
+
+func copyEquipment(equipment map[string]string) map[string]string {
+	if len(equipment) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(equipment))
+	for key, instance := range equipment {
+		out[key] = instance
+	}
+	return out
+}
+
 func (g *growth) exportProgress(p *player) *playerProgressState {
 	progress := g.ensureProgress(p)
 	return &playerProgressState{
 		Level: progress.level, XP: progress.xp,
-		Bag:              append([]ownedItem(nil), progress.bag...),
+		Bag:              copyOwnedItems(progress.bag),
 		Equipped:         progress.equipped,
+		Equipment:        copyEquipment(progress.equipment),
 		FirstDropGranted: progress.firstDropGranted,
+		SupplyKitGranted: progress.supplyKitGranted,
 		Pickups:          append([]pickupRecord(nil), progress.pickups...),
+		Currencies:       copyCurrencies(progress.currencies),
+		BagCapacity:      g.capacity(progress),
+		BagNext:          progress.bagNext,
+		Ops:              copyInventoryOps(progress.ops),
 	}
 }
 
@@ -884,28 +1687,119 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 	} else if saved.XP < 0 || saved.XP >= g.xpNext(saved.Level) {
 		return fmt.Errorf("saved xp %d is out of range for level %d", saved.XP, saved.Level)
 	}
-	if len(saved.Bag) < 1 || len(saved.Bag) > player.BagCapacity {
+	baseCapacity := g.baseCapacity()
+	maxCapacity := g.maxCapacity()
+	capacity := baseCapacity
+	if saved.BagCapacity != 0 {
+		if saved.BagCapacity < baseCapacity || saved.BagCapacity > maxCapacity {
+			return fmt.Errorf("saved bag capacity %d is out of range", saved.BagCapacity)
+		}
+		if g.profile.BagExpand != nil && g.profile.BagExpand.Step > 0 &&
+			(saved.BagCapacity-baseCapacity)%g.profile.BagExpand.Step != 0 {
+			return fmt.Errorf("saved bag capacity %d is misaligned", saved.BagCapacity)
+		}
+		capacity = saved.BagCapacity
+	}
+	if len(saved.Bag) < 1 || len(saved.Bag) > capacity {
 		return fmt.Errorf("saved bag size %d is out of range", len(saved.Bag))
 	}
-	seen := make(map[string]bool, len(saved.Bag))
+	itemsByInstance := make(map[string]itemRules, len(saved.Bag))
 	starter := false
+	bagNext := uint64(0)
+	normalizedBag := make([]ownedItem, 0, len(saved.Bag))
 	for _, owned := range saved.Bag {
-		if !validActionID(owned.ID) || seen[owned.ID] {
+		if !validActionID(owned.ID) || itemsByInstance[owned.ID].ID != "" {
 			return fmt.Errorf("saved bag has an invalid or duplicate item instance")
 		}
-		if _, ok := g.profile.Items[owned.Item]; !ok {
+		item, ok := g.profile.Items[owned.Item]
+		if !ok {
 			return fmt.Errorf("saved bag references unknown item %s", owned.Item)
 		}
-		if owned.Item == player.StarterItem {
-			starter = true
+		kind := itemKindOf(item)
+		switch kind {
+		case kindEquipment:
+			if owned.Count > 1  {
+				return fmt.Errorf("saved equipment %s has an invalid count", owned.ID)
+			}
+			if err := g.validateOwnedAffixes(item, owned.Affixes, owned.Perfect); err != nil {
+				return err
+			}
+			if owned.Enhance < 0 || (owned.Enhance > 0 && (owned.Enhance > g.enhanceCap(item) ||
+				(item.AttackBonus <= 0 && item.DefenseBonus <= 0 && item.MaxHPBonus <= 0))) {
+				return fmt.Errorf("saved item %s has an invalid enhance level", owned.ID)
+			}
+			if item.Starter {
+				starter = true
+			}
+			owned.Count = 0
+		case kindConsumable, kindMaterial, kindSpecial:
+			count := owned.Count
+			if count == 0 {
+				count = 1
+			}
+			if count < 1 || count > itemStackMaxOf(item) {
+				return fmt.Errorf("saved stack %s has an invalid count", owned.ID)
+			}
+			if len(owned.Affixes) != 0 || owned.Perfect || owned.Enhance != 0 {
+				return fmt.Errorf("saved stack %s carries equipment fields", owned.ID)
+			}
+			owned.Count = count
+		default:
+			return fmt.Errorf("saved item %s has an invalid kind", owned.ID)
 		}
-		seen[owned.ID] = true
+		if strings.HasPrefix(owned.ID, "bag.") {
+			var sequence uint64
+			if _, err := fmt.Sscanf(owned.ID, "bag.%d", &sequence); err == nil && sequence > bagNext {
+				bagNext = sequence
+			}
+		}
+		itemsByInstance[owned.ID] = item
+		normalizedBag = append(normalizedBag, owned)
 	}
 	if !starter {
 		return fmt.Errorf("saved bag is missing the starter item")
 	}
-	if !seen[saved.Equipped] {
-		return fmt.Errorf("saved equipped item %s is not in the bag", saved.Equipped)
+	if saved.BagNext > bagNext {
+		bagNext = saved.BagNext
+	}
+	if bagNext > math.MaxUint32 {
+		return fmt.Errorf("saved bag sequence is out of range")
+	}
+	slots := g.slotDefs()
+	equipment := make(map[string]string)
+	seenInstances := make(map[string]bool)
+	if len(saved.Equipment) > 0 {
+		for key, instance := range saved.Equipment {
+			category, ok := slotCategoryOf(key, slots)
+			if !ok || instance == "" {
+				return fmt.Errorf("saved equipment has an invalid slot %s", key)
+			}
+			item, ok := itemsByInstance[instance]
+			if !ok {
+				return fmt.Errorf("saved equipped item %s is not in the bag", instance)
+			}
+			if itemKindOf(item) != kindEquipment || item.Slot != category {
+				return fmt.Errorf("saved item %s does not fit slot %s", item.ID, key)
+			}
+			if seenInstances[instance] {
+				return fmt.Errorf("saved equipment repeats item instance %s", instance)
+			}
+			seenInstances[instance] = true
+			equipment[key] = instance
+		}
+		weaponInstance := equipment[slotWeapon]
+		if saved.Equipped != weaponInstance {
+			return fmt.Errorf("saved weapon slot %s differs from equipped %s", weaponInstance, saved.Equipped)
+		}
+	} else if saved.Equipped != "" {
+		item, ok := itemsByInstance[saved.Equipped]
+		if !ok {
+			return fmt.Errorf("saved equipped item %s is not in the bag", saved.Equipped)
+		}
+		if itemKindOf(item) != kindEquipment || item.Slot != slotWeapon {
+			return fmt.Errorf("saved equipped item %s is not a weapon", item.ID)
+		}
+		equipment[slotWeapon] = saved.Equipped
 	}
 	if len(saved.Pickups) > pickupLogLimit {
 		return fmt.Errorf("saved pickup log is too long")
@@ -923,14 +1817,65 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 		seenRequests[record.RequestID] = true
 		seenDrops[record.DropID] = true
 	}
+	knownCurrencies := make(map[string]bool, len(g.profile.Currencies))
+	for _, currency := range g.profile.Currencies {
+		knownCurrencies[currency.ID] = true
+	}
+	currencies := make(map[string]int)
+	for id, value := range saved.Currencies {
+		if !knownCurrencies[id] || value < 0 || value > 1000000000 {
+			return fmt.Errorf("saved currency %s is invalid", id)
+		}
+		currencies[id] = value
+	}
+	if len(saved.Ops) > inventoryOpLogLimit {
+		return fmt.Errorf("saved inventory op log is too long")
+	}
+	seenOpRequests := make(map[string]bool, len(saved.Ops))
+	ops := make([]inventoryOp, 0, len(saved.Ops))
+	for _, entry := range saved.Ops {
+		if !validActionID(entry.RequestID) || seenOpRequests[entry.RequestID] || !validInventoryOp(entry.Op) ||
+			entry.Payload == "" || len(entry.Payload) > 128 || len(entry.Items) > 16 {
+			return fmt.Errorf("saved inventory op log is invalid")
+		}
+		if entry.Item != "" {
+			if _, ok := g.profile.Items[entry.Item]; !ok {
+				return fmt.Errorf("saved inventory op references unknown item %s", entry.Item)
+			}
+		}
+		for _, itemID := range entry.Items {
+			if _, ok := g.profile.Items[itemID]; !ok {
+				return fmt.Errorf("saved inventory op references unknown item %s", itemID)
+			}
+		}
+		seenOpRequests[entry.RequestID] = true
+		entry.Items = append([]string(nil), entry.Items...)
+		ops = append(ops, entry)
+	}
+	equipped := equipment[slotWeapon]
 	p.progress = &progressState{
 		level: saved.Level, xp: saved.XP,
-		bag:              append([]ownedItem(nil), saved.Bag...),
-		equipped:         saved.Equipped,
+		bag:              normalizedBag,
+		equipped:         equipped,
+		equipment:        equipment,
 		firstDropGranted: saved.FirstDropGranted,
+		supplyKitGranted: saved.SupplyKitGranted,
 		pickups:          append([]pickupRecord(nil), saved.Pickups...),
+		currencies:       currencies,
+		bagCapacity:      capacity,
+		bagNext:          bagNext,
+		ops:              ops,
 	}
 	return nil
+}
+
+func validInventoryOp(op string) bool {
+	switch op {
+	case eventUse, eventSplit, eventSalvage, eventExpand, eventEnhance:
+		return true
+	default:
+		return false
+	}
 }
 
 func (g *growth) exportMapState() *mapGrowthState {

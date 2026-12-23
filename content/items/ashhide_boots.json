@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "item.ashhide_boots",
+  "display_name": "烬皮靴",
+  "kind": "equipment",
+  "asset": "asset.gear_ash_boots",
+  "slot": "boots",
+  "rarity": "common",
+  "attack_bonus": 0,
+  "defense_bonus": 2,
+  "max_hp_bonus": 4,
+  "tier": 1,
+  "level_req": 1,
+  "starter": false,
+  "set_id": "set.ashhide"
+}

@@ -204,6 +204,64 @@ def _ui_ready(t, duration, rng):
     return envelope * (first * 0.7 + second)
 
 
+def _ui_use(t, duration, rng):
+    # Potion gulp: two soft liquid bubbles and a faint cork fizz.
+    total = 0.0
+    for offset, frequency, level in ((0.0, 320.0, 1.0), (0.11, 400.0, 0.8), (0.20, 510.0, 0.6)):
+        local = t - offset
+        if local >= 0:
+            envelope = _envelope(local, 0.11, 0.01, 0.07)
+            tone = math.sin(TAU * (frequency + 120.0 * local) * local) * math.exp(-local / 0.045)
+            total += envelope * tone * level
+    fizz = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.03) * 0.18
+    return total * 0.7 + fizz
+
+
+def _ui_lock(t, duration, rng):
+    # Iron latch: sharp click followed by a short low bolt thud.
+    click = math.sin(TAU * 1480.0 * t) * math.exp(-t / 0.007)
+    latch = math.sin(TAU * (420.0 - 160.0 * t) * t) * math.exp(-t / 0.035)
+    grain = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.004) * 0.3
+    return _envelope(t, duration, 0.001, 0.05) * (click * 0.55 + latch * 0.8 + grain)
+
+
+def _ui_split(t, duration, rng):
+    # Two quick bone ticks: separate one stack from another.
+    total = 0.0
+    for offset, frequency, level in ((0.0, 920.0, 1.0), (0.075, 1160.0, 0.8)):
+        local = t - offset
+        if local >= 0:
+            envelope = _envelope(local, 0.06, 0.001, 0.045)
+            total += envelope * math.sin(TAU * frequency * local) * math.exp(-local / 0.018) * level
+    return total * 0.8
+
+
+def _ui_salvage(t, duration, rng):
+    # Forge hammer strike on scrap with a metallic ring and coin shimmer.
+    noise = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.018)
+    thud = math.sin(TAU * (150.0 - 60.0 * t) * t) * math.exp(-t / 0.07)
+    ring = math.sin(TAU * 720.0 * t) * math.exp(-t / 0.09) * 0.4
+    ring2 = math.sin(TAU * 1080.0 * t) * math.exp(-t / 0.06) * 0.24
+    sparkle = 0.0
+    local = t - 0.09
+    if local >= 0:
+        sparkle = math.sin(TAU * 1568.0 * local) * math.exp(-local / 0.08) * 0.35
+    return _envelope(t, duration, 0.002, 0.12) * (noise * 0.4 + thud * 0.85 + ring + ring2 + sparkle)
+
+
+def _ui_enhance(t, duration, rng):
+    # Rising forge chime after a hammer tap: anvil tap + ascending partials.
+    tap = math.sin(TAU * 880.0 * t) * math.exp(-t / 0.02) * 0.5
+    total = tap
+    for index, frequency in enumerate((392.0, 523.25, 659.25, 880.0)):
+        offset = 0.045 + index * 0.04
+        local = t - offset
+        if local >= 0:
+            total += math.sin(TAU * frequency * local) * math.exp(-local / 0.11) * 0.42
+    warmth = math.sin(TAU * 196.0 * t) * math.exp(-t / 0.12) * 0.3
+    return _envelope(t, duration, 0.004, 0.12) * (total + warmth)
+
+
 def _skill_warrior(t, duration, rng):
     # Flame wheel: sweeping air, brass ring and sparse ember crackle.
     sweep = math.sin(TAU * (320.0 * t + 140.0 * t * t / duration)) * math.exp(-t / 0.18)
@@ -457,6 +515,11 @@ CLIPS = {
         "tap": (0.06, _ui_tap),
         "cancel": (0.04, _ui_cancel),
         "ready": (0.14, _ui_ready),
+        "use": (0.32, _ui_use),
+        "lock": (0.12, _ui_lock),
+        "split": (0.14, _ui_split),
+        "salvage": (0.34, _ui_salvage),
+        "enhance": (0.36, _ui_enhance),
     },
 }
 

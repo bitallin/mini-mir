@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.health_potion",
+  "display_name": "烬月药剂",
+  "kind": "consumable",
+  "rarity": "common",
+  "stack_max": 99,
+  "use": {
+    "heal_hp": 60
+  }
+}

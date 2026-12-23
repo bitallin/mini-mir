@@ -114,6 +114,10 @@ static func denial_text(reason: String) -> String:
 			return "初始武器无法丢弃"
 		"equipped":
 			return "已穿戴武器无法丢弃"
+		"wrong_slot":
+			return "装备部位不符"
+		"not_equipped":
+			return "该装备未穿戴"
 		"dead":
 			return "倒地时无法操作"
 		"busy":
@@ -142,6 +146,40 @@ static func denial_text(reason: String) -> String:
 			return "营地内无法决斗"
 		"world_full":
 			return "目标地图已满"
+		"full_hp":
+			return "生命已满"
+		"locked":
+			return "物品已锁定"
+		"not_equipment":
+			return "该物品不是装备"
+		"not_stackable":
+			return "该物品无法堆叠"
+		"invalid_count":
+			return "数量无效"
+		"invalid_items":
+			return "回收列表无效"
+		"invalid_request":
+			return "请求无效"
+		"perfect_protected":
+			return "极品装备受保护"
+		"not_enhanceable":
+			return "该装备无法强化"
+		"enhance_cap":
+			return "强化已达上限"
+		"insufficient_gold":
+			return "金币不足"
+		"insufficient_currency":
+			return "货币不足"
+		"insufficient_items":
+			return "材料不足"
+		"max_capacity":
+			return "行囊已达最大容量"
+		"max_level":
+			return "已达最大等级"
+		"salvage_unavailable":
+			return "当前区域无法回收"
+		"not_consumable":
+			return "该物品无法使用"
 		_:
 			return "无法执行"
 

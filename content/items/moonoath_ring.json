@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "item.moonoath_ring",
+  "display_name": "月誓戒",
+  "kind": "equipment",
+  "asset": "asset.gear_moon_ring",
+  "slot": "ring",
+  "rarity": "epic",
+  "attack_bonus": 7,
+  "defense_bonus": 3,
+  "max_hp_bonus": 12,
+  "tier": 3,
+  "level_req": 10,
+  "starter": false,
+  "affix_pool": [
+    "affix.butcher",
+    "affix.keen",
+    "affix.vital",
+    "affix.guardian"
+  ],
+  "set_id": "set.moonward"
+}

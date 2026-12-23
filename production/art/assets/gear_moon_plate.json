@@ -1,0 +1,48 @@
+{
+  "id": "asset.gear_moon_plate",
+  "display_name": "月卫胸甲",
+  "category": "gear",
+  "version": 1,
+  "seed": 503,
+  "purpose": "equipment_base_gear",
+  "generator": "gear",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "character_space",
+  "attachment_socket": "character_space",
+  "slot": "armor",
+  "style": "cuirass",
+  "materials": [
+    "GearMoonMetal",
+    "GearMoonCloth"
+  ],
+  "palette": {
+    "base": "7b86a8",
+    "base_dark": "3d4560",
+    "base_light": "c3cde6",
+    "trim": "d6c38a",
+    "glow": "b48cff",
+    "leather": "2d2a45",
+    "deep": "121324"
+  },
+  "geometry": {
+    "chest_half_width_m": 0.235,
+    "chest_half_depth_m": 0.158,
+    "waist_half_width_m": 0.185,
+    "waist_half_depth_m": 0.132,
+    "bottom_z_m": 0.92,
+    "top_z_m": 1.4,
+    "shoulder_pad_m": 0.072,
+    "trim_width_m": 0.032
+  },
+  "budget": {
+    "triangles": 1500,
+    "materials": 2,
+    "bytes": 460000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.82
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "item.embertear_pendant",
+  "display_name": "余烬泪坠",
+  "kind": "equipment",
+  "asset": "asset.gear_ash_amulet",
+  "slot": "necklace",
+  "rarity": "rare",
+  "attack_bonus": 4,
+  "defense_bonus": 2,
+  "max_hp_bonus": 8,
+  "tier": 2,
+  "level_req": 4,
+  "starter": false,
+  "affix_pool": [
+    "affix.keen",
+    "affix.precise",
+    "affix.guardian",
+    "affix.vital"
+  ],
+  "set_id": "set.emberforge"
+}

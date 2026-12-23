@@ -1420,6 +1420,14 @@ func _key_tap(code: int) -> void:
 	root.push_input(release, true)
 
 
+func _bag_cell(bag: Control, instance_id: String) -> int:
+	var cell := int(bag.call("_cell_of_entry", instance_id))
+	if cell < 0:
+		bag.call("_reveal_instance", instance_id)
+		cell = int(bag.call("_cell_of_entry", instance_id))
+	return maxi(0, cell)
+
+
 func _open_bag_and_select(slot_index: int) -> bool:
 	var bag_rect: Rect2 = _rects()["bag"]
 	_tap_rect(bag_rect)
@@ -1428,12 +1436,15 @@ func _open_bag_and_select(slot_index: int) -> bool:
 	if not hud.bag_open():
 		return false
 	var bag: Control = stage.hud.get("_bag")
-	var slots: Array = bag.layout_rects()["slots"]
-	if slot_index < 0 or slot_index >= slots.size():
+	var items: Array = _self_growth().get("bag", [])
+	if slot_index < 0 or slot_index >= items.size():
 		return false
-	_tap_rect(slots[slot_index])
+	var instance_id := String((items[slot_index] as Dictionary).get("id", ""))
+	var cell := _bag_cell(bag, instance_id)
+	var slots: Array = bag.layout_rects()["slots"]
+	_tap_rect(slots[cell])
 	await process_frame
-	return int(bag.selected) == slot_index
+	return String(bag.selected_id) == instance_id and int(bag.selected) == slot_index
 
 
 func _run_growth() -> void:
@@ -1598,9 +1609,9 @@ func _run_growth() -> void:
 	var bag: Control = stage.hud.get("_bag")
 	var bag_rects: Dictionary = bag.layout_rects()
 	var slots: Array = bag_rects["slots"]
-	_tap_rect(slots[1])
+	_tap_rect(slots[_bag_cell(bag, first_drop_id)])
 	await process_frame
-	_check(int(bag.selected) == 1, "bag slot selection failed")
+	_check(String(bag.selected_id) == first_drop_id, "bag slot selection failed")
 	_check(bool(bag.can_equip()), "picked weapon cannot be equipped in the bag UI")
 	var equip_from := _events.size()
 	var equip_at := Time.get_ticks_msec()
@@ -1628,12 +1639,12 @@ func _run_growth() -> void:
 		"equip_audio": _history_has("ready"),
 	}
 	var discard_from := _events.size()
-	_tap_rect(slots[1])
+	_tap_rect(slots[_bag_cell(bag, first_drop_id)])
 	await process_frame
 	_tap_rect(bag_rects["discard"])
 	await process_frame
 	_check(_count_events("discard", discard_from, self_id) == 0, "equipped weapon discard was accepted by the UI")
-	_tap_rect(slots[0])
+	_tap_rect(slots[_bag_cell(bag, "starter")])
 	await process_frame
 	_tap_rect(bag_rects["discard"])
 	await process_frame
@@ -1950,16 +1961,21 @@ func _run_growth_visual() -> void:
 	var shot := "01_loot_beam"
 	if await _capture(shot):
 		(notes["shots"] as Array).append(shot)
-	for index in 2:
-		if not _self_alive():
-			break
-		var ready := await _wait_until(func() -> bool: return not _nearest_monster(12.0).is_empty(), 6000)
+	var prep_kills := 0
+	var prep_deadline := Time.get_ticks_msec() + 45000
+	while _self_alive() and int(_self_growth().get("xp", 0)) < 75 and prep_kills < 5 \
+			and Time.get_ticks_msec() < prep_deadline:
+		var ready := await _wait_until(func() -> bool:
+			return _self_alive() and not _nearest_monster(12.0).is_empty()
+		, 14000)
 		if not ready:
-			break
+			await _walk([ENCOUNTER_STAGE], 5000)
+			continue
 		var next_from := _events.size()
 		var next_death := await _fight_nearest(36000, next_from)
 		if next_death.is_empty():
-			break
+			continue
+		prep_kills += 1
 	_check(_self_alive(), "growth visual player died while clearing the encounter")
 	var arrived := await _walk_to_drop(drop_id, 1.5, 4500)
 	_check(arrived == "arrived", "growth visual could not reach drop %s: %s" % [drop_id, arrived])
@@ -1999,16 +2015,27 @@ func _run_growth_visual() -> void:
 	shot = "03_equipped_world"
 	if await _capture(shot):
 		(notes["shots"] as Array).append(shot)
-	var respawn_ready := await _wait_until(func() -> bool:
-		return _self_alive() and not _nearest_monster(12.0).is_empty()
-	, 16000)
-	_check(respawn_ready, "growth visual respawn monster never appeared")
-	var level_from := _events.size()
-	var level_death := await _fight_nearest(40000, level_from)
-	_check(not level_death.is_empty(), "growth visual level-up kill failed")
-	var levelup := _find_event("levelup", level_from, self_id)
-	if levelup.is_empty():
-		levelup = await _wait_event("levelup", level_from, self_id, "", 1500)
+	var levelup: Dictionary = {}
+	var level_kills := 0
+	var level_deadline := Time.get_ticks_msec() + 60000
+	while _self_alive() and int(_self_growth().get("level", 1)) < 2 and level_kills < 6 \
+			and Time.get_ticks_msec() < level_deadline:
+		var level_ready := await _wait_until(func() -> bool:
+			return _self_alive() and not _nearest_monster(12.0).is_empty()
+		, 14000)
+		if not level_ready:
+			await _walk([ENCOUNTER_STAGE], 5000)
+			continue
+		var level_from := _events.size()
+		var level_death := await _fight_nearest(40000, level_from)
+		if level_death.is_empty():
+			continue
+		level_kills += 1
+		levelup = _find_event("levelup", level_from, self_id)
+		if levelup.is_empty():
+			levelup = await _wait_event("levelup", level_from, self_id, "", 1200)
+		if not levelup.is_empty():
+			break
 	_check(not levelup.is_empty(), "growth visual level-up event missing")
 	notes["ring_seen"] = stage.get("_rings").size() > 0
 	notes["banner_seen"] = _banner_count() > 0

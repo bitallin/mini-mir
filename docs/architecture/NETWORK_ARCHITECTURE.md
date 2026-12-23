@@ -107,3 +107,28 @@ PostgreSQL 保存角色 ID 和续接令牌 SHA-256 摘要，并在同一检查�
 边界要求覆盖版本不匹配、消息超限、过期会话、非法目标、跨区服请求、重复与乱序输入、断线后错误预测。接入层限制连接、消息尺寸和命令率。服务端验证字段、身份、范围、所有权和冷却。客户端遇到未知协议主版本走更新提示。
 
 WebSocket 的 TCP 有序交付在丢包时会延迟后续状态。用同一套命令轨迹在 RTT 量级 40、150、300 ms，丢包 0、1%、3% 时测量输入确认、p95 延迟、位置修正与队列水位。若代表性弱网在合并快照、降流量及插值调优后仍持续超出 [预算](../standards/PERFORMANCE_BUDGET.md)，用相同场景试验 ENet 或其他支持不可靠状态通道的传输，业务命令与状态接口保持稳定。
+
+## 多槽装备与词缀协议扩展（协议 2 加法，2026-12-23）
+
+- **成长快照（本人）**：`combat.players[].growth` 在既有 `level/xp/xp_next/attack/equipped/bag` 上增加 `defense`、`max_hp`（旧服务端缺省按 0 兼容）与 `equipment:{slot:instance_id}`（11 槽键：`weapon/helmet/armor/necklace/bracelet_1/bracelet_2/ring_1/ring_2/belt/boots/medal`）；`equipped` 继续表示武器槽实例 ID，旧存档/旧快照无 `equipment` 时由客户端按 `weapon=equipped` 推导，服务端恢复旧档同理。`bag[]` 实例增加可选 `affixes:[{id,stat,value}]`（≤4、stat ∈ `attack/defense/max_hp`、value 1–100、同实例 id 不重复）与 `perfect:bool`（无词缀时不得为 true）。
+- **公开摘要（他人）**：`growth` 保持 `{level,item,gear?}`；`item` 为武器定义 ID，`gear` 为槽位→物品定义 ID 映射（≤64 字符/项），仍不包含行囊、详细属性、词缀或经验。
+- **动作**：`equip`/`unequip` 支持可选 `slot`（仅这两个动作允许，其他动作带 `slot` 整包拒绝）；`equip` 校验等级（`level_too_low`）、槽位类别（`wrong_slot`）、持有（`not_owned`）；`unequip` 校验持有与已穿戴（`not_equipped`）。丢弃/交易保护已穿戴实例（`equipped`）。
+- **事件**：`equip`/`unequip` 增加 `slot`；`talk`（`reason="supplied"`）增加 `items:[item_id...]`（补给定义 ID 列表，≤16）。`denied` 新增 `wrong_slot`/`not_equipped` 文案。
+- **校验与兼容**：客户端 `world_connection.gd` 对槽位键/实例唯一性/`weapon==equipped`/词缀范围与重复/摘要 gear 键值严格校验，失败整包拒绝且不污染状态；旧协议快照与旧单武器存档继续可用。
+
+## 背包系统协议扩展（协议 2 加法，2026-12-23）
+
+复用既有 WebSocket、协议版本 2、20 Hz 权威 Tick 与 `combat` 子视图；所有新字段可选并经严格解码/互斥校验，畸形输入关闭连接。经济写入仍随 PostgreSQL 检查点事务提交（Schema v8 无迁移，状态在 `progress_state` JSONB）。
+
+- **成长快照（本人）**：`combat.players[].growth` 新增 `currencies`（当前配置货币，`gold`/`moon_essence`，缺省按 0 归一化）与 `bag_capacity`（200–400 范围校验）；`bag[]` 实例子段 `count`（1..`stack_max`，装备为 1）、`locked`、`new`、`enhance`（0..15）沿用加法、缺省时客户端归一化为 `false/0/1`；容量与条目数严格校验，旧快照缺失时按初始 200/旧默认值兼容。
+- **动作（`action` + `action_seq`）**：
+  - `use`：`item_id` + `request_id`，互斥其他字段；消耗品/特殊物品按定义回血或加经验，满血/满级/锁定/不可使用拒绝，扣减所在堆叠并记录 ops。
+  - `lock`：`item_id` + `locked` 布尔；`seen`：`item_id`（清除 `new`）；`sort`：无附加字段（一键整理合并未锁定堆叠并规范排序）；三者不入幂等 ops。
+  - `split`：`item_id` + `request_id` + `count`（1–999，且 `< 当前数量`）；生成 `bag.N` 新实例并记录 ops。
+  - `salvage`：`request_id` + `items`（1–200 个互不重复合法实例 ID）+ 可选 `include_perfect` 布尔；单件/批量同一动作，极点保护默认拒绝并要求显式确认。
+  - `expand`：`request_id`，按配置 `bag_expand` 扣金币并增加容量（步长 20，上限 300）。
+  - `enhance`：`item_id` + `request_id`，按等阶上限与配置成本扣金币/材料并提升 `enhance`，只放大非零基础属性。
+  - `discard`：既有动作扩展可选 `count`（1–999）；缺省丢弃整堆，UI 当前整堆两步确认（部分丢弃先拆分）。
+- **幂等与重放**：`use/split/salvage/expand/enhance` 的 `request_id` 与操作载荷哈希写入 `progress_state.inventory_ops`（上限 32 条，记录 `op/item/drop/count/gold/moon_essence/capacity/enhance/items`）；同键同载荷重放原结果事件并带 `reason:"duplicate"`（客户端不重复播放浮字/音效），同键异载荷返回 `denied.reason:"request_conflict"`。客户端 `WorldConnection` 的 pending/inflight 同签名动作（动作 + 实例 + 条数 + 选中项等）在本地即拒绝，防双击/连点重复发送。
+- **事件**：`combat.events` 新增 `use/lock/seen/split/sort/salvage/expand/enhance`，沿用 `seq` 游标与观察者裁剪，并加法携带 `count/gold/moon_essence/capacity/enhance/items/drop/item` 与 `reason`（`locked/unlocked/duplicate` 等）；`denied.reason` 扩展 `full_hp/locked/not_equipment/not_stackable/invalid_count/invalid_items/invalid_request/perfect_protected/not_enhanceable/enhance_cap/insufficient_gold/insufficient_currency/insufficient_items/max_capacity/max_level/salvage_unavailable/not_consumable`。
+- **权威校验与兼容**：回收校验存活/持有/非初始/未穿戴/未锁定/极品策略、产出与模拟材料入包容量，任一失败整体拒绝不改状态；使用/拆分/整理/扩容/强化同样先校验再原子更新进度并记录 ops；`exportProgress`/`restoreProgress` 校验容量、堆叠数量、词缀/极品、强化、货币、ops 日志与引用，并修复导出深拷贝保留堆叠/锁定/新标记/强化字段。旧档缺失字段归一化兼容，旧快照/旧客户端保持可解析；真机触控与既有首屏帧时预算见评审证据。

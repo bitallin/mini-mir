@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.serla_tidescepter",
   "display_name": "瑟拉潮汐权杖",
+  "kind": "equipment",
   "asset": "asset.serla_tidescepter",
   "slot": "weapon",
   "rarity": "epic",

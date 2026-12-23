@@ -449,14 +449,14 @@ func (a *automation) drivePlayer(w *instance, p *player, f *fighter) {
 	var drop *groundDrop
 	if w.growth != nil {
 		progress := w.growth.ensureProgress(p)
-		if len(progress.bag) < w.growth.profile.Player.BagCapacity && w.pendingPickup == nil && p.pickupRequest == nil {
+		if w.pendingPickup == nil && p.pickupRequest == nil {
 			scan := autoDropScanM
 			if w.layout.InterestRadiusM > scan {
 				scan = w.layout.InterestRadiusM
 			}
 			best := math.Inf(1)
 			for _, candidate := range w.growth.drops {
-				if candidate.Owner != p.ID {
+				if candidate.Owner != p.ID || !w.growth.canFit(progress, candidate.Item, 1) {
 					continue
 				}
 				dist := math.Hypot(p.X-candidate.X, p.Z-candidate.Z)

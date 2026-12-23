@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.magma_heart_axe",
   "display_name": "熔心战斧",
+  "kind": "equipment",
   "asset": "asset.magma_heart_axe",
   "slot": "weapon",
   "rarity": "epic",

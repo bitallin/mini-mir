@@ -1,0 +1,45 @@
+{
+  "id": "asset.gear_ember_helm",
+  "display_name": "余烬锻盔",
+  "category": "gear",
+  "version": 1,
+  "seed": 505,
+  "purpose": "equipment_base_gear",
+  "generator": "gear",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "character_space",
+  "attachment_socket": "character_space",
+  "slot": "helmet",
+  "style": "greathelm",
+  "materials": [
+    "GearEmberMetal",
+    "GearEmberTrim"
+  ],
+  "palette": {
+    "base": "6f737b",
+    "base_dark": "383b42",
+    "base_light": "a8adb8",
+    "trim": "d39a4e",
+    "glow": "ff8a3c",
+    "leather": "3a2922",
+    "deep": "17120f"
+  },
+  "geometry": {
+    "head_radius_x_m": 0.148,
+    "head_radius_y_m": 0.158,
+    "bottom_z_m": 1.5,
+    "top_z_m": 1.76,
+    "crest_height_m": 0.105
+  },
+  "budget": {
+    "triangles": 1500,
+    "materials": 2,
+    "bytes": 460000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.82
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

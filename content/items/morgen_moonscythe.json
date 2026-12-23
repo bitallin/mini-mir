@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.morgen_moonscythe",
   "display_name": "莫尔根月镰",
+  "kind": "equipment",
   "asset": "asset.morgen_moonscythe",
   "slot": "weapon",
   "rarity": "epic",

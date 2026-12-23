@@ -44,6 +44,8 @@ func _initialize() -> void:
 	await _check_interaction()
 	await _check_targeting()
 	await _check_growth_interaction()
+	await _check_equipment_panel_extras()
+	await _check_inventory_panel()
 	await _check_phase6_controls()
 	await _check_phase7_controls()
 	await _check_phase8_bulletin()
@@ -71,6 +73,11 @@ func _make_camera() -> Camera3D:
 
 func _fail(message: String) -> void:
 	errors.append(message)
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_fail(message)
 
 
 func _rect_inside(inner: Rect2, outer: Rect2) -> bool:
@@ -445,6 +452,16 @@ func _check_growth_interaction() -> void:
 	await process_frame
 	if hud.bag_open():
 		_fail("Escape did not close the bag")
+	# The top-nav character entry opens the same character/equipment panel.
+	var nav_slots: Array = hud.layout_rects()["nav_slots"]
+	_tap((nav_slots[3] as Rect2).get_center(), 40)
+	await process_frame
+	if not hud.bag_open():
+		_fail("character nav button did not open the panel")
+	_key(KEY_ESCAPE)
+	await process_frame
+	if hud.bag_open():
+		_fail("Escape did not close the panel after nav open")
 	_key(KEY_B)
 	await process_frame
 	if not hud.bag_open():
@@ -452,7 +469,7 @@ func _check_growth_interaction() -> void:
 	var equipped_requests: Array[String] = []
 	var discard_requests: Array[String] = []
 	hud.equip_requested.connect(func(item_id: String) -> void: equipped_requests.append(item_id))
-	hud.discard_requested.connect(func(item_id: String) -> void: discard_requests.append(item_id))
+	hud.discard_requested.connect(func(item_id: String, _count: int) -> void: discard_requests.append(item_id))
 	hud.set_self_state(_growth_state("starter", 60, [starter, drop_one, drop_two]), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
 	await process_frame
 	var bag: Control = hud.get("_bag")
@@ -460,14 +477,15 @@ func _check_growth_interaction() -> void:
 		_fail("bag node missing or closed on state update")
 		return
 	var bag_rects: Dictionary = bag.layout_rects()
+	_check_panel_layout(bag_rects)
 	var slots: Array = bag_rects["slots"]
-	_tap((slots[1] as Rect2).get_center(), 42)
+	_tap((slots[_cell_for(bag, "drop.1")] as Rect2).get_center(), 42)
 	await process_frame
-	if int(bag.selected) != 1:
+	if String(bag.selected_id) != "drop.1":
 		_fail("tapping a bag slot did not select it")
-	_tap((slots[5] as Rect2).get_center(), 41)
+	_tap((slots[20] as Rect2).get_center(), 41)
 	await process_frame
-	if int(bag.selected) != 1:
+	if String(bag.selected_id) != "drop.1":
 		_fail("tapping an empty bag slot changed selection")
 	_tap((bag_rects["equip"] as Rect2).get_center(), 43)
 	await process_frame
@@ -484,14 +502,14 @@ func _check_growth_interaction() -> void:
 	if not discard_requests.is_empty() or bool(bag.confirm_discard):
 		_fail("equipped item discard was accepted")
 	# Starter item cannot be discarded.
-	_tap((slots[0] as Rect2).get_center(), 45)
+	_tap((slots[_cell_for(bag, "starter")] as Rect2).get_center(), 45)
 	await process_frame
 	_tap((bag_rects["discard"] as Rect2).get_center(), 46)
 	await process_frame
 	if not discard_requests.is_empty() or bool(bag.confirm_discard):
 		_fail("starter item discard was accepted")
 	# Unequipped rare item needs a second tap to confirm.
-	_tap((slots[2] as Rect2).get_center(), 47)
+	_tap((slots[_cell_for(bag, "drop.2")] as Rect2).get_center(), 47)
 	await process_frame
 	_tap((bag_rects["discard"] as Rect2).get_center(), 48)
 	await process_frame
@@ -674,6 +692,648 @@ func _check_growth_interaction() -> void:
 	if hud.bag_open() or not hud.drop_views.is_empty() or hud.has_growth:
 		_fail("offline transition did not clear bag/drops/growth")
 
+
+func _cell_for(bag: Control, instance_id: String) -> int:
+	var cell := int(bag.call("_cell_of_entry", instance_id))
+	if cell < 0:
+		_fail("instance %s is not visible on the current bag page" % instance_id)
+		return 0
+	return cell
+
+
+func _check_panel_layout(bag_rects: Dictionary) -> void:
+	var area: Rect2 = hud.layout_rects()["area"]
+	var panel: Rect2 = bag_rects["panel"]
+	if not _rect_inside(panel, area):
+		_fail("equipment panel is outside the safe area: %s vs %s" % [panel, area])
+	var panel_parts := ["close", "preview", "preview_inner", "preview_toggle", "stats",
+		"sets_panel", "slots_panel", "bag_panel", "card", "detail_icon", "equip", "discard",
+		"expand", "capacity", "salvage_toggle", "slot_filter", "level_filter", "sort_button",
+		"pager_prev", "pager_next", "sort_all", "action_enhance", "action_lock",
+		"action_salvage", "action_split"]
+	for key in panel_parts:
+		if not bag_rects.has(key) or not _rect_inside(bag_rects[key], panel):
+			_fail("equipment panel part outside panel: %s" % key)
+	for key in ["preview_inner"]:
+		if not _rect_inside(bag_rects[key], bag_rects["preview"]):
+			_fail("preview viewport outside preview frame")
+	if not _rect_inside(bag_rects["detail_icon"], bag_rects["card"]) \
+			or not _rect_inside(bag_rects["equip"], bag_rects["card"]) \
+			or not _rect_inside(bag_rects["discard"], bag_rects["card"]):
+		_fail("detail controls outside detail card")
+	var actions := ["equip", "action_enhance", "action_lock", "action_salvage", "action_split", "discard"]
+	for index in actions.size():
+		if not _rect_inside(bag_rects[actions[index]], bag_rects["card"]):
+			_fail("action button outside detail card: %s" % actions[index])
+		for other in range(index + 1, actions.size()):
+			if _overlaps(bag_rects[actions[index]], bag_rects[actions[other]]):
+				_fail("action buttons overlap: %s / %s" % [actions[index], actions[other]])
+	for pair in [["preview", "preview_toggle"], ["preview_toggle", "stats"],
+			["stats", "sets_panel"], ["preview", "slots_panel"], ["stats", "slots_panel"],
+			["sets_panel", "slots_panel"], ["slots_panel", "bag_panel"], ["slots_panel", "card"],
+			["bag_panel", "card"], ["preview", "bag_panel"], ["stats", "bag_panel"],
+			["sets_panel", "bag_panel"], ["sets_panel", "card"]]:
+		if _overlaps(bag_rects[pair[0]], bag_rects[pair[1]]):
+			_fail("equipment panel regions overlap: %s / %s" % pair)
+	var tabs: Array = bag_rects["tabs"]
+	if tabs.size() != 5:
+		_fail("bag panel should expose 5 category tabs")
+	for index in tabs.size():
+		if not _rect_inside(tabs[index], bag_rects["bag_panel"]):
+			_fail("category tab %d outside bag panel" % index)
+		if index > 0 and _overlaps(tabs[index - 1], tabs[index]):
+			_fail("category tabs overlap at %d" % index)
+	var quality_chips: Array = bag_rects["quality_chips"]
+	if quality_chips.size() != 4:
+		_fail("bag panel should expose 4 quality filter chips")
+	for index in quality_chips.size():
+		if not _rect_inside(quality_chips[index], bag_rects["bag_panel"]):
+			_fail("quality chip %d outside bag panel" % index)
+	var slot_rows: Array = bag_rects["slot_rows"]
+	if slot_rows.size() != 11:
+		_fail("equipment panel should expose 11 paper-doll rows")
+	for index in slot_rows.size():
+		if not _rect_inside(slot_rows[index], bag_rects["slots_panel"]):
+			_fail("paper-doll row %d outside slots panel" % index)
+		if index > 0 and _overlaps(slot_rows[index - 1], slot_rows[index]):
+			_fail("paper-doll rows overlap at %d" % index)
+	var grid: Array = bag_rects["slots"]
+	if grid.size() != 36:
+		_fail("equipment panel should expose 36 bag slots per page, got %d" % grid.size())
+	for index in grid.size():
+		if not _rect_inside(grid[index], bag_rects["bag_panel"]):
+			_fail("bag slot %d outside bag panel" % index)
+		for other in range(index + 1, grid.size()):
+			if _overlaps(grid[index], grid[other]):
+				_fail("bag slots overlap: %d / %d" % [index, other])
+				break
+
+
+func _check_equipment_panel_extras() -> void:
+	hud.set_online(true)
+	var items: Dictionary = hud.get("growth_items")
+	var epic_def := {
+		"id": "item.test_epic_ring", "display_name": "测试月戒", "asset": "asset.gear_moon_ring",
+		"slot": "ring", "rarity": "epic", "attack_bonus": 5, "defense_bonus": 2,
+		"max_hp_bonus": 8, "tier": 3, "level_req": 1, "starter": false,
+		"affix_pool": ["affix.keen", "affix.vital"],
+	}
+	var rare_def := {
+		"id": "item.test_rare_ring", "display_name": "测试铜戒", "asset": "asset.gear_ash_ring",
+		"slot": "ring", "rarity": "rare", "attack_bonus": 2, "defense_bonus": 0,
+		"max_hp_bonus": 0, "tier": 1, "level_req": 1, "starter": false,
+		"affix_pool": ["affix.keen"],
+	}
+	items["item.test_epic_ring"] = epic_def
+	items["item.test_rare_ring"] = rare_def
+	var starter: Dictionary = {"id": "starter", "item": "item.moss_iron_spear"}
+	var epic_entry := {
+		"id": "drop.epic", "item": "item.test_epic_ring",
+		"affixes": [
+			{"id": "affix.keen", "stat": "attack", "value": 6},
+			{"id": "affix.vital", "stat": "max_hp", "value": 20},
+		],
+		"perfect": true,
+	}
+	var rare_entry := {
+		"id": "drop.ring", "item": "item.test_rare_ring",
+		"affixes": [{"id": "affix.keen", "stat": "attack", "value": 3}], "perfect": false,
+	}
+	var state := _growth_state("starter", 60, [starter, epic_entry, rare_entry])
+	hud.set_self_state(state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_key(KEY_B)
+	await process_frame
+	var bag: Control = hud.get("_bag")
+	if bag == null or not bag.is_open():
+		_fail("panel did not open for epic two-affix state")
+		return
+	var bag_rects: Dictionary = bag.layout_rects()
+	var slot_rows: Array = bag_rects["slot_rows"]
+	var slots: Array = bag_rects["slots"]
+	# Targeting an empty paired slot and cancelling with a second tap.
+	_tap((slot_rows[6] as Rect2).get_center(), 61)
+	await process_frame
+	if String(bag.get("selected_slot")) != "ring_1" or int(bag.get("selected")) != -1:
+		_fail("empty paired slot did not enter target prompt state")
+	_tap((slot_rows[6] as Rect2).get_center(), 62)
+	await process_frame
+	if not String(bag.get("selected_slot")).is_empty():
+		_fail("second tap on empty slot did not cancel the target")
+	# Select the two-affix epic ring and equip into the chosen slot.
+	_tap((slot_rows[6] as Rect2).get_center(), 63)
+	_tap((slots[_cell_for(bag, "drop.epic")] as Rect2).get_center(), 64)
+	await process_frame
+	if String(bag.get("selected_id")) != "drop.epic" or String(bag.get("selected_slot")) != "ring_1":
+		_fail("epic ring selection lost the targeted slot")
+	if not bool(bag.can_equip()):
+		_fail("two-affix epic ring should be equippable")
+	var slot_equips: Array = []
+	var unequips: Array = []
+	var legacy_equips: Array = []
+	hud.equip_slot_requested.connect(func(item_id: String, slot: String) -> void:
+		slot_equips.append([item_id, slot]))
+	hud.unequip_requested.connect(func(item_id: String, slot: String) -> void:
+		unequips.append([item_id, slot]))
+	hud.equip_requested.connect(func(item_id: String) -> void: legacy_equips.append(item_id))
+	_tap((bag_rects["equip"] as Rect2).get_center(), 65)
+	await process_frame
+	if slot_equips != [["drop.epic", "ring_1"]] or not legacy_equips.is_empty():
+		_fail("slot-targeted equip did not emit equip_slot_requested: %s %s" % [slot_equips, legacy_equips])
+	var equipped := _growth_state("starter", 77, [starter, epic_entry, rare_entry])
+	equipped["growth"]["equipment"] = {"weapon": "starter", "ring_1": "drop.epic"}
+	equipped["growth"]["defense"] = 2
+	equipped["growth"]["max_hp"] = 148
+	hud.set_self_state(equipped, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	if String(bag.get("selected_id")) != "drop.epic":
+		_fail("state update lost the selected epic ring")
+	_tap((bag_rects["equip"] as Rect2).get_center(), 66)
+	await process_frame
+	if unequips != [["drop.epic", "ring_1"]]:
+		_fail("equipped item primary button did not emit unequip_requested: %s" % [unequips])
+	_key(KEY_ESCAPE)
+	await process_frame
+	if hud.bag_open():
+		_fail("panel did not close after epic two-affix check")
+
+
+
+func _inventory_test_state() -> Dictionary:
+	var bag_entries: Array = [
+		{"id": "starter", "item": "item.moss_iron_spear"},
+		{"id": "eq.armor", "item": "item.ashhide_vest", "enhance": 1},
+		{"id": "eq.helm", "item": "item.ashhide_helm", "new": true},
+		{"id": "rare.bracer", "item": "item.emberforged_bracer",
+			"affixes": [{"id": "affix.keen", "stat": "attack", "value": 4}], "new": true},
+		{"id": "epic.ring", "item": "item.moonoath_ring", "perfect": true, "new": true},
+		{"id": "locked.plate", "item": "item.emberforged_plate", "locked": true},
+		{"id": "perfect.vest", "item": "item.ashhide_vest", "perfect": true},
+		{"id": "common.helm", "item": "item.ashhide_helm"},
+		{"id": "potion.1", "item": "item.health_potion", "count": 3, "new": true},
+		{"id": "potion.2", "item": "item.greater_potion", "count": 2},
+		{"id": "potion.locked", "item": "item.health_potion", "count": 2, "locked": true},
+		{"id": "mat.dust", "item": "item.ember_dust", "count": 5, "new": true},
+		{"id": "mat.shard", "item": "item.moon_shard", "count": 2},
+		{"id": "special.tome", "item": "item.night_tome", "count": 2},
+	]
+	for index in 26:
+		bag_entries.append({"id": "fill.%d" % index, "item": "item.bogfang_cleaver", "new": index < 3})
+	return {
+		"id": "self", "hp": 40, "max_hp": 180, "alive": true, "swing": 0, "respawn": 0,
+		"growth": {
+			"level": 5, "xp": 20, "xp_next": 260, "attack": 88, "defense": 12, "max_hp": 180,
+			"equipped": "starter", "equipment": {"weapon": "starter", "armor": "eq.armor"},
+			"currencies": {"gold": 500, "moon_essence": 20}, "bag_capacity": 200,
+			"bag": bag_entries,
+		},
+	}
+
+
+func _set_bag_entry_fields(state: Dictionary, instance_id: String, fields: Dictionary) -> void:
+	var growth: Dictionary = state["growth"]
+	for entry_item in growth.get("bag", []):
+		if entry_item is Dictionary and String((entry_item as Dictionary).get("id", "")) == instance_id:
+			for key in fields.keys():
+				(entry_item as Dictionary)[key] = fields[key]
+			return
+
+
+func _reset_bag_view(bag: Control) -> void:
+	bag.set("filter_kind", "all")
+	bag.set("filter_quality", "all")
+	bag.set("filter_slot", "all")
+	bag.set("filter_level", "all")
+	bag.set("sort_key", "quality")
+	bag.set("page", 0)
+	bag.call("_refresh_view")
+
+
+func _select_panel_entry(bag: Control, instance_id: String) -> bool:
+	var cell := int(bag.call("_cell_of_entry", instance_id))
+	if cell < 0:
+		bag.call("_reveal_instance", instance_id)
+		cell = int(bag.call("_cell_of_entry", instance_id))
+	if cell < 0:
+		return false
+	var slots: Array = bag.layout_rects()["slots"]
+	_tap((slots[cell] as Rect2).get_center(), 300)
+	await process_frame
+	return String(bag.get("selected_id")) == instance_id
+
+
+func _check_inventory_panel() -> void:
+	hud.set_online(true)
+	hud.set_self_state(_inventory_test_state(), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_key(KEY_B)
+	await process_frame
+	var bag: Control = hud.get("_bag")
+	if bag == null or not bag.is_open():
+		_fail("inventory panel did not open for the synthetic inventory state")
+		return
+	var rects: Dictionary = bag.layout_rects()
+	_check(int(bag.get("capacity")) == 200, "bag capacity rule not applied: %d" % int(bag.get("capacity")))
+	_check(int((bag.get("_view_cache") as Array).size()) == 40,
+		"all tab view size mismatch: %d" % int((bag.get("_view_cache") as Array).size()))
+	_check(int(bag.call("_pager_count")) == 2, "pagination should have 2 pages for 40 items")
+	# Pagination.
+	_tap((rects["pager_next"] as Rect2).get_center(), 301)
+	await process_frame
+	_check(int(bag.get("page")) == 1, "pager next did not move to page 2")
+	_check(not (bag.call("_entry_at_cell", 0) as Dictionary).is_empty(), "page 2 first cell is empty")
+	_check((bag.call("_entry_at_cell", 4) as Dictionary).is_empty(), "page 2 should hold 4 items")
+	_tap((rects["pager_prev"] as Rect2).get_center(), 302)
+	await process_frame
+	_check(int(bag.get("page")) == 0, "pager prev did not return to page 1")
+	# Category tabs.
+	var tabs: Array = rects["tabs"]
+	_tap((tabs[2] as Rect2).get_center(), 303)
+	await process_frame
+	_check(String(bag.get("filter_kind")) == "material" and int((bag.get("_view_cache") as Array).size()) == 2,
+		"material tab filter mismatch")
+	_check(int(bag.get("page")) == 0, "tab change did not reset page")
+	_tap((tabs[3] as Rect2).get_center(), 304)
+	await process_frame
+	_check(int((bag.get("_view_cache") as Array).size()) == 3, "consumable tab filter mismatch")
+	_tap((tabs[4] as Rect2).get_center(), 305)
+	await process_frame
+	_check(int((bag.get("_view_cache") as Array).size()) == 1, "special tab filter mismatch")
+	_tap((tabs[1] as Rect2).get_center(), 306)
+	await process_frame
+	_check(int((bag.get("_view_cache") as Array).size()) == 34, "equipment tab filter mismatch: %d" % int((bag.get("_view_cache") as Array).size()))
+	_tap((tabs[0] as Rect2).get_center(), 307)
+	await process_frame
+	_check(int((bag.get("_view_cache") as Array).size()) == 40, "all tab did not restore view")
+	# Quality / slot / level filters.
+	var quality_chips: Array = rects["quality_chips"]
+	_tap((quality_chips[3] as Rect2).get_center(), 308)
+	await process_frame
+	_check(String(bag.get("filter_quality")) == "epic", "epic quality filter not applied")
+	var cache: Array = bag.get("_view_cache")
+	_check(cache.size() == 1 and String((cache[0] as Dictionary).get("id", "")) == "epic.ring",
+		"epic quality filter mismatch: %s" % str(cache))
+	_tap((quality_chips[1] as Rect2).get_center(), 309)
+	await process_frame
+	_check(String(bag.get("filter_quality")) == "common", "common quality filter not applied")
+	_tap((quality_chips[0] as Rect2).get_center(), 310)
+	await process_frame
+	_check(String(bag.get("filter_quality")) == "all", "quality filter reset failed")
+	for tap_index in 3:
+		_tap((rects["slot_filter"] as Rect2).get_center(), 311 + tap_index)
+	await process_frame
+	_check(String(bag.get("filter_slot")) == "armor", "slot filter did not reach armor: %s" % String(bag.get("filter_slot")))
+	cache = bag.get("_view_cache")
+	_check(cache.size() == 3, "armor filter should show 3 vests: %d" % cache.size())
+	for tap_index in 7:
+		_tap((rects["slot_filter"] as Rect2).get_center(), 320 + tap_index)
+	await process_frame
+	_check(String(bag.get("filter_slot")) == "all", "slot filter did not cycle back to all")
+	_tap((rects["level_filter"] as Rect2).get_center(), 330)
+	await process_frame
+	_check(String(bag.get("filter_level")) == "low", "level filter low not applied")
+	_tap((rects["level_filter"] as Rect2).get_center(), 331)
+	await process_frame
+	cache = bag.get("_view_cache")
+	_check(cache.size() == 1 and String((cache[0] as Dictionary).get("id", "")) == "epic.ring",
+		"mid level filter should keep only the level 10 ring: %s" % str(cache))
+	_tap((rects["level_filter"] as Rect2).get_center(), 332)
+	await process_frame
+	_check(int((bag.get("_view_cache") as Array).size()) == 0, "high level filter should be empty")
+	_tap((rects["level_filter"] as Rect2).get_center(), 333)
+	await process_frame
+	_check(String(bag.get("filter_level")) == "all" and int((bag.get("_view_cache") as Array).size()) == 40,
+		"level filter reset failed")
+	# Sorting.
+	var sort_button_rect: Rect2 = rects["sort_button"]
+	_tap(sort_button_rect.get_center(), 340)
+	await process_frame
+	_check(String(bag.get("sort_key")) == "level", "sort key did not cycle to level")
+	_tap(sort_button_rect.get_center(), 341)
+	await process_frame
+	_check(String(bag.get("sort_key")) == "slot", "sort key did not cycle to slot")
+	cache = bag.get("_view_cache")
+	var previous_slot_rank := -1
+	for entry_item in cache:
+		var slot_rank := int(bag.call("_slot_sort_rank", bag.call("_item_def", entry_item)))
+		if slot_rank < previous_slot_rank:
+			_fail("slot sort broke order at rank %d after %d" % [slot_rank, previous_slot_rank])
+			break
+		previous_slot_rank = slot_rank
+	_tap(sort_button_rect.get_center(), 342)
+	await process_frame
+	_check(String(bag.get("sort_key")) == "recent", "sort key did not cycle to recent")
+	cache = bag.get("_view_cache")
+	_check(bool((cache[0] as Dictionary).get("new", false)), "recent sort should lead with new items")
+	_tap(sort_button_rect.get_center(), 343)
+	await process_frame
+	_check(String(bag.get("sort_key")) == "name", "sort key did not cycle to name")
+	cache = bag.get("_view_cache")
+	var previous_name := ""
+	for entry_item in cache:
+		var display_name := String((bag.call("_item_def", entry_item) as Dictionary).get("display_name", ""))
+		if display_name < previous_name:
+			_fail("name sort is not ascending: %s before %s" % [previous_name, display_name])
+			break
+		previous_name = display_name
+	_tap(sort_button_rect.get_center(), 344)
+	await process_frame
+	_check(String(bag.get("sort_key")) == "quality", "sort did not cycle back to quality")
+
+	# Hooks for actions.
+	var seen_requests: Array[String] = []
+	var lock_requests: Array = []
+	var enhance_requests: Array[String] = []
+	var use_requests: Array[String] = []
+	var split_requests: Array = []
+	var salvage_requests: Array = []
+	var expand_requests: Array[String] = []
+	var sort_requests: Array[String] = []
+	var sound_clips: Array[String] = []
+	var equip_requests: Array[String] = []
+	hud.seen_requested.connect(func(item_id: String) -> void: seen_requests.append(item_id))
+	hud.lock_requested.connect(func(item_id: String, locked: bool) -> void: lock_requests.append([item_id, locked]))
+	hud.enhance_requested.connect(func(item_id: String) -> void: enhance_requests.append(item_id))
+	hud.use_requested.connect(func(item_id: String) -> void: use_requests.append(item_id))
+	hud.split_requested.connect(func(item_id: String, count: int) -> void: split_requests.append([item_id, count]))
+	hud.salvage_requested.connect(func(ids: Array, perfect: bool) -> void: salvage_requests.append([ids.duplicate(), perfect]))
+	hud.expand_requested.connect(func() -> void: expand_requests.append("expand"))
+	hud.sort_requested.connect(func() -> void: sort_requests.append("sort"))
+	hud.equip_requested.connect(func(item_id: String) -> void: equip_requests.append(item_id))
+	bag.sound_requested.connect(func(clip: String) -> void: sound_clips.append(clip))
+
+	# Selection, seen markers, compare, set projection and level gate.
+	_reset_bag_view(bag)
+	await process_frame
+	if not await _select_panel_entry(bag, "rare.bracer"):
+		_fail("rare bracer selection failed")
+		return
+	_check(seen_requests == ["rare.bracer"], "selecting unread item did not emit seen_requested: %s" % [seen_requests])
+	if not await _select_panel_entry(bag, "eq.helm"):
+		_fail("helm selection failed")
+	_check(await _select_panel_entry(bag, "rare.bracer"), "bracer reselection failed")
+	_check(seen_requests == ["rare.bracer", "eq.helm"], "seen request repeated: %s" % [seen_requests])
+	var bracer_entry: Dictionary = bag.call("_entry_by_id", "rare.bracer")
+	var bracer_def: Dictionary = bag.call("_item_def", bracer_entry)
+	var compare: Dictionary = bag.call("_compare_info", bracer_entry, bracer_def)
+	var delta: Array = compare.get("delta", [0, 0, 0])
+	_check(int(delta[0]) == 7 and int(delta[1]) == 2 and int(compare.get("set_after", 0)) == 1 \
+		and int(compare.get("set_before", 0)) == 0 and String(compare.get("target_slot", "")) == "bracelet_1",
+		"bracer compare/set projection mismatch: %s" % str(compare))
+	_check(String(bag.call("_primary_action")) == "equip", "bracer primary action should be equip")
+	if not await _select_panel_entry(bag, "epic.ring"):
+		_fail("epic ring selection failed")
+	_check(not bool(bag.can_equip()) and String(bag.call("_primary_action")) == "disabled",
+		"level-gated epic ring should be blocked in UI")
+	_tap((rects["action_primary"] as Rect2).get_center(), 350)
+	await process_frame
+	_check(equip_requests.is_empty(), "disabled epic ring emitted an equip request")
+	var ring_compare: Dictionary = bag.call("_compare_info", bag.call("_entry_by_id", "epic.ring"), \
+		bag.call("_item_def", bag.call("_entry_by_id", "epic.ring")))
+	_check(int(ring_compare.get("set_after", 0)) == 1 and not bool(ring_compare.get("level_ok", true)),
+		"epic ring compare mismatch: %s" % str(ring_compare))
+
+	# Lock / unlock.
+	if not await _select_panel_entry(bag, "rare.bracer"):
+		_fail("bracer selection failed for lock")
+	_tap((rects["action_lock"] as Rect2).get_center(), 351)
+	await process_frame
+	_check(lock_requests == [["rare.bracer", true]], "lock button did not request lock: %s" % [lock_requests])
+	var locked_state := _inventory_test_state()
+	_set_bag_entry_fields(locked_state, "rare.bracer", {"locked": true})
+	hud.set_self_state(locked_state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_check(bool((bag.call("_selected_entry") as Dictionary).get("locked", false)), "locked state did not keep selection")
+	_tap((rects["action_lock"] as Rect2).get_center(), 352)
+	await process_frame
+	_check(lock_requests.size() == 2 and lock_requests[1] == ["rare.bracer", false],
+		"unlock button did not request unlock: %s" % [lock_requests])
+	hud.set_self_state(_inventory_test_state(), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+
+	# Enhance availability and request.
+	if not await _select_panel_entry(bag, "rare.bracer"):
+		_fail("bracer selection failed for enhance")
+	_tap((rects["action_enhance"] as Rect2).get_center(), 353)
+	await process_frame
+	_check(enhance_requests == ["rare.bracer"], "enhance button did not request enhance: %s" % [enhance_requests])
+	var poor_state := _inventory_test_state()
+	poor_state["growth"]["currencies"] = {"gold": 0, "moon_essence": 20}
+	hud.set_self_state(poor_state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	var poor_status: Dictionary = bag.call("_enhance_status", bag.call("_selected_entry"))
+	_check(not bool(poor_status.get("ok", true)) and String(poor_status.get("reason", "")) == "insufficient_gold",
+		"enhance status should report insufficient_gold: %s" % str(poor_status))
+	_tap((rects["action_enhance"] as Rect2).get_center(), 354)
+	await process_frame
+	_check(enhance_requests.size() == 1, "unaffordable enhance emitted a request")
+	var no_dust_state := _inventory_test_state()
+	no_dust_state["growth"]["bag"] = (no_dust_state["growth"]["bag"] as Array).filter(
+		func(entry_item: Variant) -> bool: return entry_item is Dictionary and String((entry_item as Dictionary).get("id", "")) != "mat.dust")
+	hud.set_self_state(no_dust_state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	var no_dust_status: Dictionary = bag.call("_enhance_status", bag.call("_selected_entry"))
+	_check(String(no_dust_status.get("reason", "")) == "insufficient_items",
+		"enhance status should report insufficient_items: %s" % str(no_dust_status))
+	hud.set_self_state(_inventory_test_state(), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+
+	# Use path: potion when hurt, blocked when full or locked, special item at full hp.
+	if not await _select_panel_entry(bag, "potion.1"):
+		_fail("health potion selection failed")
+	_check(String(bag.call("_primary_action")) == "use", "health potion should be usable while hurt")
+	_tap((rects["action_primary"] as Rect2).get_center(), 355)
+	await process_frame
+	_check(use_requests == ["potion.1"], "health potion use did not emit use_requested: %s" % [use_requests])
+	if not await _select_panel_entry(bag, "potion.locked"):
+		_fail("locked potion selection failed")
+	_check(String(bag.call("_primary_action")) == "disabled", "locked potion primary should be disabled")
+	_tap((rects["action_primary"] as Rect2).get_center(), 356)
+	await process_frame
+	_check(use_requests == ["potion.1"], "locked potion emitted a use request")
+	var full_state := _inventory_test_state()
+	full_state["hp"] = 180
+	hud.set_self_state(full_state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	if not await _select_panel_entry(bag, "potion.2"):
+		_fail("greater potion selection failed")
+	_check(String(bag.call("_primary_action")) == "disabled", "healing potion should be disabled at full hp")
+	_tap((rects["action_primary"] as Rect2).get_center(), 357)
+	await process_frame
+	_check(use_requests == ["potion.1"], "full-hp potion emitted a use request")
+	if not await _select_panel_entry(bag, "special.tome"):
+		_fail("night tome selection failed")
+	_check(String(bag.call("_primary_action")) == "use", "special xp tome should be usable at full hp")
+	_tap((rects["action_primary"] as Rect2).get_center(), 358)
+	await process_frame
+	_check(use_requests == ["potion.1", "special.tome"], "special item use did not emit request: %s" % [use_requests])
+	if not await _select_panel_entry(bag, "mat.dust"):
+		_fail("material selection failed")
+	_check(String(bag.call("_primary_action")) == "disabled", "material primary action should be disabled")
+	hud.set_self_state(_inventory_test_state(), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+
+	# Split stepper.
+	if not await _select_panel_entry(bag, "potion.1"):
+		_fail("potion selection failed for split")
+	_tap((rects["action_split"] as Rect2).get_center(), 360)
+	await process_frame
+	_check(bool(bag.get("split_mode")) and int(bag.get("split_count")) == 1,
+		"split mode did not open with default count: %s/%s" % [str(bag.get("split_mode")), str(bag.get("split_count"))])
+	_tap((rects["split_plus"] as Rect2).get_center(), 361)
+	await process_frame
+	_check(int(bag.get("split_count")) == 2, "split plus did not advance to 2")
+	_tap((rects["split_plus"] as Rect2).get_center(), 362)
+	await process_frame
+	_check(int(bag.get("split_count")) == 2, "split plus exceeded count-1")
+	_tap((rects["split_minus"] as Rect2).get_center(), 363)
+	await process_frame
+	_check(int(bag.get("split_count")) == 1, "split minus did not step down")
+	_tap((rects["split_confirm"] as Rect2).get_center(), 364)
+	await process_frame
+	_check(split_requests == [["potion.1", 1]] and not bool(bag.get("split_mode")),
+		"split confirm mismatch: %s mode=%s" % [str(split_requests), str(bag.get("split_mode"))])
+	if not await _select_panel_entry(bag, "potion.locked"):
+		_fail("locked potion selection failed for split")
+	_tap((rects["action_split"] as Rect2).get_center(), 365)
+	await process_frame
+	_check(not bool(bag.get("split_mode")), "locked stack entered split mode")
+	if not await _select_panel_entry(bag, "rare.bracer"):
+		_fail("bracer selection failed for split")
+	_tap((rects["action_split"] as Rect2).get_center(), 366)
+	await process_frame
+	_check(not bool(bag.get("split_mode")), "equipment entered split mode")
+
+	# Single salvage: protected items, two-step confirm, perfect flag.
+	if not await _select_panel_entry(bag, "rare.bracer"):
+		_fail("bracer selection failed for salvage")
+	_tap((rects["action_salvage"] as Rect2).get_center(), 370)
+	await process_frame
+	_check(bool(bag.get("confirm_salvage")) and salvage_requests.is_empty(), "first salvage tap did not arm confirmation")
+	_tap((rects["action_salvage"] as Rect2).get_center(), 371)
+	await process_frame
+	_check(salvage_requests.size() == 1 and salvage_requests[0][0] == ["rare.bracer"] \
+		and salvage_requests[0][1] == false and not bool(bag.get("confirm_salvage")),
+		"single salvage confirm mismatch: %s" % str(salvage_requests))
+	if not await _select_panel_entry(bag, "perfect.vest"):
+		_fail("perfect vest selection failed")
+	_tap((rects["action_salvage"] as Rect2).get_center(), 372)
+	await process_frame
+	_check(bool(bag.get("confirm_salvage")), "perfect item did not arm confirmation")
+	_tap((rects["action_salvage"] as Rect2).get_center(), 373)
+	await process_frame
+	_check(salvage_requests.size() == 2 and salvage_requests[1][0] == ["perfect.vest"] \
+		and salvage_requests[1][1] == true, "perfect salvage did not pass include_perfect: %s" % str(salvage_requests))
+	for protected_id in ["locked.plate", "eq.armor", "starter"]:
+		if not await _select_panel_entry(bag, protected_id):
+			_fail("protected selection failed: %s" % protected_id)
+			continue
+		var before_size := salvage_requests.size()
+		_tap((rects["action_salvage"] as Rect2).get_center(), 374)
+		await process_frame
+		_tap((rects["action_salvage"] as Rect2).get_center(), 375)
+		await process_frame
+		_check(salvage_requests.size() == before_size and not bool(bag.get("confirm_salvage")),
+			"protected item was salvageable: %s" % protected_id)
+
+	# Batch salvage mode: exclusions, quick select, preview, two-step confirm and auto exit.
+	_reset_bag_view(bag)
+	await process_frame
+	_tap((rects["salvage_toggle"] as Rect2).get_center(), 380)
+	await process_frame
+	_check(bool(bag.get("salvage_mode")), "salvage toggle did not enter batch mode")
+	var slots: Array = rects["slots"]
+	_tap((slots[_cell_for(bag, "rare.bracer")] as Rect2).get_center(), 381)
+	await process_frame
+	var selection: Dictionary = bag.get("salvage_selection")
+	_check(selection.has("rare.bracer") and selection.size() == 1, "batch cell toggle did not select bracer")
+	_tap((slots[_cell_for(bag, "rare.bracer")] as Rect2).get_center(), 382)
+	await process_frame
+	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "batch cell toggle did not deselect bracer")
+	for excluded_id in ["perfect.vest", "locked.plate", "eq.armor", "starter"]:
+		_tap((slots[_cell_for(bag, excluded_id)] as Rect2).get_center(), 383)
+		await process_frame
+	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "protected items entered batch selection")
+	var quick: Array = rects["salvage_quick"]
+	var quick_rects: Dictionary = {}
+	for item: Dictionary in quick:
+		quick_rects[String(item["key"])] = item["rect"]
+	_tap((quick_rects["quality:epic"] as Rect2).get_center(), 384)
+	await process_frame
+	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "epic quick select included a protected perfect item")
+	_tap((quick_rects["quality:rare"] as Rect2).get_center(), 385)
+	await process_frame
+	var rare_selected := (bag.get("salvage_selection") as Dictionary).size()
+	_check(rare_selected == 27, "rare quick select expected 27 salvageable items, got %d" % rare_selected)
+	var preview: Dictionary = bag.call("_salvage_preview")
+	_check(int(preview.get("count", 0)) == 27 and int(preview.get("gold", 0)) == 26 * 25 + 35 \
+		and int(preview.get("currencies", {}).get("moon_essence", 0)) == 27,
+		"batch preview totals mismatch: %s" % str(preview))
+	_tap((quick_rects["quality:rare"] as Rect2).get_center(), 386)
+	await process_frame
+	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "rare quick select did not toggle off")
+	_tap((quick_rects["tier:2"] as Rect2).get_center(), 387)
+	await process_frame
+	_check((bag.get("salvage_selection") as Dictionary).size() == 1 \
+		and (bag.get("salvage_selection") as Dictionary).has("rare.bracer"),
+		"tier 2 quick select mismatch: %s" % str(bag.get("salvage_selection")))
+	var batch_from := salvage_requests.size()
+	_tap((rects["salvage_confirm"] as Rect2).get_center(), 388)
+	await process_frame
+	_check(not salvage_requests.size() > batch_from and bool(bag.get("salvage_confirm_armed")),
+		"batch confirm did not arm first step")
+	_tap((rects["salvage_confirm"] as Rect2).get_center(), 389)
+	await process_frame
+	_check(salvage_requests.size() == batch_from + 1 and salvage_requests[batch_from][0] == ["rare.bracer"] \
+		and salvage_requests[batch_from][1] == false, "batch confirm did not emit salvage_requested: %s" % str(salvage_requests))
+	# Removing the salvaged item from the next snapshot exits batch mode.
+	var after_salvage := _inventory_test_state()
+	after_salvage["growth"]["bag"] = (after_salvage["growth"]["bag"] as Array).filter(
+		func(entry_item: Variant) -> bool: return entry_item is Dictionary and String((entry_item as Dictionary).get("id", "")) != "rare.bracer")
+	hud.set_self_state(after_salvage, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_check(not bool(bag.get("salvage_mode")) and (bag.get("salvage_selection") as Dictionary).is_empty(),
+		"batch mode did not exit after the salvaged item left the bag")
+	hud.set_self_state(_inventory_test_state(), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+
+	# Expand and sort all.
+	_tap((rects["expand"] as Rect2).get_center(), 390)
+	await process_frame
+	_check(expand_requests.size() == 1, "expand button did not emit expand_requested")
+	var poor_expand := _inventory_test_state()
+	poor_expand["growth"]["currencies"] = {"gold": 0, "moon_essence": 20}
+	hud.set_self_state(poor_expand, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_tap((rects["expand"] as Rect2).get_center(), 391)
+	await process_frame
+	_check(expand_requests.size() == 1, "expand with insufficient gold emitted a request")
+	var max_expand := _inventory_test_state()
+	max_expand["growth"]["bag_capacity"] = 300
+	max_expand["growth"]["currencies"] = {"gold": 5000, "moon_essence": 20}
+	hud.set_self_state(max_expand, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_tap((rects["expand"] as Rect2).get_center(), 392)
+	await process_frame
+	_check(expand_requests.size() == 1, "expand at max capacity emitted a request")
+	hud.set_self_state(_inventory_test_state(), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_tap((rects["sort_all"] as Rect2).get_center(), 393)
+	await process_frame
+	_check(sort_requests.size() == 1, "sort all button did not emit sort_requested")
+	# Appearance preview toggle.
+	_tap((rects["preview_toggle"] as Rect2).get_center(), 394)
+	await process_frame
+	_check(bool(bag.get("appearance_preview")), "appearance preview toggle did not turn on")
+	_tap((rects["preview_toggle"] as Rect2).get_center(), 395)
+	await process_frame
+	_check(not bool(bag.get("appearance_preview")), "appearance preview toggle did not turn off")
+	for clip in ["use", "lock", "split", "salvage", "enhance", "ready", "tap"]:
+		if not sound_clips.has(clip):
+			_fail("inventory sound cue not requested: %s (%s)" % [clip, str(sound_clips)])
+	_key(KEY_ESCAPE)
+	await process_frame
+	_check(not hud.bag_open(), "inventory panel did not close after checks")
 
 func _check_phase6_controls() -> void:
 	hud.set_online(true)

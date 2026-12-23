@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "item.emberforged_bracer",
+  "display_name": "余烬护腕",
+  "kind": "equipment",
+  "asset": "asset.gear_ash_bracer",
+  "slot": "bracelet",
+  "rarity": "rare",
+  "attack_bonus": 3,
+  "defense_bonus": 2,
+  "max_hp_bonus": 0,
+  "tier": 2,
+  "level_req": 1,
+  "starter": false,
+  "affix_pool": [
+    "affix.keen",
+    "affix.stalwart",
+    "affix.precise",
+    "affix.guardian"
+  ],
+  "set_id": "set.emberforge"
+}

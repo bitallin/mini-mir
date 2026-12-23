@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8916f"/><stop offset="0.45" stop-color="#6b5a48"/><stop offset="1" stop-color="#3b3028"/></linearGradient><linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8916f"/><stop offset="1" stop-color="#3b3028"/></linearGradient><radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f0b264" stop-opacity="0.85"/><stop offset="1" stop-color="#f0b264" stop-opacity="0"/></radialGradient></defs>
+<circle cx="64" cy="70" r="42" fill="url(#g)"/>
+<circle cx="64.0" cy="72.0" r="34.0" fill="none" stroke="140f12" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64.0" cy="72.0" r="34.0" fill="none" stroke="#6b5a48" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M36,62 C44,44 66,36 88,42" fill="none" stroke="#a8916f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="52.0,30.0 76.0,30.0 82.0,46.0 64.0,56.0 46.0,46.0" fill="#c2a36b" stroke="140f12" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="58.0,34.0 70.0,34.0 74.0,44.0 64.0,50.0 54.0,44.0" fill="#f0b264" stroke="140f12" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="61.0" cy="38.0" r="2.5" fill="#a8916f" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

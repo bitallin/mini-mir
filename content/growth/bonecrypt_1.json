@@ -36,7 +36,7 @@
       5320
     ],
     "pickup_range_m": 1.8,
-    "bag_capacity": 6,
+    "bag_capacity": 200,
     "ownership_ticks": 600,
     "max_ground_drops": 24,
     "starter_item": "item.moss_iron_spear"
@@ -53,6 +53,14 @@
         {
           "item": "item.cryptbone_blade",
           "weight": 30
+        },
+        {
+          "item": "item.emberforged_bracer",
+          "weight": 10
+        },
+        {
+          "item": "item.moonward_medal",
+          "weight": 10
         }
       ]
     },
@@ -66,6 +74,14 @@
         {
           "item": "item.gravewarden_axe",
           "weight": 14
+        },
+        {
+          "item": "item.ashbead_amulet",
+          "weight": 8
+        },
+        {
+          "item": "item.ashhide_bracer",
+          "weight": 8
         }
       ]
     },
@@ -79,6 +95,383 @@
         {
           "item": "item.gravewarden_axe",
           "weight": 20
+        },
+        {
+          "item": "item.ashhide_vest",
+          "weight": 6
+        },
+        {
+          "item": "item.ashcopper_ring",
+          "weight": 6
+        }
+      ]
+    }
+  },
+  "currencies": [
+    {
+      "id": "gold",
+      "display_name": "金币",
+      "icon": "coin_gold"
+    },
+    {
+      "id": "moon_essence",
+      "display_name": "月华",
+      "icon": "coin_moon"
+    }
+  ],
+  "bag_expand": {
+    "step": 20,
+    "max_capacity": 300,
+    "costs": [
+      {
+        "gold": 40
+      },
+      {
+        "gold": 100
+      },
+      {
+        "gold": 220
+      },
+      {
+        "gold": 460
+      },
+      {
+        "gold": 900
+      }
+    ]
+  },
+  "salvage": {
+    "common": {
+      "gold": 12,
+      "tier_gold": 4,
+      "currencies": {},
+      "items": [
+        {
+          "item": "item.ember_dust",
+          "count": 1,
+          "tier_count": 1
+        }
+      ]
+    },
+    "rare": {
+      "gold": 25,
+      "tier_gold": 10,
+      "currencies": {
+        "moon_essence": 1
+      },
+      "items": [
+        {
+          "item": "item.ember_dust",
+          "count": 3,
+          "tier_count": 1
+        },
+        {
+          "item": "item.moon_shard",
+          "count": 1
+        }
+      ]
+    },
+    "epic": {
+      "gold": 80,
+      "tier_gold": 30,
+      "currencies": {
+        "moon_essence": 4
+      },
+      "items": [
+        {
+          "item": "item.ember_dust",
+          "count": 6,
+          "tier_count": 2
+        },
+        {
+          "item": "item.moon_shard",
+          "count": 3,
+          "tier_count": 1
+        }
+      ]
+    }
+  },
+  "enhance": {
+    "cap_by_tier": [
+      5,
+      6,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "percent_per_level": 8,
+    "min_gain": 1,
+    "costs": [
+      {
+        "gold": 60,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "gold": 110,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "gold": 180,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 4
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "gold": 280,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 6
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "gold": 420,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 8
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 2
+          }
+        ],
+        "currencies": {
+          "moon_essence": 1
+        }
+      },
+      {
+        "gold": 600,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 10
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 2
+          }
+        ],
+        "currencies": {
+          "moon_essence": 1
+        }
+      },
+      {
+        "gold": 820,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 12
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 3
+          }
+        ],
+        "currencies": {
+          "moon_essence": 2
+        }
+      },
+      {
+        "gold": 1080,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 15
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 3
+          }
+        ],
+        "currencies": {
+          "moon_essence": 3
+        }
+      },
+      {
+        "gold": 1400,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 18
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 4
+          }
+        ],
+        "currencies": {
+          "moon_essence": 4
+        }
+      },
+      {
+        "gold": 1800,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 22
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 5
+          }
+        ],
+        "currencies": {
+          "moon_essence": 5
+        }
+      },
+      {
+        "gold": 2300,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 26
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 6
+          }
+        ],
+        "currencies": {
+          "moon_essence": 6
+        }
+      },
+      {
+        "gold": 2900,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 30
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 8
+          }
+        ],
+        "currencies": {
+          "moon_essence": 8
+        }
+      },
+      {
+        "gold": 3600,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 36
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 10
+          }
+        ],
+        "currencies": {
+          "moon_essence": 10
+        }
+      },
+      {
+        "gold": 4400,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 42
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 12
+          }
+        ],
+        "currencies": {
+          "moon_essence": 12
+        }
+      },
+      {
+        "gold": 5400,
+        "items": [
+          {
+            "item": "item.ember_dust",
+            "count": 50
+          },
+          {
+            "item": "item.moon_shard",
+            "count": 15
+          }
+        ],
+        "currencies": {
+          "moon_essence": 15
+        }
+      }
+    ]
+  },
+  "sets": {
+    "set.ashhide": {
+      "display_name": "烬皮行者",
+      "bonuses": [
+        {
+          "pieces": 4,
+          "attack": 0,
+          "defense": 3,
+          "max_hp": 20
+        },
+        {
+          "pieces": 6,
+          "attack": 5,
+          "defense": 4,
+          "max_hp": 30
+        }
+      ]
+    },
+    "set.emberforge": {
+      "display_name": "余烬锻军",
+      "bonuses": [
+        {
+          "pieces": 4,
+          "attack": 5,
+          "defense": 3,
+          "max_hp": 20
+        },
+        {
+          "pieces": 6,
+          "attack": 8,
+          "defense": 5,
+          "max_hp": 40
+        }
+      ]
+    },
+    "set.moonward": {
+      "display_name": "月卫誓约",
+      "bonuses": [
+        {
+          "pieces": 3,
+          "attack": 8,
+          "defense": 4,
+          "max_hp": 40
         }
       ]
     }

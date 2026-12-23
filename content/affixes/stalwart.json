@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "affix.stalwart",
+  "display_name": "坚固",
+  "stat": "defense",
+  "min": 2,
+  "max": 6,
+  "slots": [
+    "armor",
+    "helmet",
+    "belt",
+    "boots",
+    "bracelet",
+    "ring"
+  ],
+  "weight": 30
+}

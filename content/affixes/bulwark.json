@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "affix.bulwark",
+  "display_name": "壁垒",
+  "stat": "defense",
+  "min": 4,
+  "max": 10,
+  "slots": [
+    "armor",
+    "helmet",
+    "belt",
+    "boots"
+  ],
+  "weight": 18
+}

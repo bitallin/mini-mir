@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "item.moonward_cuirass",
+  "display_name": "月卫胸甲",
+  "kind": "equipment",
+  "asset": "asset.gear_moon_plate",
+  "slot": "armor",
+  "rarity": "epic",
+  "attack_bonus": 0,
+  "defense_bonus": 16,
+  "max_hp_bonus": 48,
+  "tier": 3,
+  "level_req": 10,
+  "starter": false,
+  "affix_pool": [
+    "affix.bulwark",
+    "affix.tempered",
+    "affix.stalwart",
+    "affix.vital"
+  ],
+  "set_id": "set.moonward"
+}

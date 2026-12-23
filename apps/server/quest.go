@@ -380,9 +380,13 @@ func (q *questSystem) serve(w *instance, p *player, f *fighter, npc npcRules) {
 		before := f.hp
 		f.hp = f.maxHP
 		f.version++
+		var items []string
+		if w.growth != nil {
+			items, _ = w.growth.grantSupplyKit(p, f)
+		}
 		w.combat.emitEvent(combatEvent{
 			Kind: eventTalk, Source: p.ID, Target: npc.ID, Reason: "supplied",
-			Amount: f.hp - before, X: p.X, Z: p.Z,
+			Amount: f.hp - before, Items: items, X: p.X, Z: p.Z,
 		})
 		return
 	}

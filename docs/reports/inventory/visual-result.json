@@ -1,0 +1,51 @@
+{
+  "result": "pass",
+  "timestamp_utc": "2026-12-23T10:24:48+00:00",
+  "cases": [
+    {
+      "size": "960x540",
+      "path": "/data/nlp/ligen/mini-legend/build/reports/inventory-visual/shots/inventory_960x540.png",
+      "bytes": 140113,
+      "dimensions": [
+        960,
+        540
+      ]
+    },
+    {
+      "size": "1170x540",
+      "path": "/data/nlp/ligen/mini-legend/build/reports/inventory-visual/shots/inventory_1170x540.png",
+      "bytes": 141996,
+      "dimensions": [
+        1170,
+        540
+      ]
+    },
+    {
+      "size": "1280x720",
+      "path": "/data/nlp/ligen/mini-legend/build/reports/inventory-visual/shots/inventory_1280x720.png",
+      "bytes": 236274,
+      "dimensions": [
+        1280,
+        720
+      ]
+    },
+    {
+      "size": "1920x1080",
+      "path": "/data/nlp/ligen/mini-legend/build/reports/inventory-visual/shots/inventory_1920x1080.png",
+      "bytes": 366938,
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "size": "2400x1080",
+      "path": "/data/nlp/ligen/mini-legend/build/reports/inventory-visual/shots/inventory_2400x1080.png",
+      "bytes": 374427,
+      "dimensions": [
+        2400,
+        1080
+      ]
+    }
+  ]
+}

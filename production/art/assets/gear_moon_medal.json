@@ -1,0 +1,43 @@
+{
+  "id": "asset.gear_moon_medal",
+  "display_name": "月卫勋章",
+  "category": "gear",
+  "version": 1,
+  "seed": 515,
+  "purpose": "equipment_base_gear",
+  "generator": "gear",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "character_space",
+  "attachment_socket": "character_space",
+  "slot": "medal",
+  "style": "medal",
+  "materials": [
+    "GearMoonMetal",
+    "GearMoonGlow"
+  ],
+  "palette": {
+    "base": "7b86a8",
+    "base_dark": "3d4560",
+    "base_light": "c3cde6",
+    "trim": "d6c38a",
+    "glow": "b48cff",
+    "leather": "2d2a45",
+    "deep": "121324"
+  },
+  "geometry": {
+    "center_y_m": 0.185,
+    "center_z_m": 1.25,
+    "size_m": 0.062
+  },
+  "budget": {
+    "triangles": 1500,
+    "materials": 2,
+    "bytes": 460000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.82
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

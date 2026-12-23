@@ -18,6 +18,11 @@ const CLIPS := {
 	"tap": preload("res://assets/combat/audio/ui_tap.wav"),
 	"cancel": preload("res://assets/combat/audio/ui_cancel.wav"),
 	"ready": preload("res://assets/combat/audio/ui_ready.wav"),
+	"use": preload("res://assets/combat/audio/ui_use.wav"),
+	"lock": preload("res://assets/combat/audio/ui_lock.wav"),
+	"split": preload("res://assets/combat/audio/ui_split.wav"),
+	"salvage": preload("res://assets/combat/audio/ui_salvage.wav"),
+	"enhance": preload("res://assets/combat/audio/ui_enhance.wav"),
 	"loot": preload("res://assets/combat/audio/sfx_loot.wav"),
 	"pickup": preload("res://assets/combat/audio/sfx_pickup.wav"),
 	"levelup": preload("res://assets/combat/audio/sfx_levelup.wav"),
@@ -33,6 +38,7 @@ const VOLUME_DB := {
 	"hurt": -2.0, "low_life": -4.0, "death": -1.0, "clear": -1.0,
 	"step_stone": -15.0, "step_grass": -17.0,
 	"tap": -10.0, "cancel": -12.0, "ready": -11.0,
+	"use": -8.0, "lock": -10.0, "split": -10.0, "salvage": -7.0, "enhance": -6.0,
 	"loot": -4.0, "pickup": -3.0, "levelup": -1.0,
 }
 const KEY_CUES := ["warning", "death", "clear", "loot", "pickup", "levelup"]

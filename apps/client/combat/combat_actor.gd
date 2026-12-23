@@ -14,6 +14,8 @@ var recoil := 0.0
 var action_lengths: Dictionary = {}
 var weapon_asset := ""
 var weapon_attachment: BoneAttachment3D
+var gear_nodes: Array[Node3D] = []
+var gear_signature := ""
 
 
 func build(entries: Dictionary, asset: String, low: bool, material_cache: Dictionary,
@@ -92,6 +94,42 @@ func set_weapon(entries: Dictionary, next_asset: String, fit: Dictionary, low: b
 	if next_asset.is_empty():
 		return
 	attach_weapon(entries, next_asset, fit, low, material_cache)
+
+
+# Attaches character-space gear meshes (armor, helm, boots, trinkets) as model
+# children so the authoritative equipped set drives the visible silhouette.
+func set_gear_assets(entries: Dictionary, asset_ids: Array, low: bool, material_cache: Dictionary) -> void:
+	var sorted_ids: Array[String] = []
+	for value in asset_ids:
+		var asset_id := String(value)
+		if not asset_id.is_empty() and not sorted_ids.has(asset_id):
+			sorted_ids.append(asset_id)
+	sorted_ids.sort()
+	var signature := "|".join(sorted_ids)
+	if signature == gear_signature:
+		return
+	gear_signature = signature
+	for node in gear_nodes:
+		if node != null and is_instance_valid(node):
+			if node.get_parent() != null:
+				node.get_parent().remove_child(node)
+			node.queue_free()
+	gear_nodes.clear()
+	if model == null:
+		return
+	for asset_id in sorted_ids:
+		if not entries.has(asset_id):
+			continue
+		var entry: Dictionary = entries[asset_id]
+		if String(entry.get("category", "")) != "gear":
+			continue
+		var scene := load(String(entry.get("model", ""))) as PackedScene
+		if scene == null:
+			continue
+		var gear := scene.instantiate() as Node3D
+		prepare_asset_materials(gear, material_cache, low)
+		model.add_child(gear)
+		gear_nodes.append(gear)
 
 
 static func prepare_asset_materials(node: Node, cache: Dictionary, low: bool) -> void:

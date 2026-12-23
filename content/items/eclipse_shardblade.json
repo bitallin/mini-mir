@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.eclipse_shardblade",
   "display_name": "蚀晶巨刃",
+  "kind": "equipment",
   "asset": "asset.eclipse_shardblade",
   "slot": "weapon",
   "rarity": "epic",

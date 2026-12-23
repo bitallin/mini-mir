@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "item.emberforged_boots",
+  "display_name": "余烬战靴",
+  "kind": "equipment",
+  "asset": "asset.gear_ember_boots",
+  "slot": "boots",
+  "rarity": "rare",
+  "attack_bonus": 0,
+  "defense_bonus": 5,
+  "max_hp_bonus": 12,
+  "tier": 2,
+  "level_req": 4,
+  "starter": false,
+  "affix_pool": [
+    "affix.stalwart",
+    "affix.vital"
+  ],
+  "set_id": "set.emberforge"
+}

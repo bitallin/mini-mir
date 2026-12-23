@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.lily_reaper",
   "display_name": "睡莲收割者",
+  "kind": "equipment",
   "asset": "asset.lily_reaper",
   "slot": "weapon",
   "rarity": "rare",

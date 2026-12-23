@@ -164,6 +164,11 @@ func _check_assets() -> bool:
 					return _fail("equipment exceeds two materials")
 				if not node.find_children("*", "Skeleton3D", true, false).is_empty():
 					return _fail("equipment should not contain a skeleton")
+			"gear":
+				if instance.mesh.get_surface_count() > 2:
+					return _fail("gear exceeds two materials")
+				if not node.find_children("*", "Skeleton3D", true, false).is_empty():
+					return _fail("gear should not contain a skeleton")
 			"environment":
 				if instance.mesh.get_surface_count() > 3:
 					return _fail("environment kit exceeds three materials")

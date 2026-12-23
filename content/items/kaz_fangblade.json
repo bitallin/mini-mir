@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.kaz_fangblade",
   "display_name": "卡兹噬牙刃",
+  "kind": "equipment",
   "asset": "asset.kaz_fangblade",
   "slot": "weapon",
   "rarity": "epic",

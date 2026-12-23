@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "item.ashhide_bracer",
+  "display_name": "烬皮护腕",
+  "kind": "equipment",
+  "asset": "asset.gear_ash_bracer",
+  "slot": "bracelet",
+  "rarity": "common",
+  "attack_bonus": 1,
+  "defense_bonus": 1,
+  "max_hp_bonus": 0,
+  "tier": 1,
+  "level_req": 1,
+  "starter": false,
+  "set_id": "set.ashhide"
+}

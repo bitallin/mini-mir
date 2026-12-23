@@ -192,8 +192,16 @@ func TestSnapshotBriefsRemoteGrowthAndKeepsSelfDetailed(t *testing.T) {
 		}
 	}
 	growth := remote["growth"].(map[string]any)
-	if len(growth) != 2 || growth["level"].(float64) != 1 || growth["item"] != "item.moss_iron_spear" {
+	if len(growth) != 3 || growth["level"].(float64) != 1 || growth["item"] != "item.moss_iron_spear" {
 		t.Fatalf("remote growth leaked private fields: %+v", growth)
+	}
+	if gear, ok := growth["gear"].(map[string]any); !ok || len(gear) != 1 || gear["weapon"] != "item.moss_iron_spear" {
+		t.Fatalf("remote gear brief mismatch: %+v", growth)
+	}
+	for _, hidden := range []string{"bag", "xp", "equipment", "attack", "defense", "max_hp"} {
+		if _, ok := growth[hidden]; ok {
+			t.Fatalf("remote growth leaked %s: %+v", hidden, growth)
+		}
 	}
 	var decoded snapshot
 	if err := json.Unmarshal(rawA, &decoded); err != nil {

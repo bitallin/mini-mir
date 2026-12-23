@@ -28,6 +28,11 @@ RUNTIME_AUDIO = (
     "ui.tap",
     "ui.cancel",
     "ui.ready",
+    "ui.use",
+    "ui.lock",
+    "ui.split",
+    "ui.salvage",
+    "ui.enhance",
 )
 
 

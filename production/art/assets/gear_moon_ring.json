@@ -1,0 +1,45 @@
+{
+  "id": "asset.gear_moon_ring",
+  "display_name": "月誓戒",
+  "category": "gear",
+  "version": 1,
+  "seed": 513,
+  "purpose": "equipment_base_gear",
+  "generator": "gear",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "character_space",
+  "attachment_socket": "character_space",
+  "slot": "ring",
+  "style": "signet",
+  "materials": [
+    "GearMoonMetal",
+    "GearMoonGlow"
+  ],
+  "palette": {
+    "base": "7b86a8",
+    "base_dark": "3d4560",
+    "base_light": "c3cde6",
+    "trim": "d6c38a",
+    "glow": "b48cff",
+    "leather": "2d2a45",
+    "deep": "121324"
+  },
+  "geometry": {
+    "hand_x_m": -0.33,
+    "hand_y_m": 0.06,
+    "hand_z_m": 0.91,
+    "radius_m": 0.048,
+    "gem_m": 0.026
+  },
+  "budget": {
+    "triangles": 1500,
+    "materials": 2,
+    "bytes": 460000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.82
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

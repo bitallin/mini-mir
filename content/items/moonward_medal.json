@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "item.moonward_medal",
+  "display_name": "月卫勋章",
+  "kind": "equipment",
+  "asset": "asset.gear_moon_medal",
+  "slot": "medal",
+  "rarity": "epic",
+  "attack_bonus": 6,
+  "defense_bonus": 6,
+  "max_hp_bonus": 16,
+  "tier": 3,
+  "level_req": 12,
+  "starter": false,
+  "affix_pool": [
+    "affix.keen",
+    "affix.precise",
+    "affix.vital",
+    "affix.guardian"
+  ],
+  "set_id": "set.moonward"
+}

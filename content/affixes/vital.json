@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "affix.vital",
+  "display_name": "活力",
+  "stat": "max_hp",
+  "min": 8,
+  "max": 24,
+  "slots": [
+    "armor",
+    "helmet",
+    "belt",
+    "boots",
+    "necklace",
+    "ring",
+    "bracelet",
+    "medal"
+  ],
+  "weight": 30
+}

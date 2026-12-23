@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.greater_potion",
+  "display_name": "强效烬月药剂",
+  "kind": "consumable",
+  "rarity": "rare",
+  "stack_max": 99,
+  "use": {
+    "heal_pct": 40
+  }
+}

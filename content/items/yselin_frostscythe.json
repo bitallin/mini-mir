@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "item.yselin_frostscythe",
   "display_name": "伊瑟琳霜镰",
+  "kind": "equipment",
   "asset": "asset.yselin_frostscythe",
   "slot": "weapon",
   "rarity": "epic",

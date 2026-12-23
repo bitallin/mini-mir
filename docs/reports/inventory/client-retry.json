@@ -1,0 +1,28 @@
+{
+  "errors": [],
+  "notes": {
+    "retry": {
+      "bag_size": 14,
+      "confirmations": 1,
+      "duplicate_confirmation": true,
+      "generation_after": 2,
+      "generation_before": 1,
+      "level": 2,
+      "pending_while_offline": true,
+      "request_id": "cb2c8e59ec657530fc131734980f0da1",
+      "tome_removed": true,
+      "use_event_tick": 476,
+      "xp": 60
+    }
+  },
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass"
+}

@@ -1,0 +1,44 @@
+{
+  "id": "asset.gear_ember_boots",
+  "display_name": "余烬战靴",
+  "category": "gear",
+  "version": 1,
+  "seed": 507,
+  "purpose": "equipment_base_gear",
+  "generator": "gear",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "character_space",
+  "attachment_socket": "character_space",
+  "slot": "boots",
+  "style": "greaves",
+  "materials": [
+    "GearEmberMetal",
+    "GearEmberCloth"
+  ],
+  "palette": {
+    "base": "6f737b",
+    "base_dark": "383b42",
+    "base_light": "a8adb8",
+    "trim": "d39a4e",
+    "glow": "ff8a3c",
+    "leather": "3a2922",
+    "deep": "17120f"
+  },
+  "geometry": {
+    "spread_m": 0.135,
+    "boot_height_m": 0.18,
+    "shaft_top_m": 0.34,
+    "radius_m": 0.088
+  },
+  "budget": {
+    "triangles": 1500,
+    "materials": 2,
+    "bytes": 460000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.82
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

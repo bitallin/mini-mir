@@ -13,6 +13,8 @@ from jsonschema.exceptions import SchemaError, ValidationError
 
 from minimap import world_to_px
 
+import inventory_content
+
 
 def unique_properties(pairs):
     properties = {}
@@ -850,7 +852,140 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
     return client_profiles, server_profiles, monsters
 
 
-def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, maps, combat_server, monsters):
+EQUIPMENT_SLOTS = [
+    {"key": "weapon", "category": "weapon", "label": "武器"},
+    {"key": "helmet", "category": "helmet", "label": "头盔"},
+    {"key": "armor", "category": "armor", "label": "衣服"},
+    {"key": "necklace", "category": "necklace", "label": "项链"},
+    {"key": "bracelet_1", "category": "bracelet", "label": "手镯·左"},
+    {"key": "bracelet_2", "category": "bracelet", "label": "手镯·右"},
+    {"key": "ring_1", "category": "ring", "label": "戒指·左"},
+    {"key": "ring_2", "category": "ring", "label": "戒指·右"},
+    {"key": "belt", "category": "belt", "label": "腰带"},
+    {"key": "boots", "category": "boots", "label": "靴子"},
+    {"key": "medal", "category": "medal", "label": "勋章"},
+]
+ITEM_SLOTS = {"weapon", "armor", "helmet", "necklace", "bracelet", "ring", "belt", "boots", "medal"}
+DEFAULT_AFFIX_COUNTS = {"common": 0, "rare": 1, "epic": 2}
+
+
+def load_affix_content(schema_dir, affix_dir):
+    if affix_dir is None:
+        return {}
+    affix_schema = Draft202012Validator(read_json(schema_dir / "affix.schema.json"))
+    Draft202012Validator.check_schema(affix_schema.schema)
+    affixes = {}
+    for path in sorted(Path(affix_dir).glob("*.json")):
+        record = read_json(path)
+        try:
+            affix_schema.validate(record)
+        except ValidationError as exc:
+            raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
+        if record["id"] != "affix." + path.stem:
+            raise ValueError(f"{path}: id {record['id']!r} must match file name")
+        if record["id"] in affixes:
+            raise ValueError(f"{path}: duplicate affix ID {record['id']}")
+        if record["min"] > record["max"]:
+            raise ValueError(f"{path}: min must not exceed max")
+        affixes[record["id"]] = record
+    return affixes
+
+
+EQUIPMENT_ONLY_FIELDS = (
+    "slot", "attack_bonus", "defense_bonus", "max_hp_bonus", "tier", "level_req",
+    "starter", "trade_peer", "affix_pool", "set_id",
+)
+INVENTORY_RULE_KEYS = ("currencies", "bag_expand", "salvage", "enhance", "sets")
+
+
+def supply_kit_slots(items, supply_kit):
+    """Slots occupied by a starting bag: starter + equipment + merged stacks."""
+    equipment = 1
+    stacks = {}
+    for item_id in supply_kit:
+        item = items[item_id]
+        if item.get("kind", "equipment") != "equipment":
+            stacks[item_id] = stacks.get(item_id, 0) + 1
+        else:
+            equipment += 1
+    for item_id, count in stacks.items():
+        stack_max = items[item_id]["stack_max"]
+        equipment += (count + stack_max - 1) // stack_max
+    return equipment
+
+
+def validate_inventory_rules(path, record, items, base_capacity):
+    rules = inventory_content.growth_rules()
+    for key in INVENTORY_RULE_KEYS:
+        if key in record:
+            rules[key] = record[key]
+    currencies = rules["currencies"]
+    currency_ids = [entry["id"] for entry in currencies]
+    if len(currency_ids) != len(set(currency_ids)):
+        raise ValueError(f"{path}: duplicate currency id")
+    if "gold" not in currency_ids:
+        raise ValueError(f"{path}: currencies must include gold")
+    known_currencies = set(currency_ids)
+    for map_id, cost in enumerate(rules["bag_expand"]["costs"]):
+        if any(key not in known_currencies for key in cost):
+            raise ValueError(f"{path}: bag_expand cost {map_id} references unknown currency")
+        if sum(cost.values()) <= 0:
+            raise ValueError(f"{path}: bag_expand cost {map_id} must be positive")
+    expand = rules["bag_expand"]
+    if expand["max_capacity"] < base_capacity or expand["max_capacity"] > 400:
+        raise ValueError(f"{path}: bag_expand max_capacity is out of range")
+    if (expand["max_capacity"] - base_capacity) % expand["step"] != 0:
+        raise ValueError(f"{path}: bag_expand max_capacity must align to base capacity and step")
+    if len(expand["costs"]) != (expand["max_capacity"] - base_capacity) // expand["step"]:
+        raise ValueError(f"{path}: bag_expand costs must match expansion steps")
+    salvage = rules["salvage"]
+    for rarity in ("common", "rare", "epic"):
+        if rarity not in salvage:
+            raise ValueError(f"{path}: salvage rule missing rarity {rarity}")
+        rule = salvage[rarity]
+        for currency in rule.get("currencies", {}):
+            if currency not in known_currencies:
+                raise ValueError(f"{path}: salvage {rarity} references unknown currency {currency}")
+        for entry in rule["items"]:
+            if entry["item"] not in items:
+                raise ValueError(f"{path}: salvage {rarity} references unknown item {entry['item']}")
+            if items[entry["item"]].get("kind") != "material":
+                raise ValueError(f"{path}: salvage {rarity} item {entry['item']} is not a material")
+    enhance = rules["enhance"]
+    caps = enhance["cap_by_tier"]
+    if caps != sorted(caps) or caps[0] < 0:
+        raise ValueError(f"{path}: enhance cap_by_tier must be non-decreasing")
+    if len(enhance["costs"]) < max(caps):
+        raise ValueError(f"{path}: enhance costs must cover every tier cap")
+    for level, cost in enumerate(enhance["costs"], start=1):
+        for currency in cost.get("currencies", {}):
+            if currency not in known_currencies:
+                raise ValueError(f"{path}: enhance cost {level} references unknown currency {currency}")
+        for entry in cost["items"]:
+            if entry["item"] not in items:
+                raise ValueError(f"{path}: enhance cost {level} references unknown item {entry['item']}")
+            if items[entry["item"]].get("kind") != "material":
+                raise ValueError(f"{path}: enhance cost {level} item {entry['item']} is not a material")
+    sets = rules["sets"]
+    assigned_sets = set()
+    for item_id, item in items.items():
+        set_id = item.get("set_id")
+        if not set_id:
+            continue
+        if set_id not in sets:
+            raise ValueError(f"{path}: item {item_id} references unknown set {set_id}")
+        assigned_sets.add(set_id)
+    for set_id, set_rule in sets.items():
+        if set_id not in assigned_sets:
+            raise ValueError(f"{path}: set {set_id} has no equipment")
+        pieces = [bonus["pieces"] for bonus in set_rule["bonuses"]]
+        if pieces != sorted(set(pieces)):
+            raise ValueError(f"{path}: set {set_id} bonuses must have unique ascending pieces")
+    return rules
+
+
+def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, maps, combat_server,
+                        monsters, affix_dir=None):
     if item_dir is None or growth_dir is None:
         raise ValueError("item and growth sources must be provided together")
     if not combat_server:
@@ -859,6 +994,7 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
     growth_schema = Draft202012Validator(read_json(schema_dir / "growth.schema.json"))
     Draft202012Validator.check_schema(item_schema.schema)
     Draft202012Validator.check_schema(growth_schema.schema)
+    affixes = load_affix_content(schema_dir, affix_dir)
 
     items = {}
     for path in sorted(Path(item_dir).glob("*.json")):
@@ -871,11 +1007,52 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
             raise ValueError(f"{path}: id {record['id']!r} must match file name")
         if record["id"] in items:
             raise ValueError(f"{path}: duplicate item ID {record['id']}")
-        resolve_asset(record["asset"], manifests, asset_dir)
-        items[record["id"]] = record
+        kind = record.get("kind", "equipment")
+        if kind == "equipment":
+            resolve_asset(record["asset"], manifests, asset_dir)
+            normalized = {
+                "schema_version": 1, "id": record["id"], "display_name": record["display_name"],
+                "kind": "equipment", "asset": record["asset"], "slot": record["slot"],
+                "rarity": record["rarity"], "attack_bonus": record["attack_bonus"],
+                "defense_bonus": record.get("defense_bonus", 0),
+                "max_hp_bonus": record.get("max_hp_bonus", 0),
+                "tier": record.get("tier", 1), "level_req": record.get("level_req", 1),
+                "starter": record["starter"],
+            }
+            if record.get("trade_peer"):
+                normalized["trade_peer"] = record["trade_peer"]
+            if record.get("set_id"):
+                normalized["set_id"] = record["set_id"]
+            if record.get("affix_pool"):
+                if not affixes:
+                    raise ValueError(f"{path}: item affix_pool requires affix sources")
+                for affix_id in record["affix_pool"]:
+                    if affix_id not in affixes:
+                        raise ValueError(f"{path}: unknown affix {affix_id}")
+                    if record["slot"] not in affixes[affix_id]["slots"]:
+                        raise ValueError(f"{path}: affix {affix_id} does not allow slot {record['slot']}")
+                normalized["affix_pool"] = list(record["affix_pool"])
+            if normalized["starter"] and (normalized["slot"] != "weapon" or normalized["level_req"] != 1):
+                raise ValueError(f"{path}: starter item must be a level-1 weapon")
+        else:
+            for field in EQUIPMENT_ONLY_FIELDS:
+                if field in record:
+                    raise ValueError(f"{path}: {kind} item must not define {field}")
+            normalized = {
+                "schema_version": 1, "id": record["id"], "display_name": record["display_name"],
+                "kind": kind, "rarity": record["rarity"], "stack_max": record["stack_max"],
+            }
+            if kind == "material":
+                if "use" in record:
+                    raise ValueError(f"{path}: material item must not define use")
+            else:
+                if "use" not in record:
+                    raise ValueError(f"{path}: {kind} item must define use")
+                normalized["use"] = dict(record["use"])
+        items[record["id"]] = normalized
     if not items:
         raise ValueError(f"{item_dir}: no item definitions")
-    starters = [item_id for item_id, record in items.items() if record["starter"]]
+    starters = [item_id for item_id, record in items.items() if record.get("starter")]
     if len(starters) != 1:
         raise ValueError(f"{item_dir}: expected exactly one starter item, got {starters}")
 
@@ -899,15 +1076,30 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
         player = record["player"]
         if len(player["xp_to_next"]) != player["max_level"] - 1:
             raise ValueError(f"{path}: player.xp_to_next must contain max_level - 1 entries")
+        rules = validate_inventory_rules(path, record, items, player["bag_capacity"])
         starter = player["starter_item"]
         if starter not in items:
             raise ValueError(f"{path}: unknown starter item {starter}")
-        if not items[starter]["starter"]:
+        if not items[starter].get("starter"):
             raise ValueError(f"{path}: starter item {starter} is not marked starter")
         if record["first_drop"] not in items:
             raise ValueError(f"{path}: unknown first_drop {record['first_drop']}")
         if record["first_drop"] == starter:
             raise ValueError(f"{path}: first_drop must not be the starter item")
+        affix_counts = dict(DEFAULT_AFFIX_COUNTS)
+        affix_counts.update(record.get("affix_counts", {}))
+        if affix_counts["common"] > affix_counts["rare"] or affix_counts["rare"] > affix_counts["epic"]:
+            raise ValueError(f"{path}: affix_counts must be non-decreasing by rarity")
+        supply_kit = list(player.get("supply_kit", []))
+        if len(supply_kit) > 32:
+            raise ValueError(f"{path}: supply_kit is too long")
+        if supply_kit_slots(items, supply_kit) > player["bag_capacity"]:
+            raise ValueError(f"{path}: supply_kit does not fit the starting bag")
+        for kit_item in supply_kit:
+            if kit_item not in items:
+                raise ValueError(f"{path}: supply_kit references unknown item {kit_item}")
+            if items[kit_item].get("level_req", 1) > player["max_level"]:
+                raise ValueError(f"{path}: supply_kit item {kit_item} exceeds max level")
         combat = combat_server[map_id]
         if combat["player"]["max_hp"] != player["base_max_hp"]:
             raise ValueError(f"{path}: player.base_max_hp must match combat player max_hp")
@@ -918,7 +1110,7 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
         if reward_monsters != combat_monsters:
             raise ValueError(
                 f"{path}: monsters {sorted(reward_monsters)} must match combat monsters {sorted(combat_monsters)}")
-        used_items = {starter, record["first_drop"]}
+        used_items = {starter, record["first_drop"], *supply_kit}
         for monster_id, reward in record["monsters"].items():
             if monster_id not in monsters:
                 raise ValueError(f"{path}: unknown monster {monster_id}")
@@ -929,34 +1121,72 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
                     raise ValueError(f"{path}: {monster_id} drops unknown item {drop['item']}")
                 if drop["item"] in seen_drops:
                     raise ValueError(f"{path}: {monster_id} repeats drop item {drop['item']}")
+                if items[drop["item"]].get("level_req", 1) > player["max_level"]:
+                    raise ValueError(f"{path}: {monster_id} drops {drop['item']} above profile max level")
                 seen_drops.add(drop["item"])
                 total_weight += drop["weight"]
                 used_items.add(drop["item"])
             if total_weight > 100:
                 raise ValueError(f"{path}: {monster_id} drop weights total {total_weight}, above 100")
 
+        client_items = {}
+        for item_id in sorted(items):
+            item = items[item_id]
+            entry = {
+                "display_name": item["display_name"], "kind": item["kind"], "rarity": item["rarity"],
+            }
+            if item["kind"] == "equipment":
+                entry.update({
+                    "asset": item["asset"], "slot": item["slot"],
+                    "attack_bonus": item["attack_bonus"], "defense_bonus": item["defense_bonus"],
+                    "max_hp_bonus": item["max_hp_bonus"], "tier": item["tier"],
+                    "level_req": item["level_req"], "starter": item["starter"],
+                })
+                if item.get("affix_pool"):
+                    entry["affix_pool"] = list(item["affix_pool"])
+                if item.get("set_id"):
+                    entry["set_id"] = item["set_id"]
+            else:
+                entry["stack_max"] = item["stack_max"]
+                if item.get("use"):
+                    entry["use"] = dict(item["use"])
+            client_items[item_id] = entry
+        client_affixes = {
+            affix_id: {
+                "display_name": affix["display_name"], "stat": affix["stat"],
+                "min": affix["min"], "max": affix["max"], "slots": list(affix["slots"]),
+            }
+            for affix_id, affix in sorted(affixes.items())
+        }
         client_profiles[map_id] = {
             "id": record["id"],
             "pickup_range_m": player["pickup_range_m"],
             "bag_capacity": player["bag_capacity"],
-            "items": {
-                item_id: {
-                    "display_name": items[item_id]["display_name"],
-                    "asset": items[item_id]["asset"],
-                    "rarity": items[item_id]["rarity"],
-                    "attack_bonus": items[item_id]["attack_bonus"],
-                    "starter": items[item_id]["starter"],
-                }
-                for item_id in sorted(items)
-            },
+            "slots": [dict(slot) for slot in EQUIPMENT_SLOTS],
+            "affix_counts": affix_counts,
+            "affixes": client_affixes,
+            "items": client_items,
+            "currencies": [dict(entry) for entry in rules["currencies"]],
+            "bag_expand": dict(rules["bag_expand"]),
+            "salvage": dict(rules["salvage"]),
+            "enhance": dict(rules["enhance"]),
+            "sets": dict(rules["sets"]),
         }
         server_profiles[map_id] = {
             "id": record["id"],
             "map": map_id,
             "player": player,
             "first_drop": record["first_drop"],
+            "slots": [dict(slot) for slot in EQUIPMENT_SLOTS],
+            "affix_counts": affix_counts,
+            "affixes": {affix_id: dict(affix) for affix_id, affix in sorted(affixes.items())},
             "items": {item_id: items[item_id] for item_id in sorted(items)},
             "monsters": record["monsters"],
+            "currencies": [dict(entry) for entry in rules["currencies"]],
+            "bag_expand": dict(rules["bag_expand"]),
+            "salvage": dict(rules["salvage"]),
+            "enhance": dict(rules["enhance"]),
+            "sets": dict(rules["sets"]),
         }
     if not server_profiles:
         raise ValueError(f"{growth_dir}: no growth profiles")
@@ -1218,7 +1448,7 @@ def load_event_content(schema_dir, event_dir):
 
 def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None, monster_dir=None,
                  item_dir=None, growth_dir=None, skill_dir=None, npc_dir=None, quest_dir=None,
-                 portal_dir=None, event_dir=None):
+                 portal_dir=None, event_dir=None, affix_dir=None):
     schema = read_json(schema_path)
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
@@ -1293,7 +1523,7 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if growth_dir is not None:
         growth_client, growth_server = load_growth_content(
             Path(schema_path).parent, item_dir, growth_dir, manifests, asset_dir, source_records,
-            combat_server, monsters)
+            combat_server, monsters, affix_dir=affix_dir)
     if (npc_dir is None) != (quest_dir is None):
         raise ValueError("npc and quest sources must be provided together")
     npc_client = {}
@@ -1375,6 +1605,7 @@ def main():
     parser.add_argument("--monsters", type=Path, help="monster definition directory")
     parser.add_argument("--items", type=Path, help="item definition directory")
     parser.add_argument("--growth", type=Path, help="authoritative growth profile directory")
+    parser.add_argument("--affixes", type=Path, help="affix definition directory")
     parser.add_argument("--skills", type=Path, help="skill definition directory")
     parser.add_argument("--npcs", type=Path, help="NPC definition directory")
     parser.add_argument("--quests", type=Path, help="quest definition directory")
@@ -1387,7 +1618,8 @@ def main():
                                       combat_dir=args.combat, monster_dir=args.monsters,
                                       item_dir=args.items, growth_dir=args.growth,
                                       skill_dir=args.skills, npc_dir=args.npcs, quest_dir=args.quests,
-                                      portal_dir=args.portals, event_dir=args.events)
+                                      portal_dir=args.portals, event_dir=args.events,
+                                      affix_dir=args.affixes)
         write_bundle(args.client_output, client)
         write_bundle(args.server_output, server)
     except (KeyError, OSError, ValueError, SchemaError) as exc:

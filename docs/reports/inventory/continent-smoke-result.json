@@ -1,0 +1,2000 @@
+{
+  "result": "pass",
+  "scenarios": {
+    "smoke": {
+      "seconds": 137.78
+    }
+  },
+  "smoke": {
+    "result": "pass",
+    "result_path": "/data/nlp/ligen/mini-legend/build/reports/first-continent-smoke/smoke/client-smoke.json",
+    "shots": [
+      "01_city_arrival",
+      "02_captain_contract",
+      "03_city_healer",
+      "04_city_portal",
+      "05_wilds_arrival",
+      "06_wilds_combat",
+      "07_bag_equipped",
+      "08_wilds_return_portal",
+      "09_city_return",
+      "10_city_turnin"
+    ],
+    "notes": {
+      "audio_clips": [
+        "step_stone",
+        "step_stone",
+        "step_stone",
+        "step_stone",
+        "step_stone",
+        "step_stone",
+        "step_stone",
+        "step_stone",
+        "tap",
+        "ready",
+        "step_stone"
+      ],
+      "back_route": {
+        "position": [
+          -61.4637336730957,
+          -2.63154625892639
+        ],
+        "status": "stopped"
+      },
+      "before_turnin": {
+        "auto_active": false,
+        "bag_ids": [
+          "starter",
+          "kit.1",
+          "kit.2",
+          "kit.3",
+          "kit.4",
+          "kit.5",
+          "kit.6",
+          "kit.7",
+          "kit.8",
+          "kit.9",
+          "kit.10",
+          "bag.1",
+          "bag.2",
+          "bag.3",
+          "bag.4",
+          "drop.1",
+          "drop.2",
+          "drop.3",
+          "drop.4",
+          "drop.5",
+          "drop.6",
+          "drop.7",
+          "drop.8",
+          "drop.9",
+          "drop.10",
+          "drop.11",
+          "drop.12"
+        ],
+        "character_name": "余烬旅者",
+        "growth": {
+          "attack": 104,
+          "bag": [
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "starter",
+              "item": "item.moss_iron_spear",
+              "locked": false,
+              "new": false,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "kit.1",
+              "item": "item.ashhide_vest",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "kit.2",
+              "item": "item.ashhide_helm",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "kit.3",
+              "item": "item.ashhide_boots",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "kit.4",
+              "item": "item.ashhide_belt",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "kit.5",
+              "item": "item.ashbead_amulet",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "kit.6",
+              "item": "item.ashhide_bracer",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [
+                {
+                  "id": "affix.stalwart",
+                  "stat": "defense",
+                  "value": 4
+                }
+              ],
+              "count": 1,
+              "enhance": 0,
+              "id": "kit.7",
+              "item": "item.emberforged_bracer",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "kit.8",
+              "item": "item.ashcopper_ring",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "kit.9",
+              "item": "item.ashcopper_ring",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [
+                {
+                  "id": "affix.precise",
+                  "stat": "attack",
+                  "value": 4
+                }
+              ],
+              "count": 1,
+              "enhance": 0,
+              "id": "kit.10",
+              "item": "item.emberforged_medal",
+              "locked": false,
+              "new": true,
+              "perfect": true
+            },
+            {
+              "affixes": [],
+              "count": 3,
+              "enhance": 0,
+              "id": "bag.1",
+              "item": "item.health_potion",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "bag.2",
+              "item": "item.greater_potion",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 2,
+              "enhance": 0,
+              "id": "bag.3",
+              "item": "item.ember_dust",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "bag.4",
+              "item": "item.night_tome",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "drop.1",
+              "item": "item.cryptbone_blade",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "drop.2",
+              "item": "item.cryptbone_blade",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "drop.3",
+              "item": "item.cryptbone_blade",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "drop.4",
+              "item": "item.cryptbone_blade",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "drop.5",
+              "item": "item.cryptbone_blade",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "drop.6",
+              "item": "item.ashhide_vest",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "drop.7",
+              "item": "item.cryptbone_blade",
+              "locked": false,
+              "new": false,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "drop.8",
+              "item": "item.gravewarden_axe",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "drop.9",
+              "item": "item.gravewarden_axe",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "drop.10",
+              "item": "item.ashhide_boots",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "drop.11",
+              "item": "item.ashhide_vest",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            },
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "drop.12",
+              "item": "item.gravewarden_axe",
+              "locked": false,
+              "new": true,
+              "perfect": false
+            }
+          ],
+          "bag_capacity": 200,
+          "currencies": {
+            "gold": 0,
+            "moon_essence": 0
+          },
+          "defense": 0,
+          "equipment": {
+            "weapon": "drop.7"
+          },
+          "equipped": "drop.7",
+          "level": 5,
+          "max_hp": 200,
+          "xp": 22,
+          "xp_next": 280
+        },
+        "hud": {
+          "has_minimap": true,
+          "main_style_id": "scene.embermoon_city",
+          "map_name": "余烬月城",
+          "npc_ids": [
+            "npc.captain_elowen",
+            "npc.healer_sera",
+            "npc.merchant_ilya",
+            "npc.quartermaster_bran"
+          ],
+          "portal_ids": [
+            "portal.city_to_abyss",
+            "portal.city_to_bonecrypt",
+            "portal.city_to_forge",
+            "portal.city_to_frost",
+            "portal.city_to_mire",
+            "portal.city_to_wild"
+          ],
+          "quest_state": {
+            "id": "quest.embermoon_01_ash_hunt",
+            "progress": [
+              5,
+              2
+            ],
+            "status": "active"
+          },
+          "self_level": 5
+        },
+        "instance_id": "TDKP7JINGTVWBQBDRK2LCOGJ5W",
+        "map_id": "map.embermoon_city",
+        "position": [
+          0.0,
+          22.0
+        ],
+        "quest": {
+          "id": "quest.embermoon_01_ash_hunt",
+          "progress": [
+            5,
+            2
+          ],
+          "status": "active"
+        },
+        "self_id": "3cccf848-73cd-4d8f-bd57-ff39885049fa"
+      },
+      "city_to_wilds": {
+        "portal_notice": false,
+        "position": [
+          -54.0,
+          0.0
+        ],
+        "receipt": {
+          "auto_active": false,
+          "bag_ids": [
+            "starter",
+            "kit.1",
+            "kit.2",
+            "kit.3",
+            "kit.4",
+            "kit.5",
+            "kit.6",
+            "kit.7",
+            "kit.8",
+            "kit.9",
+            "kit.10",
+            "bag.1",
+            "bag.2",
+            "bag.3",
+            "bag.4"
+          ],
+          "character_name": "余烬旅者",
+          "growth": {
+            "attack": 60,
+            "bag": [
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "starter",
+                "item": "item.moss_iron_spear",
+                "locked": false,
+                "new": false,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.1",
+                "item": "item.ashhide_vest",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.2",
+                "item": "item.ashhide_helm",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.3",
+                "item": "item.ashhide_boots",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.4",
+                "item": "item.ashhide_belt",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.5",
+                "item": "item.ashbead_amulet",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.6",
+                "item": "item.ashhide_bracer",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [
+                  {
+                    "id": "affix.stalwart",
+                    "stat": "defense",
+                    "value": 4
+                  }
+                ],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.7",
+                "item": "item.emberforged_bracer",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.8",
+                "item": "item.ashcopper_ring",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.9",
+                "item": "item.ashcopper_ring",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [
+                  {
+                    "id": "affix.precise",
+                    "stat": "attack",
+                    "value": 4
+                  }
+                ],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.10",
+                "item": "item.emberforged_medal",
+                "locked": false,
+                "new": true,
+                "perfect": true
+              },
+              {
+                "affixes": [],
+                "count": 3,
+                "enhance": 0,
+                "id": "bag.1",
+                "item": "item.health_potion",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "bag.2",
+                "item": "item.greater_potion",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 2,
+                "enhance": 0,
+                "id": "bag.3",
+                "item": "item.ember_dust",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "bag.4",
+                "item": "item.night_tome",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              }
+            ],
+            "bag_capacity": 200,
+            "currencies": {
+              "gold": 0,
+              "moon_essence": 0
+            },
+            "defense": 0,
+            "equipment": {
+              "weapon": "starter"
+            },
+            "equipped": "starter",
+            "level": 1,
+            "max_hp": 120,
+            "xp": 0,
+            "xp_next": 60
+          },
+          "hud": {
+            "has_minimap": true,
+            "main_style_id": "scene.embermoon_wilds",
+            "map_name": "余烬边关",
+            "npc_ids": [],
+            "portal_ids": [
+              "portal.wild_to_abyss",
+              "portal.wild_to_bonecrypt",
+              "portal.wild_to_city",
+              "portal.wild_to_forge",
+              "portal.wild_to_frost",
+              "portal.wild_to_mire"
+            ],
+            "quest_state": {
+              "id": "quest.embermoon_01_ash_hunt",
+              "progress": [
+                0,
+                0
+              ],
+              "status": "active"
+            },
+            "self_level": 1
+          },
+          "instance_id": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+          "map_id": "map.embermoon_wilds",
+          "position": [
+            -54.0,
+            0.0
+          ],
+          "quest": {
+            "id": "quest.embermoon_01_ash_hunt",
+            "progress": [
+              0,
+              0
+            ],
+            "status": "active"
+          },
+          "self_id": "3cccf848-73cd-4d8f-bd57-ff39885049fa"
+        },
+        "transfer_ms": 643
+      },
+      "draw_calls_by_shot": {
+        "01_city_arrival": {
+          "draw_calls": 113,
+          "objects": 731,
+          "primitives": 66317
+        },
+        "02_captain_contract": {
+          "draw_calls": 131,
+          "objects": 887,
+          "primitives": 69243
+        },
+        "03_city_healer": {
+          "draw_calls": 125,
+          "objects": 837,
+          "primitives": 67495
+        },
+        "04_city_portal": {
+          "draw_calls": 131,
+          "objects": 873,
+          "primitives": 66611
+        },
+        "05_wilds_arrival": {
+          "draw_calls": 106,
+          "objects": 739,
+          "primitives": 100853
+        },
+        "06_wilds_combat": {
+          "draw_calls": 155,
+          "objects": 973,
+          "primitives": 128793
+        },
+        "07_bag_equipped": {
+          "draw_calls": 371,
+          "objects": 813,
+          "primitives": 169370
+        },
+        "08_wilds_return_portal": {
+          "draw_calls": 110,
+          "objects": 831,
+          "primitives": 97115
+        },
+        "09_city_return": {
+          "draw_calls": 126,
+          "objects": 789,
+          "primitives": 69453
+        },
+        "10_city_turnin": {
+          "draw_calls": 134,
+          "objects": 910,
+          "primitives": 69117
+        }
+      },
+      "equip": {
+        "attack_after": 96,
+        "attack_before": 84,
+        "attack_delta": 12,
+        "equipped": "drop.7",
+        "item_id": "drop.7"
+      },
+      "floater_seen_heal": false,
+      "frames": {
+        "avg_fps": 19.1,
+        "avg_ms": 52.43,
+        "count": 1762,
+        "max_ms": 139.99,
+        "p50_ms": 50.0,
+        "p95_ms": 69.89,
+        "p99_ms": 88.22,
+        "peak_draw_calls": 171,
+        "peak_objects": 1127,
+        "peak_primitives": 138537,
+        "peak_static_memory_bytes": 209508710,
+        "static_memory_bytes": 163961867,
+        "texture_memory_bytes": 31032180,
+        "video_memory_bytes": 40057964
+      },
+      "history_has_pickup": false,
+      "history_has_ready": true,
+      "initial": {
+        "auto_active": false,
+        "bag_ids": [
+          "starter"
+        ],
+        "character_name": "余烬旅者",
+        "growth": {
+          "attack": 60,
+          "bag": [
+            {
+              "affixes": [],
+              "count": 1,
+              "enhance": 0,
+              "id": "starter",
+              "item": "item.moss_iron_spear",
+              "locked": false,
+              "new": false,
+              "perfect": false
+            }
+          ],
+          "bag_capacity": 200,
+          "currencies": {
+            "gold": 0,
+            "moon_essence": 0
+          },
+          "defense": 0,
+          "equipment": {
+            "weapon": "starter"
+          },
+          "equipped": "starter",
+          "level": 1,
+          "max_hp": 120,
+          "xp": 0,
+          "xp_next": 60
+        },
+        "hud": {
+          "has_minimap": true,
+          "main_style_id": "scene.embermoon_city",
+          "map_name": "余烬月城",
+          "npc_ids": [
+            "npc.captain_elowen",
+            "npc.healer_sera",
+            "npc.merchant_ilya",
+            "npc.quartermaster_bran"
+          ],
+          "portal_ids": [
+            "portal.city_to_abyss",
+            "portal.city_to_bonecrypt",
+            "portal.city_to_forge",
+            "portal.city_to_frost",
+            "portal.city_to_mire",
+            "portal.city_to_wild"
+          ],
+          "quest_state": {
+            "id": "quest.embermoon_01_ash_hunt",
+            "status": "available"
+          },
+          "self_level": 1
+        },
+        "instance_id": "TDKP7JINGTVWBQBDRK2LCOGJ5W",
+        "map_id": "map.embermoon_city",
+        "position": [
+          0.0,
+          16.0
+        ],
+        "quest": {
+          "id": "quest.embermoon_01_ash_hunt",
+          "status": "available"
+        },
+        "self_id": "3cccf848-73cd-4d8f-bd57-ff39885049fa"
+      },
+      "return_clear": {
+        "deaths": 0,
+        "kills": 5,
+        "nearest_after": Infinity,
+        "seconds": 10.6
+      },
+      "service_healer": {
+        "dialogue_text": "月泉的祝福已至，你的伤势尽复。",
+        "dialogue_title": "治愈者·塞拉 · 月泉祭司",
+        "event": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 10438,
+          "capacity": 0,
+          "count": 0,
+          "drop": "",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "TDKP7JINGTVWBQBDRK2LCOGJ5W",
+          "item": "",
+          "items": [],
+          "kind": "talk",
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "healed",
+          "request": "",
+          "seq": 2,
+          "skill": "",
+          "slot": "",
+          "source": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+          "target": "npc.healer_sera",
+          "tick": 209,
+          "x": -10.0826593139486,
+          "z": 8.01744478220016
+        }
+      },
+      "service_merchant_empty": {
+        "dialogue_text": "行囊里没有未穿戴、可置换的同域稀有武器。",
+        "dialogue_title": "行商·伊莉亚 · 月井集货商",
+        "event": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 22449,
+          "capacity": 0,
+          "count": 0,
+          "drop": "",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "TDKP7JINGTVWBQBDRK2LCOGJ5W",
+          "item": "",
+          "items": [],
+          "kind": "talk",
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "trade_unavailable",
+          "request": "",
+          "seq": 4,
+          "skill": "",
+          "slot": "",
+          "source": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+          "target": "npc.merchant_ilya",
+          "tick": 448,
+          "x": 24.306877388227,
+          "z": 5.89744310970074
+        }
+      },
+      "service_quartermaster": {
+        "dialogue_text": "军需补给已备齐：烬皮胸甲、烬皮盔、烬皮靴 等 17 件补给已入行囊，状态已经补满。",
+        "dialogue_title": "军需官·布兰 · 月烬堡军需",
+        "event": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 17731,
+          "capacity": 0,
+          "count": 0,
+          "drop": "",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "TDKP7JINGTVWBQBDRK2LCOGJ5W",
+          "item": "",
+          "items": [
+            "item.ashhide_vest",
+            "item.ashhide_helm",
+            "item.ashhide_boots",
+            "item.ashhide_belt",
+            "item.ashbead_amulet",
+            "item.ashhide_bracer",
+            "item.emberforged_bracer",
+            "item.ashcopper_ring",
+            "item.ashcopper_ring",
+            "item.emberforged_medal",
+            "item.health_potion",
+            "item.health_potion",
+            "item.health_potion",
+            "item.greater_potion",
+            "item.ember_dust",
+            "item.ember_dust",
+            "item.night_tome"
+          ],
+          "kind": "talk",
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "",
+          "reason": "supplied",
+          "request": "",
+          "seq": 3,
+          "skill": "",
+          "slot": "",
+          "source": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+          "target": "npc.quartermaster_bran",
+          "tick": 354,
+          "x": 12.2434921898624,
+          "z": -5.79506462105014
+        }
+      },
+      "shots": [
+        "01_city_arrival",
+        "02_captain_contract",
+        "03_city_healer",
+        "04_city_portal",
+        "05_wilds_arrival",
+        "06_wilds_combat",
+        "07_bag_equipped",
+        "08_wilds_return_portal",
+        "09_city_return",
+        "10_city_turnin"
+      ],
+      "stick_represses": 1,
+      "turnin": {
+        "event": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 180,
+          "arrival_ms": 136336,
+          "capacity": 0,
+          "count": 0,
+          "drop": "",
+          "enhance": 0,
+          "gold": 0,
+          "instance": "TDKP7JINGTVWBQBDRK2LCOGJ5W",
+          "item": "",
+          "items": [],
+          "kind": "talk",
+          "level": 0,
+          "moon_essence": 0,
+          "quest": "quest.embermoon_01_ash_hunt",
+          "reason": "completed",
+          "request": "",
+          "seq": 6,
+          "skill": "",
+          "slot": "",
+          "source": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+          "target": "npc.captain_elowen",
+          "tick": 2727,
+          "x": -5.39700241825791,
+          "z": 21.8200987703629
+        },
+        "receipt": {
+          "auto_active": false,
+          "bag_ids": [
+            "starter",
+            "kit.1",
+            "kit.2",
+            "kit.3",
+            "kit.4",
+            "kit.5",
+            "kit.6",
+            "kit.7",
+            "kit.8",
+            "kit.9",
+            "kit.10",
+            "bag.1",
+            "bag.2",
+            "bag.3",
+            "bag.4",
+            "drop.1",
+            "drop.2",
+            "drop.3",
+            "drop.4",
+            "drop.5",
+            "drop.6",
+            "drop.7",
+            "drop.8",
+            "drop.9",
+            "drop.10",
+            "drop.11",
+            "drop.12"
+          ],
+          "character_name": "余烬旅者",
+          "growth": {
+            "attack": 104,
+            "bag": [
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "starter",
+                "item": "item.moss_iron_spear",
+                "locked": false,
+                "new": false,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.1",
+                "item": "item.ashhide_vest",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.2",
+                "item": "item.ashhide_helm",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.3",
+                "item": "item.ashhide_boots",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.4",
+                "item": "item.ashhide_belt",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.5",
+                "item": "item.ashbead_amulet",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.6",
+                "item": "item.ashhide_bracer",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [
+                  {
+                    "id": "affix.stalwart",
+                    "stat": "defense",
+                    "value": 4
+                  }
+                ],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.7",
+                "item": "item.emberforged_bracer",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.8",
+                "item": "item.ashcopper_ring",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.9",
+                "item": "item.ashcopper_ring",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [
+                  {
+                    "id": "affix.precise",
+                    "stat": "attack",
+                    "value": 4
+                  }
+                ],
+                "count": 1,
+                "enhance": 0,
+                "id": "kit.10",
+                "item": "item.emberforged_medal",
+                "locked": false,
+                "new": true,
+                "perfect": true
+              },
+              {
+                "affixes": [],
+                "count": 3,
+                "enhance": 0,
+                "id": "bag.1",
+                "item": "item.health_potion",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "bag.2",
+                "item": "item.greater_potion",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 2,
+                "enhance": 0,
+                "id": "bag.3",
+                "item": "item.ember_dust",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "bag.4",
+                "item": "item.night_tome",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "drop.1",
+                "item": "item.cryptbone_blade",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "drop.2",
+                "item": "item.cryptbone_blade",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "drop.3",
+                "item": "item.cryptbone_blade",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "drop.4",
+                "item": "item.cryptbone_blade",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "drop.5",
+                "item": "item.cryptbone_blade",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "drop.6",
+                "item": "item.ashhide_vest",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "drop.7",
+                "item": "item.cryptbone_blade",
+                "locked": false,
+                "new": false,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "drop.8",
+                "item": "item.gravewarden_axe",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "drop.9",
+                "item": "item.gravewarden_axe",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "drop.10",
+                "item": "item.ashhide_boots",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "drop.11",
+                "item": "item.ashhide_vest",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              },
+              {
+                "affixes": [],
+                "count": 1,
+                "enhance": 0,
+                "id": "drop.12",
+                "item": "item.gravewarden_axe",
+                "locked": false,
+                "new": true,
+                "perfect": false
+              }
+            ],
+            "bag_capacity": 200,
+            "currencies": {
+              "gold": 0,
+              "moon_essence": 0
+            },
+            "defense": 0,
+            "equipment": {
+              "weapon": "drop.7"
+            },
+            "equipped": "drop.7",
+            "level": 5,
+            "max_hp": 200,
+            "xp": 202,
+            "xp_next": 280
+          },
+          "hud": {
+            "has_minimap": true,
+            "main_style_id": "scene.embermoon_city",
+            "map_name": "余烬月城",
+            "npc_ids": [
+              "npc.captain_elowen",
+              "npc.healer_sera",
+              "npc.merchant_ilya",
+              "npc.quartermaster_bran"
+            ],
+            "portal_ids": [
+              "portal.city_to_abyss",
+              "portal.city_to_bonecrypt",
+              "portal.city_to_forge",
+              "portal.city_to_frost",
+              "portal.city_to_mire",
+              "portal.city_to_wild"
+            ],
+            "quest_state": {
+              "id": "quest.embermoon_02_crypt_captain",
+              "status": "available"
+            },
+            "self_level": 5
+          },
+          "instance_id": "TDKP7JINGTVWBQBDRK2LCOGJ5W",
+          "map_id": "map.embermoon_city",
+          "position": [
+            -5.39700222015381,
+            21.8200988769531
+          ],
+          "quest": {
+            "id": "quest.embermoon_02_crypt_captain",
+            "status": "available"
+          },
+          "self_id": "3cccf848-73cd-4d8f-bd57-ff39885049fa"
+        }
+      },
+      "wilds_hunt": {
+        "auto_deaths": 1,
+        "bag_items": [
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "starter",
+            "item": "item.moss_iron_spear",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.1",
+            "item": "item.ashhide_vest",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.2",
+            "item": "item.ashhide_helm",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.3",
+            "item": "item.ashhide_boots",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.4",
+            "item": "item.ashhide_belt",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.5",
+            "item": "item.ashbead_amulet",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.6",
+            "item": "item.ashhide_bracer",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [
+              {
+                "id": "affix.stalwart",
+                "stat": "defense",
+                "value": 4
+              }
+            ],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.7",
+            "item": "item.emberforged_bracer",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.8",
+            "item": "item.ashcopper_ring",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.9",
+            "item": "item.ashcopper_ring",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [
+              {
+                "id": "affix.precise",
+                "stat": "attack",
+                "value": 4
+              }
+            ],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.10",
+            "item": "item.emberforged_medal",
+            "locked": false,
+            "new": true,
+            "perfect": true
+          },
+          {
+            "affixes": [],
+            "count": 3,
+            "enhance": 0,
+            "id": "bag.1",
+            "item": "item.health_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.2",
+            "item": "item.greater_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.3",
+            "item": "item.ember_dust",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.4",
+            "item": "item.night_tome",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "drop.1",
+            "item": "item.cryptbone_blade",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "drop.2",
+            "item": "item.cryptbone_blade",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "drop.3",
+            "item": "item.cryptbone_blade",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "drop.4",
+            "item": "item.cryptbone_blade",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "drop.5",
+            "item": "item.cryptbone_blade",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "drop.6",
+            "item": "item.ashhide_vest",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "drop.7",
+            "item": "item.cryptbone_blade",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "drop.8",
+            "item": "item.gravewarden_axe",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "drop.9",
+            "item": "item.gravewarden_axe",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          }
+        ],
+        "first_drop_item": "item.cryptbone_blade",
+        "first_drop_slot": 21,
+        "level": 4,
+        "loot_events": [
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 41562,
+            "capacity": 0,
+            "count": 0,
+            "drop": "drop.1",
+            "enhance": 0,
+            "gold": 0,
+            "instance": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+            "item": "item.cryptbone_blade",
+            "items": [],
+            "kind": "loot",
+            "level": 0,
+            "moon_essence": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 13,
+            "skill": "",
+            "slot": "",
+            "source": "actor.ash_road.2",
+            "target": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+            "tick": 831,
+            "x": -25.9086263974984,
+            "z": -8.97551805007269
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 41658,
+            "capacity": 0,
+            "count": 0,
+            "drop": "drop.1",
+            "enhance": 0,
+            "gold": 0,
+            "instance": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+            "item": "item.cryptbone_blade",
+            "items": [],
+            "kind": "pickup",
+            "level": 0,
+            "moon_essence": 0,
+            "quest": "",
+            "reason": "",
+            "request": "FO3HKJPEZ23QYZUDXI3X4LDACU",
+            "seq": 14,
+            "skill": "",
+            "slot": "",
+            "source": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+            "target": "",
+            "tick": 832,
+            "x": -25.9086263974984,
+            "z": -8.97551805007269
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 45175,
+            "capacity": 0,
+            "count": 0,
+            "drop": "drop.2",
+            "enhance": 0,
+            "gold": 0,
+            "instance": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+            "item": "item.cryptbone_blade",
+            "items": [],
+            "kind": "loot",
+            "level": 0,
+            "moon_essence": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 33,
+            "skill": "",
+            "slot": "",
+            "source": "actor.ash_road.0",
+            "target": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+            "tick": 903,
+            "x": -23.4711698283361,
+            "z": -9.0149436245143
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 45233,
+            "capacity": 0,
+            "count": 0,
+            "drop": "drop.2",
+            "enhance": 0,
+            "gold": 0,
+            "instance": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+            "item": "item.cryptbone_blade",
+            "items": [],
+            "kind": "pickup",
+            "level": 0,
+            "moon_essence": 0,
+            "quest": "",
+            "reason": "",
+            "request": "DR742NDIBLIN2HIDHRY6N2FCD3",
+            "seq": 34,
+            "skill": "",
+            "slot": "",
+            "source": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+            "target": "",
+            "tick": 904,
+            "x": -23.4711698283361,
+            "z": -9.0149436245143
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 52545,
+            "capacity": 0,
+            "count": 0,
+            "drop": "drop.3",
+            "enhance": 0,
+            "gold": 0,
+            "instance": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+            "item": "item.cryptbone_blade",
+            "items": [],
+            "kind": "loot",
+            "level": 0,
+            "moon_essence": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 66,
+            "skill": "",
+            "slot": "",
+            "source": "actor.ash_ridge.2",
+            "target": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+            "tick": 1052,
+            "x": -17.5849824256959,
+            "z": -10.7278136228337
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 52742,
+            "capacity": 0,
+            "count": 0,
+            "drop": "drop.3",
+            "enhance": 0,
+            "gold": 0,
+            "instance": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+            "item": "item.cryptbone_blade",
+            "items": [],
+            "kind": "pickup",
+            "level": 0,
+            "moon_essence": 0,
+            "quest": "",
+            "reason": "",
+            "request": "6FV4TX7GL5VZGIDLRFDNX4G572",
+            "seq": 67,
+            "skill": "",
+            "slot": "",
+            "source": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+            "target": "",
+            "tick": 1054,
+            "x": -17.5849824256959,
+            "z": -10.7278136228337
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 55341,
+            "capacity": 0,
+            "count": 0,
+            "drop": "drop.4",
+            "enhance": 0,
+            "gold": 0,
+            "instance": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+            "item": "item.cryptbone_blade",
+            "items": [],
+            "kind": "loot",
+            "level": 0,
+            "moon_essence": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 82,
+            "skill": "",
+            "slot": "",
+            "source": "actor.ash_ridge.1",
+            "target": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+            "tick": 1108,
+            "x": -15.8957858143695,
+            "z": -11.5773275940612
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 55456,
+            "capacity": 0,
+            "count": 0,
+            "drop": "drop.4",
+            "enhance": 0,
+            "gold": 0,
+            "instance": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+            "item": "item.cryptbone_blade",
+            "items": [],
+            "kind": "pickup",
+            "level": 0,
+            "moon_essence": 0,
+            "quest": "",
+            "reason": "",
+            "request": "WHTTUYN37G74EMI6KUIPV3LPTB",
+            "seq": 83,
+            "skill": "",
+            "slot": "",
+            "source": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+            "target": "",
+            "tick": 1109,
+            "x": -15.8957858143695,
+            "z": -11.5773275940612
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 60343,
+            "capacity": 0,
+            "count": 0,
+            "drop": "drop.5",
+            "enhance": 0,
+            "gold": 0,
+            "instance": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+            "item": "item.cryptbone_blade",
+            "items": [],
+            "kind": "loot",
+            "level": 0,
+            "moon_essence": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 106,
+            "skill": "",
+            "slot": "",
+            "source": "actor.ash_road.1",
+            "target": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+            "tick": 1207,
+            "x": -22.3464209242974,
+            "z": -8.51489638416708
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 60503,
+            "capacity": 0,
+            "count": 0,
+            "drop": "drop.5",
+            "enhance": 0,
+            "gold": 0,
+            "instance": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+            "item": "item.cryptbone_blade",
+            "items": [],
+            "kind": "pickup",
+            "level": 0,
+            "moon_essence": 0,
+            "quest": "",
+            "reason": "",
+            "request": "LGEA6YSOSUTMLNN2NYFNME732L",
+            "seq": 107,
+            "skill": "",
+            "slot": "",
+            "source": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+            "target": "",
+            "tick": 1208,
+            "x": -22.3464209242974,
+            "z": -8.51489638416708
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 87631,
+            "capacity": 0,
+            "count": 0,
+            "drop": "drop.6",
+            "enhance": 0,
+            "gold": 0,
+            "instance": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+            "item": "item.ashhide_vest",
+            "items": [],
+            "kind": "loot",
+            "level": 0,
+            "moon_essence": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 175,
+            "skill": "",
+            "slot": "",
+            "source": "actor.ash_road.2",
+            "target": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+            "tick": 1754,
+            "x": -26.5286119493183,
+            "z": -7.84238758157695
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 87758,
+            "capacity": 0,
+            "count": 0,
+            "drop": "drop.6",
+            "enhance": 0,
+            "gold": 0,
+            "instance": "DDPHCKPJOKEBBNYNDCPKGUDDNL",
+            "item": "item.ashhide_vest",
+            "items": [],
+            "kind": "pickup",
+            "level": 0,
+            "moon_essence": 0,
+            "quest": "",
+            "reason": "",
+            "request": "IXIV6XZIDPCAXHMLFXAHOGSIVE",
+            "seq": 176,
+            "skill": "",
+            "slot": "",
+            "source": "3cccf848-73cd-4d8f-bd57-ff39885049fa",
+            "target": "",
+            "tick": 1755,
+            "x": -26.5286119493183,
+            "z": -7.84238758157695
+          }
+        ],
+        "progress": [
+          5,
+          2
+        ],
+        "reenabled": 1,
+        "walk_status": "stopped"
+      }
+    },
+    "renderer": {
+      "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+      "driver": "opengl3",
+      "method": "gl_compatibility",
+      "viewport": [
+        960.0,
+        540.0
+      ]
+    },
+    "persisted": {
+      "map_id": "map.embermoon_city",
+      "level": 5,
+      "equipped_item": "item.cryptbone_blade",
+      "quest_status": "completed",
+      "pickup_claims": 12
+    }
+  },
+  "environment": {
+    "timestamp_utc": "2026-12-23T10:20:06+00:00",
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "server": "build/bin/mini-legend-server",
+    "content": "/data/nlp/ligen/mini-legend/build/server-content/maps.json",
+    "python": "3.11.15",
+    "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+    "kernel": "3.10.0-1160.95.1.el7.x86_64",
+    "cpu_count": 128,
+    "display": ":99",
+    "renderer": "Godot gl_compatibility under Xvfb (Mesa llvmpipe software rasterizer)",
+    "seconds": 138.34
+  },
+  "screenshots": {
+    "smoke": [
+      "/data/nlp/ligen/mini-legend/build/reports/first-continent-smoke/smoke/shots/01_city_arrival.png",
+      "/data/nlp/ligen/mini-legend/build/reports/first-continent-smoke/smoke/shots/02_captain_contract.png",
+      "/data/nlp/ligen/mini-legend/build/reports/first-continent-smoke/smoke/shots/03_city_healer.png",
+      "/data/nlp/ligen/mini-legend/build/reports/first-continent-smoke/smoke/shots/04_city_portal.png",
+      "/data/nlp/ligen/mini-legend/build/reports/first-continent-smoke/smoke/shots/05_wilds_arrival.png",
+      "/data/nlp/ligen/mini-legend/build/reports/first-continent-smoke/smoke/shots/06_wilds_combat.png",
+      "/data/nlp/ligen/mini-legend/build/reports/first-continent-smoke/smoke/shots/07_bag_equipped.png",
+      "/data/nlp/ligen/mini-legend/build/reports/first-continent-smoke/smoke/shots/08_wilds_return_portal.png",
+      "/data/nlp/ligen/mini-legend/build/reports/first-continent-smoke/smoke/shots/09_city_return.png",
+      "/data/nlp/ligen/mini-legend/build/reports/first-continent-smoke/smoke/shots/10_city_turnin.png"
+    ],
+    "tour": []
+  }
+}

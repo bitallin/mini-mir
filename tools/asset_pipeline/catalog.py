@@ -127,7 +127,7 @@ def load_registry(repo_root):
 
 def expected_origin(category):
     return {"character": "feet_between", "monster": "feet_between", "equipment": "grip",
-            "environment": "base_center", "feedback": "base_center"}[category]
+            "gear": "character_space", "environment": "base_center", "feedback": "base_center"}[category]
 
 
 def load_spec(repo_root, entry):
@@ -187,6 +187,13 @@ def check_origin(manifest, spec):
             raise ValueError(f"{manifest['id']}: base origin must be centred on x")
         if abs(bounds["min"][2] + bounds["max"][2]) > 0.2:
             raise ValueError(f"{manifest['id']}: base origin must be centred through the depth")
+    elif origin == "character_space":
+        if low < -0.05 or high > 2.2:
+            raise ValueError(f"{manifest['id']}: character-space gear must fit the 0-2.2 m body envelope")
+        if bounds["min"][0] < -1.0 or bounds["max"][0] > 1.0:
+            raise ValueError(f"{manifest['id']}: character-space gear exceeds body width")
+        if bounds["min"][2] < -1.0 or bounds["max"][2] > 1.0:
+            raise ValueError(f"{manifest['id']}: character-space gear exceeds body depth")
 
 
 def check_collision(manifest, spec):
@@ -401,6 +408,11 @@ def validate_asset(entry, spec, manifest, glb_path, entries):
             for other in entries.values() for attachment in other.get("attachments", []))
         if not referenced:
             raise ValueError(f"{entry['source']}: equipment is not attached by any character")
+    elif category == "gear":
+        if spec.get("slot") not in ("armor", "helmet", "necklace", "bracelet", "ring", "belt", "boots", "medal"):
+            raise ValueError(f"{entry['source']}: gear needs a valid slot")
+        if spec.get("attachment_socket") != "character_space":
+            raise ValueError(f"{entry['source']}: gear must declare attachment_socket character_space")
     elif category == "environment":
         check_collision(manifest, spec)
     elif category == "feedback":

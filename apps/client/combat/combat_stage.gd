@@ -512,6 +512,7 @@ func _build_audio_and_hud() -> void:
 	_layer.add_child(hud)
 	hud.configure(layout, String(map_record.get("display_name", "灰烬古道")).split("·")[0].strip_edges(), _load_minimap(), camera)
 	hud.configure_growth(growth_def)
+	hud.configure_assets(entries)
 	hud.configure_skills(combat_def)
 	hud.configure_quests(quests, npcs)
 	hud.configure_portals(portals)
@@ -523,7 +524,17 @@ func _build_audio_and_hud() -> void:
 	hud.target_requested.connect(_on_target_requested)
 	hud.pickup_requested.connect(_on_pickup_requested)
 	hud.equip_requested.connect(_on_equip_requested)
+	hud.equip_slot_requested.connect(_on_equip_slot_requested)
+	hud.unequip_requested.connect(_on_unequip_requested)
 	hud.discard_requested.connect(_on_discard_requested)
+	hud.use_requested.connect(_on_use_requested)
+	hud.lock_requested.connect(_on_lock_requested)
+	hud.split_requested.connect(_on_split_requested)
+	hud.sort_requested.connect(_on_sort_requested)
+	hud.salvage_requested.connect(_on_salvage_requested)
+	hud.expand_requested.connect(_on_expand_requested)
+	hud.enhance_requested.connect(_on_enhance_requested)
+	hud.seen_requested.connect(_on_seen_requested)
 	hud.skill_requested.connect(_on_skill_requested)
 	hud.auto_requested.connect(_on_auto_requested)
 	hud.interact_requested.connect(_on_interact_requested)
@@ -543,10 +554,70 @@ func _on_equip_requested(item_id: String) -> void:
 	connection.request_equip(item_id)
 
 
-func _on_discard_requested(item_id: String) -> void:
+func _on_equip_slot_requested(item_id: String, slot: String) -> void:
 	if not online or connection == null:
 		return
-	connection.request_discard(item_id)
+	connection.request_equip(item_id, slot)
+
+
+func _on_unequip_requested(item_id: String, slot: String) -> void:
+	if not online or connection == null:
+		return
+	connection.request_unequip(item_id, slot)
+
+
+func _on_discard_requested(item_id: String, count: int) -> void:
+	if not online or connection == null:
+		return
+	connection.request_discard(item_id, count)
+
+
+func _on_use_requested(item_id: String) -> void:
+	if not online or connection == null:
+		return
+	connection.request_use(item_id)
+
+
+func _on_lock_requested(item_id: String, locked: bool) -> void:
+	if not online or connection == null:
+		return
+	connection.request_lock(item_id, locked)
+
+
+func _on_split_requested(item_id: String, count: int) -> void:
+	if not online or connection == null:
+		return
+	connection.request_split(item_id, count)
+
+
+func _on_sort_requested() -> void:
+	if not online or connection == null:
+		return
+	connection.request_sort()
+
+
+func _on_salvage_requested(item_ids: Array, include_perfect: bool) -> void:
+	if not online or connection == null:
+		return
+	connection.request_salvage(item_ids, include_perfect)
+
+
+func _on_expand_requested() -> void:
+	if not online or connection == null:
+		return
+	connection.request_expand()
+
+
+func _on_enhance_requested(item_id: String) -> void:
+	if not online or connection == null:
+		return
+	connection.request_enhance(item_id)
+
+
+func _on_seen_requested(item_id: String) -> void:
+	if not online or connection == null:
+		return
+	connection.request_seen(item_id)
 
 
 func _on_skill_requested(skill_id: String) -> void:
@@ -824,7 +895,7 @@ func _apply_snapshot(first: bool) -> void:
 			var actor: Node3D = entry["actor"]
 			actor.position = entry["display"]
 		_update_player_transition(id, entry, first)
-		_sync_player_weapon(entry)
+		_sync_player_gear(entry)
 	for id: String in monsters.keys():
 		if not monster_states.has(id):
 			var old_actor: Node3D = monsters[id]["actor"]
@@ -922,32 +993,69 @@ func _weapon_fit(asset: String) -> Dictionary:
 	return {"socket": "weapon_r", "position_m": [0, 0, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1]}
 
 
-func _sync_player_weapon(entry: Dictionary) -> void:
+func _sync_player_gear(entry: Dictionary) -> void:
 	if growth_def.is_empty():
 		return
 	var state: Dictionary = entry.get("state", {})
 	var growth: Variant = state.get("growth", {})
-	if not growth is Dictionary:
-		return
-	var item_id := String(growth.get("item", ""))
-	if item_id.is_empty():
-		var equipped := String(growth.get("equipped", ""))
-		var bag: Array = growth.get("bag", [])
-		for owned in bag:
-			if owned is Dictionary and String(owned.get("id", "")) == equipped:
-				item_id = String(owned.get("item", ""))
-				break
-	if item_id.is_empty():
-		return
-	var definition := _item_def(item_id)
-	var asset := String(definition.get("asset", ""))
-	if asset.is_empty() or String(entry.get("weapon_asset", "")) == asset:
+	if not growth is Dictionary or (growth as Dictionary).is_empty():
 		return
 	var actor: Node3D = entry.get("actor")
 	if actor == null or not is_instance_valid(actor):
 		return
-	actor.set_weapon(entries, asset, _weapon_fit(asset), low, _asset_materials)
-	entry["weapon_asset"] = asset
+	var growth_dict: Dictionary = growth
+	var weapon_item := ""
+	var gear_items: Array[String] = []
+	if growth_dict.has("bag") and growth_dict.get("bag", []) is Array:
+		# Detailed self snapshot: equipment map resolves bag instances.
+		var equipment: Dictionary = {}
+		var raw_equipment: Variant = growth_dict.get("equipment", {})
+		if raw_equipment is Dictionary:
+			equipment = (raw_equipment as Dictionary).duplicate()
+		if equipment.is_empty():
+			var equipped_id := String(growth_dict.get("equipped", ""))
+			if not equipped_id.is_empty():
+				equipment = {"weapon": equipped_id}
+		var bag: Array = growth_dict.get("bag", [])
+		for slot: Variant in equipment.keys():
+			var instance_id := String(equipment[slot])
+			var owned_item := ""
+			for owned in bag:
+				if owned is Dictionary and String(owned.get("id", "")) == instance_id:
+					owned_item = String(owned.get("item", ""))
+					break
+			if owned_item.is_empty():
+				continue
+			if String(slot) == "weapon":
+				weapon_item = owned_item
+			else:
+				gear_items.append(owned_item)
+	else:
+		# Public brief for remote players: weapon item id plus slot -> item def map.
+		weapon_item = String(growth_dict.get("item", ""))
+		var raw_gear: Variant = growth_dict.get("gear", {})
+		if raw_gear is Dictionary:
+			for slot: Variant in (raw_gear as Dictionary).keys():
+				if String(slot) == "weapon":
+					continue
+				var item_id := String((raw_gear as Dictionary).get(slot, ""))
+				if not item_id.is_empty():
+					gear_items.append(item_id)
+	var weapon_asset := ""
+	if not weapon_item.is_empty():
+		weapon_asset = String(_item_def(weapon_item).get("asset", ""))
+	if String(entry.get("weapon_asset", "")) != weapon_asset:
+		actor.set_weapon(entries, weapon_asset, _weapon_fit(weapon_asset), low, _asset_materials)
+		entry["weapon_asset"] = weapon_asset
+	var gear_assets: Array[String] = []
+	for item_id in gear_items:
+		var asset := String(_item_def(item_id).get("asset", ""))
+		if asset.is_empty() or gear_assets.has(asset):
+			continue
+		var asset_entry: Variant = entries.get(asset, {})
+		if asset_entry is Dictionary and String((asset_entry as Dictionary).get("category", "")) == "gear":
+			gear_assets.append(asset)
+	actor.set_gear_assets(entries, gear_assets, low, _asset_materials)
 
 
 func _spawn_drop_node(drop: Dictionary) -> Dictionary:
@@ -1215,13 +1323,75 @@ func _handle_events() -> void:
 						String(event.get("reason", "")))
 			"equip":
 				_on_equip(source, String(event.get("item", "")))
+			"unequip":
+				_on_unequip(source, String(event.get("item", "")), String(event.get("slot", "")))
 			"discard":
 				if source == self_id:
 					var definition := _item_def(String(event.get("item", "")))
 					var self_display := _actor_world(self_id)
-					hud.add_float(self_display + Vector3.UP * 2.25,
-						"已丢弃 · %s" % String(definition.get("display_name", "武器")), Color("#c8b79b"))
+					var discard_count := int(event.get("count", 0))
+					var discard_name := String(definition.get("display_name", "物品"))
+					if discard_count > 1:
+						discard_name += " ×%d" % discard_count
+					hud.add_float(self_display + Vector3.UP * 2.25, "已丢弃 · %s" % discard_name, Color("#c8b79b"))
 					audio.play("cancel")
+			"use":
+				if source == self_id and String(event.get("reason", "")) != "duplicate":
+					var definition := _item_def(String(event.get("item", "")))
+					var self_display := _actor_world(self_id)
+					var use_text := "使用 · %s" % String(definition.get("display_name", "物品"))
+					var use_amount := int(event.get("amount", 0))
+					if use_amount > 0:
+						use_text += " +%d" % use_amount
+					hud.add_float(self_display + Vector3.UP * 2.25, use_text, Color("#8ee6d1"))
+					audio.play("use", -4.0)
+			"lock":
+				if source == self_id and String(event.get("reason", "")) != "duplicate":
+					var definition := _item_def(String(event.get("item", "")))
+					var self_display := _actor_world(self_id)
+					var locked_event := String(event.get("reason", "")) == "locked"
+					var lock_text := ("已锁定 · %s" if locked_event else "已解锁 · %s") % String(definition.get("display_name", "物品"))
+					hud.add_float(self_display + Vector3.UP * 2.25, lock_text, Color("#f3cd7c") if locked_event else Color("#c8b79b"))
+					audio.play("lock", -4.0)
+			"seen":
+				pass
+			"split":
+				if source == self_id and String(event.get("reason", "")) != "duplicate":
+					var definition := _item_def(String(event.get("item", "")))
+					var self_display := _actor_world(self_id)
+					hud.add_float(self_display + Vector3.UP * 2.25,
+						"拆分 · %s ×%d" % [String(definition.get("display_name", "物品")), int(event.get("count", 0))], Color("#c8b79b"))
+					audio.play("split", -4.0)
+			"sort":
+				if source == self_id and String(event.get("reason", "")) != "duplicate":
+					var self_display := _actor_world(self_id)
+					hud.add_float(self_display + Vector3.UP * 2.25, "行囊已整理", Color("#c8b79b"))
+					audio.play("tap", -4.0)
+			"salvage":
+				if source == self_id and String(event.get("reason", "")) != "duplicate":
+					var self_display := _actor_world(self_id)
+					var salvage_parts: Array[String] = []
+					if int(event.get("gold", 0)) > 0:
+						salvage_parts.append("金币 +%d" % int(event.get("gold", 0)))
+					if int(event.get("moon_essence", 0)) > 0:
+						salvage_parts.append("月华 +%d" % int(event.get("moon_essence", 0)))
+					var salvage_text := "回收 %d 件" % int(event.get("count", 0))
+					if not salvage_parts.is_empty():
+						salvage_text += " · " + " ".join(salvage_parts)
+					hud.add_float(self_display + Vector3.UP * 2.25, salvage_text, Color("#f3cd7c"))
+					audio.play("salvage", -3.0)
+			"expand":
+				if source == self_id and String(event.get("reason", "")) != "duplicate":
+					var self_display := _actor_world(self_id)
+					hud.add_float(self_display + Vector3.UP * 2.25, "行囊扩容 · %d 格" % int(event.get("capacity", 0)), Color("#82cdff"))
+					audio.play("ready", -4.0)
+			"enhance":
+				if source == self_id and String(event.get("reason", "")) != "duplicate":
+					var definition := _item_def(String(event.get("item", "")))
+					var self_display := _actor_world(self_id)
+					hud.add_float(self_display + Vector3.UP * 2.25,
+						"强化 +%d · %s" % [int(event.get("enhance", 0)), String(definition.get("display_name", "装备"))], Color("#f3cd7c"), true)
+					audio.play("enhance", -3.0)
 			"levelup":
 				_on_levelup(source, int(event.get("level", 0)))
 			"skill_swing":
@@ -1231,7 +1401,7 @@ func _handle_events() -> void:
 			"talk":
 				if source == self_id:
 					_on_talk_event(target, String(event.get("quest", "")), String(event.get("reason", "")),
-						String(event.get("item", "")), amount)
+						String(event.get("item", "")), amount, event.get("items", []))
 			"enrage":
 				_on_enrage_event(source)
 			"duel":
@@ -1311,7 +1481,8 @@ func _quest_definition(quest_id: String) -> Dictionary:
 	return definition if definition is Dictionary else {}
 
 
-func _on_talk_event(npc_id: String, quest_id: String, reason: String, item_id: String = "", amount: int = 0) -> void:
+func _on_talk_event(npc_id: String, quest_id: String, reason: String, item_id: String = "", amount: int = 0,
+		items: Variant = []) -> void:
 	var raw_service_npc: Variant = _npc_defs.get(npc_id, {})
 	var service_npc: Dictionary = raw_service_npc if raw_service_npc is Dictionary else {}
 	if quest_id.is_empty() or reason in ["healed", "supplied", "traded", "trade_unavailable"]:
@@ -1328,11 +1499,32 @@ func _on_talk_event(npc_id: String, quest_id: String, reason: String, item_id: S
 				hud.add_float(self_display + Vector3.UP * 2.25, "+%d 生命" % amount, Color("#8ee6d1"))
 				audio.play("ready", -4.0)
 			"supplied":
+				var item_count := 0
+				var item_names: Array[String] = []
+				if items is Array:
+					for value in items:
+						var supplied_item := String(value)
+						if supplied_item.is_empty():
+							continue
+						item_count += 1
+						if item_names.size() < 3:
+							var supplied_def := _item_def(supplied_item)
+							item_names.append(String(supplied_def.get("display_name", supplied_item)))
 				var supplied_line := "军需补给已备齐，状态已经补满。"
-				if amount > 0:
+				if item_count > 0:
+					var names_text := "、".join(item_names)
+					if item_count > item_names.size():
+						names_text += " 等 %d 件补给" % item_count
+					supplied_line = "军需补给已备齐：%s已入行囊" % names_text
+					supplied_line += ("，恢复 %d 点生命。" % amount) if amount > 0 else "，状态已经补满。"
+				elif amount > 0:
 					supplied_line = "军需补给已备齐，恢复 %d 点生命。" % amount
 				hud.show_dialogue(service_heading, supplied_line)
-				hud.add_float(self_display + Vector3.UP * 2.25, "补给完成", Color("#f3cd7c"))
+				if item_count > 0:
+					hud.add_float(self_display + Vector3.UP * 2.25, "补给 · %d 件物品" % item_count, Color("#f3cd7c"))
+					hud.add_banner("军需补给 · 获得 %d 件物品" % item_count, Color("#f3cd7c"), 1.9)
+				else:
+					hud.add_float(self_display + Vector3.UP * 2.25, "补给完成", Color("#f3cd7c"))
 				audio.play("tap", -4.0)
 			"traded":
 				var traded_definition := _item_def(item_id)
@@ -1456,6 +1648,19 @@ func _on_equip(source: String, item_id: String) -> void:
 		hud.add_float(self_display + Vector3.UP * 2.25, "已穿戴 · %s" % name, tint)
 		_spawn_ring(Vector3(self_display.x, 0.0, self_display.z), tint, 0.8, 1.9, 0.4, true)
 		audio.play("ready", -3.0)
+	elif players.has(source):
+		var display: Vector3 = players[source]["display"]
+		var height: float = players[source]["actor"].height_m
+		hud.add_float(display + Vector3.UP * (height + 0.45), "换装", Color("#8ee6d1"))
+
+
+func _on_unequip(source: String, item_id: String, _slot: String) -> void:
+	var definition := _item_def(item_id)
+	var name := String(definition.get("display_name", "装备"))
+	if source == self_id:
+		var self_display := _actor_world(self_id)
+		hud.add_float(self_display + Vector3.UP * 2.25, "已卸下 · %s" % name, Color("#c8b79b"))
+		audio.play("cancel", -4.0)
 	elif players.has(source):
 		var display: Vector3 = players[source]["display"]
 		var height: float = players[source]["actor"].height_m

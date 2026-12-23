@@ -1019,8 +1019,13 @@ func _run() -> void:
 	if bag_node != null and drop_slot >= 0:
 		var bag_rects: Dictionary = bag_node.call("layout_rects")
 		var slots: Array = bag_rects["slots"]
-		if drop_slot < slots.size():
-			_tap_rect(slots[drop_slot])
+		var cell := int(bag_node.call("_cell_of_entry", entry_id))
+		if cell < 0:
+			bag_node.call("_reveal_instance", entry_id)
+			await process_frame
+			cell = int(bag_node.call("_cell_of_entry", entry_id))
+		if cell >= 0 and cell < slots.size():
+			_tap_rect(slots[cell])
 			await process_frame
 			await process_frame
 			_tap_rect(bag_rects["equip"])

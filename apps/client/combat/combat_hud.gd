@@ -4,7 +4,17 @@ signal change_server_requested
 signal target_requested(target_id: String)
 signal pickup_requested(drop_id: String)
 signal equip_requested(item_id: String)
-signal discard_requested(item_id: String)
+signal equip_slot_requested(item_id: String, slot: String)
+signal unequip_requested(item_id: String, slot: String)
+signal discard_requested(item_id: String, count: int)
+signal use_requested(item_id: String)
+signal lock_requested(item_id: String, locked: bool)
+signal split_requested(item_id: String, count: int)
+signal sort_requested
+signal salvage_requested(item_ids: Array, include_perfect: bool)
+signal expand_requested
+signal enhance_requested(item_id: String)
+signal seen_requested(item_id: String)
 signal skill_requested(skill_id: String)
 signal auto_requested(enabled: bool)
 signal interact_requested(npc_id: String)
@@ -124,8 +134,11 @@ var self_level := 1
 var self_xp := 0
 var self_xp_next := 0
 var self_attack := 0
+var self_defense := 0
 var self_equipped := ""
 var self_bag_count := 0
+var self_bag_capacity := 0
+var self_currencies: Dictionary = {}
 var self_weapon_name := ""
 var self_weapon_rarity := "common"
 var pickup_pending := false
@@ -248,7 +261,19 @@ func _build_bag() -> void:
 	_bag.name = "CombatBag"
 	add_child(_bag)
 	_bag.equip_requested.connect(func(item_id: String) -> void: equip_requested.emit(item_id))
-	_bag.discard_requested.connect(func(item_id: String) -> void: discard_requested.emit(item_id))
+	_bag.equip_slot_requested.connect(func(item_id: String, slot: String) -> void:
+		equip_slot_requested.emit(item_id, slot))
+	_bag.unequip_requested.connect(func(item_id: String, slot: String) -> void:
+		unequip_requested.emit(item_id, slot))
+	_bag.discard_requested.connect(func(item_id: String, count: int) -> void: discard_requested.emit(item_id, count))
+	_bag.use_requested.connect(func(item_id: String) -> void: use_requested.emit(item_id))
+	_bag.lock_requested.connect(func(item_id: String, locked: bool) -> void: lock_requested.emit(item_id, locked))
+	_bag.split_requested.connect(func(item_id: String, count: int) -> void: split_requested.emit(item_id, count))
+	_bag.sort_requested.connect(func() -> void: sort_requested.emit())
+	_bag.salvage_requested.connect(func(item_ids: Array, include_perfect: bool) -> void: salvage_requested.emit(item_ids, include_perfect))
+	_bag.expand_requested.connect(func() -> void: expand_requested.emit())
+	_bag.enhance_requested.connect(func(item_id: String) -> void: enhance_requested.emit(item_id))
+	_bag.seen_requested.connect(func(item_id: String) -> void: seen_requested.emit(item_id))
 	_bag.sound_requested.connect(func(clip: String) -> void:
 		if ui_audio != null:
 			ui_audio.play(clip)
@@ -289,10 +314,29 @@ func configure(layout_data: Dictionary, map_label: String, texture: Texture2D, v
 func configure_growth(growth_def: Dictionary) -> void:
 	growth_items = growth_def.get("items", {}) if growth_def.get("items") is Dictionary else {}
 	pickup_range_m = float(growth_def.get("pickup_range_m", 1.8))
-	bag_capacity = clampi(int(growth_def.get("bag_capacity", 6)), 1, 6)
+	bag_capacity = clampi(int(growth_def.get("bag_capacity", 200)), 1, 400)
 	if _bag != null:
-		_bag.configure(growth_items, bag_capacity)
+		var slots: Variant = growth_def.get("slots", [])
+		var affixes: Variant = growth_def.get("affixes", {})
+		var counts: Variant = growth_def.get("affix_counts", {})
+		var rules := {
+			"currencies": growth_def.get("currencies", []),
+			"bag_expand": growth_def.get("bag_expand", {}),
+			"salvage": growth_def.get("salvage", {}),
+			"enhance": growth_def.get("enhance", {}),
+			"sets": growth_def.get("sets", {}),
+		}
+		_bag.configure(growth_items, bag_capacity,
+			slots if slots is Array else [],
+			affixes if affixes is Dictionary else {},
+			counts if counts is Dictionary else {},
+			rules)
 	queue_redraw()
+
+
+func configure_assets(asset_entries: Dictionary) -> void:
+	if _bag != null:
+		_bag.configure_assets(asset_entries)
 
 
 func configure_skills(combat_def: Dictionary) -> void:
@@ -373,6 +417,8 @@ func close_dialogue() -> void:
 func set_self_name(value: String) -> void:
 	if not value.is_empty():
 		self_name = value
+		if _bag != null:
+			_bag.set_character_name(value)
 		queue_redraw()
 
 
@@ -393,6 +439,7 @@ func set_online(value: bool, text := "") -> void:
 		self_swing = 0
 		self_growth = {}
 		has_growth = false
+		self_defense = 0
 		pickup_pending = false
 		pending_drop_id = ""
 		self_skill = ""
@@ -463,8 +510,11 @@ func _apply_growth(state: Dictionary) -> void:
 		self_xp = 0
 		self_xp_next = 0
 		self_attack = 0
+		self_defense = 0
 		self_equipped = ""
 		self_bag_count = 0
+		self_bag_capacity = 0
+		self_currencies = {}
 		self_weapon_name = ""
 		self_weapon_rarity = "common"
 		return
@@ -474,9 +524,13 @@ func _apply_growth(state: Dictionary) -> void:
 	self_xp = int(self_growth.get("xp", 0))
 	self_xp_next = int(self_growth.get("xp_next", 0))
 	self_attack = int(self_growth.get("attack", 0))
+	self_defense = int(self_growth.get("defense", 0))
 	self_equipped = String(self_growth.get("equipped", ""))
 	var bag: Array = self_growth.get("bag", [])
 	self_bag_count = bag.size()
+	self_bag_capacity = int(self_growth.get("bag_capacity", bag_capacity))
+	var raw_currencies: Variant = self_growth.get("currencies", {})
+	self_currencies = raw_currencies if raw_currencies is Dictionary else {}
 	var equipped_item := ""
 	for entry in bag:
 		if entry is Dictionary and String(entry.get("id", "")) == self_equipped:
@@ -1047,7 +1101,7 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 	var nav_slots: Array = rects["nav_slots"]
 	for slot_index in nav_slots.size():
 		if (nav_slots[slot_index] as Rect2).has_point(point):
-			if slot_index == 5:
+			if slot_index == 5 or slot_index == 3:
 				_toggle_bag()
 			else:
 				_play_ui("cancel")
@@ -1124,7 +1178,8 @@ func _toggle_bag() -> void:
 		return
 	_reset_inputs()
 	_bag.set_safe_area(_safe_area())
-	_bag.open_panel({"alive": self_alive, "growth": self_growth})
+	_bag.set_character_name(self_name)
+	_bag.open_panel({"alive": self_alive, "hp": self_hp, "max_hp": self_max_hp, "growth": self_growth})
 	if ui_audio != null:
 		ui_audio.play("tap")
 	queue_redraw()
@@ -1902,8 +1957,8 @@ func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 	var bonus_percent := _event_bonus_percent()
 	var stats: Array = [
 		["sword", "攻击  %d" % self_attack if has_growth else "攻击  —"],
-		["shield", "生命  %d" % self_max_hp if has_self else "生命  —"],
-		["gem", "加成  +%d%%" % bonus_percent],
+		["shield", "防御  %d" % self_defense if has_growth else "防御  —"],
+		["gem", "生命  %d" % self_max_hp if has_self else "生命  —"],
 		["bag", "行囊  %d/%d" % [self_bag_count, bag_capacity]],
 	]
 	var states: Array = [
@@ -1963,7 +2018,7 @@ func _draw_top_nav(rect: Rect2) -> void:
 	for index in TOP_ENTRIES.size():
 		var glyph_name := String(TOP_ENTRIES[index][0])
 		var bounds := Rect2(rect.position + Vector2(index * 35.0, 0.0), Vector2(34.0, 40.0))
-		if glyph_name == "bag" and bag_open():
+		if glyph_name in ["bag", "helm"] and bag_open():
 			_plate(bounds.grow(-1.0), Color("#2a2116a8"), _src_color(GOLD, 0.75), 5, 1, false)
 	for index in TOP_ENTRIES.size():
 		var entry: Array = TOP_ENTRIES[index]

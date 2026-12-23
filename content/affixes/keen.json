@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "affix.keen",
+  "display_name": "锋锐",
+  "stat": "attack",
+  "min": 2,
+  "max": 6,
+  "slots": [
+    "weapon",
+    "ring",
+    "necklace",
+    "bracelet",
+    "medal"
+  ],
+  "weight": 30
+}

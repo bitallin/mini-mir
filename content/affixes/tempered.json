@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "affix.tempered",
+  "display_name": "淬体",
+  "stat": "max_hp",
+  "min": 16,
+  "max": 40,
+  "slots": [
+    "armor",
+    "helmet",
+    "belt"
+  ],
+  "weight": 16
+}
