@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.mire_matriarch",
+  "textures": [
+    {
+      "name": "mire_matriarch_mirematriarchhide_albedo.png",
+      "material": "MireMatriarchHide",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 314,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "mire_matriarch_mirematriarchhide_orm.png",
+      "material": "MireMatriarchHide",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 317,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "mire_matriarch_mirematriarchcrown_albedo.png",
+      "material": "MireMatriarchCrown",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 321,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "mire_matriarch_mirematriarchcrown_orm.png",
+      "material": "MireMatriarchCrown",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 324,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

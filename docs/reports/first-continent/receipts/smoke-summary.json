@@ -1,0 +1,830 @@
+{
+  "result": "pass",
+  "result_path": "/data/nlp/ligen/mini-legend/build/first-continent/smoke/client-smoke.json",
+  "shots": [
+    "01_city_arrival",
+    "02_captain_contract",
+    "03_city_healer",
+    "04_city_portal",
+    "05_wilds_arrival",
+    "06_wilds_combat",
+    "07_bag_equipped",
+    "08_wilds_return_portal",
+    "09_city_return",
+    "10_city_turnin"
+  ],
+  "notes": {
+    "audio_clips": [
+      "step_stone",
+      "step_stone",
+      "step_stone",
+      "step_stone",
+      "step_stone",
+      "step_stone",
+      "step_stone",
+      "step_stone",
+      "tap",
+      "levelup",
+      "ready"
+    ],
+    "back_route": {
+      "position": [
+        -61.4728851318359,
+        -2.63234758377075
+      ],
+      "status": "stopped"
+    },
+    "before_turnin": {
+      "auto_active": false,
+      "bag_ids": [
+        "starter",
+        "drop.6",
+        "drop.5",
+        "drop.7",
+        "drop.8",
+        "drop.9"
+      ],
+      "character_name": "余烬旅者",
+      "growth": {
+        "attack": 96,
+        "bag": [
+          {
+            "id": "starter",
+            "item": "item.moss_iron_spear"
+          },
+          {
+            "id": "drop.6",
+            "item": "item.cryptbone_blade"
+          },
+          {
+            "id": "drop.5",
+            "item": "item.cryptbone_blade"
+          },
+          {
+            "id": "drop.7",
+            "item": "item.cryptbone_blade"
+          },
+          {
+            "id": "drop.8",
+            "item": "item.gravewarden_axe"
+          },
+          {
+            "id": "drop.9",
+            "item": "item.cryptbone_blade"
+          }
+        ],
+        "equipped": "drop.9",
+        "level": 4,
+        "xp": 64,
+        "xp_next": 210
+      },
+      "hud": {
+        "has_minimap": true,
+        "main_style_id": "scene.embermoon_city",
+        "map_name": "余烬月城",
+        "npc_ids": [
+          "npc.captain_elowen",
+          "npc.healer_sera",
+          "npc.merchant_ilya",
+          "npc.quartermaster_bran"
+        ],
+        "portal_ids": [
+          "portal.city_to_abyss",
+          "portal.city_to_bonecrypt",
+          "portal.city_to_forge",
+          "portal.city_to_frost",
+          "portal.city_to_mire",
+          "portal.city_to_wild"
+        ],
+        "quest_state": {
+          "id": "quest.embermoon_01_ash_hunt",
+          "progress": [
+            5,
+            2
+          ],
+          "status": "active"
+        },
+        "self_level": 4
+      },
+      "instance_id": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+      "map_id": "map.embermoon_city",
+      "position": [
+        0.0,
+        22.0
+      ],
+      "quest": {
+        "id": "quest.embermoon_01_ash_hunt",
+        "progress": [
+          5,
+          2
+        ],
+        "status": "active"
+      },
+      "self_id": "842190ba-23a1-4e26-93d3-aaba2ad2e803"
+    },
+    "city_to_wilds": {
+      "portal_notice": false,
+      "position": [
+        -54.0,
+        0.0
+      ],
+      "receipt": {
+        "auto_active": false,
+        "bag_ids": [
+          "starter"
+        ],
+        "character_name": "余烬旅者",
+        "growth": {
+          "attack": 60,
+          "bag": [
+            {
+              "id": "starter",
+              "item": "item.moss_iron_spear"
+            }
+          ],
+          "equipped": "starter",
+          "level": 1,
+          "xp": 0,
+          "xp_next": 60
+        },
+        "hud": {
+          "has_minimap": true,
+          "main_style_id": "scene.embermoon_wilds",
+          "map_name": "余烬边关",
+          "npc_ids": [],
+          "portal_ids": [
+            "portal.wild_to_abyss",
+            "portal.wild_to_bonecrypt",
+            "portal.wild_to_city",
+            "portal.wild_to_forge",
+            "portal.wild_to_frost",
+            "portal.wild_to_mire"
+          ],
+          "quest_state": {
+            "id": "quest.embermoon_01_ash_hunt",
+            "progress": [
+              0,
+              0
+            ],
+            "status": "active"
+          },
+          "self_level": 1
+        },
+        "instance_id": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+        "map_id": "map.embermoon_wilds",
+        "position": [
+          -54.0,
+          0.0
+        ],
+        "quest": {
+          "id": "quest.embermoon_01_ash_hunt",
+          "progress": [
+            0,
+            0
+          ],
+          "status": "active"
+        },
+        "self_id": "842190ba-23a1-4e26-93d3-aaba2ad2e803"
+      },
+      "transfer_ms": 616
+    },
+    "draw_calls_by_shot": {
+      "01_city_arrival": {
+        "draw_calls": 109,
+        "objects": 727,
+        "primitives": 65565
+      },
+      "02_captain_contract": {
+        "draw_calls": 131,
+        "objects": 887,
+        "primitives": 69243
+      },
+      "03_city_healer": {
+        "draw_calls": 125,
+        "objects": 837,
+        "primitives": 67495
+      },
+      "04_city_portal": {
+        "draw_calls": 131,
+        "objects": 871,
+        "primitives": 66607
+      },
+      "05_wilds_arrival": {
+        "draw_calls": 105,
+        "objects": 735,
+        "primitives": 100845
+      },
+      "06_wilds_combat": {
+        "draw_calls": 157,
+        "objects": 994,
+        "primitives": 129143
+      },
+      "07_bag_equipped": {
+        "draw_calls": 124,
+        "objects": 222,
+        "primitives": 133342
+      },
+      "08_wilds_return_portal": {
+        "draw_calls": 110,
+        "objects": 830,
+        "primitives": 97113
+      },
+      "09_city_return": {
+        "draw_calls": 126,
+        "objects": 788,
+        "primitives": 69451
+      },
+      "10_city_turnin": {
+        "draw_calls": 136,
+        "objects": 947,
+        "primitives": 69263
+      }
+    },
+    "equip": {
+      "attack_after": 96,
+      "attack_before": 84,
+      "attack_delta": 12,
+      "equipped": "drop.9",
+      "item_id": "drop.9"
+    },
+    "floater_seen_heal": false,
+    "frames": {
+      "avg_fps": 19.8,
+      "avg_ms": 50.4,
+      "count": 1369,
+      "max_ms": 145.39,
+      "p50_ms": 47.9,
+      "p95_ms": 69.83,
+      "p99_ms": 81.42,
+      "peak_draw_calls": 166,
+      "peak_objects": 1111,
+      "peak_primitives": 137945,
+      "peak_static_memory_bytes": 202090538,
+      "static_memory_bytes": 157576905,
+      "texture_memory_bytes": 30638964,
+      "video_memory_bytes": 39664872
+    },
+    "history_has_pickup": false,
+    "history_has_ready": true,
+    "initial": {
+      "auto_active": false,
+      "bag_ids": [
+        "starter"
+      ],
+      "character_name": "余烬旅者",
+      "growth": {
+        "attack": 60,
+        "bag": [
+          {
+            "id": "starter",
+            "item": "item.moss_iron_spear"
+          }
+        ],
+        "equipped": "starter",
+        "level": 1,
+        "xp": 0,
+        "xp_next": 60
+      },
+      "hud": {
+        "has_minimap": true,
+        "main_style_id": "scene.embermoon_city",
+        "map_name": "余烬月城",
+        "npc_ids": [
+          "npc.captain_elowen",
+          "npc.healer_sera",
+          "npc.merchant_ilya",
+          "npc.quartermaster_bran"
+        ],
+        "portal_ids": [
+          "portal.city_to_abyss",
+          "portal.city_to_bonecrypt",
+          "portal.city_to_forge",
+          "portal.city_to_frost",
+          "portal.city_to_mire",
+          "portal.city_to_wild"
+        ],
+        "quest_state": {
+          "id": "quest.embermoon_01_ash_hunt",
+          "status": "available"
+        },
+        "self_level": 1
+      },
+      "instance_id": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+      "map_id": "map.embermoon_city",
+      "position": [
+        1.79999995231628,
+        16.0
+      ],
+      "quest": {
+        "id": "quest.embermoon_01_ash_hunt",
+        "status": "available"
+      },
+      "self_id": "842190ba-23a1-4e26-93d3-aaba2ad2e803"
+    },
+    "return_clear": {
+      "deaths": 0,
+      "kills": 0,
+      "nearest_after": Infinity,
+      "seconds": 0.3
+    },
+    "service_healer": {
+      "dialogue_text": "月泉的祝福已至，你的伤势尽复。",
+      "dialogue_title": "治愈者·塞拉 · 月泉祭司",
+      "event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 10648,
+        "drop": "",
+        "instance": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+        "item": "",
+        "kind": "talk",
+        "level": 0,
+        "quest": "",
+        "reason": "healed",
+        "request": "",
+        "seq": 2,
+        "skill": "",
+        "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+        "target": "npc.healer_sera",
+        "tick": 304,
+        "x": -10.1373078395493,
+        "z": 7.82737166972621
+      }
+    },
+    "service_merchant_empty": {
+      "dialogue_text": "行囊里没有未穿戴、可置换的同域稀有武器。",
+      "dialogue_title": "行商·伊莉亚 · 月井集货商",
+      "event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 22561,
+        "drop": "",
+        "instance": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+        "item": "",
+        "kind": "talk",
+        "level": 0,
+        "quest": "",
+        "reason": "trade_unavailable",
+        "request": "",
+        "seq": 4,
+        "skill": "",
+        "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+        "target": "npc.merchant_ilya",
+        "tick": 542,
+        "x": 24.2939300132654,
+        "z": 5.87917380146464
+      }
+    },
+    "service_quartermaster": {
+      "dialogue_text": "军需补给已备齐，状态已经补满。",
+      "dialogue_title": "军需官·布兰 · 月烬堡军需",
+      "event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 17841,
+        "drop": "",
+        "instance": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+        "item": "",
+        "kind": "talk",
+        "level": 0,
+        "quest": "",
+        "reason": "supplied",
+        "request": "",
+        "seq": 3,
+        "skill": "",
+        "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+        "target": "npc.quartermaster_bran",
+        "tick": 448,
+        "x": 12.1126935966106,
+        "z": -5.69050543050793
+      }
+    },
+    "shots": [
+      "01_city_arrival",
+      "02_captain_contract",
+      "03_city_healer",
+      "04_city_portal",
+      "05_wilds_arrival",
+      "06_wilds_combat",
+      "07_bag_equipped",
+      "08_wilds_return_portal",
+      "09_city_return",
+      "10_city_turnin"
+    ],
+    "stick_represses": 0,
+    "turnin": {
+      "event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 180,
+        "arrival_ms": 89162,
+        "drop": "",
+        "instance": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+        "item": "",
+        "kind": "talk",
+        "level": 0,
+        "quest": "quest.embermoon_01_ash_hunt",
+        "reason": "completed",
+        "request": "",
+        "seq": 7,
+        "skill": "",
+        "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+        "target": "npc.captain_elowen",
+        "tick": 1874,
+        "x": -4.99722442754783,
+        "z": 21.8334248278112
+      },
+      "receipt": {
+        "auto_active": false,
+        "bag_ids": [
+          "starter",
+          "drop.6",
+          "drop.5",
+          "drop.7",
+          "drop.8",
+          "drop.9"
+        ],
+        "character_name": "余烬旅者",
+        "growth": {
+          "attack": 104,
+          "bag": [
+            {
+              "id": "starter",
+              "item": "item.moss_iron_spear"
+            },
+            {
+              "id": "drop.6",
+              "item": "item.cryptbone_blade"
+            },
+            {
+              "id": "drop.5",
+              "item": "item.cryptbone_blade"
+            },
+            {
+              "id": "drop.7",
+              "item": "item.cryptbone_blade"
+            },
+            {
+              "id": "drop.8",
+              "item": "item.gravewarden_axe"
+            },
+            {
+              "id": "drop.9",
+              "item": "item.cryptbone_blade"
+            }
+          ],
+          "equipped": "drop.9",
+          "level": 5,
+          "xp": 34,
+          "xp_next": 280
+        },
+        "hud": {
+          "has_minimap": true,
+          "main_style_id": "scene.embermoon_city",
+          "map_name": "余烬月城",
+          "npc_ids": [
+            "npc.captain_elowen",
+            "npc.healer_sera",
+            "npc.merchant_ilya",
+            "npc.quartermaster_bran"
+          ],
+          "portal_ids": [
+            "portal.city_to_abyss",
+            "portal.city_to_bonecrypt",
+            "portal.city_to_forge",
+            "portal.city_to_frost",
+            "portal.city_to_mire",
+            "portal.city_to_wild"
+          ],
+          "quest_state": {
+            "id": "quest.embermoon_02_crypt_captain",
+            "status": "available"
+          },
+          "self_level": 5
+        },
+        "instance_id": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+        "map_id": "map.embermoon_city",
+        "position": [
+          -4.9972243309021,
+          21.8334255218506
+        ],
+        "quest": {
+          "id": "quest.embermoon_02_crypt_captain",
+          "status": "available"
+        },
+        "self_id": "842190ba-23a1-4e26-93d3-aaba2ad2e803"
+      }
+    },
+    "wilds_hunt": {
+      "auto_deaths": 0,
+      "bag_items": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "drop.6",
+          "item": "item.cryptbone_blade"
+        },
+        {
+          "id": "drop.5",
+          "item": "item.cryptbone_blade"
+        },
+        {
+          "id": "drop.7",
+          "item": "item.cryptbone_blade"
+        },
+        {
+          "id": "drop.8",
+          "item": "item.gravewarden_axe"
+        },
+        {
+          "id": "drop.9",
+          "item": "item.cryptbone_blade"
+        }
+      ],
+      "first_drop_item": "item.cryptbone_blade",
+      "first_drop_slot": 5,
+      "level": 4,
+      "loot_events": [
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 41648,
+          "drop": "drop.5",
+          "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "item": "item.cryptbone_blade",
+          "kind": "loot",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 13,
+          "skill": "",
+          "source": "actor.ash_road.2",
+          "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "tick": 925,
+          "x": -25.2470032610325,
+          "z": -9.49609758573249
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 42565,
+          "drop": "drop.6",
+          "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "item": "item.cryptbone_blade",
+          "kind": "loot",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 19,
+          "skill": "",
+          "source": "actor.ash_road.1",
+          "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "tick": 943,
+          "x": -26.1232074941847,
+          "z": -7.44317357201069
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 42662,
+          "drop": "drop.6",
+          "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "item": "item.cryptbone_blade",
+          "kind": "pickup",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "AS4YBLC3MT3FUURYVMBYLDV2N7",
+          "seq": 20,
+          "skill": "",
+          "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "target": "",
+          "tick": 945,
+          "x": -26.1232074941847,
+          "z": -7.44317357201069
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 42756,
+          "drop": "drop.5",
+          "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "item": "item.cryptbone_blade",
+          "kind": "pickup",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "O4PGWE2TJZVJCISFHHUQYAUCWX",
+          "seq": 21,
+          "skill": "",
+          "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "target": "",
+          "tick": 947,
+          "x": -25.2470032610325,
+          "z": -9.49609758573249
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 45263,
+          "drop": "drop.7",
+          "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "item": "item.cryptbone_blade",
+          "kind": "loot",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 34,
+          "skill": "",
+          "source": "actor.ash_road.0",
+          "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "tick": 997,
+          "x": -23.8143789677637,
+          "z": -8.969964352717
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 45366,
+          "drop": "drop.7",
+          "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "item": "item.cryptbone_blade",
+          "kind": "pickup",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "WIGJCUR4UQFENALDTI3SKIOLOA",
+          "seq": 35,
+          "skill": "",
+          "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "target": "",
+          "tick": 998,
+          "x": -23.8143789677637,
+          "z": -8.969964352717
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 52771,
+          "drop": "drop.8",
+          "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "item": "item.gravewarden_axe",
+          "kind": "loot",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 67,
+          "skill": "",
+          "source": "actor.ash_ridge.2",
+          "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "tick": 1147,
+          "x": -17.520313403407,
+          "z": -10.8949729099128
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 52855,
+          "drop": "drop.8",
+          "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "item": "item.gravewarden_axe",
+          "kind": "pickup",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "LD7DZNYYFPU2UVSEUPBG5H75HF",
+          "seq": 68,
+          "skill": "",
+          "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "target": "",
+          "tick": 1149,
+          "x": -17.520313403407,
+          "z": -10.8949729099128
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 57591,
+          "drop": "drop.9",
+          "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "item": "item.cryptbone_blade",
+          "kind": "loot",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 91,
+          "skill": "",
+          "source": "actor.ash_road.0",
+          "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "tick": 1243,
+          "x": -21.9773182255777,
+          "z": -8.78179083649215
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 57661,
+          "drop": "drop.9",
+          "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "item": "item.cryptbone_blade",
+          "kind": "pickup",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "U4FXNGEB2HLOOYLQAYKNNJ6JHA",
+          "seq": 92,
+          "skill": "",
+          "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "target": "",
+          "tick": 1245,
+          "x": -21.9773182255777,
+          "z": -8.78179083649215
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 67041,
+          "drop": "drop.10",
+          "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "item": "item.gravewarden_axe",
+          "kind": "loot",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 129,
+          "skill": "",
+          "source": "actor.ash_hollow.0",
+          "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "tick": 1433,
+          "x": -22.949150621339,
+          "z": -22.1890630659616
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 72634,
+          "drop": "drop.11",
+          "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "item": "item.cryptbone_blade",
+          "kind": "loot",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "request": "",
+          "seq": 160,
+          "skill": "",
+          "source": "actor.ash_hollow.2",
+          "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "tick": 1545,
+          "x": -22.519991702652,
+          "z": -22.6282382058243
+        }
+      ],
+      "progress": [
+        5,
+        2
+      ],
+      "reenabled": 0,
+      "walk_status": "stopped"
+    }
+  },
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "persisted": {
+    "map_id": "map.embermoon_city",
+    "level": 5,
+    "equipped_item": "item.cryptbone_blade",
+    "quest_status": "completed",
+    "pickup_claims": 5
+  }
+}

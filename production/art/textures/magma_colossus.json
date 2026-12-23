@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.magma_colossus",
+  "textures": [
+    {
+      "name": "magma_colossus_magmacolossusrock_albedo.png",
+      "material": "MagmaColossusRock",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "stone",
+        "seed": 325,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "magma_colossus_magmacolossusrock_orm.png",
+      "material": "MagmaColossusRock",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 328,
+        "roughness": [
+          0.64,
+          0.9
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.8,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "magma_colossus_magmacolossuscore_albedo.png",
+      "material": "MagmaColossusCore",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "crystal",
+        "seed": 332,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "magma_colossus_magmacolossuscore_orm.png",
+      "material": "MagmaColossusCore",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 335,
+        "roughness": [
+          0.18,
+          0.4
+        ],
+        "metallic": [
+          0.05,
+          0.18
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

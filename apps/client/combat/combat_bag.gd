@@ -328,7 +328,7 @@ func _draw() -> void:
 			"%s · %s" % [UI.rarity_label(rarity), String(definition.get("display_name", "武器"))],
 			UI.rarity_color(rarity), HORIZONTAL_ALIGNMENT_CENTER, card.size.x, true)
 		var bonus := int(definition.get("attack_bonus", 0))
-		var description := "初始武器" if starter else ("烬冠遗物" if rarity == "epic" else "月脉开环")
+		var description := "初始武器" if starter else ("传说武器" if rarity == "epic" else ("稀有武器" if rarity == "rare" else "普通武器"))
 		_queue_text(texts, 13, card.position + Vector2(0, 142),
 			"攻击 +%d · %s" % [bonus, description], UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, card.size.x)
 		var current_bonus := int(active_def.get("attack_bonus", 0))

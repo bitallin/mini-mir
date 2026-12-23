@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.forge_overseer",
+  "textures": [
+    {
+      "name": "forge_overseer_forgeoverseerplate_albedo.png",
+      "material": "ForgeOverseerPlate",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 323,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "forge_overseer_forgeoverseerplate_orm.png",
+      "material": "ForgeOverseerPlate",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 326,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "forge_overseer_forgeoverseerleather_albedo.png",
+      "material": "ForgeOverseerLeather",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 330,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "forge_overseer_forgeoverseerleather_orm.png",
+      "material": "ForgeOverseerLeather",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 333,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

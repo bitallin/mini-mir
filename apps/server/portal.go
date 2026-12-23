@@ -47,8 +47,9 @@ func validatePortalRules(layout mapLayout) error {
 			return fmt.Errorf("portal %s min level is out of range", portal.ID)
 		}
 		if layout.Combat != nil && layout.Combat.Navigation != nil {
-			if !layout.Combat.Navigation.canStand(x, z, nil) || !layout.Combat.Navigation.inSafeZone(x, z) {
-				return fmt.Errorf("portal %s is not on free walkable safe ground", portal.ID)
+			needsSafe := layout.kind() == "legacy" || layout.kind() == "city"
+			if !layout.Combat.Navigation.canStand(x, z, nil) || (needsSafe && !layout.Combat.Navigation.inSafeZone(x, z)) {
+				return fmt.Errorf("portal %s is not on free walkable ground", portal.ID)
 			}
 		}
 	}

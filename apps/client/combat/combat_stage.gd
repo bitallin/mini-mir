@@ -8,13 +8,14 @@ const AUDIO = preload("res://combat/combat_audio.gd")
 const FEEDBACK = preload("res://combat/feedback_settings.gd")
 const GROUND_SHADER = preload("res://combat/combat_ground.gdshader")
 const TELEGRAPH_SHADER = preload("res://combat/combat_telegraph.gdshader")
+const RING_TELEGRAPH_SHADER = preload("res://combat/combat_telegraph_ring.gdshader")
 const SLASH_SHADER = preload("res://combat/combat_slash.gdshader")
 const RING_SHADER = preload("res://combat/combat_ring.gdshader")
 const UI = preload("res://combat/combat_ui.gd")
 const LEGACY_STYLE_PATH := "res://generated/map_style.json"
 const LEGACY_MINIMAP_PATH := "res://generated/minimap_nightfall_ashroad.png"
 
-const EXCLUDED_SHADOWS := ["Map_Ground", "Map_Paving", "Map_Soil", "Map_WarnGround", "Map_Flame", "Map_Ember"]
+const EXCLUDED_SHADOWS := ["Map_Ground", "Map_Paving", "Map_Soil", "Map_WarnGround", "Map_Flame", "Map_Ember", "Map_Water", "Map_Lava", "Map_Rune", "Map_Star"]
 const PLAYER_ANIM := "attack"
 const SPARK_POOL := 28
 const SLASH_LIFE := 0.24
@@ -41,6 +42,7 @@ var _portal_nodes: Dictionary = {}
 var _portal_rings: Array[Dictionary] = []
 var style: Dictionary = {}
 var palette: Dictionary = {}
+var _lighting: Dictionary = {}
 
 var low := false
 var camera: Camera3D
@@ -81,6 +83,8 @@ var _crowded_span := 8.2
 var _shake := 0.0
 var _shake_phase := 0.0
 var _gate_position := Vector2.ZERO
+var _gate_yaw_deg := -90.0
+var _has_gate := false
 var _azimuth := 0.0
 var _sparks: Array[Dictionary] = []
 var _slashes: Array[Dictionary] = []
@@ -154,6 +158,8 @@ func _load_style() -> void:
 		if parsed is Dictionary:
 			style = parsed
 			palette = style.get("palette", {})
+			var raw_lighting: Variant = style.get("lighting", {})
+			_lighting = raw_lighting if raw_lighting is Dictionary else {}
 	if layout.has("camera"):
 		_follow_span = float(layout["camera"].get("follow_span_m", 7.0))
 		_crowded_span = float(layout["camera"].get("crowded_span_m", 8.2))
@@ -162,10 +168,16 @@ func _load_style() -> void:
 
 
 func _find_gate_position() -> void:
+	_has_gate = false
 	for landmark in layout.get("landmarks", []):
 		if String(landmark.get("kind", "")) == "gate":
 			var point: Array = landmark.get("position_xz", [-27.0, 20.0])
+			var approach: Array = landmark.get("approach_xz", point)
+			var dx := float(approach[0]) - float(point[0])
+			var dz := float(approach[1]) - float(point[1])
 			_gate_position = Vector2(float(point[0]), float(point[1]))
+			_gate_yaw_deg = -90.0 if absf(dx) >= absf(dz) else 0.0
+			_has_gate = true
 			return
 
 
@@ -220,15 +232,17 @@ func _map_material(key: String) -> Material:
 	painted.resource_name = key
 	painted.albedo_color = _palette_color(key)
 	painted.roughness = 0.86
-	if key in ["Cloth", "WarnGround", "Soil"]:
+	if key in ["Cloth", "WarnGround", "Soil", "Water", "Lava", "Rune", "Mist"]:
 		painted.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if key == "Brass":
-		painted.metallic = 0.25
-		painted.roughness = 0.45
-	if key in ["Flame", "Ember"]:
+	if key in ["Brass", "Crystal"]:
+		painted.metallic = 0.3 if key == "Brass" else 0.15
+		painted.roughness = 0.45 if key == "Brass" else 0.32
+	if key in ["Flame", "Ember", "Rune", "Star"]:
 		painted.emission_enabled = true
 		painted.emission = painted.albedo_color
-		painted.emission_energy_multiplier = 0.95 if key == "Flame" else 0.5
+		painted.emission_energy_multiplier = {
+			"Flame": 0.95, "Ember": 0.5, "Rune": 0.45, "Star": 0.6,
+		}.get(key, 0.5)
 		painted.roughness = 0.3
 		painted.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_map_materials[key] = painted
@@ -250,20 +264,27 @@ func _prepare_map_scene(node: Node) -> void:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+func _lighting_color(key: String, fallback: String) -> Color:
+	var value := String(_lighting.get(key, fallback))
+	if value.begins_with("#"):
+		return Color(value)
+	return Color("#" + value)
+
+
 func _make_lighting() -> void:
 	var environment_node := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("#1d2a2d")
+	environment.background_color = _lighting_color("background", "1d2a2d")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#dce8ef")
-	environment.ambient_light_energy = 0.42
+	environment.ambient_light_color = _lighting_color("ambient_color", "dce8ef")
+	environment.ambient_light_energy = float(_lighting.get("ambient_energy", 0.42))
 	environment_node.environment = environment
 	add_child(environment_node)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-49, -38, 0)
-	sun.light_energy = 0.68
-	sun.light_color = Color("#ffe4c4")
+	sun.light_energy = float(_lighting.get("sun_energy", 0.68))
+	sun.light_color = _lighting_color("sun_color", "ffe4c4")
 	sun.shadow_enabled = not low
 	sun.shadow_bias = 0.13
 	sun.shadow_normal_bias = 1.2
@@ -271,8 +292,8 @@ func _make_lighting() -> void:
 	add_child(sun)
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-28, 150, 0)
-	fill.light_energy = 0.16
-	fill.light_color = Color("#cfe0f0")
+	fill.light_energy = float(_lighting.get("fill_energy", 0.16))
+	fill.light_color = _lighting_color("fill_color", "cfe0f0")
 	fill.shadow_enabled = false
 	add_child(fill)
 
@@ -318,10 +339,10 @@ func _build_world() -> void:
 			add_child(map_root)
 			_prepare_map_scene(map_root)
 	# The formal gate asset carries the authored half-ring and banners.
-	var gate := _instance_asset("asset.waygate_arch")
+	var gate: Node3D = _instance_asset("asset.waygate_arch") if _has_gate else null
 	if gate != null:
 		gate.position = Vector3(_gate_position.x, 0.0, _gate_position.y)
-		gate.rotation_degrees = Vector3(0, -90, 0)
+		gate.rotation_degrees = Vector3(0, _gate_yaw_deg, 0)
 		add_child(gate)
 		gate_node = gate
 		for child in gate.find_children("*", "MeshInstance3D", true, false):
@@ -653,6 +674,9 @@ func _clear_entities() -> void:
 		var indicator: MeshInstance3D = entry["telegraph"]
 		if is_instance_valid(indicator):
 			indicator.queue_free()
+		var ring_indicator: MeshInstance3D = entry.get("telegraph_ring")
+		if ring_indicator != null and is_instance_valid(ring_indicator):
+			ring_indicator.queue_free()
 	monsters.clear()
 	_clear_drops()
 	for ring in _rings:
@@ -743,8 +767,20 @@ func _spawn_monster_node(id: String, state: Dictionary) -> Dictionary:
 	quad.position = point + Vector3(0.0, 0.065, 0.0)
 	quad.visible = false
 	add_child(quad)
+	var ring_quad := MeshInstance3D.new()
+	ring_quad.mesh = _make_plane_mesh()
+	ring_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ring_shader := ShaderMaterial.new()
+	ring_shader.shader = RING_TELEGRAPH_SHADER
+	ring_shader.set_shader_parameter("radius_m", float(telegraph_data.get("radius_m", 2.4)))
+	ring_shader.set_shader_parameter("nova", 1.0 if telegraph_data.has("nova_every_attacks") else 0.0)
+	ring_quad.material_override = ring_shader
+	ring_quad.position = point + Vector3(0.0, 0.062, 0.0)
+	ring_quad.visible = false
+	add_child(ring_quad)
 	return {
-		"actor": actor, "telegraph": quad, "telegraph_mat": telegraph_shader, "config": config,
+		"actor": actor, "telegraph": quad, "telegraph_mat": telegraph_shader,
+		"telegraph_ring": ring_quad, "telegraph_ring_mat": ring_shader, "config": config,
 		"template": template, "state": state, "prev": {}, "target": Vector2(point.x, point.z),
 		"display": point, "facing": Vector2.ZERO, "first": true, "prev_display": point,
 		"telegraph_ticks": maxi(1, int(telegraph_data.get("ticks", 12))),
@@ -797,6 +833,9 @@ func _apply_snapshot(first: bool) -> void:
 			var old_tele: MeshInstance3D = monsters[id]["telegraph"]
 			if is_instance_valid(old_tele):
 				old_tele.queue_free()
+			var old_ring: MeshInstance3D = monsters[id].get("telegraph_ring")
+			if old_ring != null and is_instance_valid(old_ring):
+				old_ring.queue_free()
 			monsters.erase(id)
 	for id: String in monster_states:
 		if not monsters.has(id):
@@ -1191,7 +1230,8 @@ func _handle_events() -> void:
 				_on_auto_event(source, String(event.get("reason", "")))
 			"talk":
 				if source == self_id:
-					_on_talk_event(target, String(event.get("quest", "")), String(event.get("reason", "")))
+					_on_talk_event(target, String(event.get("quest", "")), String(event.get("reason", "")),
+						String(event.get("item", "")), amount)
 			"enrage":
 				_on_enrage_event(source)
 			"duel":
@@ -1271,7 +1311,40 @@ func _quest_definition(quest_id: String) -> Dictionary:
 	return definition if definition is Dictionary else {}
 
 
-func _on_talk_event(npc_id: String, quest_id: String, reason: String) -> void:
+func _on_talk_event(npc_id: String, quest_id: String, reason: String, item_id: String = "", amount: int = 0) -> void:
+	var raw_service_npc: Variant = _npc_defs.get(npc_id, {})
+	var service_npc: Dictionary = raw_service_npc if raw_service_npc is Dictionary else {}
+	if quest_id.is_empty() or reason in ["healed", "supplied", "traded", "trade_unavailable"]:
+		var service_speaker := String(service_npc.get("display_name", "城中居民"))
+		var service_title := String(service_npc.get("title", ""))
+		var service_heading := service_speaker if service_title.is_empty() else "%s · %s" % [service_speaker, service_title]
+		var self_display := _actor_world(self_id)
+		match reason:
+			"healed":
+				var healed_line := "月泉的祝福已至，你的伤势尽复。"
+				if amount > 0:
+					healed_line = "月泉的祝福已至，恢复 %d 点生命。" % amount
+				hud.show_dialogue(service_heading, healed_line)
+				hud.add_float(self_display + Vector3.UP * 2.25, "+%d 生命" % amount, Color("#8ee6d1"))
+				audio.play("ready", -4.0)
+			"supplied":
+				var supplied_line := "军需补给已备齐，状态已经补满。"
+				if amount > 0:
+					supplied_line = "军需补给已备齐，恢复 %d 点生命。" % amount
+				hud.show_dialogue(service_heading, supplied_line)
+				hud.add_float(self_display + Vector3.UP * 2.25, "补给完成", Color("#f3cd7c"))
+				audio.play("tap", -4.0)
+			"traded":
+				var traded_definition := _item_def(item_id)
+				var traded_name := String(traded_definition.get("display_name", "武器"))
+				hud.show_dialogue(service_heading, "成交。这件%s已经放进你的行囊。" % traded_name)
+				hud.add_float(self_display + Vector3.UP * 2.25, "置换 · %s" % traded_name, Color("#82cdff"))
+				audio.play("pickup", -4.0)
+			"trade_unavailable":
+				hud.show_dialogue(service_heading, "行囊里没有未穿戴、可置换的同域稀有武器。")
+				hud.add_float(self_display + Vector3.UP * 2.25, "暂无可置换武器", Color("#c8b79b"))
+				audio.play("cancel", -4.0)
+		return
 	var definition := _quest_definition(quest_id)
 	var raw_dialogue: Variant = definition.get("dialogue", {})
 	var dialogue: Dictionary = raw_dialogue if raw_dialogue is Dictionary else {}
@@ -1636,22 +1709,45 @@ func _animate_entities(delta: float) -> void:
 			else:
 				actor.play_loop("idle", 1.0)
 		var indicator: MeshInstance3D = entry["telegraph"]
+		var ring_indicator: MeshInstance3D = entry["telegraph_ring"]
 		var warning := int(state.get("warning", 0))
 		var show: bool = monster_state == "windup" and warning > 0 and not bool(actor.dead)
-		indicator.visible = show
+		indicator.visible = false
+		ring_indicator.visible = false
 		if show:
-			var total := float(entry["telegraph_ticks"])
+			var total := float(state.get("warning_total", 0))
+			if total <= 0.0:
+				total = float(entry["telegraph_ticks"])
 			var progress := 1.0 - clampf(float(warning) / total, 0.0, 1.0)
-			var material: ShaderMaterial = entry["telegraph_mat"]
-			material.set_shader_parameter("progress", progress)
-			material.set_shader_parameter("opacity", 1.0)
-			var aim := Vector2(float(state.get("aim_x", 1.0)), float(state.get("aim_z", 0.0)))
-			if aim.length_squared() < 1e-6:
-				aim = Vector2(1, 0)
-			indicator.position = Vector3(display.x, 0.065, display.z)
-			indicator.rotation = Vector3(-PI / 2.0, atan2(aim.x, aim.y), 0.0)
-			var radius := float(entry["config"].get("telegraph", {}).get("radius_m", 1.6))
-			indicator.scale = Vector3(radius, radius, radius)
+			var telegraph_data: Dictionary = entry["config"].get("telegraph", {})
+			var shape := String(state.get("shape", "cone"))
+			var radius := float(state.get("radius_m", 0.0))
+			if shape == "ring":
+				if radius <= 0.0:
+					radius = float(telegraph_data.get("radius_m", 2.4))
+				var ring_material: ShaderMaterial = entry["telegraph_ring_mat"]
+				ring_material.set_shader_parameter("radius_m", radius)
+				ring_material.set_shader_parameter("progress", progress)
+				ring_material.set_shader_parameter("opacity", 1.0)
+				ring_indicator.position = Vector3(display.x, 0.065, display.z)
+				ring_indicator.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
+				ring_indicator.scale = Vector3(radius, radius, radius)
+				ring_indicator.visible = true
+			else:
+				if radius <= 0.0:
+					radius = float(telegraph_data.get("radius_m", 1.6))
+				var material: ShaderMaterial = entry["telegraph_mat"]
+				material.set_shader_parameter("radius_m", radius)
+				material.set_shader_parameter("half_angle_rad", deg_to_rad(float(telegraph_data.get("half_angle_deg", 32.0))))
+				material.set_shader_parameter("progress", progress)
+				material.set_shader_parameter("opacity", 1.0)
+				var aim := Vector2(float(state.get("aim_x", 1.0)), float(state.get("aim_z", 0.0)))
+				if aim.length_squared() < 1e-6:
+					aim = Vector2(1, 0)
+				indicator.position = Vector3(display.x, 0.065, display.z)
+				indicator.rotation = Vector3(-PI / 2.0, atan2(aim.x, aim.y), 0.0)
+				indicator.scale = Vector3(radius, radius, radius)
+				indicator.visible = true
 
 
 func _animate_fx(delta: float) -> void:
@@ -1852,6 +1948,7 @@ func _update_hud(_delta: float) -> void:
 			"title": String(definition.get("title", "")), "world_pos": actor.position,
 			"height_m": float(node_entry.get("height_m", 1.6)), "in_range": in_range,
 			"marker": hud.quest_marker_for(npc_id) if online else "",
+			"service": String(definition.get("service", "")),
 		})
 	hud.set_npcs(npc_views)
 	var portal_views: Array[Dictionary] = []

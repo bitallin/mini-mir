@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.wild_to_mire",
+  "map": "map.embermoon_wilds",
+  "display_name": "沉雾水陵 · 入口",
+  "position_xz": [
+    -28,
+    13
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.drowned_mire_1",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 6
+}

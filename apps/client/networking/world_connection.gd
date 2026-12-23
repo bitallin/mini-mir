@@ -730,6 +730,10 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 		parsed_monsters[id] = {
 			"id": id, "template": template, "x": x, "z": z, "hp": hp, "max_hp": maximum,
 			"state": state, "warning": maxi(0, int(record.get("warning", 0))),
+			"warning_total": maxi(0, int(record.get("warning_total", 0))),
+			"shape": ("ring" if str(record.get("shape", "cone")) == "ring" else "cone"),
+			"radius_m": maxf(0.0, float(record.get("radius_m", 0.0))),
+			"attack_count": maxi(0, int(record.get("attack_count", 0))),
 			"aim_x": float(record.get("aim_x", 0.0)), "aim_z": float(record.get("aim_z", 0.0)),
 			"target": str(record.get("target", "")), "respawn": maxi(0, int(record.get("respawn", 0))),
 		}

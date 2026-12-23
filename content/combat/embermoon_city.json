@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "combat.embermoon_city",
+  "map": "map.embermoon_city",
+  "player": {
+    "max_hp": 120,
+    "attack_damage": 60,
+    "attack_range_m": 1.8,
+    "target_select_range_m": 7.5,
+    "swing_ticks": 18,
+    "impact_ticks": 4,
+    "respawn_ticks": 60
+  },
+  "monster_assets": {},
+  "safe": true
+}

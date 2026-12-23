@@ -21,6 +21,7 @@ type npcRules struct {
 	FacingXZ           [2]float64 `json:"facing_xz"`
 	InteractionRadiusM float64    `json:"interaction_radius_m"`
 	Quests             []string   `json:"quests"`
+	Service            string     `json:"service,omitempty"`
 }
 
 type questObjectiveRules struct {
@@ -96,6 +97,12 @@ func validateQuestContent(layout mapLayout, npcs []npcRules, quests []questRules
 		if npc.InteractionRadiusM < 0.8 || npc.InteractionRadiusM > 6 || math.IsNaN(npc.InteractionRadiusM) {
 			return fmt.Errorf("npc %s interaction radius is out of range", npc.ID)
 		}
+		if npc.Service != "" && npc.Service != "heal" && npc.Service != "supply" && npc.Service != "trade" {
+			return fmt.Errorf("npc %s has an unknown service %q", npc.ID, npc.Service)
+		}
+		if len(npc.Quests) > 0 && npc.Service != "" {
+			return fmt.Errorf("npc %s cannot combine quests with service %q", npc.ID, npc.Service)
+		}
 		seen := make(map[string]bool, len(npc.Quests))
 		for _, questID := range npc.Quests {
 			if questID == "" || seen[questID] {
@@ -125,7 +132,8 @@ func validateQuestContent(layout mapLayout, npcs []npcRules, quests []questRules
 			if objective.Kind != "kill" || objective.Monster == "" || objective.Count < 1 || objective.Count > 99 {
 				return fmt.Errorf("quest %s has an invalid objective", quest.ID)
 			}
-			if _, ok := layout.Combat.Monsters[objective.Monster]; !ok {
+			_, localMonster := layout.Combat.Monsters[objective.Monster]
+			if !localMonster && !layout.WorldMonsters[objective.Monster] {
 				return fmt.Errorf("quest %s references unknown monster %s", quest.ID, objective.Monster)
 			}
 		}
@@ -235,6 +243,18 @@ func (q *questSystem) view(p *player) *questView {
 			return q.viewRecord(questID, record)
 		}
 	}
+	carried := make([]string, 0)
+	for id, record := range p.questState {
+		if record.Status == questStatusActive {
+			if _, known := q.worldQuests[id]; known && q.quests[id].ID == "" {
+				carried = append(carried, id)
+			}
+		}
+	}
+	if len(carried) > 0 {
+		sort.Strings(carried)
+		return q.viewRecord(carried[0], p.questState[carried[0]])
+	}
 	for _, questID := range q.questOrder {
 		if _, ok := p.questState[questID]; !ok {
 			return &questView{ID: questID, Status: questStatusAvailable}
@@ -309,26 +329,68 @@ func (q *questSystem) onKill(w *instance, p *player, monster string) {
 		return
 	}
 	changed := false
-	for _, questID := range q.questOrder {
-		record, ok := p.questState[questID]
-		if !ok || record.Status != questStatusActive {
+	ids := make([]string, 0, len(p.questState))
+	for questID := range p.questState {
+		ids = append(ids, questID)
+	}
+	sort.Strings(ids)
+	for _, questID := range ids {
+		record := p.questState[questID]
+		if record.Status != questStatusActive {
 			continue
 		}
-		rules := q.quests[questID]
+		rules, ok := q.quests[questID]
+		if !ok {
+			rules, ok = q.worldQuests[questID]
+		}
+		if !ok {
+			continue
+		}
+		updated := record
+		updated.Progress = append([]int(nil), record.Progress...)
 		for index, objective := range rules.Objectives {
-			if objective.Kind != "kill" || objective.Monster != monster || index >= len(record.Progress) {
+			if objective.Kind != "kill" || objective.Monster != monster || index >= len(updated.Progress) {
 				continue
 			}
-			if record.Progress[index] < objective.Count {
-				record.Progress[index]++
+			if updated.Progress[index] < objective.Count {
+				updated.Progress[index]++
 				changed = true
 			}
 		}
-		p.questState[questID] = record
+		p.questState[questID] = updated
 	}
 	if changed {
 		p.questVersion++
 	}
+}
+
+func (q *questSystem) serve(w *instance, p *player, f *fighter, npc npcRules) {
+	reason := "healed"
+	if npc.Service == "heal" {
+		before := f.hp
+		f.hp = f.maxHP
+		f.version++
+		w.combat.emitEvent(combatEvent{
+			Kind: eventTalk, Source: p.ID, Target: npc.ID, Reason: reason,
+			Amount: f.hp - before, X: p.X, Z: p.Z,
+		})
+		return
+	}
+	if npc.Service == "supply" {
+		before := f.hp
+		f.hp = f.maxHP
+		f.version++
+		w.combat.emitEvent(combatEvent{
+			Kind: eventTalk, Source: p.ID, Target: npc.ID, Reason: "supplied",
+			Amount: f.hp - before, X: p.X, Z: p.Z,
+		})
+		return
+	}
+	if npc.Service == "trade" && w.growth != nil {
+		w.growth.trade(w, p, f, npc.ID)
+		return
+	}
+	w.combat.emitDenied(p, "unknown_npc")
 }
 
 func (q *questSystem) interact(w *instance, p *player, npcID string) {
@@ -345,12 +407,20 @@ func (q *questSystem) interact(w *instance, p *player, npcID string) {
 		return
 	}
 	npc, ok := q.npcs[npcID]
-	if !ok || len(npc.Quests) == 0 {
+	if !ok {
 		w.combat.emitDenied(p, "unknown_npc")
 		return
 	}
 	if math.Hypot(p.X-npc.PositionXZ[0], p.Z-npc.PositionXZ[1]) > npc.InteractionRadiusM+1e-9 {
 		w.combat.emitDenied(p, "too_far")
+		return
+	}
+	if npc.Service != "" && len(npc.Quests) == 0 {
+		q.serve(w, p, f, npc)
+		return
+	}
+	if len(npc.Quests) == 0 {
+		w.combat.emitDenied(p, "unknown_npc")
 		return
 	}
 	for _, questID := range npc.Quests {

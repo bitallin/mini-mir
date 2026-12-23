@@ -1,0 +1,84 @@
+{
+  "id": "asset.mire_priest",
+  "display_name": "沼泽祭司",
+  "category": "monster",
+  "version": 1,
+  "seed": 313,
+  "purpose": "first_continent_elite",
+  "generator": "continent_creature",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "feet_between",
+  "archetype": "humanoid",
+  "materials": [
+    "MirePriestRobe",
+    "MirePriestTrim"
+  ],
+  "palette": {
+    "base": "7ca965",
+    "base_dark": "466940",
+    "base_light": "aed889",
+    "armor": "9b8c63",
+    "armor_dark": "5c583a",
+    "armor_light": "d5cfa1",
+    "trim": "d6c06d",
+    "cloth": "6d8a5c",
+    "cloth_dark": "3f5439",
+    "bone": "e6dfbd",
+    "bone_light": "f9f1d4",
+    "glow": "c2ea75",
+    "eye": "e4ff95",
+    "deep": "1b2620",
+    "wood": "765338",
+    "leather": "63573b",
+    "blade": "bfd9a8",
+    "blade_light": "e9f9d4"
+  },
+  "geometry": {
+    "height_m": 2.0,
+    "bulk": 0.95
+  },
+  "look": {
+    "armor": "plate",
+    "head": "hood",
+    "shoulders": "round",
+    "weapon": "scepter",
+    "robe": true,
+    "cape": true,
+    "halo": true
+  },
+  "sockets": [],
+  "animations": {
+    "idle": {
+      "frames": 30,
+      "loop": true
+    },
+    "move": {
+      "frames": 30,
+      "loop": true
+    },
+    "attack": {
+      "frames": 24,
+      "loop": false
+    },
+    "hit": {
+      "frames": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 30,
+      "loop": false
+    }
+  },
+  "budget": {
+    "triangles": 6400,
+    "materials": 2,
+    "bones": 48,
+    "bytes": 850000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.78
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

@@ -23,15 +23,28 @@ class Phase7ContentTests(unittest.TestCase):
         self.manifests.mkdir()
         for directory in ("monsters", "combat", "items", "growth", "skills", "npcs", "quests", "portals"):
             (self.root / directory).mkdir()
+        legacy_maps = {"nightfall_ashroad.json", "crown_sanctum.json", "phase0_fixture.json"}
+        legacy_files = {
+            "monsters": {"ash_hound.json", "barkkin.json", "crown_lord.json"},
+            "combat": {"ashroad_slice.json", "crown_sanctum.json"},
+            "items": {"moss_iron_spear.json", "lost_moonspine.json", "crown_moonspine.json"},
+            "growth": {"ashroad_slice.json", "crown_sanctum.json"},
+            "skills": {"flame_wheel.json"},
+            "npcs": {"waywatcher.json"},
+            "quests": {"ashroad_vigil.json"},
+            "portals": {"ashroad_sanctum.json", "sanctum_ashroad.json"},
+        }
         for path in sorted((repo / "content/maps").glob("*.json")):
-            (self.maps / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+            if path.name in legacy_maps:
+                (self.maps / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
         for directory in ("monsters", "combat", "items", "growth", "skills", "npcs", "quests", "portals"):
             for path in sorted((repo / "content" / directory).glob("*.json")):
-                (self.root / directory / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+                if path.name in legacy_files[directory]:
+                    (self.root / directory / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
         asset_ids = set()
         for path in sorted((repo / "content/assets").glob("*.json")):
             asset_ids.add(json.loads(path.read_text(encoding="utf-8"))["id"])
-        for path in sorted((repo / "content/maps").glob("*.json")):
+        for path in sorted(self.maps.glob("*.json")):
             record = json.loads(path.read_text(encoding="utf-8"))
             if "preview_asset" in record:
                 asset_ids.add(record["preview_asset"])
@@ -40,12 +53,9 @@ class Phase7ContentTests(unittest.TestCase):
             for landmark in record.get("layout", {}).get("landmarks", []):
                 if "asset" in landmark:
                     asset_ids.add(landmark["asset"])
-        for path in sorted((repo / "content/monsters").glob("*.json")):
-            asset_ids.add(json.loads(path.read_text(encoding="utf-8"))["asset"])
-        for path in sorted((repo / "content/items").glob("*.json")):
-            asset_ids.add(json.loads(path.read_text(encoding="utf-8"))["asset"])
-        for path in sorted((repo / "content/npcs").glob("*.json")):
-            asset_ids.add(json.loads(path.read_text(encoding="utf-8"))["asset"])
+        for directory in ("monsters", "items", "npcs"):
+            for path in sorted((self.root / directory).glob("*.json")):
+                asset_ids.add(json.loads(path.read_text(encoding="utf-8"))["asset"])
         for asset_id in sorted(asset_ids):
             suffix = asset_id.split(".")[1]
             model = suffix + ".glb"
@@ -54,7 +64,7 @@ class Phase7ContentTests(unittest.TestCase):
             (self.manifests / (suffix + ".json")).write_text(
                 json.dumps({"id": asset_id, "file": model, "sha256": digest}), encoding="utf-8"
             )
-        for path in sorted((repo / "content/maps").glob("*.json")):
+        for path in sorted(self.maps.glob("*.json")):
             record = json.loads(path.read_text(encoding="utf-8"))
             scene = record.get("scene_glb")
             if scene:

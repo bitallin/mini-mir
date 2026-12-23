@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "quest.embermoon_04_forge_tyrant",
+  "map": "map.embermoon_city",
+  "giver_npc": "npc.captain_elowen",
+  "title": "熔脊深坑的炉火",
+  "summary": "熔炉监工驱使魔像重启深坑熔炉。进入熔脊深坑，击毁铁铸魔像并击杀监工。",
+  "objectives": [
+    {
+      "kind": "kill",
+      "monster": "monster.iron_golem",
+      "count": 4,
+      "label": "击毁铁铸魔像"
+    },
+    {
+      "kind": "kill",
+      "monster": "monster.forge_overseer",
+      "count": 1,
+      "label": "击杀熔炉监工"
+    }
+  ],
+  "reward": {
+    "xp": 2400
+  },
+  "dialogue": {
+    "accepted": "地底的炉火又亮起来了。下去看看是谁在添柴。",
+    "progress": "魔像还在走，监工的锤声还在响。",
+    "completed": "炉火暗下去了。深坑里只剩铁锈味。"
+  }
+}

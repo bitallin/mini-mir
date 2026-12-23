@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.city_to_frost",
+  "map": "map.embermoon_city",
+  "display_name": "霜鸦冰堡 · 入口",
+  "position_xz": [
+    3.81,
+    -26.2
+  ],
+  "radius_m": 1.7,
+  "target_map": "map.frostcrow_keep_1",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 13
+}

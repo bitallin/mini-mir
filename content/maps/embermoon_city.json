@@ -1,0 +1,895 @@
+{
+  "schema_version": 1,
+  "id": "map.embermoon_city",
+  "display_name": "余烬月城 · 不灭月泉",
+  "bounds_m": [
+    104,
+    80
+  ],
+  "interest_radius_m": 8,
+  "spawn_xz_m": [
+    0,
+    16
+  ],
+  "preview_asset": "asset.waygate_arch",
+  "scene_glb": "maps/embermoon_city.glb",
+  "layout": {
+    "kind": "city",
+    "coordinate_system": {
+      "up": "+y",
+      "plane": "xz",
+      "unit": "m"
+    },
+    "tile_origin_xz_m": [
+      0.0,
+      0.0
+    ],
+    "character_radius_m": 0.4,
+    "minimap": {
+      "width_px": 832,
+      "height_px": 640,
+      "meters_per_px": 0.125,
+      "origin_px": [
+        416.0,
+        320.0
+      ],
+      "north": "-z",
+      "bearing_anchors": {
+        "north": {
+          "world_xz": [
+            0.0,
+            -40.0
+          ],
+          "px": [
+            416.0,
+            0.0
+          ]
+        },
+        "south": {
+          "world_xz": [
+            0.0,
+            40.0
+          ],
+          "px": [
+            416.0,
+            640.0
+          ]
+        },
+        "west": {
+          "world_xz": [
+            -52.0,
+            0.0
+          ],
+          "px": [
+            0.0,
+            320.0
+          ]
+        },
+        "east": {
+          "world_xz": [
+            52.0,
+            0.0
+          ],
+          "px": [
+            832.0,
+            320.0
+          ]
+        }
+      }
+    },
+    "camera": {
+      "azimuth_deg": 35.0,
+      "pitch_deg": 42.0,
+      "follow_span_m": 7.0,
+      "crowded_span_m": 8.2,
+      "review_span_m": 14.0,
+      "occlusion_policy_order": [
+        "composition_placement",
+        "camera_height",
+        "local_cutaway"
+      ]
+    },
+    "safe_zone": {
+      "id": "safe.embermoon_city",
+      "polygon_xz": [
+        [
+          -40,
+          -30
+        ],
+        [
+          40,
+          -30
+        ],
+        [
+          44,
+          -26
+        ],
+        [
+          44,
+          26
+        ],
+        [
+          40,
+          30
+        ],
+        [
+          -40,
+          30
+        ],
+        [
+          -44,
+          26
+        ],
+        [
+          -44,
+          -26
+        ]
+      ]
+    },
+    "walkable_areas": [
+      {
+        "id": "walk.city_plaza",
+        "kind": "camp",
+        "polygon_xz": [
+          [
+            -43,
+            -34
+          ],
+          [
+            43,
+            -34
+          ],
+          [
+            48,
+            -29
+          ],
+          [
+            48,
+            29
+          ],
+          [
+            43,
+            34
+          ],
+          [
+            -43,
+            34
+          ],
+          [
+            -48,
+            29
+          ],
+          [
+            -48,
+            -29
+          ]
+        ]
+      },
+      {
+        "id": "walk.city_market",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            24.5,
+            -5
+          ],
+          [
+            39.5,
+            -5
+          ],
+          [
+            41,
+            -3.5
+          ],
+          [
+            41,
+            15.5
+          ],
+          [
+            39.5,
+            17
+          ],
+          [
+            24.5,
+            17
+          ],
+          [
+            23,
+            15.5
+          ],
+          [
+            23,
+            -3.5
+          ]
+        ]
+      },
+      {
+        "id": "walk.city_portal_court",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -10.0,
+            -32
+          ],
+          [
+            10.0,
+            -32
+          ],
+          [
+            12,
+            -30.0
+          ],
+          [
+            12,
+            -18.0
+          ],
+          [
+            10.0,
+            -16
+          ],
+          [
+            -10.0,
+            -16
+          ],
+          [
+            -12,
+            -18.0
+          ],
+          [
+            -12,
+            -30.0
+          ]
+        ]
+      }
+    ],
+    "blockers": [
+      {
+        "id": "block.fountain",
+        "kind": "circle",
+        "center_xz": [
+          0,
+          0
+        ],
+        "radius_m": 1.9,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.keep",
+        "kind": "box",
+        "center_xz": [
+          -43,
+          -8
+        ],
+        "size_xz": [
+          8,
+          14
+        ],
+        "height_m": 9.0,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.market_stalls",
+        "kind": "box",
+        "center_xz": [
+          41,
+          7
+        ],
+        "size_xz": [
+          7,
+          10
+        ],
+        "height_m": 3.0,
+        "occlusion_tag": "low_cover"
+      }
+    ],
+    "anchors": [
+      {
+        "id": "anchor.spawn",
+        "role": "spawn",
+        "position_xz": [
+          0,
+          16
+        ],
+        "facing_xz": [
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "anchor.return",
+        "role": "return",
+        "position_xz": [
+          0,
+          19
+        ],
+        "facing_xz": [
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "anchor.gate_west",
+        "role": "gate",
+        "position_xz": [
+          -6,
+          27.5
+        ],
+        "facing_xz": [
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "anchor.gate_east",
+        "role": "gate",
+        "position_xz": [
+          6,
+          27.5
+        ],
+        "facing_xz": [
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "anchor.junction",
+        "role": "junction",
+        "position_xz": [
+          -8,
+          6
+        ]
+      }
+    ],
+    "landmarks": [
+      {
+        "id": "landmark.moon_gate",
+        "display_name": "南门·月烬门",
+        "kind": "gate",
+        "position_xz": [
+          0,
+          31
+        ],
+        "approach_xz": [
+          0,
+          27.5
+        ],
+        "radius_m": 2.2,
+        "height_m": 3.6,
+        "occlusion_tags": [
+          "gate_frame"
+        ],
+        "minimap_symbol": "gate",
+        "asset": "asset.waygate_arch"
+      },
+      {
+        "id": "landmark.moon_keep",
+        "display_name": "月烬堡",
+        "kind": "keep",
+        "position_xz": [
+          -43,
+          -8
+        ],
+        "approach_xz": [
+          -35,
+          -8
+        ],
+        "radius_m": 5.0,
+        "height_m": 10.0,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "keep"
+      },
+      {
+        "id": "landmark.moon_fountain",
+        "display_name": "中央月泉",
+        "kind": "fountain",
+        "position_xz": [
+          0,
+          0
+        ],
+        "approach_xz": [
+          0,
+          3.8
+        ],
+        "radius_m": 2.4,
+        "height_m": 4.4,
+        "occlusion_tags": [
+          "structure"
+        ],
+        "minimap_symbol": "circle"
+      },
+      {
+        "id": "landmark.east_market",
+        "display_name": "东市集",
+        "kind": "market",
+        "position_xz": [
+          41,
+          7
+        ],
+        "approach_xz": [
+          31,
+          7
+        ],
+        "radius_m": 4.0,
+        "height_m": 5.0,
+        "occlusion_tags": [
+          "low_cover",
+          "structure"
+        ],
+        "minimap_symbol": "square"
+      },
+      {
+        "id": "landmark.portal_court",
+        "display_name": "月井传送庭",
+        "kind": "portal_court",
+        "position_xz": [
+          0,
+          -24
+        ],
+        "approach_xz": [
+          0,
+          -15.5
+        ],
+        "radius_m": 6.5,
+        "height_m": 3.0,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "portal"
+      }
+    ],
+    "roads": [
+      {
+        "id": "road.camp",
+        "kind": "camp",
+        "width_m": 4.4,
+        "points_xz": [
+          [
+            0,
+            16
+          ],
+          [
+            0,
+            27.5
+          ]
+        ]
+      },
+      {
+        "id": "road.main",
+        "kind": "main",
+        "width_m": 4.6,
+        "points_xz": [
+          [
+            0,
+            27.5
+          ],
+          [
+            0,
+            16
+          ],
+          [
+            -4,
+            10
+          ],
+          [
+            -8,
+            6
+          ],
+          [
+            -14,
+            0
+          ],
+          [
+            -22,
+            -8
+          ],
+          [
+            -24,
+            -17
+          ]
+        ]
+      },
+      {
+        "id": "road.side",
+        "kind": "side",
+        "width_m": 4.0,
+        "points_xz": [
+          [
+            -36,
+            4
+          ],
+          [
+            -20,
+            5
+          ],
+          [
+            -8,
+            6
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            30,
+            7
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            32,
+            -10
+          ],
+          [
+            20,
+            -16
+          ],
+          [
+            10,
+            -18
+          ],
+          [
+            0,
+            -15.5
+          ],
+          [
+            0,
+            -24
+          ],
+          [
+            0,
+            -29
+          ]
+        ]
+      }
+    ],
+    "slots": [],
+    "occluders": [
+      {
+        "id": "occ.gate_arch",
+        "kind": "gate",
+        "position_xz": [
+          0,
+          31
+        ],
+        "radius_m": 2.4,
+        "height_m": 3.8,
+        "tags": [
+          "gate_frame"
+        ],
+        "policy": "fade_candidate"
+      },
+      {
+        "id": "occ.keep",
+        "kind": "wall",
+        "position_xz": [
+          -43,
+          -8
+        ],
+        "radius_m": 5.5,
+        "height_m": 10.0,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.fountain",
+        "kind": "altar",
+        "position_xz": [
+          0,
+          0
+        ],
+        "radius_m": 2.4,
+        "height_m": 4.2,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.market",
+        "kind": "stall_cluster",
+        "position_xz": [
+          41,
+          7
+        ],
+        "radius_m": 4.5,
+        "height_m": 3.4,
+        "tags": [
+          "low_cover",
+          "structure"
+        ],
+        "policy": "reposition_first",
+        "count": 3
+      },
+      {
+        "id": "occ.portal_court",
+        "kind": "ruin_cluster",
+        "position_xz": [
+          0,
+          -24
+        ],
+        "radius_m": 6.0,
+        "height_m": 3.0,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 4
+      },
+      {
+        "id": "occ.trees_sw",
+        "kind": "tree_cluster",
+        "position_xz": [
+          -47,
+          -34
+        ],
+        "radius_m": 3.0,
+        "height_m": 4.2,
+        "tags": [
+          "canopy",
+          "low_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 4
+      },
+      {
+        "id": "occ.trees_se",
+        "kind": "tree_cluster",
+        "position_xz": [
+          47,
+          -34
+        ],
+        "radius_m": 3.0,
+        "height_m": 4.2,
+        "tags": [
+          "canopy",
+          "low_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 4
+      },
+      {
+        "id": "occ.trees_nw",
+        "kind": "tree_cluster",
+        "position_xz": [
+          -47,
+          34
+        ],
+        "radius_m": 3.0,
+        "height_m": 4.0,
+        "tags": [
+          "canopy",
+          "low_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 4
+      },
+      {
+        "id": "occ.trees_ne",
+        "kind": "tree_cluster",
+        "position_xz": [
+          47,
+          34
+        ],
+        "radius_m": 3.0,
+        "height_m": 4.0,
+        "tags": [
+          "canopy",
+          "low_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 4
+      },
+      {
+        "id": "occ.rocks_w",
+        "kind": "rock_cluster",
+        "position_xz": [
+          -50,
+          12
+        ],
+        "radius_m": 1.8,
+        "height_m": 1.4,
+        "tags": [
+          "low_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 3
+      },
+      {
+        "id": "occ.rocks_e",
+        "kind": "rock_cluster",
+        "position_xz": [
+          50,
+          -12
+        ],
+        "radius_m": 1.8,
+        "height_m": 1.4,
+        "tags": [
+          "low_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 3
+      }
+    ],
+    "routes": [
+      {
+        "id": "route.city_exit",
+        "kind": "exit",
+        "points_xz": [
+          [
+            0,
+            16
+          ],
+          [
+            -4,
+            8
+          ],
+          [
+            -8,
+            6
+          ],
+          [
+            -4,
+            24
+          ],
+          [
+            0,
+            27.5
+          ]
+        ]
+      },
+      {
+        "id": "route.city_return",
+        "kind": "return",
+        "points_xz": [
+          [
+            0,
+            27.5
+          ],
+          [
+            -4,
+            24
+          ],
+          [
+            -8,
+            6
+          ],
+          [
+            -4,
+            8
+          ],
+          [
+            0,
+            19
+          ]
+        ]
+      },
+      {
+        "id": "route.city_loop_main",
+        "kind": "loop_main",
+        "points_xz": [
+          [
+            -8,
+            6
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            30,
+            7
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            32,
+            -10
+          ],
+          [
+            20,
+            -16
+          ],
+          [
+            10,
+            -18
+          ],
+          [
+            0,
+            -15.5
+          ],
+          [
+            -4,
+            -18
+          ],
+          [
+            -12,
+            -14
+          ],
+          [
+            -24,
+            -17
+          ],
+          [
+            -22,
+            -8
+          ],
+          [
+            -14,
+            0
+          ],
+          [
+            -8,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "route.city_loop_side",
+        "kind": "loop_side",
+        "points_xz": [
+          [
+            -8,
+            6
+          ],
+          [
+            -18,
+            6
+          ],
+          [
+            -26,
+            12
+          ],
+          [
+            -22,
+            20
+          ],
+          [
+            -10,
+            20
+          ],
+          [
+            -6,
+            10
+          ],
+          [
+            -4,
+            4
+          ],
+          [
+            -2,
+            -8
+          ],
+          [
+            -2,
+            -15
+          ],
+          [
+            0,
+            -15.5
+          ]
+        ]
+      }
+    ]
+  }
+}

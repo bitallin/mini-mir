@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.healer_sera",
+  "textures": [
+    {
+      "name": "healer_sera_serarobe_albedo.png",
+      "material": "SeraRobe",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 351,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "healer_sera_serarobe_orm.png",
+      "material": "SeraRobe",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 354,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "healer_sera_seratrim_albedo.png",
+      "material": "SeraTrim",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 358,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "healer_sera_seratrim_orm.png",
+      "material": "SeraTrim",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 361,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

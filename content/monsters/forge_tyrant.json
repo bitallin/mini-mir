@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "monster.forge_tyrant",
+  "display_name": "卡戎·熔炉暴君",
+  "asset": "asset.forge_tyrant",
+  "stats": {
+    "max_hp": 9800,
+    "attack_damage": 78,
+    "move_speed_mps": 1.45,
+    "aggro_radius_m": 7.0,
+    "leash_radius_m": 12.0,
+    "attack_range_m": 3.0,
+    "attack_radius_m": 3.8,
+    "attack_half_angle_deg": 180,
+    "body_radius_m": 1.25,
+    "standoff_radius_m": 1.7,
+    "shape": "ring"
+  },
+  "timings": {
+    "telegraph_ticks": 32,
+    "recover_ticks": 30,
+    "respawn_ticks": 1080
+  },
+  "boss": {
+    "enrage_hp_percent": 45,
+    "enrage_move_speed_multiplier": 1.25,
+    "enrage_damage_multiplier": 1.4,
+    "coop_radius_m": 16,
+    "nova_every_attacks": 2,
+    "nova_radius_m": 4.8,
+    "nova_damage_multiplier": 1.5,
+    "nova_bonus_ticks": 8
+  }
+}

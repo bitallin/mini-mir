@@ -1,0 +1,3852 @@
+{
+  "result": "pass",
+  "scenarios": {
+    "fresh": {
+      "seconds": 97.05
+    },
+    "portals": {
+      "seconds": 4.28
+    },
+    "smoke": {
+      "seconds": 90.64
+    },
+    "tour": {
+      "seconds": 146.51
+    },
+    "bosses": {
+      "seconds": 233.65
+    }
+  },
+  "fresh": {
+    "fresh": {
+      "auto_hunt": {
+        "deaths": 0,
+        "final_progress": [
+          5,
+          2
+        ],
+        "kills": 11,
+        "level": 5
+      },
+      "character": {
+        "attack": 110,
+        "bag": [
+          "item.moss_iron_spear",
+          "item.gravewarden_axe",
+          "item.gravewarden_axe",
+          "item.cryptbone_blade",
+          "item.gravewarden_axe"
+        ],
+        "character_id": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+        "equipped_instance": "drop.1",
+        "equipped_item": "item.gravewarden_axe",
+        "level": 5,
+        "password": "nightfall1",
+        "position": [
+          23.037436764413968,
+          8.521783185081247
+        ],
+        "quest_active": "quest.embermoon_02_crypt_captain",
+        "username": "cont_f678fa_a"
+      },
+      "city_events": [
+        {
+          "amount": 180,
+          "drop": "",
+          "item": "",
+          "kind": "xp",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "seq": 7,
+          "skill": "",
+          "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+          "target": "",
+          "tick": 1736
+        },
+        {
+          "amount": 0,
+          "drop": "",
+          "item": "",
+          "kind": "levelup",
+          "level": 5,
+          "quest": "",
+          "reason": "",
+          "seq": 8,
+          "skill": "",
+          "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+          "target": "",
+          "tick": 1736
+        },
+        {
+          "amount": 180,
+          "drop": "",
+          "item": "",
+          "kind": "talk",
+          "level": 0,
+          "quest": "quest.embermoon_01_ash_hunt",
+          "reason": "completed",
+          "seq": 9,
+          "skill": "",
+          "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+          "target": "npc.captain_elowen",
+          "tick": 1736
+        },
+        {
+          "amount": 0,
+          "drop": "",
+          "item": "",
+          "kind": "talk",
+          "level": 0,
+          "quest": "quest.embermoon_02_crypt_captain",
+          "reason": "accepted",
+          "seq": 10,
+          "skill": "",
+          "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+          "target": "npc.captain_elowen",
+          "tick": 1738
+        },
+        {
+          "amount": 0,
+          "drop": "drop.1",
+          "item": "item.gravewarden_axe",
+          "kind": "talk",
+          "level": 0,
+          "quest": "",
+          "reason": "traded",
+          "seq": 11,
+          "skill": "",
+          "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+          "target": "npc.merchant_ilya",
+          "tick": 1898
+        },
+        {
+          "amount": 0,
+          "drop": "drop.1",
+          "item": "item.gravewarden_axe",
+          "kind": "equip",
+          "level": 0,
+          "quest": "",
+          "reason": "",
+          "seq": 12,
+          "skill": "",
+          "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+          "target": "",
+          "tick": 1900
+        }
+      ],
+      "equip": {
+        "attack_after": 110,
+        "attack_before": 92,
+        "attack_delta": 18
+      },
+      "first_drop": {
+        "helper_denied": "not_owner",
+        "id": "drop.1",
+        "item": "item.cryptbone_blade",
+        "owner": "d51a7608-0ce0-4f0d-9792-cf52088f0c34"
+      },
+      "first_kill": {
+        "death": {
+          "seq": 14,
+          "tick": 769,
+          "kind": "death",
+          "source": "actor.ash_road.1",
+          "target": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": -25.59234905688959,
+          "z": -7.066935429318349
+        },
+        "loot": {
+          "seq": 16,
+          "tick": 769,
+          "kind": "loot",
+          "source": "actor.ash_road.1",
+          "target": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+          "amount": 0,
+          "item": "item.cryptbone_blade",
+          "drop": "drop.1",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": -25.902043069387716,
+          "z": -6.7832285054994035
+        },
+        "monster_id": "actor.ash_road.1"
+      },
+      "level_gate": {
+        "seq": 6,
+        "tick": 560,
+        "kind": "denied",
+        "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+        "target": "",
+        "amount": 0,
+        "item": "",
+        "drop": "",
+        "request": "",
+        "reason": "level_too_low",
+        "level": 0,
+        "quest": "",
+        "skill": "",
+        "x": -3.460422141592527,
+        "z": -21.426529598361338
+      },
+      "quest_next": {
+        "seq": 10,
+        "tick": 1738,
+        "kind": "talk",
+        "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+        "target": "npc.captain_elowen",
+        "amount": 0,
+        "item": "",
+        "drop": "",
+        "request": "",
+        "reason": "accepted",
+        "level": 0,
+        "quest": "quest.embermoon_02_crypt_captain",
+        "skill": "",
+        "x": -4.743416490252566,
+        "z": 23.581138830084186
+      },
+      "quest_turnin": {
+        "seq": 9,
+        "tick": 1736,
+        "kind": "talk",
+        "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+        "target": "npc.captain_elowen",
+        "amount": 180,
+        "item": "",
+        "drop": "",
+        "request": "",
+        "reason": "completed",
+        "level": 0,
+        "quest": "quest.embermoon_01_ash_hunt",
+        "skill": "",
+        "x": -4.743416490252566,
+        "z": 23.581138830084186
+      },
+      "reconnect": {
+        "growth": {
+          "level": 5,
+          "xp": 10,
+          "xp_next": 280,
+          "attack": 110,
+          "equipped": "drop.1",
+          "bag": [
+            {
+              "id": "starter",
+              "item": "item.moss_iron_spear"
+            },
+            {
+              "id": "drop.1",
+              "item": "item.gravewarden_axe"
+            },
+            {
+              "id": "drop.2",
+              "item": "item.gravewarden_axe"
+            },
+            {
+              "id": "drop.3",
+              "item": "item.cryptbone_blade"
+            },
+            {
+              "id": "drop.4",
+              "item": "item.gravewarden_axe"
+            }
+          ]
+        },
+        "position": [
+          23.037436764413968,
+          8.521783185081247
+        ],
+        "quest": {
+          "id": "quest.embermoon_02_crypt_captain",
+          "status": "active",
+          "progress": [
+            0,
+            0
+          ]
+        }
+      },
+      "result": "pass",
+      "services": {
+        "healed": {
+          "seq": 3,
+          "tick": 134,
+          "kind": "talk",
+          "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+          "target": "npc.healer_sera",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "healed",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": -9.657877202761224,
+          "z": 7.235121284946768
+        },
+        "supplied": {
+          "seq": 4,
+          "tick": 266,
+          "kind": "talk",
+          "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+          "target": "npc.quartermaster_bran",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "supplied",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 11.298748591843836,
+          "z": -7.255692733217558
+        },
+        "trade_unavailable": true
+      },
+      "trade": {
+        "event": {
+          "seq": 11,
+          "tick": 1898,
+          "kind": "talk",
+          "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+          "target": "npc.merchant_ilya",
+          "amount": 0,
+          "item": "item.gravewarden_axe",
+          "drop": "drop.1",
+          "request": "",
+          "reason": "traded",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 23.037436764413968,
+          "z": 8.521783185081247
+        },
+        "from_item": "item.cryptbone_blade",
+        "peer_attack_bonus": 18,
+        "to_item": "item.gravewarden_axe"
+      },
+      "transfers": {
+        "city_to_wilds": {
+          "MapID": "map.embermoon_wilds",
+          "Portal": "portal.city_to_wild"
+        },
+        "city_to_wilds_ms": 61,
+        "wilds_to_city": {
+          "MapID": "map.embermoon_city",
+          "Portal": "portal.wild_to_city"
+        }
+      },
+      "wilds_pickup": {
+        "seq": 20,
+        "tick": 791,
+        "kind": "pickup",
+        "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+        "target": "",
+        "amount": 0,
+        "item": "item.cryptbone_blade",
+        "drop": "drop.1",
+        "request": "probe-67122b9455",
+        "reason": "",
+        "level": 0,
+        "quest": "",
+        "skill": "",
+        "x": -25.902043069387716,
+        "z": -6.7832285054994035
+      }
+    },
+    "resume": {
+      "alive": true,
+      "checkpoint": {
+        "x": 23.037436764413968,
+        "z": 8.521783185081247,
+        "revision": 221
+      },
+      "growth": {
+        "level": 5,
+        "xp": 10,
+        "xp_next": 280,
+        "attack": 110,
+        "equipped": "drop.1",
+        "bag": [
+          {
+            "id": "starter",
+            "item": "item.moss_iron_spear"
+          },
+          {
+            "id": "drop.1",
+            "item": "item.gravewarden_axe"
+          },
+          {
+            "id": "drop.2",
+            "item": "item.gravewarden_axe"
+          },
+          {
+            "id": "drop.3",
+            "item": "item.cryptbone_blade"
+          },
+          {
+            "id": "drop.4",
+            "item": "item.gravewarden_axe"
+          }
+        ]
+      },
+      "hp": 200,
+      "map_id": "map.embermoon_city",
+      "max_hp": 200,
+      "position": [
+        23.037436764413968,
+        8.521783185081247
+      ],
+      "quest": {
+        "id": "quest.embermoon_02_crypt_captain",
+        "status": "active",
+        "progress": [
+          0,
+          0
+        ]
+      },
+      "result": "pass"
+    },
+    "persisted": {
+      "schema_version": 8,
+      "character_map": "map.embermoon_city",
+      "level": 5,
+      "equipped_item": "item.gravewarden_axe",
+      "quest_active": "active",
+      "first_drop_claim": "d51a7608-0ce0-4f0d-9792-cf52088f0c34|map.embermoon_wilds|item.cryptbone_blade",
+      "transfer_portals": "portal.city_to_wild,portal.wild_to_city",
+      "checkpoint_maps": "map.embermoon_city,map.embermoon_wilds"
+    }
+  },
+  "portals": {
+    "count": 37,
+    "portals": [
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.abyssal_moonwell_1",
+        "min_level": 17,
+        "notice": "map.abyssal_moonwell_2",
+        "portal": "portal.abyssal_moonwell_1_next",
+        "seconds": 0.03,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.abyssal_moonwell_2"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.abyssal_moonwell_1",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.abyssal_moonwell_1_return",
+        "seconds": 0.03,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.abyssal_moonwell_2",
+        "min_level": 18,
+        "notice": "map.abyssal_moonwell_3",
+        "portal": "portal.abyssal_moonwell_2_next",
+        "seconds": 0.06,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.abyssal_moonwell_3"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.abyssal_moonwell_2",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.abyssal_moonwell_2_return",
+        "seconds": 0.03,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.abyssal_moonwell_3",
+        "min_level": 19,
+        "notice": "map.abyssal_moonwell_4",
+        "portal": "portal.abyssal_moonwell_3_next",
+        "seconds": 0.02,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.abyssal_moonwell_4"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.abyssal_moonwell_3",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.abyssal_moonwell_3_return",
+        "seconds": 0.04,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.abyssal_moonwell_4",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.abyssal_moonwell_4_return",
+        "seconds": 0.02,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.bonecrypt_1",
+        "min_level": 4,
+        "notice": "map.bonecrypt_2",
+        "portal": "portal.bonecrypt_1_next",
+        "seconds": 0.03,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.bonecrypt_2"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.bonecrypt_1",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.bonecrypt_1_return",
+        "seconds": 0.04,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.bonecrypt_2",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.bonecrypt_2_return",
+        "seconds": 0.03,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.cinder_forge_1",
+        "min_level": 11,
+        "notice": "map.cinder_forge_2",
+        "portal": "portal.cinder_forge_1_next",
+        "seconds": 0.06,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.cinder_forge_2"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.cinder_forge_1",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.cinder_forge_1_return",
+        "seconds": 0.05,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.cinder_forge_2",
+        "min_level": 12,
+        "notice": "map.cinder_forge_3",
+        "portal": "portal.cinder_forge_2_next",
+        "seconds": 0.05,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.cinder_forge_3"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.cinder_forge_2",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.cinder_forge_2_return",
+        "seconds": 0.04,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.cinder_forge_3",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.cinder_forge_3_return",
+        "seconds": 0.06,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.drowned_mire_1",
+        "min_level": 7,
+        "notice": "map.drowned_mire_2",
+        "portal": "portal.drowned_mire_1_next",
+        "seconds": 0.02,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.drowned_mire_2"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.drowned_mire_1",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.drowned_mire_1_return",
+        "seconds": 0.02,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.drowned_mire_2",
+        "min_level": 8,
+        "notice": "map.drowned_mire_3",
+        "portal": "portal.drowned_mire_2_next",
+        "seconds": 0.05,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.drowned_mire_3"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.drowned_mire_2",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.drowned_mire_2_return",
+        "seconds": 0.01,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.drowned_mire_3",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.drowned_mire_3_return",
+        "seconds": 0.02,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.embermoon_city",
+        "min_level": 16,
+        "notice": "map.abyssal_moonwell_1",
+        "portal": "portal.city_to_abyss",
+        "seconds": 0.02,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.abyssal_moonwell_1"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.embermoon_city",
+        "min_level": 3,
+        "notice": "map.bonecrypt_1",
+        "portal": "portal.city_to_bonecrypt",
+        "seconds": 0.05,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.bonecrypt_1"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.embermoon_city",
+        "min_level": 10,
+        "notice": "map.cinder_forge_1",
+        "portal": "portal.city_to_forge",
+        "seconds": 0.02,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.cinder_forge_1"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.embermoon_city",
+        "min_level": 13,
+        "notice": "map.frostcrow_keep_1",
+        "portal": "portal.city_to_frost",
+        "seconds": 0.04,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.frostcrow_keep_1"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.embermoon_city",
+        "min_level": 6,
+        "notice": "map.drowned_mire_1",
+        "portal": "portal.city_to_mire",
+        "seconds": 0.05,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.drowned_mire_1"
+      },
+      {
+        "arrival": [
+          -54,
+          0
+        ],
+        "from": "map.embermoon_city",
+        "min_level": 1,
+        "notice": "map.embermoon_wilds",
+        "portal": "portal.city_to_wild",
+        "seconds": 0.01,
+        "target_spawn": [
+          -54,
+          0
+        ],
+        "to": "map.embermoon_wilds"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.embermoon_wilds",
+        "min_level": 16,
+        "notice": "map.abyssal_moonwell_1",
+        "portal": "portal.wild_to_abyss",
+        "seconds": 0.05,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.abyssal_moonwell_1"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.embermoon_wilds",
+        "min_level": 3,
+        "notice": "map.bonecrypt_1",
+        "portal": "portal.wild_to_bonecrypt",
+        "seconds": 0.04,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.bonecrypt_1"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.embermoon_wilds",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.wild_to_city",
+        "seconds": 0.05,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.embermoon_wilds",
+        "min_level": 10,
+        "notice": "map.cinder_forge_1",
+        "portal": "portal.wild_to_forge",
+        "seconds": 0.05,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.cinder_forge_1"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.embermoon_wilds",
+        "min_level": 13,
+        "notice": "map.frostcrow_keep_1",
+        "portal": "portal.wild_to_frost",
+        "seconds": 0.05,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.frostcrow_keep_1"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.embermoon_wilds",
+        "min_level": 6,
+        "notice": "map.drowned_mire_1",
+        "portal": "portal.wild_to_mire",
+        "seconds": 0.04,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.drowned_mire_1"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.frostcrow_keep_1",
+        "min_level": 14,
+        "notice": "map.frostcrow_keep_2",
+        "portal": "portal.frostcrow_keep_1_next",
+        "seconds": 0.02,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.frostcrow_keep_2"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.frostcrow_keep_1",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.frostcrow_keep_1_return",
+        "seconds": 0.04,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          -32,
+          1
+        ],
+        "from": "map.frostcrow_keep_2",
+        "min_level": 15,
+        "notice": "map.frostcrow_keep_3",
+        "portal": "portal.frostcrow_keep_2_next",
+        "seconds": 0.06,
+        "target_spawn": [
+          -32,
+          1
+        ],
+        "to": "map.frostcrow_keep_3"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.frostcrow_keep_2",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.frostcrow_keep_2_return",
+        "seconds": 0.04,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      },
+      {
+        "arrival": [
+          0,
+          22
+        ],
+        "from": "map.frostcrow_keep_3",
+        "min_level": 1,
+        "notice": "map.embermoon_city",
+        "portal": "portal.frostcrow_keep_3_return",
+        "seconds": 0.02,
+        "target_spawn": [
+          0,
+          22
+        ],
+        "to": "map.embermoon_city"
+      }
+    ],
+    "result": "pass"
+  },
+  "smoke": {
+    "result": "pass",
+    "result_path": "/data/nlp/ligen/mini-legend/build/first-continent/smoke/client-smoke.json",
+    "shots": [
+      "01_city_arrival",
+      "02_captain_contract",
+      "03_city_healer",
+      "04_city_portal",
+      "05_wilds_arrival",
+      "06_wilds_combat",
+      "07_bag_equipped",
+      "08_wilds_return_portal",
+      "09_city_return",
+      "10_city_turnin"
+    ],
+    "notes": {
+      "audio_clips": [
+        "step_stone",
+        "step_stone",
+        "step_stone",
+        "step_stone",
+        "step_stone",
+        "step_stone",
+        "step_stone",
+        "step_stone",
+        "tap",
+        "levelup",
+        "ready"
+      ],
+      "back_route": {
+        "position": [
+          -61.4728851318359,
+          -2.63234758377075
+        ],
+        "status": "stopped"
+      },
+      "before_turnin": {
+        "auto_active": false,
+        "bag_ids": [
+          "starter",
+          "drop.6",
+          "drop.5",
+          "drop.7",
+          "drop.8",
+          "drop.9"
+        ],
+        "character_name": "余烬旅者",
+        "growth": {
+          "attack": 96,
+          "bag": [
+            {
+              "id": "starter",
+              "item": "item.moss_iron_spear"
+            },
+            {
+              "id": "drop.6",
+              "item": "item.cryptbone_blade"
+            },
+            {
+              "id": "drop.5",
+              "item": "item.cryptbone_blade"
+            },
+            {
+              "id": "drop.7",
+              "item": "item.cryptbone_blade"
+            },
+            {
+              "id": "drop.8",
+              "item": "item.gravewarden_axe"
+            },
+            {
+              "id": "drop.9",
+              "item": "item.cryptbone_blade"
+            }
+          ],
+          "equipped": "drop.9",
+          "level": 4,
+          "xp": 64,
+          "xp_next": 210
+        },
+        "hud": {
+          "has_minimap": true,
+          "main_style_id": "scene.embermoon_city",
+          "map_name": "余烬月城",
+          "npc_ids": [
+            "npc.captain_elowen",
+            "npc.healer_sera",
+            "npc.merchant_ilya",
+            "npc.quartermaster_bran"
+          ],
+          "portal_ids": [
+            "portal.city_to_abyss",
+            "portal.city_to_bonecrypt",
+            "portal.city_to_forge",
+            "portal.city_to_frost",
+            "portal.city_to_mire",
+            "portal.city_to_wild"
+          ],
+          "quest_state": {
+            "id": "quest.embermoon_01_ash_hunt",
+            "progress": [
+              5,
+              2
+            ],
+            "status": "active"
+          },
+          "self_level": 4
+        },
+        "instance_id": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+        "map_id": "map.embermoon_city",
+        "position": [
+          0.0,
+          22.0
+        ],
+        "quest": {
+          "id": "quest.embermoon_01_ash_hunt",
+          "progress": [
+            5,
+            2
+          ],
+          "status": "active"
+        },
+        "self_id": "842190ba-23a1-4e26-93d3-aaba2ad2e803"
+      },
+      "city_to_wilds": {
+        "portal_notice": false,
+        "position": [
+          -54.0,
+          0.0
+        ],
+        "receipt": {
+          "auto_active": false,
+          "bag_ids": [
+            "starter"
+          ],
+          "character_name": "余烬旅者",
+          "growth": {
+            "attack": 60,
+            "bag": [
+              {
+                "id": "starter",
+                "item": "item.moss_iron_spear"
+              }
+            ],
+            "equipped": "starter",
+            "level": 1,
+            "xp": 0,
+            "xp_next": 60
+          },
+          "hud": {
+            "has_minimap": true,
+            "main_style_id": "scene.embermoon_wilds",
+            "map_name": "余烬边关",
+            "npc_ids": [],
+            "portal_ids": [
+              "portal.wild_to_abyss",
+              "portal.wild_to_bonecrypt",
+              "portal.wild_to_city",
+              "portal.wild_to_forge",
+              "portal.wild_to_frost",
+              "portal.wild_to_mire"
+            ],
+            "quest_state": {
+              "id": "quest.embermoon_01_ash_hunt",
+              "progress": [
+                0,
+                0
+              ],
+              "status": "active"
+            },
+            "self_level": 1
+          },
+          "instance_id": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+          "map_id": "map.embermoon_wilds",
+          "position": [
+            -54.0,
+            0.0
+          ],
+          "quest": {
+            "id": "quest.embermoon_01_ash_hunt",
+            "progress": [
+              0,
+              0
+            ],
+            "status": "active"
+          },
+          "self_id": "842190ba-23a1-4e26-93d3-aaba2ad2e803"
+        },
+        "transfer_ms": 616
+      },
+      "draw_calls_by_shot": {
+        "01_city_arrival": {
+          "draw_calls": 109,
+          "objects": 727,
+          "primitives": 65565
+        },
+        "02_captain_contract": {
+          "draw_calls": 131,
+          "objects": 887,
+          "primitives": 69243
+        },
+        "03_city_healer": {
+          "draw_calls": 125,
+          "objects": 837,
+          "primitives": 67495
+        },
+        "04_city_portal": {
+          "draw_calls": 131,
+          "objects": 871,
+          "primitives": 66607
+        },
+        "05_wilds_arrival": {
+          "draw_calls": 105,
+          "objects": 735,
+          "primitives": 100845
+        },
+        "06_wilds_combat": {
+          "draw_calls": 157,
+          "objects": 994,
+          "primitives": 129143
+        },
+        "07_bag_equipped": {
+          "draw_calls": 124,
+          "objects": 222,
+          "primitives": 133342
+        },
+        "08_wilds_return_portal": {
+          "draw_calls": 110,
+          "objects": 830,
+          "primitives": 97113
+        },
+        "09_city_return": {
+          "draw_calls": 126,
+          "objects": 788,
+          "primitives": 69451
+        },
+        "10_city_turnin": {
+          "draw_calls": 136,
+          "objects": 947,
+          "primitives": 69263
+        }
+      },
+      "equip": {
+        "attack_after": 96,
+        "attack_before": 84,
+        "attack_delta": 12,
+        "equipped": "drop.9",
+        "item_id": "drop.9"
+      },
+      "floater_seen_heal": false,
+      "frames": {
+        "avg_fps": 19.8,
+        "avg_ms": 50.4,
+        "count": 1369,
+        "max_ms": 145.39,
+        "p50_ms": 47.9,
+        "p95_ms": 69.83,
+        "p99_ms": 81.42,
+        "peak_draw_calls": 166,
+        "peak_objects": 1111,
+        "peak_primitives": 137945,
+        "peak_static_memory_bytes": 202090538,
+        "static_memory_bytes": 157576905,
+        "texture_memory_bytes": 30638964,
+        "video_memory_bytes": 39664872
+      },
+      "history_has_pickup": false,
+      "history_has_ready": true,
+      "initial": {
+        "auto_active": false,
+        "bag_ids": [
+          "starter"
+        ],
+        "character_name": "余烬旅者",
+        "growth": {
+          "attack": 60,
+          "bag": [
+            {
+              "id": "starter",
+              "item": "item.moss_iron_spear"
+            }
+          ],
+          "equipped": "starter",
+          "level": 1,
+          "xp": 0,
+          "xp_next": 60
+        },
+        "hud": {
+          "has_minimap": true,
+          "main_style_id": "scene.embermoon_city",
+          "map_name": "余烬月城",
+          "npc_ids": [
+            "npc.captain_elowen",
+            "npc.healer_sera",
+            "npc.merchant_ilya",
+            "npc.quartermaster_bran"
+          ],
+          "portal_ids": [
+            "portal.city_to_abyss",
+            "portal.city_to_bonecrypt",
+            "portal.city_to_forge",
+            "portal.city_to_frost",
+            "portal.city_to_mire",
+            "portal.city_to_wild"
+          ],
+          "quest_state": {
+            "id": "quest.embermoon_01_ash_hunt",
+            "status": "available"
+          },
+          "self_level": 1
+        },
+        "instance_id": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+        "map_id": "map.embermoon_city",
+        "position": [
+          1.79999995231628,
+          16.0
+        ],
+        "quest": {
+          "id": "quest.embermoon_01_ash_hunt",
+          "status": "available"
+        },
+        "self_id": "842190ba-23a1-4e26-93d3-aaba2ad2e803"
+      },
+      "return_clear": {
+        "deaths": 0,
+        "kills": 0,
+        "nearest_after": Infinity,
+        "seconds": 0.3
+      },
+      "service_healer": {
+        "dialogue_text": "月泉的祝福已至，你的伤势尽复。",
+        "dialogue_title": "治愈者·塞拉 · 月泉祭司",
+        "event": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 10648,
+          "drop": "",
+          "instance": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+          "item": "",
+          "kind": "talk",
+          "level": 0,
+          "quest": "",
+          "reason": "healed",
+          "request": "",
+          "seq": 2,
+          "skill": "",
+          "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "target": "npc.healer_sera",
+          "tick": 304,
+          "x": -10.1373078395493,
+          "z": 7.82737166972621
+        }
+      },
+      "service_merchant_empty": {
+        "dialogue_text": "行囊里没有未穿戴、可置换的同域稀有武器。",
+        "dialogue_title": "行商·伊莉亚 · 月井集货商",
+        "event": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 22561,
+          "drop": "",
+          "instance": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+          "item": "",
+          "kind": "talk",
+          "level": 0,
+          "quest": "",
+          "reason": "trade_unavailable",
+          "request": "",
+          "seq": 4,
+          "skill": "",
+          "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "target": "npc.merchant_ilya",
+          "tick": 542,
+          "x": 24.2939300132654,
+          "z": 5.87917380146464
+        }
+      },
+      "service_quartermaster": {
+        "dialogue_text": "军需补给已备齐，状态已经补满。",
+        "dialogue_title": "军需官·布兰 · 月烬堡军需",
+        "event": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 17841,
+          "drop": "",
+          "instance": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+          "item": "",
+          "kind": "talk",
+          "level": 0,
+          "quest": "",
+          "reason": "supplied",
+          "request": "",
+          "seq": 3,
+          "skill": "",
+          "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "target": "npc.quartermaster_bran",
+          "tick": 448,
+          "x": 12.1126935966106,
+          "z": -5.69050543050793
+        }
+      },
+      "shots": [
+        "01_city_arrival",
+        "02_captain_contract",
+        "03_city_healer",
+        "04_city_portal",
+        "05_wilds_arrival",
+        "06_wilds_combat",
+        "07_bag_equipped",
+        "08_wilds_return_portal",
+        "09_city_return",
+        "10_city_turnin"
+      ],
+      "stick_represses": 0,
+      "turnin": {
+        "event": {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 180,
+          "arrival_ms": 89162,
+          "drop": "",
+          "instance": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+          "item": "",
+          "kind": "talk",
+          "level": 0,
+          "quest": "quest.embermoon_01_ash_hunt",
+          "reason": "completed",
+          "request": "",
+          "seq": 7,
+          "skill": "",
+          "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+          "target": "npc.captain_elowen",
+          "tick": 1874,
+          "x": -4.99722442754783,
+          "z": 21.8334248278112
+        },
+        "receipt": {
+          "auto_active": false,
+          "bag_ids": [
+            "starter",
+            "drop.6",
+            "drop.5",
+            "drop.7",
+            "drop.8",
+            "drop.9"
+          ],
+          "character_name": "余烬旅者",
+          "growth": {
+            "attack": 104,
+            "bag": [
+              {
+                "id": "starter",
+                "item": "item.moss_iron_spear"
+              },
+              {
+                "id": "drop.6",
+                "item": "item.cryptbone_blade"
+              },
+              {
+                "id": "drop.5",
+                "item": "item.cryptbone_blade"
+              },
+              {
+                "id": "drop.7",
+                "item": "item.cryptbone_blade"
+              },
+              {
+                "id": "drop.8",
+                "item": "item.gravewarden_axe"
+              },
+              {
+                "id": "drop.9",
+                "item": "item.cryptbone_blade"
+              }
+            ],
+            "equipped": "drop.9",
+            "level": 5,
+            "xp": 34,
+            "xp_next": 280
+          },
+          "hud": {
+            "has_minimap": true,
+            "main_style_id": "scene.embermoon_city",
+            "map_name": "余烬月城",
+            "npc_ids": [
+              "npc.captain_elowen",
+              "npc.healer_sera",
+              "npc.merchant_ilya",
+              "npc.quartermaster_bran"
+            ],
+            "portal_ids": [
+              "portal.city_to_abyss",
+              "portal.city_to_bonecrypt",
+              "portal.city_to_forge",
+              "portal.city_to_frost",
+              "portal.city_to_mire",
+              "portal.city_to_wild"
+            ],
+            "quest_state": {
+              "id": "quest.embermoon_02_crypt_captain",
+              "status": "available"
+            },
+            "self_level": 5
+          },
+          "instance_id": "6DHCF54VTYL3J4LPMCIIHHVLGI",
+          "map_id": "map.embermoon_city",
+          "position": [
+            -4.9972243309021,
+            21.8334255218506
+          ],
+          "quest": {
+            "id": "quest.embermoon_02_crypt_captain",
+            "status": "available"
+          },
+          "self_id": "842190ba-23a1-4e26-93d3-aaba2ad2e803"
+        }
+      },
+      "wilds_hunt": {
+        "auto_deaths": 0,
+        "bag_items": [
+          {
+            "id": "starter",
+            "item": "item.moss_iron_spear"
+          },
+          {
+            "id": "drop.6",
+            "item": "item.cryptbone_blade"
+          },
+          {
+            "id": "drop.5",
+            "item": "item.cryptbone_blade"
+          },
+          {
+            "id": "drop.7",
+            "item": "item.cryptbone_blade"
+          },
+          {
+            "id": "drop.8",
+            "item": "item.gravewarden_axe"
+          },
+          {
+            "id": "drop.9",
+            "item": "item.cryptbone_blade"
+          }
+        ],
+        "first_drop_item": "item.cryptbone_blade",
+        "first_drop_slot": 5,
+        "level": 4,
+        "loot_events": [
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 41648,
+            "drop": "drop.5",
+            "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+            "item": "item.cryptbone_blade",
+            "kind": "loot",
+            "level": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 13,
+            "skill": "",
+            "source": "actor.ash_road.2",
+            "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+            "tick": 925,
+            "x": -25.2470032610325,
+            "z": -9.49609758573249
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 42565,
+            "drop": "drop.6",
+            "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+            "item": "item.cryptbone_blade",
+            "kind": "loot",
+            "level": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 19,
+            "skill": "",
+            "source": "actor.ash_road.1",
+            "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+            "tick": 943,
+            "x": -26.1232074941847,
+            "z": -7.44317357201069
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 42662,
+            "drop": "drop.6",
+            "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+            "item": "item.cryptbone_blade",
+            "kind": "pickup",
+            "level": 0,
+            "quest": "",
+            "reason": "",
+            "request": "AS4YBLC3MT3FUURYVMBYLDV2N7",
+            "seq": 20,
+            "skill": "",
+            "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+            "target": "",
+            "tick": 945,
+            "x": -26.1232074941847,
+            "z": -7.44317357201069
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 42756,
+            "drop": "drop.5",
+            "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+            "item": "item.cryptbone_blade",
+            "kind": "pickup",
+            "level": 0,
+            "quest": "",
+            "reason": "",
+            "request": "O4PGWE2TJZVJCISFHHUQYAUCWX",
+            "seq": 21,
+            "skill": "",
+            "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+            "target": "",
+            "tick": 947,
+            "x": -25.2470032610325,
+            "z": -9.49609758573249
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 45263,
+            "drop": "drop.7",
+            "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+            "item": "item.cryptbone_blade",
+            "kind": "loot",
+            "level": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 34,
+            "skill": "",
+            "source": "actor.ash_road.0",
+            "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+            "tick": 997,
+            "x": -23.8143789677637,
+            "z": -8.969964352717
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 45366,
+            "drop": "drop.7",
+            "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+            "item": "item.cryptbone_blade",
+            "kind": "pickup",
+            "level": 0,
+            "quest": "",
+            "reason": "",
+            "request": "WIGJCUR4UQFENALDTI3SKIOLOA",
+            "seq": 35,
+            "skill": "",
+            "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+            "target": "",
+            "tick": 998,
+            "x": -23.8143789677637,
+            "z": -8.969964352717
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 52771,
+            "drop": "drop.8",
+            "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+            "item": "item.gravewarden_axe",
+            "kind": "loot",
+            "level": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 67,
+            "skill": "",
+            "source": "actor.ash_ridge.2",
+            "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+            "tick": 1147,
+            "x": -17.520313403407,
+            "z": -10.8949729099128
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 52855,
+            "drop": "drop.8",
+            "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+            "item": "item.gravewarden_axe",
+            "kind": "pickup",
+            "level": 0,
+            "quest": "",
+            "reason": "",
+            "request": "LD7DZNYYFPU2UVSEUPBG5H75HF",
+            "seq": 68,
+            "skill": "",
+            "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+            "target": "",
+            "tick": 1149,
+            "x": -17.520313403407,
+            "z": -10.8949729099128
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 57591,
+            "drop": "drop.9",
+            "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+            "item": "item.cryptbone_blade",
+            "kind": "loot",
+            "level": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 91,
+            "skill": "",
+            "source": "actor.ash_road.0",
+            "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+            "tick": 1243,
+            "x": -21.9773182255777,
+            "z": -8.78179083649215
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 57661,
+            "drop": "drop.9",
+            "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+            "item": "item.cryptbone_blade",
+            "kind": "pickup",
+            "level": 0,
+            "quest": "",
+            "reason": "",
+            "request": "U4FXNGEB2HLOOYLQAYKNNJ6JHA",
+            "seq": 92,
+            "skill": "",
+            "source": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+            "target": "",
+            "tick": 1245,
+            "x": -21.9773182255777,
+            "z": -8.78179083649215
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 67041,
+            "drop": "drop.10",
+            "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+            "item": "item.gravewarden_axe",
+            "kind": "loot",
+            "level": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 129,
+            "skill": "",
+            "source": "actor.ash_hollow.0",
+            "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+            "tick": 1433,
+            "x": -22.949150621339,
+            "z": -22.1890630659616
+          },
+          {
+            "aim_x": 0.0,
+            "aim_z": 0.0,
+            "amount": 0,
+            "arrival_ms": 72634,
+            "drop": "drop.11",
+            "instance": "LD5RKDGOGEJYZXQ7OLJIFC4TXK",
+            "item": "item.cryptbone_blade",
+            "kind": "loot",
+            "level": 0,
+            "quest": "",
+            "reason": "",
+            "request": "",
+            "seq": 160,
+            "skill": "",
+            "source": "actor.ash_hollow.2",
+            "target": "842190ba-23a1-4e26-93d3-aaba2ad2e803",
+            "tick": 1545,
+            "x": -22.519991702652,
+            "z": -22.6282382058243
+          }
+        ],
+        "progress": [
+          5,
+          2
+        ],
+        "reenabled": 0,
+        "walk_status": "stopped"
+      }
+    },
+    "renderer": {
+      "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+      "driver": "opengl3",
+      "method": "gl_compatibility",
+      "viewport": [
+        960.0,
+        540.0
+      ]
+    },
+    "persisted": {
+      "map_id": "map.embermoon_city",
+      "level": 5,
+      "equipped_item": "item.cryptbone_blade",
+      "quest_status": "completed",
+      "pickup_claims": 5
+    }
+  },
+  "tour": {
+    "result": "pass",
+    "count": 24,
+    "shots": [
+      {
+        "name": "city_fountain",
+        "map_id": "map.embermoon_city",
+        "style_id": "scene.embermoon_city",
+        "map_name": "余烬月城",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/city_fountain.png",
+        "bytes": 202665,
+        "portals": 6,
+        "npcs": 4,
+        "monsters": 0,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 20.1,
+          "avg_ms": 49.74,
+          "buffer_memory_bytes": 9032680,
+          "count": 35,
+          "max_ms": 59.42,
+          "p50_ms": 48.48,
+          "p95_ms": 58.26,
+          "p99_ms": 58.33,
+          "peak_draw_calls": 108,
+          "peak_objects": 737,
+          "peak_primitives": 65085,
+          "peak_static_memory_bytes": 161229275,
+          "static_memory_bytes": 158859978,
+          "texture_memory_bytes": 29153482,
+          "video_memory_bytes": 38186162
+        }
+      },
+      {
+        "name": "city_portal_court",
+        "map_id": "map.embermoon_city",
+        "style_id": "scene.embermoon_city",
+        "map_name": "余烬月城",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/city_portal_court.png",
+        "bytes": 292507,
+        "portals": 6,
+        "npcs": 4,
+        "monsters": 0,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 17.1,
+          "avg_ms": 58.47,
+          "buffer_memory_bytes": 9032680,
+          "count": 30,
+          "max_ms": 75.96,
+          "p50_ms": 55.54,
+          "p95_ms": 73.62,
+          "p99_ms": 75.8,
+          "peak_draw_calls": 130,
+          "peak_objects": 884,
+          "peak_primitives": 66273,
+          "peak_static_memory_bytes": 161681639,
+          "static_memory_bytes": 159312342,
+          "texture_memory_bytes": 29415626,
+          "video_memory_bytes": 38448306
+        }
+      },
+      {
+        "name": "wilds_road",
+        "map_id": "map.embermoon_wilds",
+        "style_id": "scene.embermoon_wilds",
+        "map_name": "余烬边关",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_road.png",
+        "bytes": 474740,
+        "portals": 6,
+        "npcs": 0,
+        "monsters": 0,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 16.6,
+          "avg_ms": 60.32,
+          "buffer_memory_bytes": 9071052,
+          "count": 29,
+          "max_ms": 82.04,
+          "p50_ms": 63.99,
+          "p95_ms": 75.0,
+          "p99_ms": 78.29,
+          "peak_draw_calls": 105,
+          "peak_objects": 652,
+          "peak_primitives": 107043,
+          "peak_static_memory_bytes": 160659582,
+          "static_memory_bytes": 158290285,
+          "texture_memory_bytes": 27564238,
+          "video_memory_bytes": 36635290
+        }
+      },
+      {
+        "name": "wilds_hidden",
+        "map_id": "map.embermoon_wilds",
+        "style_id": "scene.embermoon_wilds",
+        "map_name": "余烬边关",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_hidden.png",
+        "bytes": 526523,
+        "portals": 6,
+        "npcs": 0,
+        "monsters": 4,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 19.4,
+          "avg_ms": 51.5,
+          "buffer_memory_bytes": 10051828,
+          "count": 33,
+          "max_ms": 81.84,
+          "p50_ms": 48.49,
+          "p95_ms": 63.79,
+          "p99_ms": 66.67,
+          "peak_draw_calls": 124,
+          "peak_objects": 753,
+          "peak_primitives": 87037,
+          "peak_static_memory_bytes": 162137971,
+          "static_memory_bytes": 159768674,
+          "texture_memory_bytes": 29765144,
+          "video_memory_bytes": 39816972
+        }
+      },
+      {
+        "name": "bonecrypt_1",
+        "map_id": "map.bonecrypt_1",
+        "style_id": "scene.bonecrypt_1",
+        "map_name": "蚀骸墓窟",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/bonecrypt_1.png",
+        "bytes": 495699,
+        "portals": 2,
+        "npcs": 0,
+        "monsters": 4,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 17.0,
+          "avg_ms": 58.98,
+          "buffer_memory_bytes": 8152740,
+          "count": 30,
+          "max_ms": 72.13,
+          "p50_ms": 58.33,
+          "p95_ms": 68.3,
+          "p99_ms": 71.25,
+          "peak_draw_calls": 102,
+          "peak_objects": 720,
+          "peak_primitives": 35607,
+          "peak_static_memory_bytes": 161517479,
+          "static_memory_bytes": 159148182,
+          "texture_memory_bytes": 26193458,
+          "video_memory_bytes": 34346198
+        }
+      },
+      {
+        "name": "bonecrypt_2_boss",
+        "map_id": "map.bonecrypt_2",
+        "style_id": "scene.bonecrypt_2",
+        "map_name": "蚀骸墓窟",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/bonecrypt_2_boss.png",
+        "bytes": 484544,
+        "portals": 1,
+        "npcs": 0,
+        "monsters": 1,
+        "telegraph": {
+          "attack_count": 2,
+          "id": "actor.boss.0",
+          "radius_m": 3.8,
+          "ring_material_present": true,
+          "shape": "ring",
+          "state": "windup",
+          "template": "monster.bishop_morgen",
+          "warning": 31,
+          "warning_total": 32
+        },
+        "frames": {
+          "avg_fps": 21.1,
+          "avg_ms": 47.3,
+          "buffer_memory_bytes": 7865144,
+          "count": 68,
+          "max_ms": 61.43,
+          "p50_ms": 46.58,
+          "p95_ms": 56.6,
+          "p99_ms": 58.88,
+          "peak_draw_calls": 105,
+          "peak_objects": 733,
+          "peak_primitives": 35141,
+          "peak_static_memory_bytes": 161222304,
+          "static_memory_bytes": 158852555,
+          "texture_memory_bytes": 26705462,
+          "video_memory_bytes": 34570606
+        }
+      },
+      {
+        "name": "drowned_mire_1",
+        "map_id": "map.drowned_mire_1",
+        "style_id": "scene.drowned_mire_1",
+        "map_name": "沉雾水陵",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/drowned_mire_1.png",
+        "bytes": 470416,
+        "portals": 2,
+        "npcs": 0,
+        "monsters": 4,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 21.8,
+          "avg_ms": 45.78,
+          "buffer_memory_bytes": 8166324,
+          "count": 37,
+          "max_ms": 53.51,
+          "p50_ms": 43.33,
+          "p95_ms": 53.33,
+          "p99_ms": 53.49,
+          "peak_draw_calls": 122,
+          "peak_objects": 739,
+          "peak_primitives": 39089,
+          "peak_static_memory_bytes": 161631929,
+          "static_memory_bytes": 159262632,
+          "texture_memory_bytes": 26193458,
+          "video_memory_bytes": 34359782
+        }
+      },
+      {
+        "name": "drowned_mire_2",
+        "map_id": "map.drowned_mire_2",
+        "style_id": "scene.drowned_mire_2",
+        "map_name": "沉雾水陵",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/drowned_mire_2.png",
+        "bytes": 479884,
+        "portals": 2,
+        "npcs": 0,
+        "monsters": 4,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 20.3,
+          "avg_ms": 49.18,
+          "buffer_memory_bytes": 8183440,
+          "count": 35,
+          "max_ms": 66.49,
+          "p50_ms": 50.0,
+          "p95_ms": 55.34,
+          "p99_ms": 57.57,
+          "peak_draw_calls": 118,
+          "peak_objects": 744,
+          "peak_primitives": 41413,
+          "peak_static_memory_bytes": 161623867,
+          "static_memory_bytes": 159254570,
+          "texture_memory_bytes": 26193458,
+          "video_memory_bytes": 34376898
+        }
+      },
+      {
+        "name": "drowned_mire_3_boss",
+        "map_id": "map.drowned_mire_3",
+        "style_id": "scene.drowned_mire_3",
+        "map_name": "沉雾水陵",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/drowned_mire_3_boss.png",
+        "bytes": 447155,
+        "portals": 1,
+        "npcs": 0,
+        "monsters": 1,
+        "telegraph": {
+          "attack_count": 1,
+          "id": "actor.boss.0",
+          "radius_m": 3.6,
+          "ring_material_present": true,
+          "shape": "cone",
+          "state": "windup",
+          "template": "monster.mire_matriarch",
+          "warning": 25,
+          "warning_total": 26
+        },
+        "frames": {
+          "avg_fps": 16.8,
+          "avg_ms": 59.41,
+          "buffer_memory_bytes": 7843812,
+          "count": 12,
+          "max_ms": 68.67,
+          "p50_ms": 58.33,
+          "p95_ms": 64.64,
+          "p99_ms": 64.64,
+          "peak_draw_calls": 117,
+          "peak_objects": 742,
+          "peak_primitives": 46393,
+          "peak_static_memory_bytes": 161035187,
+          "static_memory_bytes": 158665438,
+          "texture_memory_bytes": 26443318,
+          "video_memory_bytes": 34287130
+        }
+      },
+      {
+        "name": "cinder_forge_1",
+        "map_id": "map.cinder_forge_1",
+        "style_id": "scene.cinder_forge_1",
+        "map_name": "熔脊深坑",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/cinder_forge_1.png",
+        "bytes": 471373,
+        "portals": 2,
+        "npcs": 0,
+        "monsters": 4,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 20.3,
+          "avg_ms": 49.19,
+          "buffer_memory_bytes": 8177348,
+          "count": 35,
+          "max_ms": 64.23,
+          "p50_ms": 50.0,
+          "p95_ms": 56.09,
+          "p99_ms": 56.3,
+          "peak_draw_calls": 101,
+          "peak_objects": 728,
+          "peak_primitives": 30687,
+          "peak_static_memory_bytes": 161534779,
+          "static_memory_bytes": 159165482,
+          "texture_memory_bytes": 26193458,
+          "video_memory_bytes": 34370806
+        }
+      },
+      {
+        "name": "cinder_forge_2",
+        "map_id": "map.cinder_forge_2",
+        "style_id": "scene.cinder_forge_2",
+        "map_name": "熔脊深坑",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/cinder_forge_2.png",
+        "bytes": 462043,
+        "portals": 2,
+        "npcs": 0,
+        "monsters": 4,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 21.9,
+          "avg_ms": 45.66,
+          "buffer_memory_bytes": 8178540,
+          "count": 38,
+          "max_ms": 67.62,
+          "p50_ms": 44.89,
+          "p95_ms": 55.56,
+          "p99_ms": 56.67,
+          "peak_draw_calls": 98,
+          "peak_objects": 725,
+          "peak_primitives": 30253,
+          "peak_static_memory_bytes": 161508791,
+          "static_memory_bytes": 159139494,
+          "texture_memory_bytes": 26193458,
+          "video_memory_bytes": 34371998
+        }
+      },
+      {
+        "name": "cinder_forge_3_boss",
+        "map_id": "map.cinder_forge_3",
+        "style_id": "scene.cinder_forge_3",
+        "map_name": "熔脊深坑",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/cinder_forge_3_boss.png",
+        "bytes": 444663,
+        "portals": 1,
+        "npcs": 0,
+        "monsters": 1,
+        "telegraph": {
+          "attack_count": 2,
+          "id": "actor.boss.0",
+          "radius_m": 4.8,
+          "ring_material_present": true,
+          "shape": "ring",
+          "state": "windup",
+          "template": "monster.forge_tyrant",
+          "warning": 40,
+          "warning_total": 40
+        },
+        "frames": {
+          "avg_fps": 22.5,
+          "avg_ms": 44.37,
+          "buffer_memory_bytes": 7768932,
+          "count": 79,
+          "max_ms": 76.3,
+          "p50_ms": 42.42,
+          "p95_ms": 54.17,
+          "p99_ms": 64.41,
+          "peak_draw_calls": 96,
+          "peak_objects": 731,
+          "peak_primitives": 28595,
+          "peak_static_memory_bytes": 161201106,
+          "static_memory_bytes": 158831357,
+          "texture_memory_bytes": 26705462,
+          "video_memory_bytes": 34474394
+        }
+      },
+      {
+        "name": "frostcrow_keep_1",
+        "map_id": "map.frostcrow_keep_1",
+        "style_id": "scene.frostcrow_keep_1",
+        "map_name": "霜鸦冰堡",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/frostcrow_keep_1.png",
+        "bytes": 577445,
+        "portals": 2,
+        "npcs": 0,
+        "monsters": 4,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 21.0,
+          "avg_ms": 47.51,
+          "buffer_memory_bytes": 8291140,
+          "count": 37,
+          "max_ms": 66.14,
+          "p50_ms": 46.67,
+          "p95_ms": 54.17,
+          "p99_ms": 54.68,
+          "peak_draw_calls": 115,
+          "peak_objects": 745,
+          "peak_primitives": 49553,
+          "peak_static_memory_bytes": 161606031,
+          "static_memory_bytes": 159236734,
+          "texture_memory_bytes": 26193458,
+          "video_memory_bytes": 34484598
+        }
+      },
+      {
+        "name": "frostcrow_keep_2",
+        "map_id": "map.frostcrow_keep_2",
+        "style_id": "scene.frostcrow_keep_2",
+        "map_name": "霜鸦冰堡",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/frostcrow_keep_2.png",
+        "bytes": 571161,
+        "portals": 2,
+        "npcs": 0,
+        "monsters": 4,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 18.8,
+          "avg_ms": 53.14,
+          "buffer_memory_bytes": 8275524,
+          "count": 33,
+          "max_ms": 63.78,
+          "p50_ms": 53.53,
+          "p95_ms": 62.22,
+          "p99_ms": 63.75,
+          "peak_draw_calls": 121,
+          "peak_objects": 750,
+          "peak_primitives": 49175,
+          "peak_static_memory_bytes": 161603467,
+          "static_memory_bytes": 159234170,
+          "texture_memory_bytes": 26193458,
+          "video_memory_bytes": 34468982
+        }
+      },
+      {
+        "name": "frostcrow_keep_3_boss",
+        "map_id": "map.frostcrow_keep_3",
+        "style_id": "scene.frostcrow_keep_3",
+        "map_name": "霜鸦冰堡",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/frostcrow_keep_3_boss.png",
+        "bytes": 515865,
+        "portals": 1,
+        "npcs": 0,
+        "monsters": 1,
+        "telegraph": {
+          "attack_count": 1,
+          "id": "actor.boss.0",
+          "radius_m": 3.7,
+          "ring_material_present": true,
+          "shape": "cone",
+          "state": "windup",
+          "template": "monster.frost_duchess",
+          "warning": 27,
+          "warning_total": 28
+        },
+        "frames": {
+          "avg_fps": 16.9,
+          "avg_ms": 59.32,
+          "buffer_memory_bytes": 8108336,
+          "count": 8,
+          "max_ms": 62.5,
+          "p50_ms": 59.41,
+          "p95_ms": 62.5,
+          "p99_ms": 62.5,
+          "peak_draw_calls": 109,
+          "peak_objects": 748,
+          "peak_primitives": 51857,
+          "peak_static_memory_bytes": 161024974,
+          "static_memory_bytes": 158655225,
+          "texture_memory_bytes": 26443318,
+          "video_memory_bytes": 34551654
+        }
+      },
+      {
+        "name": "abyssal_moonwell_1",
+        "map_id": "map.abyssal_moonwell_1",
+        "style_id": "scene.abyssal_moonwell_1",
+        "map_name": "深渊月井",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/abyssal_moonwell_1.png",
+        "bytes": 500228,
+        "portals": 2,
+        "npcs": 0,
+        "monsters": 4,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 21.3,
+          "avg_ms": 46.89,
+          "buffer_memory_bytes": 8200916,
+          "count": 37,
+          "max_ms": 55.39,
+          "p50_ms": 46.97,
+          "p95_ms": 52.79,
+          "p99_ms": 53.43,
+          "peak_draw_calls": 109,
+          "peak_objects": 753,
+          "peak_primitives": 41291,
+          "peak_static_memory_bytes": 161608807,
+          "static_memory_bytes": 159239510,
+          "texture_memory_bytes": 26193458,
+          "video_memory_bytes": 34394374
+        }
+      },
+      {
+        "name": "abyssal_moonwell_2",
+        "map_id": "map.abyssal_moonwell_2",
+        "style_id": "scene.abyssal_moonwell_2",
+        "map_name": "深渊月井",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/abyssal_moonwell_2.png",
+        "bytes": 517055,
+        "portals": 2,
+        "npcs": 0,
+        "monsters": 4,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 18.1,
+          "avg_ms": 55.11,
+          "buffer_memory_bytes": 8189428,
+          "count": 32,
+          "max_ms": 71.68,
+          "p50_ms": 53.7,
+          "p95_ms": 63.33,
+          "p99_ms": 66.67,
+          "peak_draw_calls": 112,
+          "peak_objects": 756,
+          "peak_primitives": 38667,
+          "peak_static_memory_bytes": 161564671,
+          "static_memory_bytes": 159195374,
+          "texture_memory_bytes": 26193458,
+          "video_memory_bytes": 34382886
+        }
+      },
+      {
+        "name": "abyssal_moonwell_3",
+        "map_id": "map.abyssal_moonwell_3",
+        "style_id": "scene.abyssal_moonwell_3",
+        "map_name": "深渊月井",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/abyssal_moonwell_3.png",
+        "bytes": 506339,
+        "portals": 2,
+        "npcs": 0,
+        "monsters": 4,
+        "telegraph": null,
+        "frames": {
+          "avg_fps": 20.4,
+          "avg_ms": 49.12,
+          "buffer_memory_bytes": 8171876,
+          "count": 35,
+          "max_ms": 71.44,
+          "p50_ms": 46.97,
+          "p95_ms": 58.6,
+          "p99_ms": 59.65,
+          "peak_draw_calls": 116,
+          "peak_objects": 758,
+          "peak_primitives": 38267,
+          "peak_static_memory_bytes": 161584127,
+          "static_memory_bytes": 159214830,
+          "texture_memory_bytes": 26193458,
+          "video_memory_bytes": 34365334
+        }
+      },
+      {
+        "name": "abyssal_moonwell_4_boss",
+        "map_id": "map.abyssal_moonwell_4",
+        "style_id": "scene.abyssal_moonwell_4",
+        "map_name": "深渊月井",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/abyssal_moonwell_4_boss.png",
+        "bytes": 471991,
+        "portals": 1,
+        "npcs": 0,
+        "monsters": 1,
+        "telegraph": {
+          "attack_count": 2,
+          "id": "actor.boss.0",
+          "radius_m": 5.2,
+          "ring_material_present": true,
+          "shape": "ring",
+          "state": "windup",
+          "template": "monster.abyss_moonlord",
+          "warning": 40,
+          "warning_total": 41
+        },
+        "frames": {
+          "avg_fps": 21.8,
+          "avg_ms": 45.8,
+          "buffer_memory_bytes": 7952476,
+          "count": 73,
+          "max_ms": 77.81,
+          "p50_ms": 44.44,
+          "p95_ms": 53.29,
+          "p99_ms": 73.88,
+          "peak_draw_calls": 99,
+          "peak_objects": 736,
+          "peak_primitives": 35229,
+          "peak_static_memory_bytes": 161288962,
+          "static_memory_bytes": 158919213,
+          "texture_memory_bytes": 26705462,
+          "video_memory_bytes": 34657938
+        }
+      },
+      {
+        "name": "wilds_boss_ash_hound_alpha",
+        "map_id": "map.embermoon_wilds",
+        "style_id": "scene.embermoon_wilds",
+        "map_name": "余烬边关",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_boss_ash_hound_alpha.png",
+        "bytes": 534141,
+        "portals": 6,
+        "npcs": 0,
+        "monsters": 1,
+        "telegraph": {
+          "attack_count": 0,
+          "id": "actor.boss_ash_alpha.0",
+          "radius_m": 2.8,
+          "ring_material_present": true,
+          "shape": "cone",
+          "state": "windup",
+          "template": "monster.ash_hound_alpha",
+          "warning": 16,
+          "warning_total": 20
+        },
+        "frames": {
+          "avg_fps": 16.9,
+          "avg_ms": 59.25,
+          "buffer_memory_bytes": 9289098,
+          "count": 4,
+          "max_ms": 63.13,
+          "p50_ms": 60.0,
+          "p95_ms": 60.34,
+          "p99_ms": 60.34,
+          "peak_draw_calls": 133,
+          "peak_objects": 759,
+          "peak_primitives": 126591,
+          "peak_static_memory_bytes": 161396919,
+          "static_memory_bytes": 159027170,
+          "texture_memory_bytes": 28966432,
+          "video_memory_bytes": 38255530
+        }
+      },
+      {
+        "name": "wilds_boss_bog_colossus",
+        "map_id": "map.embermoon_wilds",
+        "style_id": "scene.embermoon_wilds",
+        "map_name": "余烬边关",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_boss_bog_colossus.png",
+        "bytes": 527056,
+        "portals": 6,
+        "npcs": 0,
+        "monsters": 5,
+        "telegraph": {
+          "attack_count": 1,
+          "id": "actor.boss_bog_colossus.0",
+          "radius_m": 3.4,
+          "ring_material_present": true,
+          "shape": "ring",
+          "state": "windup",
+          "template": "monster.bog_colossus",
+          "warning": 27,
+          "warning_total": 30
+        },
+        "frames": {
+          "avg_fps": 14.4,
+          "avg_ms": 69.58,
+          "buffer_memory_bytes": 9949514,
+          "count": 4,
+          "max_ms": 75.0,
+          "p50_ms": 69.78,
+          "p95_ms": 70.27,
+          "p99_ms": 70.27,
+          "peak_draw_calls": 160,
+          "peak_objects": 787,
+          "peak_primitives": 137833,
+          "peak_static_memory_bytes": 161851038,
+          "static_memory_bytes": 159481289,
+          "texture_memory_bytes": 29507096,
+          "video_memory_bytes": 39456610
+        }
+      },
+      {
+        "name": "wilds_boss_magma_colossus",
+        "map_id": "map.embermoon_wilds",
+        "style_id": "scene.embermoon_wilds",
+        "map_name": "余烬边关",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_boss_magma_colossus.png",
+        "bytes": 496429,
+        "portals": 6,
+        "npcs": 0,
+        "monsters": 1,
+        "telegraph": {
+          "attack_count": 1,
+          "id": "actor.boss_magma_colossus.0",
+          "radius_m": 3.5,
+          "ring_material_present": true,
+          "shape": "cone",
+          "state": "windup",
+          "template": "monster.magma_colossus",
+          "warning": 21,
+          "warning_total": 30
+        },
+        "frames": {
+          "avg_fps": 15.4,
+          "avg_ms": 64.86,
+          "buffer_memory_bytes": 9328572,
+          "count": 4,
+          "max_ms": 73.38,
+          "p50_ms": 62.68,
+          "p95_ms": 66.67,
+          "p99_ms": 66.67,
+          "peak_draw_calls": 136,
+          "peak_objects": 762,
+          "peak_primitives": 120891,
+          "peak_static_memory_bytes": 161344656,
+          "static_memory_bytes": 158974907,
+          "texture_memory_bytes": 28966432,
+          "video_memory_bytes": 38295004
+        }
+      },
+      {
+        "name": "wilds_boss_frost_roc",
+        "map_id": "map.embermoon_wilds",
+        "style_id": "scene.embermoon_wilds",
+        "map_name": "余烬边关",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_boss_frost_roc.png",
+        "bytes": 528102,
+        "portals": 6,
+        "npcs": 0,
+        "monsters": 2,
+        "telegraph": {
+          "attack_count": 1,
+          "id": "actor.boss_frost_roc.0",
+          "radius_m": 3.5,
+          "ring_material_present": true,
+          "shape": "cone",
+          "state": "windup",
+          "template": "monster.frost_roc",
+          "warning": 23,
+          "warning_total": 26
+        },
+        "frames": {
+          "avg_fps": 15.0,
+          "avg_ms": 66.71,
+          "buffer_memory_bytes": 9491460,
+          "count": 4,
+          "max_ms": 70.83,
+          "p50_ms": 66.67,
+          "p95_ms": 66.67,
+          "p99_ms": 66.67,
+          "peak_draw_calls": 142,
+          "peak_objects": 772,
+          "peak_primitives": 130299,
+          "peak_static_memory_bytes": 161510339,
+          "static_memory_bytes": 159140590,
+          "texture_memory_bytes": 29232668,
+          "video_memory_bytes": 38724128
+        }
+      },
+      {
+        "name": "wilds_boss_eclipse_walker",
+        "map_id": "map.embermoon_wilds",
+        "style_id": "scene.embermoon_wilds",
+        "map_name": "余烬边关",
+        "image": "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_boss_eclipse_walker.png",
+        "bytes": 516536,
+        "portals": 6,
+        "npcs": 0,
+        "monsters": 1,
+        "telegraph": {
+          "attack_count": 1,
+          "id": "actor.boss_eclipse_walker.0",
+          "radius_m": 3.6,
+          "ring_material_present": true,
+          "shape": "cone",
+          "state": "windup",
+          "template": "monster.eclipse_walker",
+          "warning": 17,
+          "warning_total": 26
+        },
+        "frames": {
+          "avg_fps": 19.2,
+          "avg_ms": 52.0,
+          "buffer_memory_bytes": 9370056,
+          "count": 4,
+          "max_ms": 66.67,
+          "p50_ms": 50.0,
+          "p95_ms": 50.0,
+          "p99_ms": 50.0,
+          "peak_draw_calls": 115,
+          "peak_objects": 745,
+          "peak_primitives": 90329,
+          "peak_static_memory_bytes": 161344048,
+          "static_memory_bytes": 158974299,
+          "texture_memory_bytes": 28966432,
+          "video_memory_bytes": 38336488
+        }
+      }
+    ],
+    "field_boss_homes": {
+      "actor.boss_ash_alpha.0": [
+        -13.0,
+        -31.0
+      ],
+      "actor.boss_bog_colossus.0": [
+        -10.0,
+        22.0
+      ],
+      "actor.boss_magma_colossus.0": [
+        18.0,
+        30.0
+      ],
+      "actor.boss_frost_roc.0": [
+        8.0,
+        -24.0
+      ],
+      "actor.boss_eclipse_walker.0": [
+        60.0,
+        -4.0
+      ]
+    }
+  },
+  "bosses": {
+    "bosses": [
+      {
+        "base_radius": 4,
+        "base_shape": "ring",
+        "death": {
+          "seq": 147,
+          "tick": 5597,
+          "kind": "death",
+          "source": "actor.boss.0",
+          "target": "ea02765f-d08f-42e0-8179-b31820eb00b2",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 23.837359541244837,
+          "z": 0.39264880131729685
+        },
+        "deaths": 0,
+        "denied": {
+          "seq": 150,
+          "tick": 5604,
+          "kind": "denied",
+          "source": "2837e668-d270-459a-ac47-e0020b8b91c3",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "drop.1",
+          "request": "race-7bc1f94770-b",
+          "reason": "drop_gone",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 23.746339192399674,
+          "z": 1.61213244760854
+        },
+        "drop": {
+          "id": "drop.1",
+          "item": "item.erinys_moonblade",
+          "x": 23.52766552874671,
+          "z": 0.6763557251362424,
+          "owner": ""
+        },
+        "enrage": {
+          "seq": 90,
+          "tick": 5335,
+          "kind": "enrage",
+          "source": "actor.boss.0",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 23.837359541244837,
+          "z": 0.39264880131729685
+        },
+        "id": "actor.boss.0",
+        "loser": "2837e668-d270-459a-ac47-e0020b8b91c3",
+        "map": "map.abyssal_moonwell_4",
+        "max_hp": 24000,
+        "nova_every": 2,
+        "nova_radius": 5.2,
+        "party": 6,
+        "pickup": {
+          "seq": 149,
+          "tick": 5603,
+          "kind": "pickup",
+          "source": "00d9237e-aee6-4882-8771-69bc45847af7",
+          "target": "",
+          "amount": 0,
+          "item": "item.erinys_moonblade",
+          "drop": "drop.1",
+          "request": "race-1d3f1828d0-a",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 23.52766552874671,
+          "z": 0.6763557251362424
+        },
+        "respawn": {
+          "checked": false
+        },
+        "seconds": 36.3,
+        "telemetry": [
+          {
+            "attack_count": 3,
+            "radius_m": 4,
+            "shape": "ring",
+            "warning": 32,
+            "warning_total": 32
+          },
+          {
+            "attack_count": 4,
+            "radius_m": 5.2,
+            "shape": "ring",
+            "warning": 40,
+            "warning_total": 41
+          }
+        ],
+        "template": "monster.abyss_moonlord",
+        "winner": "00d9237e-aee6-4882-8771-69bc45847af7"
+      },
+      {
+        "base_radius": 3.2,
+        "base_shape": "ring",
+        "death": {
+          "seq": 21,
+          "tick": 5731,
+          "kind": "death",
+          "source": "actor.boss.0",
+          "target": "c8579926-62bc-4655-a954-7155e3229250",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 23.822052203950236,
+          "z": 0.42960398261774846
+        },
+        "deaths": 0,
+        "denied": {
+          "seq": 24,
+          "tick": 5738,
+          "kind": "denied",
+          "source": "d7385c0f-f04f-4fe2-bb48-50a4cdfa74cc",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "drop.1",
+          "request": "race-b60e95db1f-b",
+          "reason": "drop_gone",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 23.753930192542963,
+          "z": 1.6155230641978244
+        },
+        "drop": {
+          "id": "drop.1",
+          "item": "item.morgen_moonscythe",
+          "x": 23.51235819145211,
+          "z": 0.713310906436694,
+          "owner": ""
+        },
+        "enrage": {
+          "seq": 18,
+          "tick": 5729,
+          "kind": "enrage",
+          "source": "actor.boss.0",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 23.822052203950236,
+          "z": 0.42960398261774846
+        },
+        "id": "actor.boss.0",
+        "loser": "d7385c0f-f04f-4fe2-bb48-50a4cdfa74cc",
+        "map": "map.bonecrypt_2",
+        "max_hp": 2400,
+        "nova_every": 2,
+        "nova_radius": 3.8,
+        "party": 6,
+        "pickup": {
+          "seq": 23,
+          "tick": 5737,
+          "kind": "pickup",
+          "source": "029bc81b-f67e-425e-8ad0-23d354497f4c",
+          "target": "",
+          "amount": 0,
+          "item": "item.morgen_moonscythe",
+          "drop": "drop.1",
+          "request": "race-263f43bbd3-a",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 23.51235819145211,
+          "z": 0.713310906436694
+        },
+        "respawn": {
+          "checked": false
+        },
+        "seconds": 6.5,
+        "telemetry": [
+          {
+            "attack_count": 3,
+            "radius_m": 3.2,
+            "shape": "ring",
+            "warning": 25,
+            "warning_total": 26
+          },
+          {
+            "attack_count": 4,
+            "radius_m": 3.8,
+            "shape": "ring",
+            "warning": 32,
+            "warning_total": 32
+          }
+        ],
+        "template": "monster.bishop_morgen",
+        "winner": "029bc81b-f67e-425e-8ad0-23d354497f4c"
+      },
+      {
+        "base_radius": 3.8,
+        "base_shape": "ring",
+        "death": {
+          "seq": 72,
+          "tick": 6151,
+          "kind": "death",
+          "source": "actor.boss.0",
+          "target": "0eb79ddc-4af1-4c66-b27e-16925131d292",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 24.43500000000001,
+          "z": 0
+        },
+        "deaths": 0,
+        "denied": {
+          "seq": 80,
+          "tick": 6158,
+          "kind": "denied",
+          "source": "636b3f75-5011-4aed-8cc2-202a568f56a0",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "drop.1",
+          "request": "race-f9204e75bb-b",
+          "reason": "drop_gone",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 24.342248119962207,
+          "z": 1.1927688309998214
+        },
+        "drop": {
+          "id": "drop.1",
+          "item": "item.karon_forgehammer",
+          "x": 24.125305987501882,
+          "z": 0.2837069238189455,
+          "owner": ""
+        },
+        "enrage": {
+          "seq": 44,
+          "tick": 6017,
+          "kind": "enrage",
+          "source": "actor.boss.0",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 24.43500000000001,
+          "z": 0
+        },
+        "id": "actor.boss.0",
+        "loser": "636b3f75-5011-4aed-8cc2-202a568f56a0",
+        "map": "map.cinder_forge_3",
+        "max_hp": 9800,
+        "nova_every": 2,
+        "nova_radius": 4.8,
+        "party": 6,
+        "pickup": {
+          "seq": 79,
+          "tick": 6157,
+          "kind": "pickup",
+          "source": "25e4173d-55fd-42cb-b65e-958643c512f4",
+          "target": "",
+          "amount": 0,
+          "item": "item.karon_forgehammer",
+          "drop": "drop.1",
+          "request": "race-209f3ccb70-a",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 24.125305987501882,
+          "z": 0.2837069238189455
+        },
+        "respawn": {
+          "checked": false
+        },
+        "seconds": 20.9,
+        "telemetry": [
+          {
+            "attack_count": 3,
+            "radius_m": 3.8,
+            "shape": "ring",
+            "warning": 31,
+            "warning_total": 32
+          },
+          {
+            "attack_count": 4,
+            "radius_m": 4.8,
+            "shape": "ring",
+            "warning": 40,
+            "warning_total": 40
+          }
+        ],
+        "template": "monster.forge_tyrant",
+        "winner": "25e4173d-55fd-42cb-b65e-958643c512f4"
+      },
+      {
+        "base_radius": 3.6,
+        "base_shape": "cone",
+        "death": {
+          "seq": 43,
+          "tick": 6394,
+          "kind": "death",
+          "source": "actor.boss.0",
+          "target": "128cc228-2685-4fa4-ada9-5660ee0a7d30",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 24.21430272212444,
+          "z": 0.5173725382063209
+        },
+        "deaths": 0,
+        "denied": {
+          "seq": 50,
+          "tick": 6402,
+          "kind": "denied",
+          "source": "866cfac8-a598-4286-8776-d777581f1715",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "drop.1",
+          "request": "race-c1e46fc70b-b",
+          "reason": "drop_gone",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 23.99443178028999,
+          "z": 1.411339205613145
+        },
+        "drop": {
+          "id": "drop.1",
+          "item": "item.serla_tidescepter",
+          "x": 23.904608709626313,
+          "z": 0.8010794620252664,
+          "owner": ""
+        },
+        "enrage": {
+          "seq": 27,
+          "tick": 6335,
+          "kind": "enrage",
+          "source": "actor.boss.0",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 24.21430272212444,
+          "z": 0.5173725382063209
+        },
+        "id": "actor.boss.0",
+        "loser": "866cfac8-a598-4286-8776-d777581f1715",
+        "map": "map.drowned_mire_3",
+        "max_hp": 5600,
+        "nova_every": 3,
+        "nova_radius": 4.4,
+        "party": 6,
+        "pickup": {
+          "seq": 49,
+          "tick": 6401,
+          "kind": "pickup",
+          "source": "6c2f55b0-0f18-4f0d-848a-4049280d5c0a",
+          "target": "",
+          "amount": 0,
+          "item": "item.serla_tidescepter",
+          "drop": "drop.1",
+          "request": "race-9c0622cf05-a",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 23.904608709626313,
+          "z": 0.8010794620252664
+        },
+        "respawn": {
+          "checked": false
+        },
+        "seconds": 12.1,
+        "telemetry": [
+          {
+            "attack_count": 2,
+            "radius_m": 3.6,
+            "shape": "cone",
+            "warning": 26,
+            "warning_total": 26
+          },
+          {
+            "attack_count": 3,
+            "radius_m": 4.4,
+            "shape": "ring",
+            "warning": 31,
+            "warning_total": 32
+          }
+        ],
+        "template": "monster.mire_matriarch",
+        "winner": "6c2f55b0-0f18-4f0d-848a-4049280d5c0a"
+      },
+      {
+        "base_radius": 2.8,
+        "base_shape": "cone",
+        "death": {
+          "seq": 193,
+          "tick": 6463,
+          "kind": "death",
+          "source": "actor.boss_ash_alpha.0",
+          "target": "d30b5954-e459-4c24-a23b-ce00c753ff5b",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": -13.380069894887768,
+          "z": -30.619930105112235
+        },
+        "deaths": 0,
+        "denied": {
+          "seq": 197,
+          "tick": 6474,
+          "kind": "denied",
+          "source": "7d3bdbb5-1be2-4de9-a33a-bfe3c68f1178",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "drop.12",
+          "request": "race-6aa4bd19f7-a",
+          "reason": "drop_gone",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": -13.424411880232993,
+          "z": -31.65108201620125
+        },
+        "drop": {
+          "id": "drop.12",
+          "item": "item.kaz_fangblade",
+          "x": -13.743466764539779,
+          "z": -30.830507205308624,
+          "owner": ""
+        },
+        "enrage": {
+          "seq": 190,
+          "tick": 6463,
+          "kind": "enrage",
+          "source": "actor.boss_ash_alpha.0",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": -13.380069894887768,
+          "z": -30.619930105112235
+        },
+        "id": "actor.boss_ash_alpha.0",
+        "loser": "7d3bdbb5-1be2-4de9-a33a-bfe3c68f1178",
+        "map": "map.embermoon_wilds",
+        "max_hp": 1900,
+        "nova_every": 0,
+        "nova_radius": 0,
+        "party": 6,
+        "pickup": {
+          "seq": 196,
+          "tick": 6473,
+          "kind": "pickup",
+          "source": "45fefa97-970d-4957-80cf-7aaa6ddeebfb",
+          "target": "",
+          "amount": 0,
+          "item": "item.kaz_fangblade",
+          "drop": "drop.12",
+          "request": "race-77bb54da6c-b",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": -13.743466764539779,
+          "z": -30.830507205308624
+        },
+        "respawn": {
+          "checked": true,
+          "event": {
+            "seq": 200,
+            "tick": 7302,
+            "kind": "respawn",
+            "source": "actor.boss_ash_alpha.0",
+            "target": "",
+            "amount": 0,
+            "item": "",
+            "drop": "",
+            "request": "",
+            "reason": "",
+            "level": 0,
+            "quest": "",
+            "skill": "",
+            "x": -18,
+            "z": -24
+          },
+          "initial_home": [
+            -13,
+            -31
+          ],
+          "moved": true,
+          "respawn_ticks": 840,
+          "roam_matched": true,
+          "ticks": 839
+        },
+        "seconds": 44.8,
+        "telemetry": [
+          {
+            "attack_count": 0,
+            "radius_m": 2.8,
+            "shape": "cone",
+            "warning": 19,
+            "warning_total": 20
+          }
+        ],
+        "template": "monster.ash_hound_alpha",
+        "winner": "45fefa97-970d-4957-80cf-7aaa6ddeebfb"
+      },
+      {
+        "base_radius": 3.4,
+        "base_shape": "ring",
+        "death": {
+          "seq": 282,
+          "tick": 7635,
+          "kind": "death",
+          "source": "actor.boss_bog_colossus.0",
+          "target": "3fcc37c7-0955-4f2b-8f7d-0c9dc2a69924",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": -10.180817921792507,
+          "z": 22.436533079111584
+        },
+        "deaths": 0,
+        "denied": {
+          "seq": 289,
+          "tick": 7650,
+          "kind": "denied",
+          "source": "d78f2033-1bc2-4400-93ad-dce3a1331af8",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "drop.13",
+          "request": "race-cd352d339a-a",
+          "reason": "drop_gone",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": -10.512591389098993,
+          "z": 22.830172355900913
+        },
+        "drop": {
+          "id": "drop.13",
+          "item": "item.bogmaw_greatclub",
+          "x": -9.770617883661027,
+          "z": 22.34633369598214,
+          "owner": ""
+        },
+        "enrage": {
+          "seq": 259,
+          "tick": 7563,
+          "kind": "enrage",
+          "source": "actor.boss_bog_colossus.0",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": -10.180817921792507,
+          "z": 22.436533079111584
+        },
+        "id": "actor.boss_bog_colossus.0",
+        "loser": "d78f2033-1bc2-4400-93ad-dce3a1331af8",
+        "map": "map.embermoon_wilds",
+        "max_hp": 5200,
+        "nova_every": 3,
+        "nova_radius": 4.2,
+        "party": 6,
+        "pickup": {
+          "seq": 288,
+          "tick": 7649,
+          "kind": "pickup",
+          "source": "37a770b6-a3fd-4af3-b75f-94385cb827ea",
+          "target": "",
+          "amount": 0,
+          "item": "item.bogmaw_greatclub",
+          "drop": "drop.13",
+          "request": "race-e74e90705a-b",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": -9.770617883661027,
+          "z": 22.34633369598214
+        },
+        "respawn": {
+          "checked": false
+        },
+        "seconds": 17.2,
+        "telemetry": [
+          {
+            "attack_count": 2,
+            "radius_m": 3.4,
+            "shape": "ring",
+            "warning": 30,
+            "warning_total": 30
+          },
+          {
+            "attack_count": 3,
+            "radius_m": 4.2,
+            "shape": "ring",
+            "warning": 37,
+            "warning_total": 38
+          }
+        ],
+        "template": "monster.bog_colossus",
+        "winner": "37a770b6-a3fd-4af3-b75f-94385cb827ea"
+      },
+      {
+        "base_radius": 3.6,
+        "base_shape": "cone",
+        "death": {
+          "seq": 419,
+          "tick": 8201,
+          "kind": "death",
+          "source": "actor.boss_eclipse_walker.0",
+          "target": "fdd62d61-c602-4a20-bef3-e1ddf7f14ad3",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 59.51739962184019,
+          "z": -3.5173996218401826
+        },
+        "deaths": 0,
+        "denied": {
+          "seq": 422,
+          "tick": 8210,
+          "kind": "denied",
+          "source": "fdd62d61-c602-4a20-bef3-e1ddf7f14ad3",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "drop.14",
+          "request": "race-abcd612550-b",
+          "reason": "drop_gone",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 58.5653449600338,
+          "z": -3.363007763131916
+        },
+        "drop": {
+          "id": "drop.14",
+          "item": "item.eclipse_shardblade",
+          "x": 59.27586079751209,
+          "z": -3.1738024793284922,
+          "owner": ""
+        },
+        "enrage": {
+          "seq": 358,
+          "tick": 7987,
+          "kind": "enrage",
+          "source": "actor.boss_eclipse_walker.0",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 59.51739962184019,
+          "z": -3.5173996218401826
+        },
+        "id": "actor.boss_eclipse_walker.0",
+        "loser": "fdd62d61-c602-4a20-bef3-e1ddf7f14ad3",
+        "map": "map.embermoon_wilds",
+        "max_hp": 19000,
+        "nova_every": 2,
+        "nova_radius": 4.7,
+        "party": 6,
+        "pickup": {
+          "seq": 421,
+          "tick": 8209,
+          "kind": "pickup",
+          "source": "57bc9b2f-9c48-471e-8d35-45158dcbf807",
+          "target": "",
+          "amount": 0,
+          "item": "item.eclipse_shardblade",
+          "drop": "drop.14",
+          "request": "race-aac05a7830-a",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 59.27586079751209,
+          "z": -3.1738024793284922
+        },
+        "respawn": {
+          "checked": false
+        },
+        "seconds": 27.8,
+        "telemetry": [
+          {
+            "attack_count": 2,
+            "radius_m": 4.7,
+            "shape": "ring",
+            "warning": 30,
+            "warning_total": 31
+          },
+          {
+            "attack_count": 3,
+            "radius_m": 3.6,
+            "shape": "cone",
+            "warning": 25,
+            "warning_total": 26
+          }
+        ],
+        "template": "monster.eclipse_walker",
+        "winner": "57bc9b2f-9c48-471e-8d35-45158dcbf807"
+      },
+      {
+        "base_radius": 3.5,
+        "base_shape": "cone",
+        "death": {
+          "seq": 556,
+          "tick": 8651,
+          "kind": "death",
+          "source": "actor.boss_frost_roc.0",
+          "target": "3cbb3f45-8584-4f52-be8a-593d75c369de",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 8.134895909908696,
+          "z": -23.674332464789774
+        },
+        "deaths": 0,
+        "denied": {
+          "seq": 563,
+          "tick": 8666,
+          "kind": "denied",
+          "source": "663b9082-6bc0-40f6-a582-008eadcdc3a6",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "drop.15",
+          "request": "race-7cb670f6a6-b",
+          "reason": "drop_gone",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 8.763112032212625,
+          "z": -23.374866088439013
+        },
+        "drop": {
+          "id": "drop.15",
+          "item": "item.frostroc_talon",
+          "x": 8.08090124168317,
+          "z": -24.090847261409554,
+          "owner": ""
+        },
+        "enrage": {
+          "seq": 497,
+          "tick": 8493,
+          "kind": "enrage",
+          "source": "actor.boss_frost_roc.0",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 8.134895909908696,
+          "z": -23.674332464789774
+        },
+        "id": "actor.boss_frost_roc.0",
+        "loser": "663b9082-6bc0-40f6-a582-008eadcdc3a6",
+        "map": "map.embermoon_wilds",
+        "max_hp": 12600,
+        "nova_every": 3,
+        "nova_radius": 4.6,
+        "party": 6,
+        "pickup": {
+          "seq": 562,
+          "tick": 8665,
+          "kind": "pickup",
+          "source": "0cf5d5be-820c-45c9-b57c-87668f0b1446",
+          "target": "",
+          "amount": 0,
+          "item": "item.frostroc_talon",
+          "drop": "drop.15",
+          "request": "race-33b62a46f4-a",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 8.08090124168317,
+          "z": -24.090847261409554
+        },
+        "respawn": {
+          "checked": false
+        },
+        "seconds": 22.7,
+        "telemetry": [
+          {
+            "attack_count": 2,
+            "radius_m": 3.5,
+            "shape": "cone",
+            "warning": 26,
+            "warning_total": 26
+          },
+          {
+            "attack_count": 3,
+            "radius_m": 4.6,
+            "shape": "ring",
+            "warning": 30,
+            "warning_total": 31
+          }
+        ],
+        "template": "monster.frost_roc",
+        "winner": "0cf5d5be-820c-45c9-b57c-87668f0b1446"
+      },
+      {
+        "base_radius": 3.5,
+        "base_shape": "cone",
+        "death": {
+          "seq": 672,
+          "tick": 9041,
+          "kind": "death",
+          "source": "actor.boss_magma_colossus.0",
+          "target": "dbe8950f-84fd-44ae-a9bd-a09d11a8ab80",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 17.703015151901653,
+          "z": 29.703015151901653
+        },
+        "deaths": 0,
+        "denied": {
+          "seq": 677,
+          "tick": 9052,
+          "kind": "denied",
+          "source": "dbe8950f-84fd-44ae-a9bd-a09d11a8ab80",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "drop.16",
+          "request": "race-dc9df462a9-b",
+          "reason": "drop_gone",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 17.524531190210244,
+          "z": 30.46590923874499
+        },
+        "drop": {
+          "id": "drop.16",
+          "item": "item.magma_heart_axe",
+          "x": 18.0241817164977,
+          "z": 29.97366628858054,
+          "owner": ""
+        },
+        "enrage": {
+          "seq": 630,
+          "tick": 8917,
+          "kind": "enrage",
+          "source": "actor.boss_magma_colossus.0",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 17.703015151901653,
+          "z": 29.703015151901653
+        },
+        "id": "actor.boss_magma_colossus.0",
+        "loser": "dbe8950f-84fd-44ae-a9bd-a09d11a8ab80",
+        "map": "map.embermoon_wilds",
+        "max_hp": 8800,
+        "nova_every": 3,
+        "nova_radius": 4.5,
+        "party": 6,
+        "pickup": {
+          "seq": 676,
+          "tick": 9051,
+          "kind": "pickup",
+          "source": "705e9186-7c67-4cb2-89a0-f5cb0f0e27db",
+          "target": "",
+          "amount": 0,
+          "item": "item.magma_heart_axe",
+          "drop": "drop.16",
+          "request": "race-f524d5f628-a",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 18.0241817164977,
+          "z": 29.97366628858054
+        },
+        "respawn": {
+          "checked": false
+        },
+        "seconds": 19.1,
+        "telemetry": [
+          {
+            "attack_count": 2,
+            "radius_m": 3.5,
+            "shape": "cone",
+            "warning": 29,
+            "warning_total": 30
+          },
+          {
+            "attack_count": 3,
+            "radius_m": 4.5,
+            "shape": "ring",
+            "warning": 36,
+            "warning_total": 36
+          }
+        ],
+        "template": "monster.magma_colossus",
+        "winner": "705e9186-7c67-4cb2-89a0-f5cb0f0e27db"
+      },
+      {
+        "base_radius": 3.7,
+        "base_shape": "cone",
+        "death": {
+          "seq": 88,
+          "tick": 9461,
+          "kind": "death",
+          "source": "actor.boss.0",
+          "target": "cc0b1e79-d71e-447d-af6b-5ee96bad14c4",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 24.54,
+          "z": 0
+        },
+        "deaths": 0,
+        "denied": {
+          "seq": 92,
+          "tick": 9468,
+          "kind": "denied",
+          "source": "e7543c8e-7f8e-467d-af93-aed3749aa93a",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "drop.1",
+          "request": "race-bdbd1845cc-a",
+          "reason": "drop_gone",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 24.445927535179347,
+          "z": 1.1743641776972364
+        },
+        "drop": {
+          "id": "drop.1",
+          "item": "item.yselin_frostscythe",
+          "x": 24.230305987501872,
+          "z": 0.2837069238189455,
+          "owner": ""
+        },
+        "enrage": {
+          "seq": 46,
+          "tick": 9287,
+          "kind": "enrage",
+          "source": "actor.boss.0",
+          "target": "",
+          "amount": 0,
+          "item": "",
+          "drop": "",
+          "request": "",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 24.54,
+          "z": 0
+        },
+        "id": "actor.boss.0",
+        "loser": "e7543c8e-7f8e-467d-af93-aed3749aa93a",
+        "map": "map.frostcrow_keep_3",
+        "max_hp": 13800,
+        "nova_every": 3,
+        "nova_radius": 4.9,
+        "party": 6,
+        "pickup": {
+          "seq": 91,
+          "tick": 9467,
+          "kind": "pickup",
+          "source": "cc0b1e79-d71e-447d-af6b-5ee96bad14c4",
+          "target": "",
+          "amount": 0,
+          "item": "item.yselin_frostscythe",
+          "drop": "drop.1",
+          "request": "race-d515199b7e-b",
+          "reason": "",
+          "level": 0,
+          "quest": "",
+          "skill": "",
+          "x": 24.230305987501872,
+          "z": 0.2837069238189455
+        },
+        "respawn": {
+          "checked": false
+        },
+        "seconds": 20.7,
+        "telemetry": [
+          {
+            "attack_count": 2,
+            "radius_m": 3.7,
+            "shape": "cone",
+            "warning": 27,
+            "warning_total": 28
+          },
+          {
+            "attack_count": 3,
+            "radius_m": 4.9,
+            "shape": "ring",
+            "warning": 36,
+            "warning_total": 36
+          }
+        ],
+        "template": "monster.frost_duchess",
+        "winner": "cc0b1e79-d71e-447d-af6b-5ee96bad14c4"
+      }
+    ],
+    "count": 10,
+    "result": "pass"
+  },
+  "environment": {
+    "timestamp_utc": "2026-12-22T17:03:26+00:00",
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "server": "/data/nlp/ligen/mini-legend/build/bin/mini-legend-server",
+    "content": "/data/nlp/ligen/mini-legend/build/server-content/maps.json",
+    "python": "3.11.15",
+    "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+    "kernel": "3.10.0-1160.95.1.el7.x86_64",
+    "cpu_count": 128,
+    "display": ":99",
+    "renderer": "Godot gl_compatibility under Xvfb (Mesa llvmpipe software rasterizer)",
+    "seconds": 574.64
+  },
+  "screenshots": {
+    "smoke": [
+      "/data/nlp/ligen/mini-legend/build/first-continent/smoke/shots/01_city_arrival.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/smoke/shots/02_captain_contract.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/smoke/shots/03_city_healer.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/smoke/shots/04_city_portal.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/smoke/shots/05_wilds_arrival.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/smoke/shots/06_wilds_combat.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/smoke/shots/07_bag_equipped.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/smoke/shots/08_wilds_return_portal.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/smoke/shots/09_city_return.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/smoke/shots/10_city_turnin.png"
+    ],
+    "tour": [
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/city_fountain.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/city_portal_court.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_road.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_hidden.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/bonecrypt_1.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/bonecrypt_2_boss.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/drowned_mire_1.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/drowned_mire_2.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/drowned_mire_3_boss.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/cinder_forge_1.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/cinder_forge_2.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/cinder_forge_3_boss.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/frostcrow_keep_1.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/frostcrow_keep_2.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/frostcrow_keep_3_boss.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/abyssal_moonwell_1.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/abyssal_moonwell_2.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/abyssal_moonwell_3.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/abyssal_moonwell_4_boss.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_boss_ash_hound_alpha.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_boss_bog_colossus.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_boss_magma_colossus.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_boss_frost_roc.png",
+      "/data/nlp/ligen/mini-legend/build/first-continent/tour/shots/wilds_boss_eclipse_walker.png"
+    ]
+  }
+}

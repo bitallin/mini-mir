@@ -1,0 +1,2198 @@
+{
+  "schema_version": 1,
+  "id": "map.embermoon_wilds",
+  "display_name": "余烬边关 · 灰烬野外",
+  "bounds_m": [
+    144,
+    104
+  ],
+  "interest_radius_m": 8,
+  "spawn_xz_m": [
+    -57,
+    0
+  ],
+  "preview_asset": "asset.waygate_arch",
+  "scene_glb": "maps/embermoon_wilds.glb",
+  "layout": {
+    "kind": "wild",
+    "coordinate_system": {
+      "up": "+y",
+      "plane": "xz",
+      "unit": "m"
+    },
+    "tile_origin_xz_m": [
+      0.0,
+      0.0
+    ],
+    "character_radius_m": 0.4,
+    "minimap": {
+      "width_px": 1152,
+      "height_px": 832,
+      "meters_per_px": 0.125,
+      "origin_px": [
+        576.0,
+        416.0
+      ],
+      "north": "-z",
+      "bearing_anchors": {
+        "north": {
+          "world_xz": [
+            0.0,
+            -52.0
+          ],
+          "px": [
+            576.0,
+            0.0
+          ]
+        },
+        "south": {
+          "world_xz": [
+            0.0,
+            52.0
+          ],
+          "px": [
+            576.0,
+            832.0
+          ]
+        },
+        "west": {
+          "world_xz": [
+            -72.0,
+            0.0
+          ],
+          "px": [
+            0.0,
+            416.0
+          ]
+        },
+        "east": {
+          "world_xz": [
+            72.0,
+            0.0
+          ],
+          "px": [
+            1152.0,
+            416.0
+          ]
+        }
+      }
+    },
+    "camera": {
+      "azimuth_deg": 35.0,
+      "pitch_deg": 42.0,
+      "follow_span_m": 7.0,
+      "crowded_span_m": 8.2,
+      "review_span_m": 14.0,
+      "occlusion_policy_order": [
+        "composition_placement",
+        "camera_height",
+        "local_cutaway"
+      ]
+    },
+    "safe_zone": {
+      "id": "safe.wilds_camp",
+      "polygon_xz": [
+        [
+          -63.5,
+          -8.5
+        ],
+        [
+          -48.5,
+          -8.5
+        ],
+        [
+          -46.5,
+          -6.5
+        ],
+        [
+          -46.5,
+          6.5
+        ],
+        [
+          -48.5,
+          8.5
+        ],
+        [
+          -63.5,
+          8.5
+        ],
+        [
+          -65.5,
+          6.5
+        ],
+        [
+          -65.5,
+          -6.5
+        ]
+      ]
+    },
+    "walkable_areas": [
+      {
+        "id": "walk.wild_camp",
+        "kind": "camp",
+        "polygon_xz": [
+          [
+            -64.0,
+            -9.5
+          ],
+          [
+            -48.0,
+            -9.5
+          ],
+          [
+            -45.5,
+            -7.0
+          ],
+          [
+            -45.5,
+            7.0
+          ],
+          [
+            -48.0,
+            9.5
+          ],
+          [
+            -64.0,
+            9.5
+          ],
+          [
+            -66.5,
+            7.0
+          ],
+          [
+            -66.5,
+            -7.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.ash_clearing",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -31.0,
+            -26
+          ],
+          [
+            -13.0,
+            -26
+          ],
+          [
+            -11,
+            -24.0
+          ],
+          [
+            -11,
+            -8.0
+          ],
+          [
+            -13.0,
+            -6
+          ],
+          [
+            -31.0,
+            -6
+          ],
+          [
+            -33,
+            -8.0
+          ],
+          [
+            -33,
+            -24.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.mire_clearing",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -29.5,
+            10
+          ],
+          [
+            -10.5,
+            10
+          ],
+          [
+            -8,
+            12.5
+          ],
+          [
+            -8,
+            27.5
+          ],
+          [
+            -10.5,
+            30
+          ],
+          [
+            -29.5,
+            30
+          ],
+          [
+            -32,
+            27.5
+          ],
+          [
+            -32,
+            12.5
+          ]
+        ]
+      },
+      {
+        "id": "walk.forge_clearing",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            1.0,
+            14
+          ],
+          [
+            19.0,
+            14
+          ],
+          [
+            22,
+            17.0
+          ],
+          [
+            22,
+            31.0
+          ],
+          [
+            19.0,
+            34
+          ],
+          [
+            1.0,
+            34
+          ],
+          [
+            -2,
+            31.0
+          ],
+          [
+            -2,
+            17.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.frost_clearing",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            6.0,
+            -33
+          ],
+          [
+            26.0,
+            -33
+          ],
+          [
+            29,
+            -30.0
+          ],
+          [
+            29,
+            -14.0
+          ],
+          [
+            26.0,
+            -11
+          ],
+          [
+            6.0,
+            -11
+          ],
+          [
+            3,
+            -14.0
+          ],
+          [
+            3,
+            -30.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.abyss_clearing",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            40.5,
+            -10
+          ],
+          [
+            59.5,
+            -10
+          ],
+          [
+            63,
+            -6.5
+          ],
+          [
+            63,
+            10.5
+          ],
+          [
+            59.5,
+            14
+          ],
+          [
+            40.5,
+            14
+          ],
+          [
+            37,
+            10.5
+          ],
+          [
+            37,
+            -6.5
+          ]
+        ]
+      },
+      {
+        "id": "walk.hidden_clearing",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            52.5,
+            -40
+          ],
+          [
+            63.5,
+            -40
+          ],
+          [
+            65,
+            -38.5
+          ],
+          [
+            65,
+            -29.5
+          ],
+          [
+            63.5,
+            -28
+          ],
+          [
+            52.5,
+            -28
+          ],
+          [
+            51,
+            -29.5
+          ],
+          [
+            51,
+            -38.5
+          ]
+        ]
+      },
+      {
+        "id": "walk.camp_to_ash",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            -46,
+            0
+          ],
+          [
+            -42,
+            0
+          ],
+          [
+            -38,
+            -6
+          ],
+          [
+            -28,
+            -12
+          ]
+        ],
+        "width_m": 4.6
+      },
+      {
+        "id": "walk.ash_to_mire",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            -24,
+            -8
+          ],
+          [
+            -24,
+            2
+          ],
+          [
+            -20,
+            10
+          ],
+          [
+            -20,
+            14
+          ]
+        ],
+        "width_m": 4.4
+      },
+      {
+        "id": "walk.ash_to_frost",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            -18,
+            -22
+          ],
+          [
+            -12,
+            -34
+          ],
+          [
+            4,
+            -34
+          ],
+          [
+            12,
+            -24
+          ]
+        ],
+        "width_m": 4.4
+      },
+      {
+        "id": "walk.mire_to_forge",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            -12,
+            20
+          ],
+          [
+            -4,
+            20
+          ],
+          [
+            0,
+            22
+          ]
+        ],
+        "width_m": 4.0
+      },
+      {
+        "id": "walk.frost_to_forge",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            18,
+            -12
+          ],
+          [
+            18,
+            -2
+          ],
+          [
+            12,
+            8
+          ],
+          [
+            12,
+            16
+          ]
+        ],
+        "width_m": 4.4
+      },
+      {
+        "id": "walk.forge_to_abyss",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            20,
+            22
+          ],
+          [
+            32,
+            18
+          ],
+          [
+            40,
+            10
+          ],
+          [
+            44,
+            4
+          ],
+          [
+            48,
+            2
+          ]
+        ],
+        "width_m": 4.6
+      },
+      {
+        "id": "walk.abyss_to_hidden",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            54,
+            -8
+          ],
+          [
+            58,
+            -18
+          ],
+          [
+            58,
+            -26
+          ],
+          [
+            58,
+            -32
+          ]
+        ],
+        "width_m": 5.0
+      }
+    ],
+    "blockers": [
+      {
+        "id": "block.ash_boulder_a",
+        "kind": "circle",
+        "center_xz": [
+          -30,
+          -22
+        ],
+        "radius_m": 1.3,
+        "height_m": 1.5,
+        "occlusion_tag": "low_cover"
+      },
+      {
+        "id": "block.ash_stump_b",
+        "kind": "circle",
+        "center_xz": [
+          -14,
+          -14
+        ],
+        "radius_m": 1.2,
+        "height_m": 1.6,
+        "occlusion_tag": "low_cover"
+      },
+      {
+        "id": "block.mire_rock_a",
+        "kind": "circle",
+        "center_xz": [
+          -28,
+          20
+        ],
+        "radius_m": 1.4,
+        "height_m": 1.4,
+        "occlusion_tag": "low_cover"
+      },
+      {
+        "id": "block.mire_root_b",
+        "kind": "circle",
+        "center_xz": [
+          -12,
+          14
+        ],
+        "radius_m": 1.1,
+        "height_m": 1.3,
+        "occlusion_tag": "low_cover"
+      },
+      {
+        "id": "block.forge_boulder_a",
+        "kind": "circle",
+        "center_xz": [
+          5,
+          27
+        ],
+        "radius_m": 1.5,
+        "height_m": 1.8,
+        "occlusion_tag": "low_cover"
+      },
+      {
+        "id": "block.forge_boulder_b",
+        "kind": "circle",
+        "center_xz": [
+          17,
+          18
+        ],
+        "radius_m": 1.2,
+        "height_m": 1.6,
+        "occlusion_tag": "low_cover"
+      },
+      {
+        "id": "block.frost_rock_a",
+        "kind": "circle",
+        "center_xz": [
+          8,
+          -19
+        ],
+        "radius_m": 1.6,
+        "height_m": 1.8,
+        "occlusion_tag": "low_cover"
+      },
+      {
+        "id": "block.frost_rock_b",
+        "kind": "circle",
+        "center_xz": [
+          24,
+          -14
+        ],
+        "radius_m": 1.2,
+        "height_m": 1.6,
+        "occlusion_tag": "low_cover"
+      },
+      {
+        "id": "block.abyss_rock_a",
+        "kind": "circle",
+        "center_xz": [
+          44,
+          -4
+        ],
+        "radius_m": 1.6,
+        "height_m": 1.8,
+        "occlusion_tag": "low_cover"
+      },
+      {
+        "id": "block.abyss_rock_b",
+        "kind": "circle",
+        "center_xz": [
+          54,
+          7
+        ],
+        "radius_m": 1.3,
+        "height_m": 1.8,
+        "occlusion_tag": "low_cover"
+      }
+    ],
+    "anchors": [
+      {
+        "id": "anchor.spawn",
+        "role": "spawn",
+        "position_xz": [
+          -57,
+          0
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.return",
+        "role": "return",
+        "position_xz": [
+          -60,
+          2
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.gate_west",
+        "role": "gate",
+        "position_xz": [
+          -49,
+          0
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.gate_east",
+        "role": "gate",
+        "position_xz": [
+          -42,
+          0
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.junction",
+        "role": "junction",
+        "position_xz": [
+          -38,
+          -6
+        ]
+      }
+    ],
+    "landmarks": [
+      {
+        "id": "landmark.moon_gate",
+        "display_name": "边关月门",
+        "kind": "gate",
+        "position_xz": [
+          -46,
+          0
+        ],
+        "approach_xz": [
+          -42,
+          0
+        ],
+        "radius_m": 2.0,
+        "height_m": 3.4,
+        "occlusion_tags": [
+          "gate_frame"
+        ],
+        "minimap_symbol": "gate",
+        "asset": "asset.waygate_arch"
+      },
+      {
+        "id": "landmark.ash_lamp",
+        "display_name": "古道守灯",
+        "kind": "shrine",
+        "position_xz": [
+          -31,
+          -28
+        ],
+        "approach_xz": [
+          -28,
+          -24
+        ],
+        "radius_m": 1.5,
+        "height_m": 2.8,
+        "occlusion_tags": [
+          "low_cover"
+        ],
+        "minimap_symbol": "diamond"
+      },
+      {
+        "id": "landmark.great_tree",
+        "display_name": "枯冠古树",
+        "kind": "tree_giant",
+        "position_xz": [
+          -27,
+          -31
+        ],
+        "approach_xz": [
+          -26,
+          -24
+        ],
+        "radius_m": 3.5,
+        "height_m": 8.0,
+        "occlusion_tags": [
+          "canopy",
+          "tall_cover"
+        ],
+        "minimap_symbol": "tree"
+      },
+      {
+        "id": "landmark.wreck",
+        "display_name": "沉舟残骸",
+        "kind": "shipwreck",
+        "position_xz": [
+          -30,
+          33
+        ],
+        "approach_xz": [
+          -26,
+          27
+        ],
+        "radius_m": 4.0,
+        "height_m": 4.5,
+        "occlusion_tags": [
+          "structure",
+          "low_cover"
+        ],
+        "minimap_symbol": "square"
+      },
+      {
+        "id": "landmark.mire_eye",
+        "display_name": "沼眼石祠",
+        "kind": "shrine",
+        "position_xz": [
+          -6,
+          32
+        ],
+        "approach_xz": [
+          -10,
+          27
+        ],
+        "radius_m": 1.5,
+        "height_m": 2.8,
+        "occlusion_tags": [
+          "low_cover"
+        ],
+        "minimap_symbol": "diamond"
+      },
+      {
+        "id": "landmark.old_furnace",
+        "display_name": "古矿熔炉",
+        "kind": "furnace",
+        "position_xz": [
+          10,
+          37
+        ],
+        "approach_xz": [
+          10,
+          30
+        ],
+        "radius_m": 3.0,
+        "height_m": 5.0,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "square"
+      },
+      {
+        "id": "landmark.lava_vent",
+        "display_name": "熔脉裂口",
+        "kind": "lava_vent",
+        "position_xz": [
+          -5,
+          28
+        ],
+        "approach_xz": [
+          0,
+          26
+        ],
+        "radius_m": 2.0,
+        "height_m": 1.2,
+        "occlusion_tags": [
+          "low_cover"
+        ],
+        "minimap_symbol": "circle"
+      },
+      {
+        "id": "landmark.watchtower",
+        "display_name": "霜鸦哨塔",
+        "kind": "watchtower",
+        "position_xz": [
+          32,
+          -28
+        ],
+        "approach_xz": [
+          26,
+          -26
+        ],
+        "radius_m": 2.5,
+        "height_m": 7.0,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "gate"
+      },
+      {
+        "id": "landmark.ice_spire",
+        "display_name": "永冻冰柱",
+        "kind": "ice_spire",
+        "position_xz": [
+          0,
+          -22
+        ],
+        "approach_xz": [
+          5,
+          -22
+        ],
+        "radius_m": 2.0,
+        "height_m": 6.0,
+        "occlusion_tags": [
+          "tall_cover"
+        ],
+        "minimap_symbol": "spire"
+      },
+      {
+        "id": "landmark.moongate",
+        "display_name": "星蚀月门",
+        "kind": "moongate",
+        "position_xz": [
+          56,
+          18
+        ],
+        "approach_xz": [
+          52,
+          11
+        ],
+        "radius_m": 3.5,
+        "height_m": 6.0,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "portal"
+      },
+      {
+        "id": "landmark.obelisk",
+        "display_name": "蚀月碑",
+        "kind": "obelisk",
+        "position_xz": [
+          50,
+          -14
+        ],
+        "approach_xz": [
+          50,
+          -7
+        ],
+        "radius_m": 1.5,
+        "height_m": 4.0,
+        "occlusion_tags": [
+          "tall_cover"
+        ],
+        "minimap_symbol": "crystal"
+      },
+      {
+        "id": "landmark.hidden_crystal",
+        "display_name": "秘境星晶",
+        "kind": "crystal",
+        "position_xz": [
+          67,
+          -34
+        ],
+        "approach_xz": [
+          62,
+          -34
+        ],
+        "radius_m": 2.5,
+        "height_m": 5.0,
+        "occlusion_tags": [
+          "tall_cover"
+        ],
+        "minimap_symbol": "crystal"
+      },
+      {
+        "id": "landmark.road_sign",
+        "display_name": "岔路古牌",
+        "kind": "signpost",
+        "position_xz": [
+          -39.5,
+          3.0
+        ],
+        "approach_xz": [
+          -42,
+          0
+        ],
+        "radius_m": 0.7,
+        "height_m": 2.7,
+        "occlusion_tags": [
+          "signpost"
+        ],
+        "minimap_symbol": "diamond"
+      }
+    ],
+    "roads": [
+      {
+        "id": "road.camp",
+        "kind": "camp",
+        "width_m": 4.2,
+        "points_xz": [
+          [
+            -57,
+            0
+          ],
+          [
+            -49,
+            0
+          ],
+          [
+            -46,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "road.main",
+        "kind": "main",
+        "width_m": 4.2,
+        "points_xz": [
+          [
+            -46,
+            0
+          ],
+          [
+            -42,
+            0
+          ],
+          [
+            -38,
+            -6
+          ],
+          [
+            -28,
+            -12
+          ],
+          [
+            -24,
+            -8
+          ],
+          [
+            -24,
+            2
+          ],
+          [
+            -20,
+            10
+          ],
+          [
+            -20,
+            14
+          ],
+          [
+            -12,
+            20
+          ],
+          [
+            -4,
+            20
+          ],
+          [
+            0,
+            22
+          ],
+          [
+            10,
+            18
+          ],
+          [
+            20,
+            22
+          ],
+          [
+            32,
+            18
+          ],
+          [
+            40,
+            10
+          ],
+          [
+            44,
+            4
+          ],
+          [
+            48,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "road.side",
+        "kind": "side",
+        "width_m": 4.0,
+        "points_xz": [
+          [
+            -38,
+            -6
+          ],
+          [
+            -28,
+            -12
+          ],
+          [
+            -18,
+            -22
+          ],
+          [
+            -12,
+            -34
+          ],
+          [
+            4,
+            -34
+          ],
+          [
+            12,
+            -24
+          ],
+          [
+            16,
+            -18
+          ],
+          [
+            18,
+            -12
+          ],
+          [
+            18,
+            -2
+          ],
+          [
+            12,
+            8
+          ],
+          [
+            12,
+            16
+          ],
+          [
+            8,
+            20
+          ],
+          [
+            14,
+            24
+          ],
+          [
+            20,
+            22
+          ],
+          [
+            32,
+            18
+          ],
+          [
+            40,
+            10
+          ],
+          [
+            44,
+            4
+          ],
+          [
+            48,
+            2
+          ]
+        ]
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot.ash_road",
+        "kind": "encounter",
+        "position_xz": [
+          -24,
+          -8
+        ],
+        "group_radius_m": 2.4,
+        "roster": [
+          {
+            "asset": "asset.ash_hound",
+            "count": 3
+          }
+        ],
+        "first_encounter": true
+      },
+      {
+        "id": "slot.ash_ridge",
+        "kind": "encounter",
+        "position_xz": [
+          -16,
+          -12
+        ],
+        "group_radius_m": 2.4,
+        "roster": [
+          {
+            "asset": "asset.ash_hound",
+            "count": 2
+          },
+          {
+            "asset": "asset.barkkin",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "slot.ash_hollow",
+        "kind": "encounter",
+        "position_xz": [
+          -24,
+          -24
+        ],
+        "group_radius_m": 2.2,
+        "roster": [
+          {
+            "asset": "asset.ash_hound",
+            "count": 2
+          },
+          {
+            "asset": "asset.barkkin",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "slot.mire_edge",
+        "kind": "encounter",
+        "position_xz": [
+          -22,
+          14
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.mire_toad",
+            "count": 2
+          },
+          {
+            "asset": "asset.mire_vine",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "slot.mire_heart",
+        "kind": "encounter",
+        "position_xz": [
+          -8,
+          20
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.mire_toad",
+            "count": 2
+          },
+          {
+            "asset": "asset.mire_vine",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "slot.mire_deep",
+        "kind": "encounter",
+        "position_xz": [
+          -28,
+          28
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.mire_toad",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "slot.forge_gate",
+        "kind": "encounter",
+        "position_xz": [
+          8,
+          16
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.magma_imp",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "slot.forge_pit",
+        "kind": "encounter",
+        "position_xz": [
+          18,
+          24
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.iron_golem",
+            "count": 1
+          },
+          {
+            "asset": "asset.magma_imp",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "slot.forge_rim",
+        "kind": "encounter",
+        "position_xz": [
+          4,
+          32
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.magma_imp",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "slot.frost_road",
+        "kind": "encounter",
+        "position_xz": [
+          12,
+          -12
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.frost_raven",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "slot.frost_ridge",
+        "kind": "encounter",
+        "position_xz": [
+          24,
+          -20
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.frost_raven",
+            "count": 2
+          },
+          {
+            "asset": "asset.ice_guard",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "slot.frost_spire",
+        "kind": "encounter",
+        "position_xz": [
+          5,
+          -28
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.ice_guard",
+            "count": 2
+          },
+          {
+            "asset": "asset.frost_raven",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "slot.abyss_gate",
+        "kind": "encounter",
+        "position_xz": [
+          42,
+          4
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.star_acolyte",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "slot.abyss_plain",
+        "kind": "encounter",
+        "position_xz": [
+          58,
+          8
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.star_acolyte",
+            "count": 2
+          },
+          {
+            "asset": "asset.void_crawler",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "slot.abyss_fields",
+        "kind": "encounter",
+        "position_xz": [
+          58,
+          -20
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.void_crawler",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "slot.moon_hollow",
+        "kind": "encounter",
+        "position_xz": [
+          58,
+          -34
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.star_acolyte",
+            "count": 1
+          },
+          {
+            "asset": "asset.moon_priest",
+            "count": 1
+          },
+          {
+            "asset": "asset.void_crawler",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "slot.boss_ash_alpha",
+        "kind": "boss",
+        "position_xz": [
+          -18,
+          -24
+        ],
+        "group_radius_m": 4.0,
+        "roster": [
+          {
+            "asset": "asset.ash_hound_alpha",
+            "count": 1
+          }
+        ],
+        "roam_points_xz": [
+          [
+            -18,
+            -24
+          ],
+          [
+            -13,
+            -31
+          ],
+          [
+            -26,
+            -18
+          ]
+        ]
+      },
+      {
+        "id": "slot.boss_bog_colossus",
+        "kind": "boss",
+        "position_xz": [
+          -16,
+          28
+        ],
+        "group_radius_m": 4.0,
+        "roster": [
+          {
+            "asset": "asset.bog_colossus",
+            "count": 1
+          }
+        ],
+        "roam_points_xz": [
+          [
+            -16,
+            28
+          ],
+          [
+            -10,
+            22
+          ],
+          [
+            -24,
+            22
+          ]
+        ]
+      },
+      {
+        "id": "slot.boss_magma_colossus",
+        "kind": "boss",
+        "position_xz": [
+          10,
+          26
+        ],
+        "group_radius_m": 4.0,
+        "roster": [
+          {
+            "asset": "asset.magma_colossus",
+            "count": 1
+          }
+        ],
+        "roam_points_xz": [
+          [
+            10,
+            26
+          ],
+          [
+            18,
+            30
+          ],
+          [
+            6,
+            18
+          ]
+        ]
+      },
+      {
+        "id": "slot.boss_frost_roc",
+        "kind": "boss",
+        "position_xz": [
+          18,
+          -28
+        ],
+        "group_radius_m": 4.0,
+        "roster": [
+          {
+            "asset": "asset.frost_roc",
+            "count": 1
+          }
+        ],
+        "roam_points_xz": [
+          [
+            18,
+            -28
+          ],
+          [
+            26,
+            -28
+          ],
+          [
+            8,
+            -24
+          ]
+        ]
+      },
+      {
+        "id": "slot.boss_eclipse_walker",
+        "kind": "boss",
+        "position_xz": [
+          54,
+          0
+        ],
+        "group_radius_m": 4.0,
+        "roster": [
+          {
+            "asset": "asset.eclipse_walker",
+            "count": 1
+          }
+        ],
+        "roam_points_xz": [
+          [
+            54,
+            0
+          ],
+          [
+            60,
+            -4
+          ],
+          [
+            46,
+            -7
+          ]
+        ]
+      }
+    ],
+    "occluders": [
+      {
+        "id": "occ.gate_arch",
+        "kind": "gate",
+        "position_xz": [
+          -46,
+          0
+        ],
+        "radius_m": 2.2,
+        "height_m": 3.5,
+        "tags": [
+          "gate_frame"
+        ],
+        "policy": "fade_candidate"
+      },
+      {
+        "id": "occ.ash_shrine",
+        "kind": "wall",
+        "position_xz": [
+          -31,
+          -28
+        ],
+        "radius_m": 1.8,
+        "height_m": 2.8,
+        "tags": [
+          "low_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.great_tree",
+        "kind": "tree_cluster",
+        "position_xz": [
+          -27,
+          -31
+        ],
+        "radius_m": 3.5,
+        "height_m": 5.0,
+        "tags": [
+          "canopy",
+          "tall_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 4
+      },
+      {
+        "id": "occ.wreck",
+        "kind": "wall",
+        "position_xz": [
+          -30,
+          33
+        ],
+        "radius_m": 4.0,
+        "height_m": 4.5,
+        "tags": [
+          "structure",
+          "low_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.mire_shrine",
+        "kind": "wall",
+        "position_xz": [
+          -6,
+          32
+        ],
+        "radius_m": 1.8,
+        "height_m": 2.8,
+        "tags": [
+          "low_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.furnace_landmark",
+        "kind": "wall",
+        "position_xz": [
+          10,
+          37
+        ],
+        "radius_m": 3.0,
+        "height_m": 5.0,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.lava_vent",
+        "kind": "wall",
+        "position_xz": [
+          -5,
+          28
+        ],
+        "radius_m": 2.0,
+        "height_m": 1.2,
+        "tags": [
+          "low_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.watchtower",
+        "kind": "wall",
+        "position_xz": [
+          32,
+          -28
+        ],
+        "radius_m": 2.8,
+        "height_m": 7.0,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.ice_spire",
+        "kind": "wall",
+        "position_xz": [
+          0,
+          -22
+        ],
+        "radius_m": 2.0,
+        "height_m": 6.0,
+        "tags": [
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.moongate",
+        "kind": "wall",
+        "position_xz": [
+          56,
+          18
+        ],
+        "radius_m": 3.5,
+        "height_m": 6.0,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.obelisk",
+        "kind": "wall",
+        "position_xz": [
+          50,
+          -14
+        ],
+        "radius_m": 1.7,
+        "height_m": 4.0,
+        "tags": [
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.hidden_crystal",
+        "kind": "wall",
+        "position_xz": [
+          67,
+          -34
+        ],
+        "radius_m": 2.5,
+        "height_m": 5.0,
+        "tags": [
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.road_sign",
+        "kind": "signpost",
+        "position_xz": [
+          -39.5,
+          3.0
+        ],
+        "radius_m": 0.8,
+        "height_m": 2.7,
+        "tags": [
+          "signpost"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.trees_camp_n",
+        "kind": "tree_cluster",
+        "position_xz": [
+          -58,
+          -15
+        ],
+        "radius_m": 4.0,
+        "height_m": 4.0,
+        "tags": [
+          "canopy"
+        ],
+        "policy": "reposition_first",
+        "count": 5
+      },
+      {
+        "id": "occ.trees_camp_s",
+        "kind": "tree_cluster",
+        "position_xz": [
+          -58,
+          15
+        ],
+        "radius_m": 4.0,
+        "height_m": 4.0,
+        "tags": [
+          "canopy"
+        ],
+        "policy": "reposition_first",
+        "count": 5
+      },
+      {
+        "id": "occ.rocks_ash_w",
+        "kind": "rock_cluster",
+        "position_xz": [
+          -39,
+          -18
+        ],
+        "radius_m": 3.0,
+        "height_m": 1.5,
+        "tags": [
+          "low_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 4
+      },
+      {
+        "id": "occ.trees_ash_n",
+        "kind": "tree_cluster",
+        "position_xz": [
+          -24,
+          -39
+        ],
+        "radius_m": 4.0,
+        "height_m": 4.2,
+        "tags": [
+          "canopy"
+        ],
+        "policy": "reposition_first",
+        "count": 5
+      },
+      {
+        "id": "occ.moor_mire_w",
+        "kind": "moor_tree",
+        "position_xz": [
+          -40,
+          24
+        ],
+        "radius_m": 4.0,
+        "height_m": 3.5,
+        "tags": [
+          "canopy",
+          "low_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 4
+      },
+      {
+        "id": "occ.reeds_mire_s",
+        "kind": "reed_cluster",
+        "position_xz": [
+          -22,
+          38
+        ],
+        "radius_m": 4.0,
+        "height_m": 1.4,
+        "tags": [
+          "low_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 6
+      },
+      {
+        "id": "occ.rocks_forge_n",
+        "kind": "rock_cluster",
+        "position_xz": [
+          12,
+          42
+        ],
+        "radius_m": 4.0,
+        "height_m": 1.8,
+        "tags": [
+          "low_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 4
+      },
+      {
+        "id": "occ.lava_forge_e",
+        "kind": "lava_rock",
+        "position_xz": [
+          29,
+          28
+        ],
+        "radius_m": 3.0,
+        "height_m": 1.6,
+        "tags": [
+          "low_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 3
+      },
+      {
+        "id": "occ.frost_pines_n",
+        "kind": "tree_cluster",
+        "position_xz": [
+          14,
+          -42
+        ],
+        "radius_m": 4.0,
+        "height_m": 4.2,
+        "tags": [
+          "canopy"
+        ],
+        "policy": "reposition_first",
+        "count": 5
+      },
+      {
+        "id": "occ.ice_frost_w",
+        "kind": "ice_cluster",
+        "position_xz": [
+          -5,
+          -39
+        ],
+        "radius_m": 3.0,
+        "height_m": 2.4,
+        "tags": [
+          "tall_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 3
+      },
+      {
+        "id": "occ.crystals_abyss_s",
+        "kind": "crystal_cluster",
+        "position_xz": [
+          44,
+          25
+        ],
+        "radius_m": 4.0,
+        "height_m": 2.4,
+        "tags": [
+          "tall_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 4
+      },
+      {
+        "id": "occ.crystals_hidden_e",
+        "kind": "crystal_cluster",
+        "position_xz": [
+          69,
+          -24
+        ],
+        "radius_m": 2.5,
+        "height_m": 2.2,
+        "tags": [
+          "tall_cover"
+        ],
+        "policy": "reposition_first",
+        "count": 3
+      },
+      {
+        "id": "occ.stalls_camp_w",
+        "kind": "stall_cluster",
+        "position_xz": [
+          -69,
+          4
+        ],
+        "radius_m": 2.0,
+        "height_m": 2.4,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first",
+        "count": 2
+      },
+      {
+        "id": "occ.ruin_abyss_e",
+        "kind": "ruin_cluster",
+        "position_xz": [
+          67,
+          4
+        ],
+        "radius_m": 3.0,
+        "height_m": 2.7,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first",
+        "count": 3
+      }
+    ],
+    "routes": [
+      {
+        "id": "route.exit",
+        "kind": "exit",
+        "points_xz": [
+          [
+            -57,
+            0
+          ],
+          [
+            -49,
+            0
+          ],
+          [
+            -42,
+            0
+          ],
+          [
+            -38,
+            -6
+          ],
+          [
+            -28,
+            -12
+          ],
+          [
+            -24,
+            -8
+          ]
+        ]
+      },
+      {
+        "id": "route.return",
+        "kind": "return",
+        "points_xz": [
+          [
+            -24,
+            -8
+          ],
+          [
+            -28,
+            -12
+          ],
+          [
+            -38,
+            -6
+          ],
+          [
+            -42,
+            0
+          ],
+          [
+            -49,
+            0
+          ],
+          [
+            -57,
+            0
+          ],
+          [
+            -60,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "route.loop_main",
+        "kind": "loop_main",
+        "points_xz": [
+          [
+            -38,
+            -6
+          ],
+          [
+            -28,
+            -12
+          ],
+          [
+            -24,
+            -8
+          ],
+          [
+            -24,
+            2
+          ],
+          [
+            -20,
+            10
+          ],
+          [
+            -20,
+            14
+          ],
+          [
+            -12,
+            20
+          ],
+          [
+            -4,
+            20
+          ],
+          [
+            0,
+            22
+          ],
+          [
+            10,
+            18
+          ],
+          [
+            20,
+            22
+          ],
+          [
+            32,
+            18
+          ],
+          [
+            40,
+            10
+          ],
+          [
+            44,
+            4
+          ],
+          [
+            48,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "route.loop_side",
+        "kind": "loop_side",
+        "points_xz": [
+          [
+            -38,
+            -6
+          ],
+          [
+            -28,
+            -12
+          ],
+          [
+            -18,
+            -22
+          ],
+          [
+            -12,
+            -34
+          ],
+          [
+            4,
+            -34
+          ],
+          [
+            12,
+            -24
+          ],
+          [
+            16,
+            -18
+          ],
+          [
+            18,
+            -12
+          ],
+          [
+            18,
+            -2
+          ],
+          [
+            12,
+            8
+          ],
+          [
+            12,
+            16
+          ],
+          [
+            8,
+            20
+          ],
+          [
+            14,
+            24
+          ],
+          [
+            20,
+            22
+          ],
+          [
+            32,
+            18
+          ],
+          [
+            40,
+            10
+          ],
+          [
+            44,
+            4
+          ],
+          [
+            48,
+            2
+          ]
+        ]
+      }
+    ]
+  }
+}

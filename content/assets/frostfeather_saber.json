@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "asset.frostfeather_saber",
+  "display_name": "霜羽弯刀",
+  "category": "equipment",
+  "version": 1,
+  "generator": "production/generators/continent_weapon.py",
+  "source": "production/art/assets/frostfeather_saber.json",
+  "texture_spec": "production/art/textures/frostfeather_saber.json",
+  "model": "frostfeather_saber.glb",
+  "manifest": "frostfeather_saber.json",
+  "origin": "grip",
+  "units": "m",
+  "provenance": {
+    "author": "Mini Legend",
+    "license": "internal-original",
+    "usage": "Mini Legend runtime, previews and production review",
+    "restrictions": "Generated from the checked-in specification; no external art, textures or third-party models",
+    "external_sources": []
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null,
+    "notes": "第一大陆 frost 主题原创武器（sabre/rare，+70 攻击）；待美术评审"
+  },
+  "preview": "docs/reports/phase-2/assets/continent-weapons.png",
+  "import": {
+    "format": "glb",
+    "y_up": true,
+    "fps": 30,
+    "generate_lods": true
+  }
+}

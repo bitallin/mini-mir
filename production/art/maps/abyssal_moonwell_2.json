@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "scene.abyssal_moonwell_2",
+  "display_name": "深渊月井 · 二层",
+  "map_source": "content/maps/abyssal_moonwell_2.json",
+  "generator": "production/generators/continent_map.py",
+  "seed": 2152,
+  "origin": "map_center_xz",
+  "units": "m",
+  "biome": "abyss",
+  "palette": {
+    "earth": "2b2440",
+    "verge": "1b162c",
+    "road": "4e4663",
+    "paving": "443d5a",
+    "stone": "5a5378",
+    "stone_light": "8c84ae",
+    "rock": "272238",
+    "rock_light": "484066",
+    "deep_stone": "181326",
+    "dark_stone": "201a30",
+    "wood": "32283e",
+    "root": "221b2c",
+    "pine": "2b2444",
+    "pine_tip": "4c3f73",
+    "orchard_leaf": "493c69",
+    "moss": "4d4570",
+    "cloth": "392b58",
+    "cloth_dark": "1e1632",
+    "brass": "b99a5c",
+    "flame": "e05cff",
+    "ember": "a246e0",
+    "warn_ground": "8a5c9d",
+    "soil": "211b33",
+    "rune": "e05cff",
+    "water": "2a2a5a",
+    "lava": "6d3c9a",
+    "ice": "9b9be0",
+    "ice_light": "d4d0ff",
+    "snow": "cfcaef",
+    "crystal": "c48cff",
+    "crystal_dark": "6d47a8",
+    "star": "7bf0ff",
+    "bone": "d7cce8",
+    "bone_light": "f1eaff",
+    "bone_dark": "9286a8",
+    "mushroom": "a06ed8",
+    "reed": "7f6cae",
+    "roof": "2b2148"
+  },
+  "lighting": {
+    "background": "0d0a1a",
+    "ambient_color": "c5afdf",
+    "ambient_energy": 0.44,
+    "sun_color": "d9c9ff",
+    "sun_energy": 0.6,
+    "fill_color": "9287d6",
+    "fill_energy": 0.24
+  },
+  "ground": {
+    "grid_m": 1.0,
+    "road_falloff_m": 1.2,
+    "paving_tile_m": 1.8
+  },
+  "trees": {
+    "trunk_radius_m": 0.18,
+    "base_height_m": 3.6,
+    "sides": 9
+  },
+  "rocks": {
+    "sides": 8
+  }
+}

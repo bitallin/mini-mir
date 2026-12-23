@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.lily_reaper",
+  "textures": [
+    {
+      "name": "lily_reaper_lilyreapermetal_albedo.png",
+      "material": "LilyReaperMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 412,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "lily_reaper_lilyreapermetal_orm.png",
+      "material": "LilyReaperMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 415,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "lily_reaper_lilyreaperwrap_albedo.png",
+      "material": "LilyReaperWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 419,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "lily_reaper_lilyreaperwrap_orm.png",
+      "material": "LilyReaperWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 422,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

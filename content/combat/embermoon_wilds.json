@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "combat.embermoon_wilds",
+  "map": "map.embermoon_wilds",
+  "player": {
+    "max_hp": 120,
+    "attack_damage": 60,
+    "attack_range_m": 1.8,
+    "target_select_range_m": 7.5,
+    "swing_ticks": 18,
+    "impact_ticks": 4,
+    "respawn_ticks": 60
+  },
+  "monster_assets": {
+    "asset.ash_hound": "monster.ash_hound",
+    "asset.ash_hound_alpha": "monster.ash_hound_alpha",
+    "asset.barkkin": "monster.barkkin",
+    "asset.bog_colossus": "monster.bog_colossus",
+    "asset.eclipse_walker": "monster.eclipse_walker",
+    "asset.frost_raven": "monster.frost_raven",
+    "asset.frost_roc": "monster.frost_roc",
+    "asset.ice_guard": "monster.ice_guard",
+    "asset.iron_golem": "monster.iron_golem",
+    "asset.magma_colossus": "monster.magma_colossus",
+    "asset.magma_imp": "monster.magma_imp",
+    "asset.mire_toad": "monster.mire_toad",
+    "asset.mire_vine": "monster.mire_vine",
+    "asset.moon_priest": "monster.moon_priest",
+    "asset.star_acolyte": "monster.star_acolyte",
+    "asset.void_crawler": "monster.void_crawler"
+  },
+  "skills": [
+    "skill.flame_wheel"
+  ]
+}

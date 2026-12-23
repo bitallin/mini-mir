@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.karon_forgehammer",
+  "textures": [
+    {
+      "name": "karon_forgehammer_karonmetal_albedo.png",
+      "material": "KaronMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 424,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "karon_forgehammer_karonmetal_orm.png",
+      "material": "KaronMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 427,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "karon_forgehammer_karonwrap_albedo.png",
+      "material": "KaronWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 431,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "karon_forgehammer_karonwrap_orm.png",
+      "material": "KaronWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 434,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

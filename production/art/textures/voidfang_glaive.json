@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.voidfang_glaive",
+  "textures": [
+    {
+      "name": "voidfang_glaive_voidfangmetal_albedo.png",
+      "material": "VoidfangMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 441,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "voidfang_glaive_voidfangmetal_orm.png",
+      "material": "VoidfangMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 444,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "voidfang_glaive_voidfangwrap_albedo.png",
+      "material": "VoidfangWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 448,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "voidfang_glaive_voidfangwrap_orm.png",
+      "material": "VoidfangWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 451,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

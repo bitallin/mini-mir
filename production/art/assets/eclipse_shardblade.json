@@ -1,0 +1,48 @@
+{
+  "id": "asset.eclipse_shardblade",
+  "display_name": "蚀晶巨刃",
+  "category": "equipment",
+  "version": 1,
+  "seed": 443,
+  "purpose": "first_continent_relic_weapon",
+  "generator": "continent_weapon",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "grip",
+  "attachment_socket": "weapon_r",
+  "style": "greatsword",
+  "tier": "epic",
+  "materials": [
+    "EclipseShardMetal",
+    "EclipseShardWrap"
+  ],
+  "palette": {
+    "blade": "c9bdea",
+    "blade_light": "f7f0ff",
+    "trim": "c9a85d",
+    "wood": "332b43",
+    "leather": "241d2f",
+    "glow": "e05cff",
+    "deep": "0a0715",
+    "armor": "4b4468",
+    "armor_dark": "231f36"
+  },
+  "geometry": {
+    "shaft_below_grip_m": 0.702,
+    "shaft_above_grip_m": 0.8,
+    "shaft_radius_m": 0.032,
+    "grip_radius_m": 0.038,
+    "blade_length_m": 1.534,
+    "blade_width_m": 0.454
+  },
+  "budget": {
+    "triangles": 1600,
+    "materials": 2,
+    "bytes": 520000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.78
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

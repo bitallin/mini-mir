@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.wild_to_abyss",
+  "map": "map.embermoon_wilds",
+  "display_name": "深渊月井 · 入口",
+  "position_xz": [
+    46,
+    10
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.abyssal_moonwell_1",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 16
+}

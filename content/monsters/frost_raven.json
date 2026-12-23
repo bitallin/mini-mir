@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.frost_raven",
+  "display_name": "霜羽鸦",
+  "asset": "asset.frost_raven",
+  "stats": {
+    "max_hp": 1180,
+    "attack_damage": 58,
+    "move_speed_mps": 2.7,
+    "aggro_radius_m": 5.5,
+    "leash_radius_m": 9.0,
+    "attack_range_m": 1.9,
+    "attack_radius_m": 2.2,
+    "attack_half_angle_deg": 34,
+    "body_radius_m": 0.5,
+    "standoff_radius_m": 1.45
+  },
+  "timings": {
+    "telegraph_ticks": 12,
+    "recover_ticks": 14,
+    "respawn_ticks": 190
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.eclipse_walker",
+  "textures": [
+    {
+      "name": "eclipse_walker_eclipsewalkershroud_albedo.png",
+      "material": "EclipseWalkerShroud",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 345,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "eclipse_walker_eclipsewalkershroud_orm.png",
+      "material": "EclipseWalkerShroud",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 348,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "eclipse_walker_eclipsewalkervoid_albedo.png",
+      "material": "EclipseWalkerVoid",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "crystal",
+        "seed": 352,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "eclipse_walker_eclipsewalkervoid_orm.png",
+      "material": "EclipseWalkerVoid",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 355,
+        "roughness": [
+          0.18,
+          0.4
+        ],
+        "metallic": [
+          0.05,
+          0.18
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

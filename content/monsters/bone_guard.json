@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.bone_guard",
+  "display_name": "蚀骸守卫",
+  "asset": "asset.bone_guard",
+  "stats": {
+    "max_hp": 170,
+    "attack_damage": 14,
+    "move_speed_mps": 1.9,
+    "aggro_radius_m": 4.5,
+    "leash_radius_m": 7.5,
+    "attack_range_m": 1.7,
+    "attack_radius_m": 2.0,
+    "attack_half_angle_deg": 36,
+    "body_radius_m": 0.45,
+    "standoff_radius_m": 1.45
+  },
+  "timings": {
+    "telegraph_ticks": 14,
+    "recover_ticks": 16,
+    "respawn_ticks": 180
+  }
+}

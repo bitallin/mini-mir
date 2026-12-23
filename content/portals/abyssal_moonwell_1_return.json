@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.abyssal_moonwell_1_return",
+  "map": "map.abyssal_moonwell_1",
+  "display_name": "返回余烬月城",
+  "position_xz": [
+    -36,
+    -3
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.embermoon_city",
+  "target_spawn_xz": [
+    0,
+    22
+  ],
+  "min_level": 1
+}

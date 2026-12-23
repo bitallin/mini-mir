@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "combat.bonecrypt_1",
+  "map": "map.bonecrypt_1",
+  "player": {
+    "max_hp": 120,
+    "attack_damage": 60,
+    "attack_range_m": 1.8,
+    "target_select_range_m": 7.5,
+    "swing_ticks": 18,
+    "impact_ticks": 4,
+    "respawn_ticks": 60
+  },
+  "monster_assets": {
+    "asset.bone_captain": "monster.bone_captain",
+    "asset.bone_guard": "monster.bone_guard",
+    "asset.crypt_spider": "monster.crypt_spider"
+  },
+  "skills": [
+    "skill.flame_wheel"
+  ]
+}

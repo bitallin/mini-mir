@@ -833,3 +833,44 @@
   - `tools/combat/check.py --modes visual`（`DISPLAY=:97`，Godot 4.7.2、Mesa llvmpipe）：PASS；标准档 118 draw calls / 100,467 primitives（≤160/200k）、低档 89 / 38,543（≤120/120k）；帧时 P95 61.97 / 33.33 ms。
   - `tools/growth/check.py --modes visual`：首轮在等级事件断言失败（`growth_final.xp=75` 未到 Lv2，日志无 HUD 报错），原样重跑 PASS；标准档峰值 139 draw calls / 122,030 primitives（≤180/200k）、低档 91（≤130/120k）；帧时 P95 65.43 / 30.46 ms。
 - **缺口与下一步**：头像为项目原创矢量胸像而非 3D 立绘；顶部/左侧未接入入口与药剂仍为视觉占位（点击取消音）；低档按钮皮肤保留烘焙微阴影；真机触控/字体覆盖与人工美术评审待设备验收；Phase 8 `live` 历史峰值 185 draw calls（超出 160 稳态预算）仍需在新增活动/HUD 前继续按批处理优化。证据与截图归档见 [HUD 对齐评审](reports/HUD_ALIGNMENT.md)。
+
+## 2026-12-22 · 战士原型（开源 CC0 基础角色 + 原创装备 + 传奇默认挥刀对齐）
+
+- **改动原因**：当前正式玩家 `asset.waywatcher` 为程序化方块造型与简短关键帧，动作僵硬。先做独立原型验证开源角色与动作库能否提升造型/动态，并把默认挥刀对齐《传奇》（Mir2）的节拍，不触动正式 `content/assets`、客户端战斗脚本与服务端协议。
+- **开源调研与来源**：核对 Quaternius Universal Base Characters (Standard) 与 Universal Animation Library (Standard) 官网 CC0 1.0 声明及 GitHub 镜像 `TM-fez/postapoc3-play` 的 `LICENSES.txt`/`xDi8blox/bloodrite` `ASSETS.md` 佐证；itch.io 不可达，采用镜像未压缩文件并原样入库 `production/art/prototypes/warrior/external/quaternius/`（9 个外部文件 + 2 份许可，共约 5.9 MB，逐文件 sha256/字节写入 `SOURCE.json`）。同时评估 KayKit Adventurers 1.0（CC0，Q 版比例）作为备选但未采用。Mir2 仅参考 `lzxsz/MIR2` `Actor.pas` HA `ActHit`（6 帧 × 85 ms = 510 ms，命中帧 3 = 255 ms，八方向）与 `MirForGodot` `attack.gd` 收招帧，姿态节拍从公开精灵表观察；未复制任何 Mir2 美术/音频/代码。
+- **代码与资产**：
+  - `production/art/prototypes/warrior/spec.json`：原型规格（seed 431、暗色板、12 张 256² albedo+ORM 参数、6 动作与 Mir 时序元数据、预算、来源路径）。
+  - `production/generators/warrior_prototype.py`：Blender 4.5.17 后台生成器。校验外部来源哈希 → 复用 `textures.py` 渲染贴图 → 导入 UBC 基础体并清理多余 UV/色层 → 添加原创 `weapon_r`（父 `hand_r`）/`cape_01..03`/`tabard_01..02` 骨骼 → UAL 动作骨架空间增量重定向到 1.70 m 骨架并叠加布料次级摆动与待机腕部握持偏移 → 用解析腿部 IK、脊柱分配与手臂/刀向瞄准生成 30 fps 15 帧攻击（7 关键姿态：架势→举刀后仰→前下劈→深弓步命中→低位随势→收招→回架势）→ 程序化原创暗钢铠甲、翼盔、肩甲、战裙、披风与弯刀 → 蒙皮合并/LOD1/预算与契约校验 → 原子替换 GLB 与清单。
+  - `production/art/prototypes/warrior/preview/{review.gd,check.gd,review.tscn,project.godot}`、`capture.sh`：隔离 Godot 预览/契约/失败路径/截图；`tools/asset_pipeline/textures.py` 将 `jsonschema` 导入延迟到 `load_texture_specs`，使 Blender 内置 Python 可复用纹理渲染。
+  - 新增 `tools/asset_pipeline/test_warrior_prototype.py` 与 Makefile 目标 `warrior-prototype`、`warrior-prototype-test`。
+- **验证**：`tools/asset_pipeline/test_warrior_prototype.py` 9 项通过（来源哈希/CC0/目录白名单/无 Mir2 资源、规格时序、12 张贴图确定性、两次构建 GLB+清单逐字节一致、清单预算/LOD/包围盒、GLB 二进制契约、5 个规格 fail-fast 负例、超字节预算失败保留旧产物）。`make warrior-prototype`（Blender 10.55 s、Godot 导入 6.81 s、契约检查 0.57 s、16 张 960×540 截图各 2.6–3.2 s）通过：71 骨骼、19,376/11,624 三角面（LOD1 59.99%）、9 材质、GLB 4,059,248 B（`475ee1fc3b61…`）、6 动作时长 2.5/0.933/0.5/0.333/2.4/2.0 s、攻击命中 266.7 ms 对 Mir2 255 ms；3 条非法参数（action/camera/quality）退出码 2；`make phase2-asset-test` 全量通过（详见构建日志与报告）。
+- **实现修正**：修复 `weapon_r` 未随 `hand_r` 继承导致刀身始终水平朝右的根因；攻击起手/收招与待机刀位调整为斜垂体侧、副手虚握护胸；LOD1 清单包围盒改由顶点实际范围计算；拼图标签字体缺省改为 Liberation/DejaVu；退出前释放场景树消除 Godot 泄漏 ERROR。
+- **文档与证据**：新增 `production/art/prototypes/warrior/SOURCES.md`、`docs/reports/WARRIOR_PROTOTYPE.md` 与 `docs/reports/warrior-prototype/`（七节拍拼图、三视、六动作拼图、正面/命中特写、`godot-check.json`、`capture-timings.json`）；更新 `docs/PROJECT_STATUS.md` 与 Makefile。
+- **缺口与下一步**：原型未接入正式世界、`content/assets` 与 `combat_actor.gd`；接入需统一服务端 18 Tick（0.9 s、0.2 s 命中）与原型 0.5 s 节拍、补八方向/技能/闪避等动作、正式美术与真机/移动端性能验收；人工美术评审与产品放行前不改动 Phase 8 既有资产基线。
+
+## 2026-12-22 · 第一大陆「烬月大陆」设计、原创资产、开发与全链路验收
+
+- **改动原因**：按产品目标交付第一大陆，形成从主城补给/任务/交易/传送到野外练级、五座危险共享地图逐层探索、10 位大陆级 BOSS 争夺与装备换装成长的完整可玩闭环，同时保持数据驱动、服务端权威与既有系统复用，不引入占位模型或纯文档交付。
+- **调研与设计**：参考传奇/Mir2/「我本沉默」类与轻量 ARPG 的紧凑地图尺度、怪群密度、刷新周期、预警节拍与装备阶梯（只参考节奏与结构，不复制任何素材/代码）；确立「余烬月城—灰烬边关—五座禁地—十位领主」原创世界观、17 图拓扑（主城 104×80 m 安全区、野外 144×104 m 双环线与隐藏秘境、15 层副本单层 80×64 m）、37 条传送边与等级门（1/3/6/10/13/16，逐层 +1）、六段跨图任务链（180→9,000 XP）、20 把武器（5 组稀有配对 + 10 件 BOSS 专属史诗，+12→+144）与 10 BOSS 差异化预警/狂怒/新星/游荡重生规则。对 Quaternius/KayKit（原型阶段已评估，CC0）与 PolyHaven/OpenGameArt（桌面授权与风格评估，本环境外网检索不可用未在线复核；未下载入库）做取舍记录，最终第一大陆运行时资产全部采用原创参数化生成以消除外部授权依赖。
+- **内容与资产**：
+  - `tools/content_pipeline/continent_content.py` 与 `generate_first_continent.py` 生成并维护 17 图、37 传送门、25 怪物（10 BOSS + 15 普通/精英）、20 武器、4 主城 NPC、6 任务与 48 件资产规格；`build_maps.py` 扩展编译 `boss` 规则/游荡点、地图布局类型、NPC 服务、任务跨图目标、武器 `trade_peer`、安全区与传送门（副本入口可非安全区但须可行走）；Schema 与 `test_continent_content.py` 保护引用、数量、五副本十 BOSS 与确定性。
+  - 新增 `production/generators/continent_creature.py`（25 怪物/10 BOSS 人形、巨像、巨蟾、巨鹏、巨蛛等）、`continent_weapon.py`（20 武器）与 `continent_map.py`（17 地图场景）：48 件新资产共 45,384 LOD0 三角面、23,295,016 B GLB、96 张 256² albedo/ORM 贴图与资产清单，`provenance=internal-original`、`external_sources=[]`、`review.status=pending`；17 张新地图 GLB 共 10,590,432 B（均值 622,966 B）；全部 57 件资产发布、19 图样式/小地图生成，修正客户端 `generated/map_style_*.json` 与 `production/art/maps` 同步。
+- **服务端与客户端**：
+  - `apps/server/combat.go`：野外 BOSS 开局随机落位与死亡后轮换游荡点重生、栓绳/回巢；环形新星预警窗口与 `attack_count` 计数、快照加法字段 `warning_total/shape/radius_m/attack_count`；合作贡献/经验与 `settlement_audit(kind='boss_kill')`/竞夺领取沿用既有原子检查点。
+  - `apps/server/growth.go`：`trade_peer` 双向校验与行商配对换装（跳过已装备/不可交易武器，`traded`/`trade_unavailable`）。`quest.go`：NPC `heal`/`supply`/`trade` 服务、跨图任务击杀与六段任务链自动接续/复命不重复发奖；`portal.go`/`world.go`：按 `layout_kind` 校验城/野外传送门安全区与副本门可行走，全局怪物/任务引用索引。
+  - `apps/client`：`combat_stage.gd` 支持环形预警材质与 NPC 服务/任务台词/跨图任务追踪；`combat_hud.gd` 服务对话与交互；`combat_bag.gd` 稀有/史诗描述；`world_connection.gd` 增量字段；新增 `combat_telegraph_ring.gdshader` 与 `continent_smoke.gd`/`continent_visual_tour.gd` 验收脚本。
+- **验收工具**：新增 `apps/server/cmd/continentprobe`（真实 HTTP/WebSocket/PostgreSQL 探针：`fresh`、`portals`、`bosses`/`resume`）、`tools/first_continent/check.py`（接临时 PostgreSQL 16 容器与真实 Go/Godot，五场景 `fresh`/`portals`/`smoke`/`tour`/`bosses`）、`tools/development/continent-check.sh` 与 Makefile `continentprobe-build`/`continent-e2e`/`continent-check`；更新资产测试覆盖 57 件资产/228 张贴图/角色身高（原测试硬编码 9 件资产与 bones=40）。
+- **命令与实测结果**：
+  - `make content`（Godot/Blender/Go/Python 环境变量见评审）完整重建 57 件资产与 19 张地图（含 17 张第一大陆地图），编译 20 图内容版本 `678ef573bb6811a6e549e8897dd928745f117152b0ada74459bbe1a8fa1d08ef`，同步 21 条运行时音频。
+  - `make content-test`：51 项内容测试（148.166 s）与 7 项音频测试（3.016 s）通过；`make server-check`：`go test -race ./...`（5.627 s）与 `go vet ./...` 通过；`make phase2-asset-test`：37 项通过（417.613 s）；Godot 无头 7 项客户端 smoke 通过。
+  - `make continent-check`（全量门禁 2026-12-22T16:46:59Z–17:03:26Z，约 987 s，日志 `build/ci/continent-check.log`）与 `make continent-e2e` 通过：端到端总计 574.64s（fresh+resume 97.05s、portals 4.28s、smoke 90.64s、tour 146.51s、bosses 233.65s）；fresh 角色 Lv.5/攻击 110/装备 `item.gravewarden_axe`，smoke Lv.5/装备 `item.cryptbone_blade`/帧 P50 47.90 ms/峰值 166 draw calls，tour 24 张截图/帧 P50 42.42–69.78 ms，bosses 10/10 击杀/审计/竞夺/重生检查通过（含烬牙首领 839 Tick 重生）。
+- **验收中修复的问题**：① `make content` 前客户端 `map_style_*.json` 停留在旧光照参数，重建后与 `production/art/maps` 逐字节一致；② 探针 BOSS 进场客户端被小怪/本体击杀后在营地重生，导致竞夺者从远端步行超时——改为按 `hit` 事件记录贡献者并优先选择距掉落最近且存活的贡献者作为竞夺者，按距离放宽返场预算；③ 野外 BOSS 游荡点可能贴近普通怪营地，按普通怪刷新位置筛选 6 人落位弧段，并在预警规避中同时躲避普通怪扇形；④ 修正 `alive` 排序破坏烬牙首领重生的观察者顺序（改用排序副本）与玩家死亡计数（`death` 事件 source=死者）；⑤ 多副本共用 `actor.boss.0`/`drop.1`，验收 SQL 按 `map_id` 精确匹配审计并等待持久化轮询；⑥ 资产测试按 57 件注册表动态化并修复新 NPC 身高/骨骼预算夹具；⑦ 视觉巡检后将野外/隐藏秘境/墓窟一层截图机位调整为边关月门、隐藏月井战斗与墓窟战斗画面；⑧ 端到端门禁中 `continent_smoke.gd` 到达 NPC 最后一个路径点后偶发直接返回 `arrived` 而 HUD 范围视图尚未刷新（门禁失败日志实测），在末点停步后等待最多 1.2 s 让快照/范围谓词稳定，再报告 stopped/arrived；修复后独立 smoke 与完整门禁均通过。
+- **缺口与下一步**：真机触控/帧时/发热、真实 WSS/移动网络、人工美术/声效签收与产品放行仍属外部验收（llvmpipe 数据仅本地基线）；`supply` 目前与 `heal` 同为满血恢复无消耗品；任务均击杀型、BOSS 无阶段变身/召唤、装备单槽/行囊 6 格、共享实例无匹配/掉落分配；五副本结构语法与部分低模 asset 需人工评审后决定是否引入 Quaternius 战士管线或正式美术外包；后续按评审结论补深度与真机数据后再扩张第二大陆。
+
+## 2026-12-23 · 第一大陆内网试玩部署与客户端更新
+
+- **改动原因**：内网 Mac 试玩需要从 Phase 8 老区服切换到第一大陆「烬月大陆」，并明确老客户端能否热更新。
+- **部署**：更新 `/root/mini-legend-deploy/start.sh`（保留 `start.phase8.sh.bak`），以 `0.0.0.0:81`（映射 `10.30.0.25:8581`）启动 `build/bin/mini-legend-server`：默认 `map.embermoon_city`，`-maps` 17 张第一大陆地图，`-realm-id realm.embermoon -realm-name "烬月大陆" -api-base http://10.30.0.25:8581`，复用 `mini-legend-pg` PostgreSQL 持久化；`0.0.0.0:82`（映射 `10.30.0.25:8582`）提供下载页与新版跨平台客户端 zip（`mini-legend-client-mac.zip` / `-windows.zip`，36,545,234 B，解压约 57 MB，含第一大陆 17 图/57 资产/新着色器与脚本，不含 `.godot`/`android`/`tests`）。旧 `realm.ashroad` 目录状态推导为 `offline`，旧角色数据保留。
+- **验证**：服务端日志 `PostgreSQL character persistence enabled (17 map instances across 17 map(s))`、`listening on 0.0.0.0:81`；经 `10.30.0.25:8581` 查询 `/api/v1/realms` 返回 `realm.embermoon` `open` 且 `content_version=678ef573…`；新账号注册/登录/创建角色返回 `map_id=map.embermoon_city`，`enter` 票据成功；`continentprobe -scenario resume` 经部署地址 WebSocket 进入主城返回 Lv.1 攻击 60/HP 120/任务 `quest.embermoon_01_ash_hunt`。新版 zip 在隔离目录执行 Godot 4.7.2 `--headless --import` 无错误，并以 `res://bootstrap/realm_entry.tscn` 无头启动无脚本错误。
+- **客户端结论**：无远程热更新；老 Phase 8 客户端需删除 `~/mini-legend-client` 后重新下载新版 zip 并执行一次 `--import`，之后直接运行 `realm_entry.tscn -- --server-url http://10.30.0.25:8581`（RealmEntry 选择「烬月大陆」）。
+- **边界**：本次为内网开发试玩部署，不替代真机/真实网络/人工评审等外部验收；未在实体 Mac 上执行新包（仅 Linux 同源 Godot 4.7.2 导入/启动验证）。

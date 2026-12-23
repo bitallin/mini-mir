@@ -28,14 +28,23 @@ type mapLayout struct {
 	Bounds          [2]float64            `json:"bounds_m"`
 	InterestRadiusM float64               `json:"interest_radius_m"`
 	Spawn           [2]float64            `json:"spawn_xz_m"`
+	LayoutKind      string                `json:"layout_kind,omitempty"`
 	MapID           string                `json:"-"`
 	Combat          *combatProfile        `json:"-"`
 	Growth          *growthProfile        `json:"-"`
 	NPCs            []npcRules            `json:"-"`
 	Quests          []questRules          `json:"-"`
 	WorldQuests     map[string]questRules `json:"-"`
+	WorldMonsters   map[string]bool       `json:"-"`
 	Portals         []portalRules         `json:"-"`
 	Events          map[string]eventRules `json:"-"`
+}
+
+func (l mapLayout) kind() string {
+	if l.LayoutKind == "" {
+		return "legacy"
+	}
+	return l.LayoutKind
 }
 
 func (l mapLayout) mapID() string {
@@ -90,6 +99,15 @@ func loadWorldConfigs(path string, mapIDs []string) (map[string]worldConfig, err
 			allQuests[quest.ID] = quest
 		}
 	}
+	allMonsters := make(map[string]bool)
+	for _, profile := range bundle.Combat {
+		if profile == nil {
+			continue
+		}
+		for monsterID := range profile.Monsters {
+			allMonsters[monsterID] = true
+		}
+	}
 	configs := make(map[string]worldConfig, len(mapIDs))
 	for _, mapID := range mapIDs {
 		if _, exists := configs[mapID]; exists {
@@ -140,6 +158,7 @@ func loadWorldConfigs(path string, mapIDs []string) (map[string]worldConfig, err
 		layout.NPCs = bundle.NPCs[mapID]
 		layout.Quests = bundle.Quests[mapID]
 		layout.WorldQuests = allQuests
+		layout.WorldMonsters = allMonsters
 		if err := validateQuestContent(layout, layout.NPCs, layout.Quests); err != nil {
 			return nil, err
 		}

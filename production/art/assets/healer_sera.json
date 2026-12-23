@@ -1,0 +1,85 @@
+{
+  "id": "asset.healer_sera",
+  "display_name": "治愈者·塞拉",
+  "category": "character",
+  "version": 1,
+  "seed": 351,
+  "purpose": "first_continent_npc",
+  "generator": "continent_creature",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "feet_between",
+  "archetype": "humanoid",
+  "materials": [
+    "SeraRobe",
+    "SeraTrim"
+  ],
+  "palette": {
+    "base": "d6c5aa",
+    "base_dark": "8c7862",
+    "base_light": "f4ebda",
+    "armor": "e3d4b9",
+    "armor_dark": "948269",
+    "armor_light": "fdf7e9",
+    "trim": "e3bf74",
+    "cloth": "ebe3ce",
+    "cloth_dark": "a0937c",
+    "bone": "eedfbf",
+    "bone_light": "fff6de",
+    "glow": "8fe6cf",
+    "eye": "8fe6cf",
+    "deep": "1f1c1c",
+    "wood": "66503a",
+    "leather": "59463a",
+    "blade": "e0ecec",
+    "blade_light": "ffffff"
+  },
+  "geometry": {
+    "height_m": 1.68,
+    "bulk": 0.95
+  },
+  "look": {
+    "armor": "plate",
+    "head": "hood",
+    "shoulders": "none",
+    "weapon": "staff",
+    "robe": true,
+    "cape": true,
+    "halo": true,
+    "chest_gem": true
+  },
+  "sockets": [],
+  "animations": {
+    "idle": {
+      "frames": 30,
+      "loop": true
+    },
+    "move": {
+      "frames": 30,
+      "loop": true
+    },
+    "attack": {
+      "frames": 24,
+      "loop": false
+    },
+    "hit": {
+      "frames": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 30,
+      "loop": false
+    }
+  },
+  "budget": {
+    "triangles": 5400,
+    "materials": 2,
+    "bones": 48,
+    "bytes": 850000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.78
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

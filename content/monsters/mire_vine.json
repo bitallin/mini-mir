@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.mire_vine",
+  "display_name": "沼蔓妖",
+  "asset": "asset.mire_vine",
+  "stats": {
+    "max_hp": 360,
+    "attack_damage": 30,
+    "move_speed_mps": 1.85,
+    "aggro_radius_m": 5.2,
+    "leash_radius_m": 8.5,
+    "attack_range_m": 2.2,
+    "attack_radius_m": 2.5,
+    "attack_half_angle_deg": 34,
+    "body_radius_m": 0.55,
+    "standoff_radius_m": 1.5
+  },
+  "timings": {
+    "telegraph_ticks": 18,
+    "recover_ticks": 20,
+    "respawn_ticks": 220
+  }
+}

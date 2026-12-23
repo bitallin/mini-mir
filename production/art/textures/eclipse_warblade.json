@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.eclipse_warblade",
+  "textures": [
+    {
+      "name": "eclipse_warblade_eclipsewarmetal_albedo.png",
+      "material": "EclipseWarMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 442,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "eclipse_warblade_eclipsewarmetal_orm.png",
+      "material": "EclipseWarMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 445,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "eclipse_warblade_eclipsewarwrap_albedo.png",
+      "material": "EclipseWarWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 449,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "eclipse_warblade_eclipsewarwrap_orm.png",
+      "material": "EclipseWarWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 452,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

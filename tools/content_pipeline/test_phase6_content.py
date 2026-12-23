@@ -33,9 +33,11 @@ class Phase6ContentTests(unittest.TestCase):
         self.schema = repo / "shared/schemas/map.schema.json"
         detail = json.loads((repo / "content/maps/nightfall_ashroad.json").read_text(encoding="utf-8"))
         fixture = json.loads((repo / "content/maps/phase0_fixture.json").read_text(encoding="utf-8"))
+        legacy_monsters = {"ash_hound", "barkkin", "crown_lord"}
         monster_records = {
             path.stem: json.loads(path.read_text(encoding="utf-8"))
             for path in sorted((repo / "content/monsters").glob("*.json"))
+            if path.stem in legacy_monsters
         }
         self.combat_record = json.loads(
             (repo / "content/combat/ashroad_slice.json").read_text(encoding="utf-8"))
@@ -46,10 +48,12 @@ class Phase6ContentTests(unittest.TestCase):
         self.npc_records = {
             path.stem: json.loads(path.read_text(encoding="utf-8"))
             for path in sorted((repo / "content/npcs").glob("*.json"))
+            if path.stem == "waywatcher"
         }
         self.quest_records = {
             path.stem: json.loads(path.read_text(encoding="utf-8"))
             for path in sorted((repo / "content/quests").glob("*.json"))
+            if path.stem == "ashroad_vigil"
         }
         asset_ids = {detail["preview_asset"], fixture["preview_asset"], "asset.waywatcher"}
         for landmark in detail["layout"]["landmarks"]:

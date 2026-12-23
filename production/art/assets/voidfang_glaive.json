@@ -1,0 +1,49 @@
+{
+  "id": "asset.voidfang_glaive",
+  "display_name": "虚牙长戟",
+  "category": "equipment",
+  "version": 1,
+  "seed": 441,
+  "purpose": "first_continent_relic_weapon",
+  "generator": "continent_weapon",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "grip",
+  "attachment_socket": "weapon_r",
+  "style": "glaive",
+  "tier": "rare",
+  "materials": [
+    "VoidfangMetal",
+    "VoidfangWrap"
+  ],
+  "palette": {
+    "blade": "c9bdea",
+    "blade_light": "f7f0ff",
+    "trim": "c9a85d",
+    "wood": "332b43",
+    "leather": "241d2f",
+    "glow": "e05cff",
+    "deep": "0a0715",
+    "armor": "4b4468",
+    "armor_dark": "231f36"
+  },
+  "geometry": {
+    "shaft_below_grip_m": 0.68,
+    "shaft_above_grip_m": 0.92,
+    "shaft_radius_m": 0.026,
+    "grip_radius_m": 0.032,
+    "blade_length_m": 1.12,
+    "blade_width_m": 0.28,
+    "curve_m": 0.2
+  },
+  "budget": {
+    "triangles": 1600,
+    "materials": 2,
+    "bytes": 520000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.78
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

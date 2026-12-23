@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "quest.embermoon_05_frost_duchess",
+  "map": "map.embermoon_city",
+  "giver_npc": "npc.captain_elowen",
+  "title": "霜鸦冰堡的寒冠",
+  "summary": "霜鸦百夫长封锁了冰堡回廊。突破霜甲卫士，击溃百夫长，为讨伐公爵开路。",
+  "objectives": [
+    {
+      "kind": "kill",
+      "monster": "monster.ice_guard",
+      "count": 4,
+      "label": "击败霜甲卫士"
+    },
+    {
+      "kind": "kill",
+      "monster": "monster.frost_centurion",
+      "count": 1,
+      "label": "击杀霜鸦百夫长"
+    }
+  ],
+  "reward": {
+    "xp": 4800
+  },
+  "dialogue": {
+    "accepted": "冰堡的寒潮往边关压过来了。先折断霜鸦的军旗。",
+    "progress": "卫士仍守着回廊，百夫长还没倒下。",
+    "completed": "霜鸦的军旗落了。王座前的门已经打开。"
+  }
+}

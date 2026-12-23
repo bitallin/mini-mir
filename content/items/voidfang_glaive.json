@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.voidfang_glaive",
+  "display_name": "虚牙长戟",
+  "asset": "asset.voidfang_glaive",
+  "slot": "weapon",
+  "rarity": "rare",
+  "attack_bonus": 98,
+  "starter": false,
+  "trade_peer": "item.eclipse_warblade"
+}

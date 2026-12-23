@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "asset.glacier_greatsword",
+  "display_name": "冰川巨剑",
+  "category": "equipment",
+  "version": 1,
+  "generator": "production/generators/continent_weapon.py",
+  "source": "production/art/assets/glacier_greatsword.json",
+  "texture_spec": "production/art/textures/glacier_greatsword.json",
+  "model": "glacier_greatsword.glb",
+  "manifest": "glacier_greatsword.json",
+  "origin": "grip",
+  "units": "m",
+  "provenance": {
+    "author": "Mini Legend",
+    "license": "internal-original",
+    "usage": "Mini Legend runtime, previews and production review",
+    "restrictions": "Generated from the checked-in specification; no external art, textures or third-party models",
+    "external_sources": []
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null,
+    "notes": "第一大陆 frost 主题原创武器（greatsword/rare，+82 攻击）；待美术评审"
+  },
+  "preview": "docs/reports/phase-2/assets/continent-weapons.png",
+  "import": {
+    "format": "glb",
+    "y_up": true,
+    "fps": 30,
+    "generate_lods": true
+  }
+}

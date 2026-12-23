@@ -80,6 +80,13 @@
         "type": "string",
         "pattern": "^quest\\.[a-z][a-z0-9_]{0,63}$"
       }
+    },
+    "service": {
+      "enum": [
+        "heal",
+        "supply",
+        "trade"
+      ]
     }
   }
 }

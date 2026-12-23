@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.mire_toad",
+  "textures": [
+    {
+      "name": "mire_toad_miretoadhide_albedo.png",
+      "material": "MireToadHide",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 311,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "mire_toad_miretoadhide_orm.png",
+      "material": "MireToadHide",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 314,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "mire_toad_miretoadglow_albedo.png",
+      "material": "MireToadGlow",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "crystal",
+        "seed": 318,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "mire_toad_miretoadglow_orm.png",
+      "material": "MireToadGlow",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 321,
+        "roughness": [
+          0.18,
+          0.4
+        ],
+        "metallic": [
+          0.05,
+          0.18
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

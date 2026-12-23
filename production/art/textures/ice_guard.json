@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.ice_guard",
+  "textures": [
+    {
+      "name": "ice_guard_iceguardplate_albedo.png",
+      "material": "IceGuardPlate",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 332,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "ice_guard_iceguardplate_orm.png",
+      "material": "IceGuardPlate",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 335,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "ice_guard_iceguardcloak_albedo.png",
+      "material": "IceGuardCloak",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 339,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "ice_guard_iceguardcloak_orm.png",
+      "material": "IceGuardCloak",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 342,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    }
+  ]
+}

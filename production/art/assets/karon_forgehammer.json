@@ -1,0 +1,48 @@
+{
+  "id": "asset.karon_forgehammer",
+  "display_name": "卡戎熔炉锤",
+  "category": "equipment",
+  "version": 1,
+  "seed": 424,
+  "purpose": "first_continent_relic_weapon",
+  "generator": "continent_weapon",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "grip",
+  "attachment_socket": "weapon_r",
+  "style": "maul",
+  "tier": "epic",
+  "materials": [
+    "KaronMetal",
+    "KaronWrap"
+  ],
+  "palette": {
+    "blade": "c7cbd0",
+    "blade_light": "fff2da",
+    "trim": "d18b3f",
+    "wood": "493021",
+    "leather": "2c1c17",
+    "glow": "ff7a2a",
+    "deep": "130c0a",
+    "armor": "46474d",
+    "armor_dark": "1f2127"
+  },
+  "geometry": {
+    "shaft_below_grip_m": 0.671,
+    "shaft_above_grip_m": 0.92,
+    "shaft_radius_m": 0.032,
+    "grip_radius_m": 0.038,
+    "blade_length_m": 0.963,
+    "blade_width_m": 0.403
+  },
+  "budget": {
+    "triangles": 1600,
+    "materials": 2,
+    "bytes": 520000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.78
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

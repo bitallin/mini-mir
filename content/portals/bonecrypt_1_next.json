@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.bonecrypt_1_next",
+  "map": "map.bonecrypt_1",
+  "display_name": "蚀骸墓窟 · 主教寝陵",
+  "position_xz": [
+    33,
+    -22
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.bonecrypt_2",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 4
+}

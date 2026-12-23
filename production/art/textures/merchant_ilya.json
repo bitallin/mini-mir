@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.merchant_ilya",
+  "textures": [
+    {
+      "name": "merchant_ilya_ilyarobe_albedo.png",
+      "material": "IlyaRobe",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 353,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "merchant_ilya_ilyarobe_orm.png",
+      "material": "IlyaRobe",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 356,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "merchant_ilya_ilyatrim_albedo.png",
+      "material": "IlyaTrim",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 360,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "merchant_ilya_ilyatrim_orm.png",
+      "material": "IlyaTrim",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 363,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

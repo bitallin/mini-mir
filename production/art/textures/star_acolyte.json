@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.star_acolyte",
+  "textures": [
+    {
+      "name": "star_acolyte_staracolyterobe_albedo.png",
+      "material": "StarAcolyteRobe",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 341,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "star_acolyte_staracolyterobe_orm.png",
+      "material": "StarAcolyteRobe",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 344,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "star_acolyte_staracolytemask_albedo.png",
+      "material": "StarAcolyteMask",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "crystal",
+        "seed": 348,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "star_acolyte_staracolytemask_orm.png",
+      "material": "StarAcolyteMask",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 351,
+        "roughness": [
+          0.18,
+          0.4
+        ],
+        "metallic": [
+          0.05,
+          0.18
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

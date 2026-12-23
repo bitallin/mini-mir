@@ -1,0 +1,83 @@
+{
+  "id": "asset.star_acolyte",
+  "display_name": "星蚀信徒",
+  "category": "monster",
+  "version": 1,
+  "seed": 341,
+  "purpose": "first_continent_normal",
+  "generator": "continent_creature",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "feet_between",
+  "archetype": "humanoid",
+  "materials": [
+    "StarAcolyteRobe",
+    "StarAcolyteMask"
+  ],
+  "palette": {
+    "base": "7b68a9",
+    "base_dark": "423567",
+    "base_light": "b99de3",
+    "armor": "8a80b7",
+    "armor_dark": "4b436d",
+    "armor_light": "e0d6f7",
+    "trim": "e0be70",
+    "cloth": "644b91",
+    "cloth_dark": "392c59",
+    "bone": "e8e0f6",
+    "bone_light": "faf6ff",
+    "glow": "ea72ff",
+    "eye": "92f5ff",
+    "deep": "1d1733",
+    "wood": "5e4f75",
+    "leather": "52466b",
+    "blade": "dcd2f6",
+    "blade_light": "fcf8ff"
+  },
+  "geometry": {
+    "height_m": 1.85,
+    "bulk": 0.95
+  },
+  "look": {
+    "armor": "plate",
+    "head": "hood",
+    "shoulders": "none",
+    "weapon": "staff",
+    "robe": true,
+    "chest_gem": true
+  },
+  "sockets": [],
+  "animations": {
+    "idle": {
+      "frames": 30,
+      "loop": true
+    },
+    "move": {
+      "frames": 30,
+      "loop": true
+    },
+    "attack": {
+      "frames": 24,
+      "loop": false
+    },
+    "hit": {
+      "frames": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 30,
+      "loop": false
+    }
+  },
+  "budget": {
+    "triangles": 5200,
+    "materials": 2,
+    "bones": 48,
+    "bytes": 640000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.78
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

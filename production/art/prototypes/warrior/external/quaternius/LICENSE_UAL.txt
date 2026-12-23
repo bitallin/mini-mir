@@ -1,0 +1,7 @@
+Universal Animation Library (Standard) - CC0 1.0 Universal (CC0 1.0)
+Public Domain Dedication - https://creativecommons.org/publicdomain/zero/1.0/
+Models/animations by Quaternius - https://www.patreon.com/quaternius
+
+Source: https://quaternius.com/packs/universalanimationlibrary.html
+Mirror used for acquisition: https://github.com/TM-fez/postapoc3-play
+  models/anims.glb (29 clips, meshes removed; root motion stripped at load time by this prototype)

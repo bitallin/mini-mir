@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.void_crawler",
+  "display_name": "虚空爬行者",
+  "asset": "asset.void_crawler",
+  "stats": {
+    "max_hp": 1750,
+    "attack_damage": 80,
+    "move_speed_mps": 2.6,
+    "aggro_radius_m": 5.6,
+    "leash_radius_m": 9.5,
+    "attack_range_m": 1.9,
+    "attack_radius_m": 2.2,
+    "attack_half_angle_deg": 34,
+    "body_radius_m": 0.55,
+    "standoff_radius_m": 1.45
+  },
+  "timings": {
+    "telegraph_ticks": 12,
+    "recover_ticks": 14,
+    "respawn_ticks": 200
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "id": "asset.bishop_morgen",
+  "display_name": "莫尔根主教",
+  "category": "monster",
+  "version": 1,
+  "seed": 304,
+  "purpose": "first_continent_dungeon_boss",
+  "generator": "continent_creature",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "feet_between",
+  "archetype": "humanoid",
+  "materials": [
+    "MorgenArmor",
+    "MorgenCloth"
+  ],
+  "palette": {
+    "base": "8494a3",
+    "base_dark": "485663",
+    "base_light": "b7c6d4",
+    "armor": "a5b4c4",
+    "armor_dark": "56687c",
+    "armor_light": "e3eef6",
+    "trim": "7fd4b4",
+    "cloth": "6a5b8e",
+    "cloth_dark": "3e3559",
+    "bone": "ece3ca",
+    "bone_light": "fdf6e2",
+    "glow": "67e0c2",
+    "eye": "8ff5d8",
+    "deep": "1b212b",
+    "wood": "765846",
+    "leather": "6e574e",
+    "blade": "e0e8ee",
+    "blade_light": "f7fcff"
+  },
+  "geometry": {
+    "height_m": 2.6,
+    "bulk": 1.05
+  },
+  "look": {
+    "armor": "plate",
+    "head": "hood",
+    "shoulders": "round",
+    "weapon": "scepter",
+    "robe": true,
+    "cape": true,
+    "halo": true,
+    "chest_gem": true
+  },
+  "sockets": [],
+  "animations": {
+    "idle": {
+      "frames": 30,
+      "loop": true
+    },
+    "move": {
+      "frames": 30,
+      "loop": true
+    },
+    "attack": {
+      "frames": 24,
+      "loop": false
+    },
+    "hit": {
+      "frames": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 30,
+      "loop": false
+    }
+  },
+  "budget": {
+    "triangles": 8000,
+    "materials": 2,
+    "bones": 48,
+    "bytes": 1300000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.78
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

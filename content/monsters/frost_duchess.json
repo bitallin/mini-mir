@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "monster.frost_duchess",
+  "display_name": "伊瑟琳·霜鸦公爵",
+  "asset": "asset.frost_duchess",
+  "stats": {
+    "max_hp": 13800,
+    "attack_damage": 104,
+    "move_speed_mps": 1.8,
+    "aggro_radius_m": 7.0,
+    "leash_radius_m": 12.0,
+    "attack_range_m": 2.9,
+    "attack_radius_m": 3.7,
+    "attack_half_angle_deg": 48,
+    "body_radius_m": 1.05,
+    "standoff_radius_m": 1.65
+  },
+  "timings": {
+    "telegraph_ticks": 28,
+    "recover_ticks": 26,
+    "respawn_ticks": 1140
+  },
+  "boss": {
+    "enrage_hp_percent": 50,
+    "enrage_move_speed_multiplier": 1.25,
+    "enrage_damage_multiplier": 1.45,
+    "coop_radius_m": 16,
+    "nova_every_attacks": 3,
+    "nova_radius_m": 4.9,
+    "nova_damage_multiplier": 1.5,
+    "nova_bonus_ticks": 8
+  }
+}

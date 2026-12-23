@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.forge_overseer",
+  "display_name": "熔炉监工",
+  "asset": "asset.forge_overseer",
+  "stats": {
+    "max_hp": 2700,
+    "attack_damage": 62,
+    "move_speed_mps": 1.7,
+    "aggro_radius_m": 6.0,
+    "leash_radius_m": 10.0,
+    "attack_range_m": 2.4,
+    "attack_radius_m": 3.0,
+    "attack_half_angle_deg": 44,
+    "body_radius_m": 0.85,
+    "standoff_radius_m": 1.6
+  },
+  "timings": {
+    "telegraph_ticks": 24,
+    "recover_ticks": 26,
+    "respawn_ticks": 520
+  }
+}

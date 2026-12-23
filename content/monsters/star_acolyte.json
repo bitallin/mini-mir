@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.star_acolyte",
+  "display_name": "星蚀信徒",
+  "asset": "asset.star_acolyte",
+  "stats": {
+    "max_hp": 1950,
+    "attack_damage": 84,
+    "move_speed_mps": 1.9,
+    "aggro_radius_m": 5.4,
+    "leash_radius_m": 9.0,
+    "attack_range_m": 2.2,
+    "attack_radius_m": 2.6,
+    "attack_half_angle_deg": 36,
+    "body_radius_m": 0.55,
+    "standoff_radius_m": 1.5
+  },
+  "timings": {
+    "telegraph_ticks": 16,
+    "recover_ticks": 18,
+    "respawn_ticks": 220
+  }
+}

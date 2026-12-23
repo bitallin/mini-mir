@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.bogfang_cleaver",
+  "display_name": "沼牙劈刀",
+  "asset": "asset.bogfang_cleaver",
+  "slot": "weapon",
+  "rarity": "rare",
+  "attack_bonus": 28,
+  "starter": false,
+  "trade_peer": "item.lily_reaper"
+}

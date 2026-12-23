@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "npc.merchant_ilya",
+  "display_name": "行商·伊莉亚",
+  "title": "月井集货商",
+  "map": "map.embermoon_city",
+  "asset": "asset.merchant_ilya",
+  "position_xz": [
+    24,
+    8
+  ],
+  "facing_xz": [
+    -1.0,
+    0.0
+  ],
+  "interaction_radius_m": 2.8,
+  "quests": [],
+  "service": "trade"
+}

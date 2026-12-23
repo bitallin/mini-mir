@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.gravewarden_axe",
+  "display_name": "守墓战斧",
+  "asset": "asset.gravewarden_axe",
+  "slot": "weapon",
+  "rarity": "rare",
+  "attack_bonus": 18,
+  "starter": false,
+  "trade_peer": "item.cryptbone_blade"
+}

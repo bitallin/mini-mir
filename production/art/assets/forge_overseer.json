@@ -1,0 +1,82 @@
+{
+  "id": "asset.forge_overseer",
+  "display_name": "熔炉监工",
+  "category": "monster",
+  "version": 1,
+  "seed": 323,
+  "purpose": "first_continent_elite",
+  "generator": "continent_creature",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "feet_between",
+  "archetype": "humanoid",
+  "materials": [
+    "ForgeOverseerPlate",
+    "ForgeOverseerLeather"
+  ],
+  "palette": {
+    "base": "9a644a",
+    "base_dark": "57382c",
+    "base_light": "cc8f62",
+    "armor": "8f93a5",
+    "armor_dark": "4c505e",
+    "armor_light": "d3d6e4",
+    "trim": "e6ab55",
+    "cloth": "885043",
+    "cloth_dark": "4c2d27",
+    "bone": "ecdcbb",
+    "bone_light": "fcf1d3",
+    "glow": "ff9145",
+    "eye": "ffc46b",
+    "deep": "241715",
+    "wood": "80583a",
+    "leather": "6a4f41",
+    "blade": "dfe3e9",
+    "blade_light": "fff6e0"
+  },
+  "geometry": {
+    "height_m": 2.15,
+    "bulk": 1.3
+  },
+  "look": {
+    "armor": "plate",
+    "head": "helm",
+    "shoulders": "horns",
+    "weapon": "maul",
+    "shield": true
+  },
+  "sockets": [],
+  "animations": {
+    "idle": {
+      "frames": 30,
+      "loop": true
+    },
+    "move": {
+      "frames": 30,
+      "loop": true
+    },
+    "attack": {
+      "frames": 24,
+      "loop": false
+    },
+    "hit": {
+      "frames": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 30,
+      "loop": false
+    }
+  },
+  "budget": {
+    "triangles": 6400,
+    "materials": 2,
+    "bones": 48,
+    "bytes": 850000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.78
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

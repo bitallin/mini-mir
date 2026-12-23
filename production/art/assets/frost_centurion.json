@@ -1,0 +1,83 @@
+{
+  "id": "asset.frost_centurion",
+  "display_name": "霜鸦百夫长",
+  "category": "monster",
+  "version": 1,
+  "seed": 333,
+  "purpose": "first_continent_elite",
+  "generator": "continent_creature",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "feet_between",
+  "archetype": "humanoid",
+  "materials": [
+    "FrostCenturionPlate",
+    "FrostCenturionFur"
+  ],
+  "palette": {
+    "base": "77a1c3",
+    "base_dark": "3e5c79",
+    "base_light": "b5d6f1",
+    "armor": "acc4dc",
+    "armor_dark": "546e88",
+    "armor_light": "f0f9ff",
+    "trim": "cbe8fa",
+    "cloth": "597b9f",
+    "cloth_dark": "344d6c",
+    "bone": "edf4f6",
+    "bone_light": "feffff",
+    "glow": "a6e9ff",
+    "eye": "d0f8ff",
+    "deep": "1a2839",
+    "wood": "735d4e",
+    "leather": "5d5452",
+    "blade": "d3ebfa",
+    "blade_light": "faffff"
+  },
+  "geometry": {
+    "height_m": 2.3,
+    "bulk": 1.2
+  },
+  "look": {
+    "armor": "plate",
+    "head": "winged",
+    "shoulders": "spikes",
+    "weapon": "greatsword",
+    "shield": true,
+    "cape": true
+  },
+  "sockets": [],
+  "animations": {
+    "idle": {
+      "frames": 30,
+      "loop": true
+    },
+    "move": {
+      "frames": 30,
+      "loop": true
+    },
+    "attack": {
+      "frames": 24,
+      "loop": false
+    },
+    "hit": {
+      "frames": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 30,
+      "loop": false
+    }
+  },
+  "budget": {
+    "triangles": 6400,
+    "materials": 2,
+    "bones": 48,
+    "bytes": 850000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.78
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.crypt_spider",
+  "display_name": "蚀网蛛",
+  "asset": "asset.crypt_spider",
+  "stats": {
+    "max_hp": 140,
+    "attack_damage": 12,
+    "move_speed_mps": 2.5,
+    "aggro_radius_m": 5.0,
+    "leash_radius_m": 7.5,
+    "attack_range_m": 1.6,
+    "attack_radius_m": 1.85,
+    "attack_half_angle_deg": 32,
+    "body_radius_m": 0.5,
+    "standoff_radius_m": 1.4
+  },
+  "timings": {
+    "telegraph_ticks": 10,
+    "recover_ticks": 12,
+    "respawn_ticks": 160
+  }
+}

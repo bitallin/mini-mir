@@ -10,9 +10,6 @@ import tempfile
 import zlib
 from pathlib import Path
 
-from jsonschema import Draft202012Validator
-from jsonschema.exceptions import SchemaError, ValidationError
-
 POWER_OF_TWO = {64, 128, 256, 512, 1024}
 ALBEDO_TYPES = {"cloth", "leather", "metal", "stone", "wood", "crystal"}
 
@@ -214,6 +211,9 @@ def render_texture(entry):
 
 
 def load_texture_specs(repo_root):
+    from jsonschema import Draft202012Validator
+    from jsonschema.exceptions import SchemaError, ValidationError
+
     repo_root = Path(repo_root).resolve()
     schema_path = repo_root / "shared/schemas/texture-spec.schema.json"
     schema = read_json(schema_path)

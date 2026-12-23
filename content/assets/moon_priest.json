@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "asset.moon_priest",
+  "display_name": "月井祭司",
+  "category": "monster",
+  "version": 1,
+  "generator": "production/generators/continent_creature.py",
+  "source": "production/art/assets/moon_priest.json",
+  "texture_spec": "production/art/textures/moon_priest.json",
+  "model": "moon_priest.glb",
+  "manifest": "moon_priest.json",
+  "origin": "feet_between",
+  "units": "m",
+  "provenance": {
+    "author": "Mini Legend",
+    "license": "internal-original",
+    "usage": "Mini Legend runtime, previews and production review",
+    "restrictions": "Generated from the checked-in specification; no external art, textures or third-party models",
+    "external_sources": []
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null,
+    "notes": "第一大陆原创程序化资产（humanoid）：深渊月井精英：骨冠骷髅祭司、骨杖与紫色光轮；待美术评审"
+  },
+  "preview": "docs/reports/phase-2/assets/continent-monsters.png",
+  "import": {
+    "format": "glb",
+    "y_up": true,
+    "fps": 30,
+    "generate_lods": true
+  }
+}

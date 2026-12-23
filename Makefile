@@ -19,6 +19,8 @@ WORLD_LOAD_ARGS ?=
 WORLD_LOAD_POSTGRES_ARGS ?=
 WORLDLOAD := $(abspath $(OUT)/bin/worldload)
 PHASE7PROBE := $(abspath $(OUT)/bin/phase7probe)
+CONTINENTPROBE := $(abspath $(OUT)/bin/continentprobe)
+CONTINENT_ARGS ?=
 OPSADMIN := $(abspath $(OUT)/bin/opsadmin)
 ANDROID_JAVA ?= $(JAVA_HOME)
 ANDROID_SDK ?= $(ANDROID_HOME)
@@ -31,11 +33,11 @@ ASSET_DIR := $(CLIENT)/assets/generated
 ASSET := $(ASSET_DIR)/phase0_beacon.glb
 ASSET_REPORT := $(OUT)/assets/phase0_beacon.json
 MAP_SCHEMA := shared/schemas/map.schema.json
-MAPS ?= nightfall_ashroad crown_sanctum
+MAPS ?= nightfall_ashroad crown_sanctum embermoon_city embermoon_wilds bonecrypt_1 bonecrypt_2 drowned_mire_1 drowned_mire_2 drowned_mire_3 cinder_forge_1 cinder_forge_2 cinder_forge_3 frostcrow_keep_1 frostcrow_keep_2 frostcrow_keep_3 abyssal_moonwell_1 abyssal_moonwell_2 abyssal_moonwell_3 abyssal_moonwell_4
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset map-scene phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check phase7-e2e phase7-check phase7probe-build worldload-build opsadmin-build phase8-e2e phase8-check
+.PHONY: check doctor asset map-scene phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle warrior-prototype warrior-prototype-test content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check phase7-e2e phase7-check phase7probe-build worldload-build opsadmin-build phase8-e2e phase8-check continentprobe-build continent-e2e continent-check
 check: doctor content-test phase2-asset-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -48,7 +50,8 @@ asset:
 map-scene:
 	mkdir -p "$(ASSET_DIR)/maps" "$(OUT)/phase2-map"
 	for map in $(MAPS); do \
-		"$(BLENDER_BIN)" --background --factory-startup --python-exit-code 1 --python production/generators/map_scene.py -- \
+		gen=$$("$(PYTHON_BIN)" -c "import json; print(json.load(open('production/art/maps/$$map.json'))['generator'])"); \
+		"$(BLENDER_BIN)" --background --factory-startup --python-exit-code 1 --python "$$gen" -- \
 			"content/maps/$$map.json" "production/art/maps/$$map.json" \
 			"$(ASSET_DIR)/maps/$$map.glb" "$(OUT)/phase2-map/$$map-report.json" || exit 1; \
 	done
@@ -71,6 +74,13 @@ phase2-3-preview:
 phase2-4-preview:
 	RENDERER="$(RENDERER)" GODOT_BIN="$(GODOT_BIN)" BLENDER_BIN="$(BLENDER_BIN)" PYTHON_BIN="$(abspath $(PYTHON_BIN))" \
 		xvfb-run -a -s '-screen 0 1280x800x24' production/art/phase2_4/capture.sh "$(OUT)/phase2-4-preview"
+
+warrior-prototype:
+	RENDERER="$(RENDERER)" GODOT_BIN="$(GODOT_BIN)" BLENDER_BIN="$(BLENDER_BIN)" PYTHON_BIN="$(abspath $(PYTHON_BIN))" \
+		xvfb-run -a -s '-screen 0 1280x800x24' production/art/prototypes/warrior/capture.sh "$(OUT)/warrior-prototype"
+
+warrior-prototype-test:
+	BLENDER_BIN="$(BLENDER_BIN)" "$(PYTHON_BIN)" -m unittest discover -s tools/asset_pipeline -p 'test_warrior_prototype.py' -v
 
 phase2-change-cycle:
 	"$(PYTHON_BIN)" tools/asset_pipeline/change_cycle.py --blender "$(BLENDER_BIN)" --godot "$(GODOT_BIN)" --out "$(OUT)/phase2-assets/change-cycle"
@@ -200,6 +210,18 @@ phase7-e2e: client-import server-build phase7probe-build
 
 phase7-check:
 	tools/development/phase7-check.sh
+
+continentprobe-build:
+	mkdir -p "$(OUT)/bin"
+	cd apps/server && CGO_ENABLED=0 GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" build -trimpath -o "$(CONTINENTPROBE)" ./cmd/continentprobe
+
+continent-e2e: client-import server-build continentprobe-build
+	xvfb-run -a -s '-screen 0 1280x800x24' "$(PYTHON_BIN)" tools/first_continent/check.py \
+		--godot "$(GODOT_BIN)" --project "$(CLIENT)" --server "$(SERVER)" --content "$(SERVER_CONTENT)" \
+		--probe "$(CONTINENTPROBE)" --output "$(abspath $(OUT))/first-continent" $(CONTINENT_ARGS)
+
+continent-check:
+	tools/development/continent-check.sh
 
 opsadmin-build:
 	mkdir -p "$(OUT)/bin"

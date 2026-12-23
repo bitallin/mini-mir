@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "quest.embermoon_02_crypt_captain",
+  "map": "map.embermoon_city",
+  "giver_npc": "npc.captain_elowen",
+  "title": "蚀骸墓窟的号令",
+  "summary": "蚀骸队长在墓窟深处整编亡者。进入蚀骸墓窟，击杀它并清理蚀网蛛。",
+  "objectives": [
+    {
+      "kind": "kill",
+      "monster": "monster.crypt_spider",
+      "count": 4,
+      "label": "清理蚀网蛛"
+    },
+    {
+      "kind": "kill",
+      "monster": "monster.bone_captain",
+      "count": 1,
+      "label": "击杀蚀骸队长"
+    }
+  ],
+  "reward": {
+    "xp": 420
+  },
+  "dialogue": {
+    "accepted": "墓窟里的骨甲声整夜没停。去把领头的那个带回来。",
+    "progress": "蚀网蛛还在结网，蚀骸队长也还站着。",
+    "completed": "骨甲散架的声音真好听。墓窟暂时安静了。"
+  }
+}

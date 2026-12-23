@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.abyss_moonlord",
+  "textures": [
+    {
+      "name": "abyss_moonlord_moonlordplate_albedo.png",
+      "material": "MoonlordPlate",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 344,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "abyss_moonlord_moonlordplate_orm.png",
+      "material": "MoonlordPlate",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 347,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "abyss_moonlord_moonlordvoid_albedo.png",
+      "material": "MoonlordVoid",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "crystal",
+        "seed": 351,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "abyss_moonlord_moonlordvoid_orm.png",
+      "material": "MoonlordVoid",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 354,
+        "roughness": [
+          0.18,
+          0.4
+        ],
+        "metallic": [
+          0.05,
+          0.18
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

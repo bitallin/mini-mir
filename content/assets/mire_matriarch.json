@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "asset.mire_matriarch",
+  "display_name": "沼泽母后",
+  "category": "monster",
+  "version": 1,
+  "generator": "production/generators/continent_creature.py",
+  "source": "production/art/assets/mire_matriarch.json",
+  "texture_spec": "production/art/textures/mire_matriarch.json",
+  "model": "mire_matriarch.glb",
+  "manifest": "mire_matriarch.json",
+  "origin": "feet_between",
+  "units": "m",
+  "provenance": {
+    "author": "Mini Legend",
+    "license": "internal-original",
+    "usage": "Mini Legend runtime, previews and production review",
+    "restrictions": "Generated from the checked-in specification; no external art, textures or third-party models",
+    "external_sources": []
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null,
+    "notes": "第一大陆原创程序化资产（toad）：沉雾水陵首领：冠冕巨蟾，腹囊鼓胀、冠刺燃着沼光；待美术评审"
+  },
+  "preview": "docs/reports/phase-2/assets/continent-bosses.png",
+  "import": {
+    "format": "glb",
+    "y_up": true,
+    "fps": 30,
+    "generate_lods": true
+  }
+}

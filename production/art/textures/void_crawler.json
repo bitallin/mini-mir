@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.void_crawler",
+  "textures": [
+    {
+      "name": "void_crawler_voidcrawlershell_albedo.png",
+      "material": "VoidCrawlerShell",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "stone",
+        "seed": 342,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "void_crawler_voidcrawlershell_orm.png",
+      "material": "VoidCrawlerShell",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 345,
+        "roughness": [
+          0.64,
+          0.9
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.8,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "void_crawler_voidcrawlerglow_albedo.png",
+      "material": "VoidCrawlerGlow",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "crystal",
+        "seed": 349,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "void_crawler_voidcrawlerglow_orm.png",
+      "material": "VoidCrawlerGlow",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 352,
+        "roughness": [
+          0.18,
+          0.4
+        ],
+        "metallic": [
+          0.05,
+          0.18
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

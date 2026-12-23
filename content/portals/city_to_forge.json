@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.city_to_forge",
+  "map": "map.embermoon_city",
+  "display_name": "熔脊深坑 · 入口",
+  "position_xz": [
+    0,
+    -28.4
+  ],
+  "radius_m": 1.7,
+  "target_map": "map.cinder_forge_1",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 10
+}

@@ -272,6 +272,7 @@ def validate_reachability(path, layout, record):
 
 def validate_layout(path, record, manifests, asset_dir):
     layout = record["layout"]
+    kind = layout.get("kind", "legacy")
     assets = {}
 
     def fail(message):
@@ -282,7 +283,10 @@ def validate_layout(path, record, manifests, asset_dir):
             fail(message)
 
     # Unique logical IDs across every placed collection.
-    identifiers = [layout["safe_zone"]["id"], layout["boss_arena"]["id"]]
+    arena = layout.get("boss_arena")
+    identifiers = [layout["safe_zone"]["id"]]
+    if arena is not None:
+        identifiers.append(arena["id"])
     for collection in ("walkable_areas", "blockers", "anchors", "landmarks", "roads", "slots", "occluders", "routes", "portals"):
         identifiers.extend(entry["id"] for entry in layout.get(collection, []))
     seen = set()
@@ -335,24 +339,25 @@ def validate_layout(path, record, manifests, asset_dir):
     check(math.hypot(spawn_anchor["position_xz"][0] - spawn[0], spawn_anchor["position_xz"][1] - spawn[1]) <= 0.01,
           "spawn anchor must match spawn_xz_m")
 
-    arena = layout["boss_arena"]
-    check(all(abs(size - 24.0) <= 2.0 for size in arena["size_m"]),
-          f"boss arena size {arena['size_m']} must stay near 24 x 24 m")
-    ax, az = arena["center_xz"]
-    half_x, half_z = arena["size_m"][0] * 0.5, arena["size_m"][1] * 0.5
-    check(in_bounds(record, ax - half_x, az - half_z) and in_bounds(record, ax + half_x, az + half_z),
-          "boss arena lies outside map bounds")
-    check(len(arena["entry_anchor_ids"]) >= 2, "boss arena needs at least two entry anchors")
     entry_anchors = {}
-    for entry_id in arena["entry_anchor_ids"]:
-        check(entry_id in anchors, f"boss arena references unknown {entry_id}")
-        anchor = anchors[entry_id]
-        check(anchor["role"] == "arena_entry", f"{entry_id} must have role arena_entry")
-        ex, ez = anchor["position_xz"]
-        check(abs(ex - ax) <= half_x + 0.75 and abs(ez - az) <= half_z + 0.75,
-              f"{entry_id} must sit on the boss arena edge")
-        check(walkable_contains(layout, ex, ez, 0.05), f"{entry_id} is not on walkable ground")
-        entry_anchors[entry_id] = anchor
+    ax = az = half_x = half_z = 0.0
+    if arena is not None:
+        check(all(abs(size - 24.0) <= 2.0 for size in arena["size_m"]),
+              f"boss arena size {arena['size_m']} must stay near 24 x 24 m")
+        ax, az = arena["center_xz"]
+        half_x, half_z = arena["size_m"][0] * 0.5, arena["size_m"][1] * 0.5
+        check(in_bounds(record, ax - half_x, az - half_z) and in_bounds(record, ax + half_x, az + half_z),
+              "boss arena lies outside map bounds")
+        check(len(arena["entry_anchor_ids"]) >= 2, "boss arena needs at least two entry anchors")
+        for entry_id in arena["entry_anchor_ids"]:
+            check(entry_id in anchors, f"boss arena references unknown {entry_id}")
+            anchor = anchors[entry_id]
+            check(anchor["role"] == "arena_entry", f"{entry_id} must have role arena_entry")
+            ex, ez = anchor["position_xz"]
+            check(abs(ex - ax) <= half_x + 0.75 and abs(ez - az) <= half_z + 0.75,
+                  f"{entry_id} must sit on the boss arena edge")
+            check(walkable_contains(layout, ex, ez, 0.05), f"{entry_id} is not on walkable ground")
+            entry_anchors[entry_id] = anchor
 
     roads_by_kind = {}
     for road in layout["roads"]:
@@ -361,8 +366,8 @@ def validate_layout(path, record, manifests, asset_dir):
             check(in_bounds(record, x, z), f"{road['id']} point {[x, z]} lies outside bounds")
         for x, z in sample_polyline(road["points_xz"]):
             check(walkable_contains(layout, x, z, 0.05), f"{road['id']} leaves walkable ground at {[round(x, 2), round(z, 2)]}")
-    for kind in ("camp", "main", "side"):
-        check(len(roads_by_kind.get(kind, [])) >= 1, f"layout needs a {kind} road")
+    for road_kind in ("camp", "main", "side"):
+        check(len(roads_by_kind.get(road_kind, [])) >= 1, f"layout needs a {road_kind} road")
     main_roads = roads_by_kind["main"]
     side_roads = roads_by_kind["side"]
     junctions = [anchor for anchor in layout["anchors"] if anchor["role"] == "junction"]
@@ -374,16 +379,17 @@ def validate_layout(path, record, manifests, asset_dir):
                      and road_distance_to_anchor(side_roads, anchor) <= 0.75
                      for anchor in junctions)
     check(fork_found, "main and side roads must meet at a junction anchor")
-    main_entries = {entry_id for entry_id, anchor in entry_anchors.items()
-                    if min(polyline_distance(anchor["position_xz"][0], anchor["position_xz"][1], road["points_xz"])
-                           for road in main_roads) <= 0.75}
-    side_entries = {entry_id for entry_id, anchor in entry_anchors.items()
-                    if min(polyline_distance(anchor["position_xz"][0], anchor["position_xz"][1], road["points_xz"])
-                           for road in side_roads) <= 0.75}
-    check(bool(main_entries), "main road must reach a boss arena entry anchor")
-    check(bool(side_entries), "side road must reach a boss arena entry anchor")
-    check(any(first != second for first in main_entries for second in side_entries),
-          "main and side loops must approach the boss arena through distinct entries")
+    if arena is not None:
+        main_entries = {entry_id for entry_id, anchor in entry_anchors.items()
+                        if min(polyline_distance(anchor["position_xz"][0], anchor["position_xz"][1], road["points_xz"])
+                               for road in main_roads) <= 0.75}
+        side_entries = {entry_id for entry_id, anchor in entry_anchors.items()
+                        if min(polyline_distance(anchor["position_xz"][0], anchor["position_xz"][1], road["points_xz"])
+                               for road in side_roads) <= 0.75}
+        check(bool(main_entries), "main road must reach a boss arena entry anchor")
+        check(bool(side_entries), "side road must reach a boss arena entry anchor")
+        check(any(first != second for first in main_entries for second in side_entries),
+              "main and side loops must approach the boss arena through distinct entries")
 
     occluder_tags = set()
     for occluder in layout["occluders"]:
@@ -412,8 +418,9 @@ def validate_layout(path, record, manifests, asset_dir):
             _, digest = resolve_asset(landmark["asset"], manifests, asset_dir)
             assets[landmark["asset"]] = digest
         landmark_kinds.setdefault(landmark["kind"], []).append(landmark)
-    check(len(landmark_kinds.get("gate", [])) >= 1, "layout needs an old gate landmark")
-    check(len(landmark_kinds.get("altar", [])) >= 1, "layout needs a root-crown altar landmark")
+    check(len(landmark_kinds.get("gate", [])) >= 1, "layout needs a gate landmark")
+    if kind == "legacy":
+        check(len(landmark_kinds.get("altar", [])) >= 1, "layout needs a root-crown altar landmark")
 
     for route in layout["routes"]:
         for x, z in route["points_xz"]:
@@ -425,7 +432,8 @@ def validate_layout(path, record, manifests, asset_dir):
                 check(blocker_distance(x, z, blocker) > radius + 1e-6,
                       f"{route['id']} at {[round(x, 2), round(z, 2)]} collides with {blocker['id']}")
     route_kinds = {route["kind"] for route in layout["routes"]}
-    for required in ("exit", "return", "loop_main", "loop_side"):
+    required_routes = ("exit", "return") if kind == "city" else ("exit", "return", "loop_main", "loop_side")
+    for required in required_routes:
         check(required in route_kinds, f"routes must include kind {required}")
 
     encounter_slots = []
@@ -436,6 +444,18 @@ def validate_layout(path, record, manifests, asset_dir):
         check(walkable_contains(layout, x, z, 0.05), f"{slot['id']} is not on walkable ground")
         for blocker in layout["blockers"]:
             check(blocker_distance(x, z, blocker) > radius + 1e-6, f"{slot['id']} overlaps {blocker['id']}")
+        roam_points = slot.get("roam_points_xz", [])
+        if roam_points:
+            check(slot["kind"] == "boss", f"{slot['id']} roam_points_xz are only valid on boss slots")
+            for index, point in enumerate(roam_points):
+                rx, rz = point
+                check(in_bounds(record, rx, rz), f"{slot['id']} roam point {index} lies outside bounds")
+                check(walkable_clear(layout, rx, rz, radius), f"{slot['id']} roam point {index} is not clear walkable ground")
+                check(point_in_polygon(rx, rz, layout["safe_zone"]["polygon_xz"]) is False,
+                      f"{slot['id']} roam point {index} must sit outside the safe zone")
+                for blocker in layout["blockers"]:
+                    check(blocker_distance(rx, rz, blocker) > radius + 0.2,
+                          f"{slot['id']} roam point {index} overlaps {blocker['id']}")
         total = 0
         for entry in slot["roster"]:
             _, digest = resolve_asset(entry["asset"], manifests, asset_dir)
@@ -446,25 +466,49 @@ def validate_layout(path, record, manifests, asset_dir):
             encounter_slots.append(slot)
         elif slot["kind"] == "boss":
             check(total == 1, f"{slot['id']} boss slot must contain exactly one boss, got {total}")
-            check(abs(x - ax) <= half_x and abs(z - az) <= half_z, f"{slot['id']} must lie inside the boss arena")
+            if arena is not None:
+                check(abs(x - ax) <= half_x and abs(z - az) <= half_z, f"{slot['id']} must lie inside the boss arena")
             boss_slots.append(slot)
-    check(len(boss_slots) == 1, "layout needs exactly one boss slot")
-    check(len(encounter_slots) >= 2, "layout needs at least two encounter slots")
-    first_slots = [slot for slot in encounter_slots if slot.get("first_encounter")]
-    check(len(first_slots) == 1, "layout needs exactly one first_encounter slot")
-    first_slot = first_slots[0]
-    gate_distance = min(math.hypot(first_slot["position_xz"][0] - landmark["position_xz"][0],
-                                   first_slot["position_xz"][1] - landmark["position_xz"][1])
-                        for landmark in landmark_kinds["gate"])
-    check(18.0 <= gate_distance <= 24.0,
-          f"first encounter is {gate_distance:.2f} m from the gate; expected 18-24 m")
+    if kind == "city":
+        check(not encounter_slots and not boss_slots, "city layouts must not place hostile monster slots")
+        check(arena is None, "city layouts must not declare a boss arena")
+    elif kind == "wild":
+        check(arena is None, "wild layouts use roaming boss slots instead of a fixed boss arena")
+        check(len(boss_slots) >= 1, "wild layouts need at least one field boss slot")
+        check(len(encounter_slots) >= 4, "wild layouts need at least four encounter slots")
+        check(len([slot for slot in encounter_slots if slot.get("first_encounter")]) <= 1,
+              "layout can mark at most one first_encounter slot")
+    elif kind == "dungeon":
+        check(len(boss_slots) == (1 if arena is not None else 0),
+              "dungeon floors need one boss slot exactly when they have a boss arena")
+        check(len(encounter_slots) >= 2, "dungeon layouts need at least two encounter slots")
+        check(len([slot for slot in encounter_slots if slot.get("first_encounter")]) == 1,
+              "dungeon layouts need exactly one first_encounter slot")
+    else:
+        check(len(boss_slots) == 1, "layout needs exactly one boss slot")
+        check(len(encounter_slots) >= 2, "layout needs at least two encounter slots")
+    if kind in ("legacy", "dungeon") and arena is not None:
+        first_slots = [slot for slot in encounter_slots if slot.get("first_encounter")]
+        if kind == "legacy":
+            check(len(first_slots) == 1, "layout needs exactly one first_encounter slot")
+        if first_slots:
+            gate_distance = min(math.hypot(first_slots[0]["position_xz"][0] - landmark["position_xz"][0],
+                                           first_slots[0]["position_xz"][1] - landmark["position_xz"][1])
+                                for landmark in landmark_kinds["gate"])
+            if kind == "legacy":
+                check(18.0 <= gate_distance <= 24.0,
+                      f"first encounter is {gate_distance:.2f} m from the gate; expected 18-24 m")
     for slot in encounter_slots:
         distances = [math.hypot(slot["position_xz"][0] - other["position_xz"][0],
                                 slot["position_xz"][1] - other["position_xz"][1])
                      for other in encounter_slots if other is not slot]
         nearest = min(distances) if distances else 0.0
-        check(12.0 <= nearest <= 18.0,
-              f"{slot['id']} nearest encounter group is {nearest:.2f} m away; expected 12-18 m")
+        if kind == "legacy":
+            check(12.0 <= nearest <= 18.0,
+                  f"{slot['id']} nearest encounter group is {nearest:.2f} m away; expected 12-18 m")
+        else:
+            check(nearest >= 8.0,
+                  f"{slot['id']} nearest encounter group is {nearest:.2f} m away; expected at least 8 m")
         check(slot["group_radius_m"] <= nearest * 0.5 + 1e-6,
               f"{slot['id']} group radius overlaps a neighbouring group")
 
@@ -504,14 +548,14 @@ def validate_layout(path, record, manifests, asset_dir):
         x, z = portal["position_xz"]
         check(in_bounds(record, x, z), f"{portal['id']} lies outside bounds")
         check(walkable_contains(layout, x, z, 0.05), f"{portal['id']} is not on walkable ground")
-        check(point_in_polygon(x, z, layout["safe_zone"]["polygon_xz"]),
-              f"{portal['id']} must sit inside the safe zone")
+        if kind in ("legacy", "city"):
+            check(point_in_polygon(x, z, layout["safe_zone"]["polygon_xz"]),
+                  f"{portal['id']} must sit inside the safe zone")
         for blocker in layout["blockers"]:
             check(blocker_distance(x, z, blocker) > radius + 0.2, f"{portal['id']} overlaps {blocker['id']}")
 
     validate_reachability(path, layout, record)
     return assets
-
 
 def walkable_clear(layout, x, z, margin=0.0):
     for area in layout["walkable_areas"]:
@@ -582,6 +626,19 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
             raise ValueError(f"{path}: stats: standoff_radius_m must reach body_radius_m")
         if stats["standoff_radius_m"] > stats["attack_range_m"]:
             raise ValueError(f"{path}: stats: standoff_radius_m must not exceed attack_range_m")
+        shape = stats.get("shape", "cone")
+        if shape == "ring" and stats["attack_half_angle_deg"] < 175.0:
+            raise ValueError(f"{path}: stats: ring attacks need attack_half_angle_deg 180")
+        if shape == "cone" and stats["attack_half_angle_deg"] >= 90.0:
+            raise ValueError(f"{path}: stats: cone attacks must stay below 90 degrees")
+        boss = record.get("boss")
+        if boss:
+            has_nova = "nova_every_attacks" in boss
+            for key in ("nova_radius_m", "nova_damage_multiplier"):
+                if has_nova and key not in boss:
+                    raise ValueError(f"{path}: boss.{key} is required with nova_every_attacks")
+            if has_nova and boss["nova_radius_m"] < stats["attack_range_m"]:
+                raise ValueError(f"{path}: boss.nova_radius_m must reach attack_range_m")
         monsters[record["id"]] = record
     if not monsters:
         raise ValueError(f"{monster_dir}: no monster definitions")
@@ -624,9 +681,12 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                 raise ValueError(f"{path}: player.attack_range_m must exceed {monster_id} standoff_radius_m")
             asset_to_monster[asset_id] = monster_id
 
+        safe = bool(record.get("safe", False))
         encounter_slots = [slot for slot in layout["slots"] if slot["kind"] == "encounter"]
-        if not encounter_slots:
+        if not encounter_slots and not safe:
             raise ValueError(f"{path}: map {map_id} has no encounter slots")
+        if safe and layout["slots"]:
+            raise ValueError(f"{path}: safe combat profiles cannot place monster slots")
         spawns = []
         for slot in layout["slots"]:
             roster_assets = [entry["asset"] for entry in slot["roster"]]
@@ -649,6 +709,19 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                         preferred = (cx, cz)
                     else:
                         preferred = (cx + math.cos(angle) * radius * 0.62, cz + math.sin(angle) * radius * 0.62)
+                    roam = slot.get("roam_points_xz", [])
+                    if slot["kind"] == "boss" and roam:
+                        x, z = round(roam[0][0], 3), round(roam[0][1], 3)
+                        spawns.append({
+                            "id": f"actor.{slot['id'].removeprefix('slot.')}.{index}",
+                            "monster": monster_id,
+                            "slot": slot["id"],
+                            "x": x,
+                            "z": z,
+                            "roam_points_xz": [[round(px, 3), round(pz, 3)] for px, pz in roam],
+                        })
+                        index += 1
+                        continue
                     steps = int(radius / 0.25)
                     candidates = []
                     for ix in range(-steps, steps + 1):
@@ -714,15 +787,24 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                 monster_id: {
                     "display_name": monsters[monster_id]["display_name"],
                     "asset": monsters[monster_id]["asset"],
+                    **({"boss": True} if "boss" in monsters[monster_id] else {}),
                     "telegraph": {
                         "ticks": monsters[monster_id]["timings"]["telegraph_ticks"],
                         "radius_m": monsters[monster_id]["stats"]["attack_radius_m"],
                         "half_angle_deg": monsters[monster_id]["stats"]["attack_half_angle_deg"],
+                        "shape": monsters[monster_id]["stats"].get("shape", "cone"),
+                        **({
+                            key: monsters[monster_id]["boss"][key]
+                            for key in ("nova_every_attacks", "nova_radius_m", "nova_damage_multiplier", "nova_bonus_ticks")
+                            if key in monsters[monster_id].get("boss", {})
+                        } if "boss" in monsters[monster_id] else {}),
                     },
                 }
                 for monster_id in used_monsters
             },
         }
+        if safe:
+            client_profiles[map_id]["safe"] = True
         if used_skills:
             client_profiles[map_id]["skills"] = {
                 skill_id: {
@@ -739,6 +821,7 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
             "id": record["id"],
             "navigation": navigation,
             "player": player,
+            **({"safe": True} if safe else {}),
             "monsters": {
                 monster_id: {
                     "display_name": monsters[monster_id]["display_name"],
@@ -946,10 +1029,12 @@ def load_npc_quest_content(schema_dir, npc_dir, quest_dir, manifests, asset_dir,
             raise ValueError(f"{path}: unknown giver NPC {giver}")
         if npcs[giver]["map"] != map_id:
             raise ValueError(f"{path}: giver NPC {giver} is on another map")
-        combat_monsters = combat_server[map_id]["monsters"]
         for objective in record["objectives"]:
-            if objective["monster"] not in monsters or objective["monster"] not in combat_monsters:
-                raise ValueError(f"{path}: objective references unknown monster {objective['monster']}")
+            known_elsewhere = any(
+                objective["monster"] in profile["monsters"] for profile in combat_server.values()
+            )
+            if objective["monster"] not in monsters or not known_elsewhere:
+                raise ValueError(f"{path}: objective references unknown monster or unplaced monster {objective['monster']}")
         quests[record["id"]] = record
     if not quests:
         raise ValueError(f"{quest_dir}: no quest definitions")
@@ -983,6 +1068,7 @@ def load_npc_quest_content(schema_dir, npc_dir, quest_dir, manifests, asset_dir,
                 "map": record["map"], "asset": record["asset"], "position_xz": record["position_xz"],
                 "facing_xz": record["facing_xz"], "interaction_radius_m": record["interaction_radius_m"],
                 "quests": record["quests"],
+                **({"service": record["service"]} if "service" in record else {}),
             }
             for record in map_npcs
         ]
@@ -991,6 +1077,7 @@ def load_npc_quest_content(schema_dir, npc_dir, quest_dir, manifests, asset_dir,
                 "id": record["id"], "map": record["map"], "position_xz": record["position_xz"],
                 "facing_xz": record["facing_xz"], "interaction_radius_m": record["interaction_radius_m"],
                 "quests": record["quests"],
+                **({"service": record["service"]} if "service" in record else {}),
             }
             for record in map_npcs
         ]
@@ -1047,7 +1134,7 @@ def load_portal_content(schema_dir, portal_dir, source_records):
             raise ValueError(f"{path}: portal position lies outside bounds")
         if not walkable_contains(layout, x, z, 0.05):
             raise ValueError(f"{path}: portal position is not on walkable ground")
-        if not point_in_polygon(x, z, layout["safe_zone"]["polygon_xz"]):
+        if layout.get("kind", "legacy") in ("legacy", "city") and not point_in_polygon(x, z, layout["safe_zone"]["polygon_xz"]):
             raise ValueError(f"{path}: portal must sit inside the safe zone")
         for blocker in layout["blockers"]:
             if blocker_distance(x, z, blocker) <= layout["character_radius_m"] + 0.2:
@@ -1184,6 +1271,9 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
             "interest_radius_m": record["interest_radius_m"],
             "spawn_xz_m": record["spawn_xz_m"],
         }
+        layout_kind = record.get("layout", {}).get("kind", "legacy")
+        if layout_kind != "legacy":
+            server_maps[key]["layout_kind"] = layout_kind
     if not server_maps:
         raise ValueError(f"{source}: no map definitions")
 

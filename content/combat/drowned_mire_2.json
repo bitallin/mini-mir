@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "combat.drowned_mire_2",
+  "map": "map.drowned_mire_2",
+  "player": {
+    "max_hp": 120,
+    "attack_damage": 60,
+    "attack_range_m": 1.8,
+    "target_select_range_m": 7.5,
+    "swing_ticks": 18,
+    "impact_ticks": 4,
+    "respawn_ticks": 60
+  },
+  "monster_assets": {
+    "asset.mire_priest": "monster.mire_priest",
+    "asset.mire_toad": "monster.mire_toad",
+    "asset.mire_vine": "monster.mire_vine"
+  },
+  "skills": [
+    "skill.flame_wheel"
+  ]
+}

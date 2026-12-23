@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "monster.frost_roc",
+  "display_name": "霜鸦巨鹏",
+  "asset": "asset.frost_roc",
+  "stats": {
+    "max_hp": 12600,
+    "attack_damage": 96,
+    "move_speed_mps": 2.35,
+    "aggro_radius_m": 7.0,
+    "leash_radius_m": 13.0,
+    "attack_range_m": 2.7,
+    "attack_radius_m": 3.5,
+    "attack_half_angle_deg": 52,
+    "body_radius_m": 1.15,
+    "standoff_radius_m": 1.65
+  },
+  "timings": {
+    "telegraph_ticks": 26,
+    "recover_ticks": 24,
+    "respawn_ticks": 1080
+  },
+  "boss": {
+    "enrage_hp_percent": 45,
+    "enrage_move_speed_multiplier": 1.35,
+    "enrage_damage_multiplier": 1.4,
+    "coop_radius_m": 16,
+    "nova_every_attacks": 3,
+    "nova_radius_m": 4.6,
+    "nova_damage_multiplier": 1.4,
+    "nova_bonus_ticks": 5
+  }
+}

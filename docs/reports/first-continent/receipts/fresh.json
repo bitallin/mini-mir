@@ -1,0 +1,348 @@
+{
+  "auto_hunt": {
+    "deaths": 0,
+    "final_progress": [
+      5,
+      2
+    ],
+    "kills": 11,
+    "level": 5
+  },
+  "character": {
+    "attack": 110,
+    "bag": [
+      "item.moss_iron_spear",
+      "item.gravewarden_axe",
+      "item.gravewarden_axe",
+      "item.cryptbone_blade",
+      "item.gravewarden_axe"
+    ],
+    "character_id": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+    "equipped_instance": "drop.1",
+    "equipped_item": "item.gravewarden_axe",
+    "level": 5,
+    "password": "nightfall1",
+    "position": [
+      23.037436764413968,
+      8.521783185081247
+    ],
+    "quest_active": "quest.embermoon_02_crypt_captain",
+    "username": "cont_f678fa_a"
+  },
+  "city_events": [
+    {
+      "amount": 180,
+      "drop": "",
+      "item": "",
+      "kind": "xp",
+      "level": 0,
+      "quest": "",
+      "reason": "",
+      "seq": 7,
+      "skill": "",
+      "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+      "target": "",
+      "tick": 1736
+    },
+    {
+      "amount": 0,
+      "drop": "",
+      "item": "",
+      "kind": "levelup",
+      "level": 5,
+      "quest": "",
+      "reason": "",
+      "seq": 8,
+      "skill": "",
+      "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+      "target": "",
+      "tick": 1736
+    },
+    {
+      "amount": 180,
+      "drop": "",
+      "item": "",
+      "kind": "talk",
+      "level": 0,
+      "quest": "quest.embermoon_01_ash_hunt",
+      "reason": "completed",
+      "seq": 9,
+      "skill": "",
+      "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+      "target": "npc.captain_elowen",
+      "tick": 1736
+    },
+    {
+      "amount": 0,
+      "drop": "",
+      "item": "",
+      "kind": "talk",
+      "level": 0,
+      "quest": "quest.embermoon_02_crypt_captain",
+      "reason": "accepted",
+      "seq": 10,
+      "skill": "",
+      "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+      "target": "npc.captain_elowen",
+      "tick": 1738
+    },
+    {
+      "amount": 0,
+      "drop": "drop.1",
+      "item": "item.gravewarden_axe",
+      "kind": "talk",
+      "level": 0,
+      "quest": "",
+      "reason": "traded",
+      "seq": 11,
+      "skill": "",
+      "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+      "target": "npc.merchant_ilya",
+      "tick": 1898
+    },
+    {
+      "amount": 0,
+      "drop": "drop.1",
+      "item": "item.gravewarden_axe",
+      "kind": "equip",
+      "level": 0,
+      "quest": "",
+      "reason": "",
+      "seq": 12,
+      "skill": "",
+      "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+      "target": "",
+      "tick": 1900
+    }
+  ],
+  "equip": {
+    "attack_after": 110,
+    "attack_before": 92,
+    "attack_delta": 18
+  },
+  "first_drop": {
+    "helper_denied": "not_owner",
+    "id": "drop.1",
+    "item": "item.cryptbone_blade",
+    "owner": "d51a7608-0ce0-4f0d-9792-cf52088f0c34"
+  },
+  "first_kill": {
+    "death": {
+      "seq": 14,
+      "tick": 769,
+      "kind": "death",
+      "source": "actor.ash_road.1",
+      "target": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+      "amount": 0,
+      "item": "",
+      "drop": "",
+      "request": "",
+      "reason": "",
+      "level": 0,
+      "quest": "",
+      "skill": "",
+      "x": -25.59234905688959,
+      "z": -7.066935429318349
+    },
+    "loot": {
+      "seq": 16,
+      "tick": 769,
+      "kind": "loot",
+      "source": "actor.ash_road.1",
+      "target": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+      "amount": 0,
+      "item": "item.cryptbone_blade",
+      "drop": "drop.1",
+      "request": "",
+      "reason": "",
+      "level": 0,
+      "quest": "",
+      "skill": "",
+      "x": -25.902043069387716,
+      "z": -6.7832285054994035
+    },
+    "monster_id": "actor.ash_road.1"
+  },
+  "level_gate": {
+    "seq": 6,
+    "tick": 560,
+    "kind": "denied",
+    "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+    "target": "",
+    "amount": 0,
+    "item": "",
+    "drop": "",
+    "request": "",
+    "reason": "level_too_low",
+    "level": 0,
+    "quest": "",
+    "skill": "",
+    "x": -3.460422141592527,
+    "z": -21.426529598361338
+  },
+  "quest_next": {
+    "seq": 10,
+    "tick": 1738,
+    "kind": "talk",
+    "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+    "target": "npc.captain_elowen",
+    "amount": 0,
+    "item": "",
+    "drop": "",
+    "request": "",
+    "reason": "accepted",
+    "level": 0,
+    "quest": "quest.embermoon_02_crypt_captain",
+    "skill": "",
+    "x": -4.743416490252566,
+    "z": 23.581138830084186
+  },
+  "quest_turnin": {
+    "seq": 9,
+    "tick": 1736,
+    "kind": "talk",
+    "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+    "target": "npc.captain_elowen",
+    "amount": 180,
+    "item": "",
+    "drop": "",
+    "request": "",
+    "reason": "completed",
+    "level": 0,
+    "quest": "quest.embermoon_01_ash_hunt",
+    "skill": "",
+    "x": -4.743416490252566,
+    "z": 23.581138830084186
+  },
+  "reconnect": {
+    "growth": {
+      "level": 5,
+      "xp": 10,
+      "xp_next": 280,
+      "attack": 110,
+      "equipped": "drop.1",
+      "bag": [
+        {
+          "id": "starter",
+          "item": "item.moss_iron_spear"
+        },
+        {
+          "id": "drop.1",
+          "item": "item.gravewarden_axe"
+        },
+        {
+          "id": "drop.2",
+          "item": "item.gravewarden_axe"
+        },
+        {
+          "id": "drop.3",
+          "item": "item.cryptbone_blade"
+        },
+        {
+          "id": "drop.4",
+          "item": "item.gravewarden_axe"
+        }
+      ]
+    },
+    "position": [
+      23.037436764413968,
+      8.521783185081247
+    ],
+    "quest": {
+      "id": "quest.embermoon_02_crypt_captain",
+      "status": "active",
+      "progress": [
+        0,
+        0
+      ]
+    }
+  },
+  "result": "pass",
+  "services": {
+    "healed": {
+      "seq": 3,
+      "tick": 134,
+      "kind": "talk",
+      "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+      "target": "npc.healer_sera",
+      "amount": 0,
+      "item": "",
+      "drop": "",
+      "request": "",
+      "reason": "healed",
+      "level": 0,
+      "quest": "",
+      "skill": "",
+      "x": -9.657877202761224,
+      "z": 7.235121284946768
+    },
+    "supplied": {
+      "seq": 4,
+      "tick": 266,
+      "kind": "talk",
+      "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+      "target": "npc.quartermaster_bran",
+      "amount": 0,
+      "item": "",
+      "drop": "",
+      "request": "",
+      "reason": "supplied",
+      "level": 0,
+      "quest": "",
+      "skill": "",
+      "x": 11.298748591843836,
+      "z": -7.255692733217558
+    },
+    "trade_unavailable": true
+  },
+  "trade": {
+    "event": {
+      "seq": 11,
+      "tick": 1898,
+      "kind": "talk",
+      "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+      "target": "npc.merchant_ilya",
+      "amount": 0,
+      "item": "item.gravewarden_axe",
+      "drop": "drop.1",
+      "request": "",
+      "reason": "traded",
+      "level": 0,
+      "quest": "",
+      "skill": "",
+      "x": 23.037436764413968,
+      "z": 8.521783185081247
+    },
+    "from_item": "item.cryptbone_blade",
+    "peer_attack_bonus": 18,
+    "to_item": "item.gravewarden_axe"
+  },
+  "transfers": {
+    "city_to_wilds": {
+      "MapID": "map.embermoon_wilds",
+      "Portal": "portal.city_to_wild"
+    },
+    "city_to_wilds_ms": 61,
+    "wilds_to_city": {
+      "MapID": "map.embermoon_city",
+      "Portal": "portal.wild_to_city"
+    }
+  },
+  "wilds_pickup": {
+    "seq": 20,
+    "tick": 791,
+    "kind": "pickup",
+    "source": "d51a7608-0ce0-4f0d-9792-cf52088f0c34",
+    "target": "",
+    "amount": 0,
+    "item": "item.cryptbone_blade",
+    "drop": "drop.1",
+    "request": "probe-67122b9455",
+    "reason": "",
+    "level": 0,
+    "quest": "",
+    "skill": "",
+    "x": -25.902043069387716,
+    "z": -6.7832285054994035
+  }
+}

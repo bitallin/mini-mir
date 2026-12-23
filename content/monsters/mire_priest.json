@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.mire_priest",
+  "display_name": "沼泽祭司",
+  "asset": "asset.mire_priest",
+  "stats": {
+    "max_hp": 1400,
+    "attack_damage": 40,
+    "move_speed_mps": 1.65,
+    "aggro_radius_m": 6.0,
+    "leash_radius_m": 10.0,
+    "attack_range_m": 2.4,
+    "attack_radius_m": 2.9,
+    "attack_half_angle_deg": 42,
+    "body_radius_m": 0.75,
+    "standoff_radius_m": 1.6
+  },
+  "timings": {
+    "telegraph_ticks": 22,
+    "recover_ticks": 24,
+    "respawn_ticks": 480
+  }
+}

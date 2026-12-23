@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.iron_golem",
+  "textures": [
+    {
+      "name": "iron_golem_irongolemplate_albedo.png",
+      "material": "IronGolemPlate",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 322,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "iron_golem_irongolemplate_orm.png",
+      "material": "IronGolemPlate",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 325,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "iron_golem_irongolemcore_albedo.png",
+      "material": "IronGolemCore",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "stone",
+        "seed": 329,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "iron_golem_irongolemcore_orm.png",
+      "material": "IronGolemCore",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 332,
+        "roughness": [
+          0.64,
+          0.9
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.8,
+          1.0
+        ]
+      }
+    }
+  ]
+}

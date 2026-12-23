@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "monster.magma_colossus",
+  "display_name": "熔脉巨像",
+  "asset": "asset.magma_colossus",
+  "stats": {
+    "max_hp": 8800,
+    "attack_damage": 72,
+    "move_speed_mps": 1.4,
+    "aggro_radius_m": 6.5,
+    "leash_radius_m": 12.0,
+    "attack_range_m": 2.8,
+    "attack_radius_m": 3.5,
+    "attack_half_angle_deg": 50,
+    "body_radius_m": 1.2,
+    "standoff_radius_m": 1.7
+  },
+  "timings": {
+    "telegraph_ticks": 30,
+    "recover_ticks": 28,
+    "respawn_ticks": 1020
+  },
+  "boss": {
+    "enrage_hp_percent": 50,
+    "enrage_move_speed_multiplier": 1.2,
+    "enrage_damage_multiplier": 1.4,
+    "coop_radius_m": 16,
+    "nova_every_attacks": 3,
+    "nova_radius_m": 4.5,
+    "nova_damage_multiplier": 1.45,
+    "nova_bonus_ticks": 6
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.magma_heart_axe",
+  "textures": [
+    {
+      "name": "magma_heart_axe_magmaheartmetal_albedo.png",
+      "material": "MagmaHeartMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 423,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "magma_heart_axe_magmaheartmetal_orm.png",
+      "material": "MagmaHeartMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 426,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "magma_heart_axe_magmaheartwrap_albedo.png",
+      "material": "MagmaHeartWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 430,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "magma_heart_axe_magmaheartwrap_orm.png",
+      "material": "MagmaHeartWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 433,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "asset.frostroc_talon",
+  "display_name": "霜鹏利爪",
+  "category": "equipment",
+  "version": 1,
+  "seed": 433,
+  "purpose": "first_continent_relic_weapon",
+  "generator": "continent_weapon",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "grip",
+  "attachment_socket": "weapon_r",
+  "style": "glaive",
+  "tier": "epic",
+  "materials": [
+    "FrostrocMetal",
+    "FrostrocWrap"
+  ],
+  "palette": {
+    "blade": "bfdcef",
+    "blade_light": "f5fdff",
+    "trim": "b9d6ea",
+    "wood": "44342c",
+    "leather": "2a2524",
+    "glow": "9fe6ff",
+    "deep": "0b131d",
+    "armor": "6c8399",
+    "armor_dark": "2e3d4e"
+  },
+  "geometry": {
+    "shaft_below_grip_m": 0.707,
+    "shaft_above_grip_m": 0.92,
+    "shaft_radius_m": 0.026,
+    "grip_radius_m": 0.032,
+    "blade_length_m": 1.232,
+    "blade_width_m": 0.308,
+    "curve_m": 0.18
+  },
+  "budget": {
+    "triangles": 1600,
+    "materials": 2,
+    "bytes": 520000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.78
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

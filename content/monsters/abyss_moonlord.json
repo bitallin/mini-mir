@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "monster.abyss_moonlord",
+  "display_name": "厄里倪斯·深渊月主",
+  "asset": "asset.abyss_moonlord",
+  "stats": {
+    "max_hp": 24000,
+    "attack_damage": 132,
+    "move_speed_mps": 1.7,
+    "aggro_radius_m": 7.0,
+    "leash_radius_m": 12.0,
+    "attack_range_m": 3.1,
+    "attack_radius_m": 4.0,
+    "attack_half_angle_deg": 180,
+    "body_radius_m": 1.25,
+    "standoff_radius_m": 1.7,
+    "shape": "ring"
+  },
+  "timings": {
+    "telegraph_ticks": 32,
+    "recover_ticks": 28,
+    "respawn_ticks": 1200
+  },
+  "boss": {
+    "enrage_hp_percent": 40,
+    "enrage_move_speed_multiplier": 1.25,
+    "enrage_damage_multiplier": 1.5,
+    "coop_radius_m": 18,
+    "nova_every_attacks": 2,
+    "nova_radius_m": 5.2,
+    "nova_damage_multiplier": 1.55,
+    "nova_bonus_ticks": 9
+  }
+}

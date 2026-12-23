@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "scene.embermoon_city",
+  "display_name": "余烬月城 · 不灭月泉",
+  "map_source": "content/maps/embermoon_city.json",
+  "generator": "production/generators/continent_map.py",
+  "seed": 2101,
+  "origin": "map_center_xz",
+  "units": "m",
+  "biome": "city",
+  "palette": {
+    "earth": "3f3a3d",
+    "verge": "2b272c",
+    "road": "6f6460",
+    "paving": "6b6060",
+    "stone": "7a706c",
+    "stone_light": "a59688",
+    "rock": "363236",
+    "rock_light": "5b5352",
+    "deep_stone": "292629",
+    "dark_stone": "312d30",
+    "wood": "48352b",
+    "root": "352922",
+    "pine": "2e3e3f",
+    "pine_tip": "4d6159",
+    "orchard_leaf": "5a6c54",
+    "moss": "5d6552",
+    "cloth": "a1363c",
+    "cloth_dark": "561e26",
+    "brass": "c89653",
+    "flame": "ffc46a",
+    "ember": "e0703a",
+    "warn_ground": "a86e4b",
+    "soil": "332f2e",
+    "rune": "7fd4b4",
+    "water": "355a6a",
+    "lava": "d9622a",
+    "ice": "a9cdd0",
+    "ice_light": "d9f0f0",
+    "snow": "ccdddd",
+    "crystal": "a07fe0",
+    "crystal_dark": "5c4890",
+    "star": "f7ecff",
+    "bone": "e0d6bc",
+    "bone_light": "f5eedb",
+    "bone_dark": "99907c",
+    "mushroom": "9a8f5a",
+    "reed": "7d8a55",
+    "roof": "4a3432"
+  },
+  "lighting": {
+    "background": "1b1b26",
+    "ambient_color": "e4d2c4",
+    "ambient_energy": 0.48,
+    "sun_color": "ffe0b8",
+    "sun_energy": 0.72,
+    "fill_color": "aec2dc",
+    "fill_energy": 0.24
+  },
+  "ground": {
+    "grid_m": 1.25,
+    "road_falloff_m": 1.2,
+    "paving_tile_m": 2.8
+  },
+  "trees": {
+    "trunk_radius_m": 0.18,
+    "base_height_m": 3.6,
+    "sides": 9
+  },
+  "rocks": {
+    "sides": 8
+  }
+}

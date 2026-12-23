@@ -34,6 +34,7 @@ type itemRules struct {
 	Rarity      string `json:"rarity"`
 	AttackBonus int    `json:"attack_bonus"`
 	Starter     bool   `json:"starter"`
+	TradePeer   string `json:"trade_peer,omitempty"`
 }
 
 type growthPlayerRules struct {
@@ -205,6 +206,15 @@ func validateGrowthProfile(profile *growthProfile) error {
 	if starters != 1 {
 		return fmt.Errorf("growth profile %s must have exactly one starter item", profile.ID)
 	}
+	for itemID, item := range profile.Items {
+		if item.TradePeer == "" {
+			continue
+		}
+		peer, ok := profile.Items[item.TradePeer]
+		if !ok || peer.ID == item.ID || peer.Starter || peer.TradePeer != item.ID {
+			return fmt.Errorf("growth profile %s item %s has an invalid trade_peer %s", profile.ID, itemID, item.TradePeer)
+		}
+	}
 	starter, ok := profile.Items[player.StarterItem]
 	if !ok || !starter.Starter {
 		return fmt.Errorf("growth profile %s starter item is invalid", profile.ID)
@@ -212,7 +222,7 @@ func validateGrowthProfile(profile *growthProfile) error {
 	if _, ok := profile.Items[profile.FirstDrop]; !ok || profile.FirstDrop == player.StarterItem {
 		return fmt.Errorf("growth profile %s first_drop is invalid", profile.ID)
 	}
-	if len(profile.Monsters) == 0 {
+	if len(profile.Monsters) == 0 && len(profile.FirstDrop) == 0 {
 		return fmt.Errorf("growth profile %s has no monster rewards", profile.ID)
 	}
 	for monsterID, reward := range profile.Monsters {
@@ -624,6 +634,38 @@ func (g *growth) equip(w *instance, p *player, f *fighter, itemID string) {
 	progress.equipped = owned.ID
 	f.version++
 	g.combat.emitEvent(combatEvent{Kind: eventEquip, Source: p.ID, Item: owned.Item, Drop: owned.ID, X: p.X, Z: p.Z})
+}
+
+// trade exchanges one unequipped bag weapon for its catalogued peer at a trade NPC.
+func (g *growth) trade(w *instance, p *player, f *fighter, npcID string) {
+	if !f.alive {
+		g.deny(p, "dead", "", "")
+		return
+	}
+	progress := g.ensureProgress(p)
+	for index, owned := range progress.bag {
+		if owned.ID == progress.equipped {
+			continue
+		}
+		item, ok := g.profile.Items[owned.Item]
+		if !ok || item.TradePeer == "" {
+			continue
+		}
+		peer, ok := g.profile.Items[item.TradePeer]
+		if !ok || peer.ID == item.ID {
+			continue
+		}
+		progress.bag[index].Item = peer.ID
+		f.version++
+		g.combat.emitEvent(combatEvent{
+			Kind: eventTalk, Source: p.ID, Target: npcID, Reason: "traded",
+			Item: peer.ID, Drop: owned.ID, X: p.X, Z: p.Z,
+		})
+		return
+	}
+	g.combat.emitEvent(combatEvent{
+		Kind: eventTalk, Source: p.ID, Target: npcID, Reason: "trade_unavailable", X: p.X, Z: p.Z,
+	})
 }
 
 func (g *growth) discard(w *instance, p *player, f *fighter, itemID string) {

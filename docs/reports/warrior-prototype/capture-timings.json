@@ -1,0 +1,23 @@
+{
+  "build_ms": 10554,
+  "godot_import_ms": 6806,
+  "godot_check_ms": 572,
+  "snapshots_ms": {
+    "attack-0-guard": 2879,
+    "attack-1-windup": 3141,
+    "attack-2-swing": 3201,
+    "attack-3-impact": 3360,
+    "attack-4-follow": 3154,
+    "attack-5-recover": 2631,
+    "attack-6-guard": 2975,
+    "idle-game": 2983,
+    "hero-front": 2967,
+    "hero-back": 3091,
+    "hero-side": 2994,
+    "move-jog": 2942,
+    "hit": 2998,
+    "death": 2871,
+    "interact": 3078,
+    "attack-impact-low": 2720
+  }
+}

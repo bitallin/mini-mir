@@ -116,7 +116,8 @@ class AssetCatalogTests(unittest.TestCase):
                             "action_lengths_s": {name: round(action["frames"] / 30.0, 4)
                                                  for name, action in spec["animations"].items()}})
             if entry["category"] == "character":
-                bounds = {"min": [-0.4, 0.0, -0.3], "max": [0.4, 1.66, 0.35]}
+                height = float(spec.get("geometry", {}).get("height_m", 1.66))
+                bounds = {"min": [-0.4, 0.0, -0.3], "max": [0.4, height, 0.35]}
             else:
                 height = float(spec["geometry"]["height_m"])
                 bounds = {"min": [-0.5, 0.0, -0.5], "max": [0.5, height, 0.5]}
@@ -130,8 +131,6 @@ class AssetCatalogTests(unittest.TestCase):
         elif entry["category"] == "feedback":
             bounds = {"min": [-0.37, 0.0, -0.37], "max": [0.37, 1.35, 0.37]}
         budget = copy.deepcopy(spec["budget"])
-        if entry["category"] == "character":
-            budget["bones"] = 40
         lods = [
             {"level": 0, "node": nodes[0], "triangles": 120, "vertices": 300,
              "materials": material_count, "ratio": 1.0, "bounds_m": copy.deepcopy(bounds)},
@@ -170,7 +169,10 @@ class AssetCatalogTests(unittest.TestCase):
         path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
     def test_real_registry_and_specs_are_consistent(self):
-        self.assertEqual(len(self.entries), 9)
+        registry_files = list((REPO / "content/assets").glob("*.json"))
+        self.assertEqual(len(self.entries), len(registry_files))
+        equipment = {key for key, entry in self.entries.items() if entry["category"] == "equipment"}
+        self.assertGreaterEqual(len(equipment), 23)
         for key, entry in self.entries.items():
             spec, digest = catalog.load_spec(REPO, entry)
             self.assertEqual(spec["id"], key)
@@ -180,8 +182,9 @@ class AssetCatalogTests(unittest.TestCase):
         character = self.entries["asset.waywatcher"]
         self.assertEqual(character["attachments"][0]["asset"], "asset.moss_iron_spear")
         self.assertTrue(character["attachments"][0]["default"])
-        self.assertEqual({item["asset"] for item in character["attachments"]},
-                         {"asset.moss_iron_spear", "asset.lost_moonspine", "asset.crown_moonspine"})
+        self.assertTrue({"asset.moss_iron_spear", "asset.lost_moonspine", "asset.crown_moonspine"}.issubset(
+            {item["asset"] for item in character["attachments"]}))
+        self.assertTrue(equipment.issubset({item["asset"] for item in character["attachments"]}))
         self.assertEqual(self.spec(self.entries["asset.moss_iron_spear"])["attachment_socket"], "weapon_r")
         self.assertEqual({self.entries[key]["category"] for key in
                           ("asset.ash_hound", "asset.barkkin", "asset.crown_lord")},
@@ -208,7 +211,7 @@ class AssetCatalogTests(unittest.TestCase):
         client = self.root / "client"
         client_dir, server_dir, published = catalog.publish(
             self.root, self.root / "staging", out, client, records)
-        self.assertEqual(len(published), 9)
+        self.assertEqual(len(published), len(self.entries))
         self.assertTrue((client / "assets/generated/waywatcher.glb").is_file())
         self.assertTrue((client / "generated/assets.json").is_file())
         self.assertTrue((out / "server-assets.json").is_file())

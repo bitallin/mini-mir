@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.bog_colossus",
+  "textures": [
+    {
+      "name": "bog_colossus_bogcolossusmoss_albedo.png",
+      "material": "BogColossusMoss",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "stone",
+        "seed": 315,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "bog_colossus_bogcolossusmoss_orm.png",
+      "material": "BogColossusMoss",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 318,
+        "roughness": [
+          0.64,
+          0.9
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.8,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "bog_colossus_bogcolossusstone_albedo.png",
+      "material": "BogColossusStone",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 322,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "bog_colossus_bogcolossusstone_orm.png",
+      "material": "BogColossusStone",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 325,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

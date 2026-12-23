@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.bone_captain",
+  "textures": [
+    {
+      "name": "bone_captain_bonecaptainplate_albedo.png",
+      "material": "BoneCaptainPlate",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 303,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "bone_captain_bonecaptainplate_orm.png",
+      "material": "BoneCaptainPlate",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 306,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "bone_captain_bonecaptaincloth_albedo.png",
+      "material": "BoneCaptainCloth",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 310,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "bone_captain_bonecaptaincloth_orm.png",
+      "material": "BoneCaptainCloth",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 313,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    }
+  ]
+}

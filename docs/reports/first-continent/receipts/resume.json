@@ -1,0 +1,53 @@
+{
+  "alive": true,
+  "checkpoint": {
+    "x": 23.037436764413968,
+    "z": 8.521783185081247,
+    "revision": 221
+  },
+  "growth": {
+    "level": 5,
+    "xp": 10,
+    "xp_next": 280,
+    "attack": 110,
+    "equipped": "drop.1",
+    "bag": [
+      {
+        "id": "starter",
+        "item": "item.moss_iron_spear"
+      },
+      {
+        "id": "drop.1",
+        "item": "item.gravewarden_axe"
+      },
+      {
+        "id": "drop.2",
+        "item": "item.gravewarden_axe"
+      },
+      {
+        "id": "drop.3",
+        "item": "item.cryptbone_blade"
+      },
+      {
+        "id": "drop.4",
+        "item": "item.gravewarden_axe"
+      }
+    ]
+  },
+  "hp": 200,
+  "map_id": "map.embermoon_city",
+  "max_hp": 200,
+  "position": [
+    23.037436764413968,
+    8.521783185081247
+  ],
+  "quest": {
+    "id": "quest.embermoon_02_crypt_captain",
+    "status": "active",
+    "progress": [
+      0,
+      0
+    ]
+  },
+  "result": "pass"
+}

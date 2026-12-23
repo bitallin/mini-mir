@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.crypt_spider",
+  "textures": [
+    {
+      "name": "crypt_spider_cryptspiderchitin_albedo.png",
+      "material": "CryptSpiderChitin",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 302,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "crypt_spider_cryptspiderchitin_orm.png",
+      "material": "CryptSpiderChitin",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 305,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "crypt_spider_cryptspidervenom_albedo.png",
+      "material": "CryptSpiderVenom",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "crystal",
+        "seed": 309,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "crypt_spider_cryptspidervenom_orm.png",
+      "material": "CryptSpiderVenom",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 312,
+        "roughness": [
+          0.18,
+          0.4
+        ],
+        "metallic": [
+          0.05,
+          0.18
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

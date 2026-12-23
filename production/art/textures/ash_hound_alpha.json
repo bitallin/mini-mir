@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.ash_hound_alpha",
+  "textures": [
+    {
+      "name": "ash_hound_alpha_ashalphahide_albedo.png",
+      "material": "AshAlphaHide",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 361,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "ash_hound_alpha_ashalphahide_orm.png",
+      "material": "AshAlphaHide",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 364,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "ash_hound_alpha_ashalphabone_albedo.png",
+      "material": "AshAlphaBone",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "stone",
+        "seed": 368,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "ash_hound_alpha_ashalphabone_orm.png",
+      "material": "AshAlphaBone",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 371,
+        "roughness": [
+          0.64,
+          0.9
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.8,
+          1.0
+        ]
+      }
+    }
+  ]
+}

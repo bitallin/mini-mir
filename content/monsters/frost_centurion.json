@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.frost_centurion",
+  "display_name": "霜鸦百夫长",
+  "asset": "asset.frost_centurion",
+  "stats": {
+    "max_hp": 4100,
+    "attack_damage": 84,
+    "move_speed_mps": 1.85,
+    "aggro_radius_m": 6.0,
+    "leash_radius_m": 10.5,
+    "attack_range_m": 2.4,
+    "attack_radius_m": 3.0,
+    "attack_half_angle_deg": 46,
+    "body_radius_m": 0.85,
+    "standoff_radius_m": 1.6
+  },
+  "timings": {
+    "telegraph_ticks": 24,
+    "recover_ticks": 26,
+    "respawn_ticks": 540
+  }
+}

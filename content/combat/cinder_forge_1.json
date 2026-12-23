@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "combat.cinder_forge_1",
+  "map": "map.cinder_forge_1",
+  "player": {
+    "max_hp": 120,
+    "attack_damage": 60,
+    "attack_range_m": 1.8,
+    "target_select_range_m": 7.5,
+    "swing_ticks": 18,
+    "impact_ticks": 4,
+    "respawn_ticks": 60
+  },
+  "monster_assets": {
+    "asset.forge_overseer": "monster.forge_overseer",
+    "asset.iron_golem": "monster.iron_golem",
+    "asset.magma_imp": "monster.magma_imp"
+  },
+  "skills": [
+    "skill.flame_wheel"
+  ]
+}

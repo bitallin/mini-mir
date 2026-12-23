@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "quest.embermoon_01_ash_hunt",
+  "map": "map.embermoon_city",
+  "giver_npc": "npc.captain_elowen",
+  "title": "灰烬林道试炼",
+  "summary": "灰烬林道的猎犬与树皮妖正逼近边关。清理它们，证明你有踏入余烬边关的资格。",
+  "objectives": [
+    {
+      "kind": "kill",
+      "monster": "monster.ash_hound",
+      "count": 5,
+      "label": "猎杀灰烬猎犬"
+    },
+    {
+      "kind": "kill",
+      "monster": "monster.barkkin",
+      "count": 2,
+      "label": "驱逐树皮妖"
+    }
+  ],
+  "reward": {
+    "xp": 180
+  },
+  "dialogue": {
+    "accepted": "边关外的猎犬又聚起来了。先拿它们试试你的刀。",
+    "progress": "林道还没清干净。猎犬五只，树皮妖两只，一只都不能少。",
+    "completed": "风里有焦土味了。你已经有资格踏出月门。"
+  }
+}

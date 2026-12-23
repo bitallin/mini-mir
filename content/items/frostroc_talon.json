@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "id": "item.frostroc_talon",
+  "display_name": "霜鹏利爪",
+  "asset": "asset.frostroc_talon",
+  "slot": "weapon",
+  "rarity": "epic",
+  "attack_bonus": 94,
+  "starter": false
+}

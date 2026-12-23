@@ -32,8 +32,8 @@ func _check_assets() -> bool:
 	if int(catalog.get("schema_version", 0)) != 1 or String(catalog.get("content_version", "")).length() != 64:
 		return _fail("asset catalog header is invalid")
 	var assets: Dictionary = catalog.get("assets", {})
-	if assets.size() != EXPECTED.size():
-		return _fail("expected nine registered Phase 2.2/2.3 assets")
+	if assets.size() < EXPECTED.size():
+		return _fail("expected at least nine registered Phase 2.2/2.3 assets")
 	for asset_id in EXPECTED:
 		if not assets.has(asset_id):
 			return _fail("asset catalog is missing " + asset_id)
@@ -174,6 +174,41 @@ func _check_assets() -> bool:
 				return _fail("unknown category for " + asset_id)
 		node.queue_free()
 	await process_frame
+	for asset_id in assets.keys():
+		if asset_id in EXPECTED:
+			continue
+		var entry: Dictionary = assets[asset_id]
+		if entry.has("collision") or entry.has("passage_clearance_m") or entry.has("review"):
+			return _fail("server-only or build-only fields leaked into " + String(asset_id))
+		var model_path := String(entry.get("model", ""))
+		if not ResourceLoader.exists(model_path, "PackedScene"):
+			return _fail("model does not resolve for " + String(asset_id))
+		var scene := load(model_path) as PackedScene
+		if scene == null:
+			return _fail("model could not load for " + String(asset_id))
+		var node := scene.instantiate() as Node3D
+		root.add_child(node)
+		await process_frame
+		var lods: Array = entry.get("lods", [])
+		if lods.size() < 2 or int(lods[1]["triangles"]) >= int(lods[0]["triangles"]):
+			return _fail(String(asset_id) + " lacks a valid LOD pair")
+		if (entry.get("textures", []) as Array).is_empty():
+			return _fail(String(asset_id) + " lacks texture records")
+		var category := String(entry.get("category", ""))
+		if category in ["character", "monster"]:
+			var players := node.find_children("*", "AnimationPlayer", true, false)
+			if players.size() != 1:
+				return _fail(String(asset_id) + " lacks an AnimationPlayer")
+			var player := players[0] as AnimationPlayer
+			for action in ["idle", "move", "attack", "hit", "death"]:
+				if not player.has_animation(action):
+					return _fail(String(asset_id) + " is missing action " + action)
+				if not entry.get("action_lengths_s", {}).has(action):
+					return _fail(String(asset_id) + " catalog lacks action length " + action)
+			if node.find_children("*", "Skeleton3D", true, false).size() != 1:
+				return _fail(String(asset_id) + " lacks a Skeleton3D")
+		node.queue_free()
+		await process_frame
 	return true
 
 

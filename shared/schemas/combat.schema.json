@@ -74,7 +74,7 @@
     },
     "monster_assets": {
       "type": "object",
-      "minProperties": 1,
+      "minProperties": 0,
       "maxProperties": 32,
       "propertyNames": {
         "pattern": "^asset\\.[a-z][a-z0-9_]{0,63}$"
@@ -92,6 +92,9 @@
         "type": "string",
         "pattern": "^skill\\.[a-z][a-z0-9_]{0,63}$"
       }
+    },
+    "safe": {
+      "type": "boolean"
     }
   }
 }

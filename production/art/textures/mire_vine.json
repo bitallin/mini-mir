@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.mire_vine",
+  "textures": [
+    {
+      "name": "mire_vine_mirevinebody_albedo.png",
+      "material": "MireVineBody",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "wood",
+        "seed": 312,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "mire_vine_mirevinebody_orm.png",
+      "material": "MireVineBody",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 315,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.03
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "mire_vine_mirevinebloom_albedo.png",
+      "material": "MireVineBloom",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 319,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "mire_vine_mirevinebloom_orm.png",
+      "material": "MireVineBloom",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 322,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"math/rand"
 	"sort"
 )
 
@@ -34,6 +35,10 @@ type bossRules struct {
 	EnrageMoveSpeedMultiplier float64 `json:"enrage_move_speed_multiplier"`
 	EnrageDamageMultiplier    float64 `json:"enrage_damage_multiplier"`
 	CoopRadiusM               float64 `json:"coop_radius_m"`
+	NovaEveryAttacks          int     `json:"nova_every_attacks,omitempty"`
+	NovaRadiusM               float64 `json:"nova_radius_m,omitempty"`
+	NovaDamageMultiplier      float64 `json:"nova_damage_multiplier,omitempty"`
+	NovaBonusTicks            int     `json:"nova_bonus_ticks,omitempty"`
 }
 
 type playerRules struct {
@@ -57,6 +62,14 @@ type monsterStats struct {
 	AttackHalfAngleDeg float64 `json:"attack_half_angle_deg"`
 	BodyRadiusM        float64 `json:"body_radius_m"`
 	StandoffRadiusM    float64 `json:"standoff_radius_m"`
+	Shape              string  `json:"shape,omitempty"`
+}
+
+func (s monsterStats) attackShape() string {
+	if s.Shape == "ring" {
+		return "ring"
+	}
+	return "cone"
 }
 
 type monsterTimings struct {
@@ -73,11 +86,12 @@ type monsterRules struct {
 }
 
 type spawnDef struct {
-	ID      string  `json:"id"`
-	Monster string  `json:"monster"`
-	Slot    string  `json:"slot"`
-	X       float64 `json:"x"`
-	Z       float64 `json:"z"`
+	ID         string       `json:"id"`
+	Monster    string       `json:"monster"`
+	Slot       string       `json:"slot"`
+	X          float64      `json:"x"`
+	Z          float64      `json:"z"`
+	RoamPoints [][2]float64 `json:"roam_points_xz,omitempty"`
 }
 
 type skillRules struct {
@@ -91,6 +105,7 @@ type skillRules struct {
 
 type combatProfile struct {
 	ID         string                  `json:"id"`
+	Safe       bool                    `json:"safe,omitempty"`
 	Navigation *navigation             `json:"navigation"`
 	Player     playerRules             `json:"player"`
 	Monsters   map[string]monsterRules `json:"monsters"`
@@ -204,19 +219,23 @@ type mapCombatState struct {
 }
 
 type monsterState struct {
-	ID       string  `json:"id"`
-	Template string  `json:"template"`
-	X        float64 `json:"x"`
-	Z        float64 `json:"z"`
-	HP       int     `json:"hp"`
-	MaxHP    int     `json:"max_hp"`
-	State    string  `json:"state"`
-	Warning  int     `json:"warning,omitempty"`
-	Recover  int     `json:"recover,omitempty"`
-	AimX     float64 `json:"aim_x,omitempty"`
-	AimZ     float64 `json:"aim_z,omitempty"`
-	Target   string  `json:"target,omitempty"`
-	Respawn  int     `json:"respawn,omitempty"`
+	ID           string  `json:"id"`
+	Template     string  `json:"template"`
+	X            float64 `json:"x"`
+	Z            float64 `json:"z"`
+	HP           int     `json:"hp"`
+	MaxHP        int     `json:"max_hp"`
+	State        string  `json:"state"`
+	Warning      int     `json:"warning,omitempty"`
+	WarningTotal int     `json:"warning_total,omitempty"`
+	Recover      int     `json:"recover,omitempty"`
+	AimX         float64 `json:"aim_x,omitempty"`
+	AimZ         float64 `json:"aim_z,omitempty"`
+	Target       string  `json:"target,omitempty"`
+	Respawn      int     `json:"respawn,omitempty"`
+	Shape        string  `json:"shape,omitempty"`
+	RadiusM      float64 `json:"radius_m,omitempty"`
+	AttackCount  int     `json:"attack_count,omitempty"`
 }
 
 type combatEvent struct {
@@ -268,20 +287,26 @@ type fighter struct {
 }
 
 type combatMonster struct {
-	id       string
-	template string
-	homeX    float64
-	homeZ    float64
-	x, z     float64
-	hp       int
-	state    string
-	warning  int
-	recover  int
-	respawn  int
-	aimX     float64
-	aimZ     float64
-	target   string
-	damageBy map[string]int
+	id           string
+	template     string
+	homeX        float64
+	homeZ        float64
+	x, z         float64
+	hp           int
+	state        string
+	warning      int
+	warningTotal int
+	recover      int
+	respawn      int
+	aimX         float64
+	aimZ         float64
+	target       string
+	damageBy     map[string]int
+	roamPoints   [][2]float64
+	windupShape  string
+	windupRadius float64
+	windupNova   bool
+	attackCount  int
 }
 
 type combat struct {
@@ -296,6 +321,7 @@ type combat struct {
 	eventSeq    uint64
 	tick        uint64
 	mapVersion  uint64
+	rng         *rand.Rand
 }
 
 func validateCombatProfile(profile *combatProfile) error {
@@ -326,6 +352,12 @@ func validateCombatProfile(profile *combatProfile) error {
 			return fmt.Errorf("combat profile %s skill %s has invalid rules", profile.ID, skillID)
 		}
 	}
+	if profile.Safe {
+		if len(profile.Spawns) != 0 || len(profile.Monsters) != 0 {
+			return fmt.Errorf("safe combat profile %s cannot declare monsters or spawns", profile.ID)
+		}
+		return nil
+	}
 	if len(profile.Spawns) == 0 {
 		return fmt.Errorf("combat profile %s has no monster spawns", profile.ID)
 	}
@@ -339,9 +371,16 @@ func validateCombatProfile(profile *combatProfile) error {
 		if !ok {
 			return fmt.Errorf("combat profile %s spawn %s references unknown monster %s", profile.ID, spawn.ID, spawn.Monster)
 		}
+		shape := rules.Stats.attackShape()
+		if shape == "ring" {
+			if rules.Stats.AttackHalfAngleDeg < 175 || rules.Stats.AttackHalfAngleDeg > 180 {
+				return fmt.Errorf("combat profile %s monster %s ring attacks need half-angle 180", profile.ID, spawn.Monster)
+			}
+		} else if rules.Stats.AttackHalfAngleDeg <= 0 || rules.Stats.AttackHalfAngleDeg >= 90 {
+			return fmt.Errorf("combat profile %s monster %s cone half-angle is out of range", profile.ID, spawn.Monster)
+		}
 		if rules.Stats.MaxHP <= 0 || rules.Stats.AttackDamage <= 0 || rules.Stats.MoveSpeedMps <= 0 ||
 			rules.Stats.AttackRangeM <= 0 || rules.Stats.AttackRadiusM < rules.Stats.AttackRangeM ||
-			rules.Stats.AttackHalfAngleDeg <= 0 || rules.Stats.AttackHalfAngleDeg >= 90 ||
 			rules.Stats.StandoffRadiusM < rules.Stats.BodyRadiusM || rules.Stats.StandoffRadiusM > rules.Stats.AttackRangeM ||
 			profile.Player.AttackRangeM <= rules.Stats.StandoffRadiusM ||
 			rules.Timings.TelegraphTicks <= 0 || rules.Timings.RecoverTicks <= 0 || rules.Timings.RespawnTicks <= 0 {
@@ -355,6 +394,21 @@ func validateCombatProfile(profile *combatProfile) error {
 				boss.CoopRadiusM < 4 || boss.CoopRadiusM > 24 {
 				return fmt.Errorf("combat profile %s monster %s has invalid boss rules", profile.ID, spawn.Monster)
 			}
+			if boss.NovaEveryAttacks < 0 || boss.NovaEveryAttacks > 10 ||
+				boss.NovaBonusTicks < 0 || boss.NovaBonusTicks > 30 ||
+				(boss.NovaEveryAttacks > 0 && (boss.NovaRadiusM < rules.Stats.AttackRangeM || boss.NovaRadiusM > 8 ||
+					boss.NovaDamageMultiplier < 1 || boss.NovaDamageMultiplier > 2)) {
+				return fmt.Errorf("combat profile %s monster %s has invalid boss nova rules", profile.ID, spawn.Monster)
+			}
+		}
+		if len(spawn.RoamPoints) > 0 && rules.Boss == nil {
+			return fmt.Errorf("combat profile %s spawn %s roam points require a boss", profile.ID, spawn.ID)
+		}
+		for index, point := range spawn.RoamPoints {
+			if !finitePoint(point[0], point[1]) || !profile.Navigation.canStand(point[0], point[1], nil) ||
+				profile.Navigation.inSafeZone(point[0], point[1]) {
+				return fmt.Errorf("combat profile %s spawn %s roam point %d is not on free wild ground", profile.ID, spawn.ID, index)
+			}
 		}
 		if !profile.Navigation.canStand(spawn.X, spawn.Z, nil) || profile.Navigation.inSafeZone(spawn.X, spawn.Z) {
 			return fmt.Errorf("combat profile %s spawn %s is not on free wild ground", profile.ID, spawn.ID)
@@ -367,6 +421,7 @@ func newCombat(profile *combatProfile) *combat {
 	c := &combat{
 		profile: profile, nav: profile.Navigation, rules: profile.Player,
 		monsterByID: make(map[string]*combatMonster, len(profile.Spawns)),
+		rng:         rand.New(rand.NewSource(randomSeed())),
 	}
 	for skillID := range profile.Skills {
 		c.skillOrder = append(c.skillOrder, skillID)
@@ -374,9 +429,18 @@ func newCombat(profile *combatProfile) *combat {
 	sort.Strings(c.skillOrder)
 	for _, spawn := range profile.Spawns {
 		rules := profile.Monsters[spawn.Monster]
+		homeX, homeZ := spawn.X, spawn.Z
+		if len(spawn.RoamPoints) > 0 {
+			homeX, homeZ = spawn.RoamPoints[0][0], spawn.RoamPoints[0][1]
+			if len(spawn.RoamPoints) > 1 && c.rng != nil {
+				pick := spawn.RoamPoints[c.rng.Intn(len(spawn.RoamPoints))]
+				homeX, homeZ = pick[0], pick[1]
+			}
+		}
 		m := &combatMonster{
-			id: spawn.ID, template: spawn.Monster, homeX: spawn.X, homeZ: spawn.Z,
-			x: spawn.X, z: spawn.Z, hp: rules.Stats.MaxHP, state: combatStateIdle,
+			id: spawn.ID, template: spawn.Monster, homeX: homeX, homeZ: homeZ,
+			x: homeX, z: homeZ, hp: rules.Stats.MaxHP, state: combatStateIdle,
+			roamPoints: append([][2]float64(nil), spawn.RoamPoints...),
 		}
 		c.monsters = append(c.monsters, m)
 		c.monsterByID[m.id] = m
@@ -1105,7 +1169,8 @@ func (c *combat) returnMonsterHome(m *combatMonster, rules monsterRules) {
 		m.state = combatStateIdle
 		m.hp = rules.Stats.MaxHP
 		m.target = ""
-		m.warning, m.recover = 0, 0
+		m.warning, m.warningTotal, m.recover = 0, 0, 0
+		m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 		m.damageBy = nil
 		return
 	}
@@ -1116,6 +1181,8 @@ func (c *combat) returnMonsterHome(m *combatMonster, rules monsterRules) {
 		m.state = combatStateIdle
 		m.hp = rules.Stats.MaxHP
 		m.target = ""
+		m.warning, m.warningTotal, m.recover = 0, 0, 0
+		m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 		m.damageBy = nil
 	}
 }
@@ -1131,10 +1198,11 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 			if m.respawn > 0 {
 				m.respawn--
 				if m.respawn == 0 {
-					m.x, m.z = m.homeX, m.homeZ
+					c.placeMonsterAtHome(m)
 					m.hp = rules.Stats.MaxHP
 					m.state = combatStateIdle
-					m.warning, m.recover, m.target = 0, 0, ""
+					m.warning, m.warningTotal, m.recover, m.target = 0, 0, 0, ""
+					m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 					m.damageBy = nil
 					c.emit(eventRespawn, m.id, "", 0, m.x, m.z, 0, 0)
 				}
@@ -1155,6 +1223,8 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 			m.recover--
 			if m.recover <= 0 {
 				m.recover = 0
+				m.warningTotal = 0
+				m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 				m.state = combatStateIdle
 				m.target = ""
 			}
@@ -1186,7 +1256,20 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 		dist := math.Hypot(dx, dz)
 		if dist <= rules.Stats.AttackRangeM+1e-9 {
 			m.state = combatStateWindup
-			m.warning = rules.Timings.TelegraphTicks
+			m.warningTotal = rules.Timings.TelegraphTicks
+			m.windupShape = rules.Stats.attackShape()
+			m.windupRadius = rules.Stats.AttackRadiusM
+			m.windupNova = false
+			if rules.Boss != nil && rules.Boss.NovaEveryAttacks > 0 {
+				m.attackCount++
+				if m.attackCount%rules.Boss.NovaEveryAttacks == 0 {
+					m.windupShape = "ring"
+					m.windupRadius = rules.Boss.NovaRadiusM
+					m.windupNova = true
+					m.warningTotal += rules.Boss.NovaBonusTicks
+				}
+			}
+			m.warning = m.warningTotal
 			if dist > 1e-6 {
 				m.aimX, m.aimZ = dx/dist, dz/dist
 			} else {
@@ -1209,7 +1292,44 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 	}
 }
 
+func (c *combat) placeMonsterAtHome(m *combatMonster) {
+	if len(m.roamPoints) > 0 && c.rng != nil {
+		current := -1
+		for index, point := range m.roamPoints {
+			if math.Hypot(point[0]-m.homeX, point[1]-m.homeZ) < 0.5 {
+				current = index
+				break
+			}
+		}
+		options := make([]int, 0, len(m.roamPoints))
+		for index := range m.roamPoints {
+			if index != current {
+				options = append(options, index)
+			}
+		}
+		pickIndex := c.rng.Intn(len(m.roamPoints))
+		if len(options) > 0 {
+			if current == -1 {
+				pickIndex = options[c.rng.Intn(len(options))]
+			} else {
+				pickIndex = options[c.rng.Intn(len(options))]
+			}
+		}
+		pick := m.roamPoints[pickIndex]
+		m.homeX, m.homeZ = pick[0], pick[1]
+	}
+	m.x, m.z = m.homeX, m.homeZ
+}
+
 func (c *combat) resolveMonsterImpact(w *instance, m *combatMonster, rules monsterRules, players []*player) {
+	shape := m.windupShape
+	if shape == "" {
+		shape = rules.Stats.attackShape()
+	}
+	radius := m.windupRadius
+	if radius <= 0 {
+		radius = rules.Stats.AttackRadiusM
+	}
 	half := rules.Stats.AttackHalfAngleDeg * math.Pi / 180
 	cosHalf := math.Cos(half)
 	hit := make(map[string]bool)
@@ -1223,15 +1343,20 @@ func (c *combat) resolveMonsterImpact(w *instance, m *combatMonster, rules monst
 		}
 		dx, dz := p.X-m.x, p.Z-m.z
 		dist := math.Hypot(dx, dz)
-		if dist > rules.Stats.AttackRadiusM+1e-9 {
+		if dist > radius+1e-9 {
 			continue
 		}
-		along := dx*m.aimX + dz*m.aimZ
-		if dist > 1e-9 && along < dist*cosHalf-1e-9 {
-			continue
+		if shape != "ring" {
+			along := dx*m.aimX + dz*m.aimZ
+			if dist > 1e-9 && along < dist*cosHalf-1e-9 {
+				continue
+			}
 		}
 		hit[p.ID] = true
 		damage := rules.Stats.AttackDamage
+		if m.windupNova && rules.Boss != nil && rules.Boss.NovaDamageMultiplier >= 1 {
+			damage = max(1, int(math.Round(float64(damage)*rules.Boss.NovaDamageMultiplier)))
+		}
 		if monsterEnraged(m, rules) && rules.Boss != nil {
 			damage = max(1, int(math.Round(float64(damage)*rules.Boss.EnrageDamageMultiplier)))
 		}
@@ -1316,11 +1441,18 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 		if radius > 0 && math.Hypot(m.x-viewer.X, m.z-viewer.Z) > radius {
 			continue
 		}
-		view.Monsters = append(view.Monsters, monsterState{
+		state := monsterState{
 			ID: m.id, Template: m.template, X: m.x, Z: m.z, HP: m.hp,
 			MaxHP: c.profile.Monsters[m.template].Stats.MaxHP, State: m.state,
 			Warning: m.warning, AimX: m.aimX, AimZ: m.aimZ, Target: m.target, Respawn: m.respawn,
-		})
+		}
+		if m.state == combatStateWindup {
+			state.WarningTotal = m.warningTotal
+			state.Shape = m.windupShape
+			state.RadiusM = m.windupRadius
+			state.AttackCount = m.attackCount
+		}
+		view.Monsters = append(view.Monsters, state)
 	}
 	if c.growth != nil {
 		view.Drops = c.growth.snapshotDrops(w, viewer)
@@ -1416,8 +1548,9 @@ func (c *combat) exportMapCombat() *mapCombatState {
 		rules := c.profile.Monsters[m.template]
 		saved.Monsters = append(saved.Monsters, monsterState{
 			ID: m.id, Template: m.template, X: m.x, Z: m.z, HP: m.hp, MaxHP: rules.Stats.MaxHP,
-			State: m.state, Warning: m.warning, Recover: m.recover, AimX: m.aimX, AimZ: m.aimZ,
-			Target: m.target, Respawn: m.respawn,
+			State: m.state, Warning: m.warning, WarningTotal: m.warningTotal, Recover: m.recover,
+			AimX: m.aimX, AimZ: m.aimZ, Target: m.target, Respawn: m.respawn,
+			Shape: m.windupShape, RadiusM: m.windupRadius, AttackCount: m.attackCount,
 		})
 	}
 	return saved
@@ -1438,15 +1571,30 @@ func (c *combat) restoreMapCombat(saved *mapCombatState) {
 		}
 		rules := c.profile.Monsters[m.template]
 		if math.IsNaN(state.X) || math.IsInf(state.X, 0) || math.IsNaN(state.Z) || math.IsInf(state.Z, 0) ||
-			!c.nav.canStand(state.X, state.Z, nil) ||
-			math.Hypot(state.X-m.homeX, state.Z-m.homeZ) > rules.Stats.LeashRadiusM+1e-9 {
+			!c.nav.canStand(state.X, state.Z, nil) {
+			continue
+		}
+		if len(m.roamPoints) > 0 {
+			homeX, homeZ, nearest := m.homeX, m.homeZ, math.Inf(1)
+			for _, point := range m.roamPoints {
+				if d := math.Hypot(state.X-point[0], state.Z-point[1]); d < nearest {
+					homeX, homeZ, nearest = point[0], point[1], d
+				}
+			}
+			if nearest > rules.Stats.LeashRadiusM+1e-9 {
+				continue
+			}
+			m.homeX, m.homeZ = homeX, homeZ
+		} else if math.Hypot(state.X-m.homeX, state.Z-m.homeZ) > rules.Stats.LeashRadiusM+1e-9 {
 			continue
 		}
 		hp := min(max(state.HP, 0), rules.Stats.MaxHP)
 		phase := state.State
 		m.x, m.z = state.X, state.Z
 		m.hp = hp
-		m.warning, m.recover, m.respawn = 0, 0, 0
+		m.warning, m.warningTotal, m.recover, m.respawn = 0, 0, 0, 0
+		m.windupShape, m.windupRadius, m.windupNova = "", 0, false
+		m.attackCount = max(state.AttackCount, 0)
 		m.aimX, m.aimZ = state.AimX, state.AimZ
 		if math.Hypot(m.aimX, m.aimZ) < 1e-6 {
 			m.aimX, m.aimZ = 1, 0
@@ -1467,7 +1615,21 @@ func (c *combat) restoreMapCombat(saved *mapCombatState) {
 		case combatStateWindup:
 			if state.Warning > 0 {
 				m.state = combatStateWindup
-				m.warning = min(state.Warning, rules.Timings.TelegraphTicks)
+				m.warningTotal = rules.Timings.TelegraphTicks
+				if state.WarningTotal > m.warningTotal && rules.Boss != nil && rules.Boss.NovaEveryAttacks > 0 {
+					m.warningTotal = min(state.WarningTotal, rules.Timings.TelegraphTicks+rules.Boss.NovaBonusTicks)
+				}
+				m.warning = min(state.Warning, m.warningTotal)
+				m.windupShape = state.Shape
+				if m.windupShape == "" {
+					m.windupShape = rules.Stats.attackShape()
+				}
+				m.windupRadius = state.RadiusM
+				if m.windupRadius <= 0 {
+					m.windupRadius = rules.Stats.AttackRadiusM
+				}
+				m.windupNova = m.windupShape == "ring" && rules.Stats.attackShape() != "ring" ||
+					(m.windupShape == "ring" && rules.Boss != nil && rules.Boss.NovaEveryAttacks > 0 && m.windupRadius > rules.Stats.AttackRadiusM+1e-9)
 			} else {
 				m.state = combatStateChase
 			}

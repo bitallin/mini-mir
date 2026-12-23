@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "id": "item.erinys_moonblade",
+  "display_name": "厄里倪斯月刃",
+  "asset": "asset.erinys_moonblade",
+  "slot": "weapon",
+  "rarity": "epic",
+  "attack_bonus": 144,
+  "starter": false
+}

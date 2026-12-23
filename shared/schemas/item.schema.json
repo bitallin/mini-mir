@@ -48,6 +48,10 @@
     },
     "starter": {
       "type": "boolean"
+    },
+    "trade_peer": {
+      "type": "string",
+      "pattern": "^item\\.[a-z][a-z0-9_]{0,63}$"
     }
   }
 }

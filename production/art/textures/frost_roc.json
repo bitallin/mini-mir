@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.frost_roc",
+  "textures": [
+    {
+      "name": "frost_roc_frostrocplume_albedo.png",
+      "material": "FrostRocPlume",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 335,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "frost_roc_frostrocplume_orm.png",
+      "material": "FrostRocPlume",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 338,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "frost_roc_frostroctalon_albedo.png",
+      "material": "FrostRocTalon",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "crystal",
+        "seed": 342,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "frost_roc_frostroctalon_orm.png",
+      "material": "FrostRocTalon",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 345,
+        "roughness": [
+          0.18,
+          0.4
+        ],
+        "metallic": [
+          0.05,
+          0.18
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

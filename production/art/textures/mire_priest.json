@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.mire_priest",
+  "textures": [
+    {
+      "name": "mire_priest_mirepriestrobe_albedo.png",
+      "material": "MirePriestRobe",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 313,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "mire_priest_mirepriestrobe_orm.png",
+      "material": "MirePriestRobe",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 316,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "mire_priest_mirepriesttrim_albedo.png",
+      "material": "MirePriestTrim",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "crystal",
+        "seed": 320,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "mire_priest_mirepriesttrim_orm.png",
+      "material": "MirePriestTrim",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 323,
+        "roughness": [
+          0.18,
+          0.4
+        ],
+        "metallic": [
+          0.05,
+          0.18
+        ],
+        "occlusion": [
+          0.86,
+          1.0
+        ]
+      }
+    }
+  ]
+}

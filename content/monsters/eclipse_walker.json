@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "monster.eclipse_walker",
+  "display_name": "蚀月行者",
+  "asset": "asset.eclipse_walker",
+  "stats": {
+    "max_hp": 19000,
+    "attack_damage": 120,
+    "move_speed_mps": 1.95,
+    "aggro_radius_m": 7.0,
+    "leash_radius_m": 13.0,
+    "attack_range_m": 2.8,
+    "attack_radius_m": 3.6,
+    "attack_half_angle_deg": 46,
+    "body_radius_m": 1.05,
+    "standoff_radius_m": 1.65
+  },
+  "timings": {
+    "telegraph_ticks": 26,
+    "recover_ticks": 24,
+    "respawn_ticks": 1140
+  },
+  "boss": {
+    "enrage_hp_percent": 45,
+    "enrage_move_speed_multiplier": 1.3,
+    "enrage_damage_multiplier": 1.4,
+    "coop_radius_m": 17,
+    "nova_every_attacks": 2,
+    "nova_radius_m": 4.7,
+    "nova_damage_multiplier": 1.35,
+    "nova_bonus_ticks": 5
+  }
+}

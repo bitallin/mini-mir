@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "npc.healer_sera",
+  "display_name": "治愈者·塞拉",
+  "title": "月泉祭司",
+  "map": "map.embermoon_city",
+  "asset": "asset.healer_sera",
+  "position_xz": [
+    -10,
+    6
+  ],
+  "facing_xz": [
+    1.0,
+    0.0
+  ],
+  "interaction_radius_m": 2.8,
+  "quests": [],
+  "service": "heal"
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.lily_reaper",
+  "display_name": "睡莲收割者",
+  "asset": "asset.lily_reaper",
+  "slot": "weapon",
+  "rarity": "rare",
+  "attack_bonus": 36,
+  "starter": false,
+  "trade_peer": "item.bogfang_cleaver"
+}

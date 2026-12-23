@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.wild_to_city",
+  "map": "map.embermoon_wilds",
+  "display_name": "返回余烬月城",
+  "position_xz": [
+    -63,
+    -3
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.embermoon_city",
+  "target_spawn_xz": [
+    0,
+    22
+  ],
+  "min_level": 1
+}

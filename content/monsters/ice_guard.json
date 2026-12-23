@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.ice_guard",
+  "display_name": "霜甲卫士",
+  "asset": "asset.ice_guard",
+  "stats": {
+    "max_hp": 1950,
+    "attack_damage": 70,
+    "move_speed_mps": 1.75,
+    "aggro_radius_m": 5.0,
+    "leash_radius_m": 9.0,
+    "attack_range_m": 2.1,
+    "attack_radius_m": 2.5,
+    "attack_half_angle_deg": 40,
+    "body_radius_m": 0.62,
+    "standoff_radius_m": 1.5
+  },
+  "timings": {
+    "telegraph_ticks": 18,
+    "recover_ticks": 22,
+    "respawn_ticks": 240
+  }
+}

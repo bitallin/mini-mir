@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.iron_golem",
+  "display_name": "铁铸魔像",
+  "asset": "asset.iron_golem",
+  "stats": {
+    "max_hp": 1250,
+    "attack_damage": 52,
+    "move_speed_mps": 1.45,
+    "aggro_radius_m": 4.8,
+    "leash_radius_m": 8.5,
+    "attack_range_m": 2.1,
+    "attack_radius_m": 2.6,
+    "attack_half_angle_deg": 46,
+    "body_radius_m": 0.75,
+    "standoff_radius_m": 1.55
+  },
+  "timings": {
+    "telegraph_ticks": 22,
+    "recover_ticks": 26,
+    "respawn_ticks": 260
+  }
+}

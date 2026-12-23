@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.gravewarden_axe",
+  "textures": [
+    {
+      "name": "gravewarden_axe_gravewardenmetal_albedo.png",
+      "material": "GravewardenMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 402,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "gravewarden_axe_gravewardenmetal_orm.png",
+      "material": "GravewardenMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 405,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "gravewarden_axe_gravewardenwrap_albedo.png",
+      "material": "GravewardenWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 409,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "gravewarden_axe_gravewardenwrap_orm.png",
+      "material": "GravewardenWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 412,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

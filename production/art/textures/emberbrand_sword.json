@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.emberbrand_sword",
+  "textures": [
+    {
+      "name": "emberbrand_sword_emberbrandmetal_albedo.png",
+      "material": "EmberbrandMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 422,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "emberbrand_sword_emberbrandmetal_orm.png",
+      "material": "EmberbrandMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 425,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "emberbrand_sword_emberbrandwrap_albedo.png",
+      "material": "EmberbrandWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 429,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "emberbrand_sword_emberbrandwrap_orm.png",
+      "material": "EmberbrandWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 432,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

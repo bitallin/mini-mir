@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "id": "item.eclipse_shardblade",
+  "display_name": "蚀晶巨刃",
+  "asset": "asset.eclipse_shardblade",
+  "slot": "weapon",
+  "rarity": "epic",
+  "attack_bonus": 128,
+  "starter": false
+}

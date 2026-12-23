@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.bone_captain",
+  "display_name": "蚀骸队长",
+  "asset": "asset.bone_captain",
+  "stats": {
+    "max_hp": 620,
+    "attack_damage": 22,
+    "move_speed_mps": 1.8,
+    "aggro_radius_m": 6.0,
+    "leash_radius_m": 9.0,
+    "attack_range_m": 1.9,
+    "attack_radius_m": 2.4,
+    "attack_half_angle_deg": 40,
+    "body_radius_m": 0.55,
+    "standoff_radius_m": 1.5
+  },
+  "timings": {
+    "telegraph_ticks": 20,
+    "recover_ticks": 22,
+    "respawn_ticks": 420
+  }
+}

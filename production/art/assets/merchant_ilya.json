@@ -1,0 +1,84 @@
+{
+  "id": "asset.merchant_ilya",
+  "display_name": "行商·伊莉亚",
+  "category": "character",
+  "version": 1,
+  "seed": 353,
+  "purpose": "first_continent_npc",
+  "generator": "continent_creature",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "feet_between",
+  "archetype": "humanoid",
+  "materials": [
+    "IlyaRobe",
+    "IlyaTrim"
+  ],
+  "palette": {
+    "base": "9570aa",
+    "base_dark": "543866",
+    "base_light": "c39ad8",
+    "armor": "c09a6c",
+    "armor_dark": "735333",
+    "armor_light": "edd0a6",
+    "trim": "edc374",
+    "cloth": "855a98",
+    "cloth_dark": "4a315f",
+    "bone": "f0e4cf",
+    "bone_light": "fff8e6",
+    "glow": "7fe3e0",
+    "eye": "7fe3e0",
+    "deep": "1e1626",
+    "wood": "6a4c36",
+    "leather": "544034",
+    "blade": "e3ebef",
+    "blade_light": "fcffff"
+  },
+  "geometry": {
+    "height_m": 1.62,
+    "bulk": 0.95
+  },
+  "look": {
+    "armor": "plate",
+    "head": "hood",
+    "shoulders": "none",
+    "weapon": "none",
+    "robe": true,
+    "cape": true,
+    "chest_gem": false
+  },
+  "sockets": [],
+  "animations": {
+    "idle": {
+      "frames": 30,
+      "loop": true
+    },
+    "move": {
+      "frames": 30,
+      "loop": true
+    },
+    "attack": {
+      "frames": 24,
+      "loop": false
+    },
+    "hit": {
+      "frames": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 30,
+      "loop": false
+    }
+  },
+  "budget": {
+    "triangles": 5400,
+    "materials": 2,
+    "bones": 48,
+    "bytes": 850000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.78
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "npc.captain_elowen",
+  "display_name": "埃尔文队长",
+  "title": "余烬月城守备长",
+  "map": "map.embermoon_city",
+  "asset": "asset.waywatcher",
+  "position_xz": [
+    -6,
+    24
+  ],
+  "facing_xz": [
+    0.6,
+    -0.8
+  ],
+  "interaction_radius_m": 2.8,
+  "quests": [
+    "quest.embermoon_01_ash_hunt",
+    "quest.embermoon_02_crypt_captain",
+    "quest.embermoon_03_mire_matron",
+    "quest.embermoon_04_forge_tyrant",
+    "quest.embermoon_05_frost_duchess",
+    "quest.embermoon_06_moonlord"
+  ]
+}

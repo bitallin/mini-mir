@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "scene.embermoon_wilds",
+  "display_name": "余烬边关 · 灰烬野外",
+  "map_source": "content/maps/embermoon_wilds.json",
+  "generator": "production/generators/continent_map.py",
+  "seed": 2102,
+  "origin": "map_center_xz",
+  "units": "m",
+  "biome": "wild",
+  "palette": {
+    "earth": "414a44",
+    "verge": "2c3631",
+    "road": "6f6a5e",
+    "paving": "5c5950",
+    "stone": "686a64",
+    "stone_light": "939489",
+    "rock": "323836",
+    "rock_light": "515950",
+    "deep_stone": "242a28",
+    "dark_stone": "2d3330",
+    "wood": "3e3028",
+    "root": "2e2520",
+    "pine": "34433b",
+    "pine_tip": "526550",
+    "orchard_leaf": "5a6b4a",
+    "moss": "5e6b4e",
+    "cloth": "8a3b34",
+    "cloth_dark": "4f201d",
+    "brass": "b98d54",
+    "flame": "ffc46a",
+    "ember": "e06234",
+    "warn_ground": "a86e4b",
+    "soil": "302f2a",
+    "rune": "7fd4b4",
+    "water": "2e5257",
+    "lava": "d9622a",
+    "ice": "a9cdd0",
+    "ice_light": "d9f0f0",
+    "snow": "ccdddd",
+    "crystal": "a07fe0",
+    "crystal_dark": "5c4890",
+    "star": "f2e6ff",
+    "bone": "e0d6bc",
+    "bone_light": "f5eedb",
+    "bone_dark": "99907c",
+    "mushroom": "9a8f5a",
+    "reed": "7d8a55",
+    "roof": "4a3a34"
+  },
+  "lighting": {
+    "background": "1b2420",
+    "ambient_color": "d3e0d3",
+    "ambient_energy": 0.46,
+    "sun_color": "fae8cd",
+    "sun_energy": 0.66,
+    "fill_color": "aecac2",
+    "fill_energy": 0.24
+  },
+  "ground": {
+    "grid_m": 1.0,
+    "road_falloff_m": 1.2,
+    "paving_tile_m": 1.8
+  },
+  "trees": {
+    "trunk_radius_m": 0.18,
+    "base_height_m": 3.6,
+    "sides": 9
+  },
+  "rocks": {
+    "sides": 8
+  }
+}

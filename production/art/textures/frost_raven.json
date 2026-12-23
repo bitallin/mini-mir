@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.frost_raven",
+  "textures": [
+    {
+      "name": "frost_raven_frostravenfeather_albedo.png",
+      "material": "FrostRavenFeather",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 331,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "frost_raven_frostravenfeather_orm.png",
+      "material": "FrostRavenFeather",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 334,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "frost_raven_frostravenice_albedo.png",
+      "material": "FrostRavenIce",
+      "map": "albedo",
+      "width": 128,
+      "height": 128,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 338,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "frost_raven_frostravenice_orm.png",
+      "material": "FrostRavenIce",
+      "map": "orm",
+      "width": 128,
+      "height": 128,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 341,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

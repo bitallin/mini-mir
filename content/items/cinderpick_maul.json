@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.cinderpick_maul",
+  "display_name": "熔镐重锤",
+  "asset": "asset.cinderpick_maul",
+  "slot": "weapon",
+  "rarity": "rare",
+  "attack_bonus": 48,
+  "starter": false,
+  "trade_peer": "item.emberbrand_sword"
+}

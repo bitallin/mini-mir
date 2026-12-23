@@ -1,0 +1,82 @@
+{
+  "id": "asset.quartermaster_bran",
+  "display_name": "军需官·布兰",
+  "category": "character",
+  "version": 1,
+  "seed": 352,
+  "purpose": "first_continent_npc",
+  "generator": "continent_creature",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "feet_between",
+  "archetype": "humanoid",
+  "materials": [
+    "BranPlate",
+    "BranLeather"
+  ],
+  "palette": {
+    "base": "927152",
+    "base_dark": "503b2b",
+    "base_light": "c09a6e",
+    "armor": "929ba6",
+    "armor_dark": "505864",
+    "armor_light": "d0d9e1",
+    "trim": "d9a861",
+    "cloth": "7a5341",
+    "cloth_dark": "452f26",
+    "bone": "ecdcbf",
+    "bone_light": "fff2d8",
+    "glow": "ffb45c",
+    "eye": "ffd28a",
+    "deep": "1c1819",
+    "wood": "6c4b30",
+    "leather": "574033",
+    "blade": "d8e0e5",
+    "blade_light": "f9feff"
+  },
+  "geometry": {
+    "height_m": 1.82,
+    "bulk": 1.15
+  },
+  "look": {
+    "armor": "plate",
+    "head": "helm",
+    "shoulders": "round",
+    "weapon": "hammer",
+    "shield": true
+  },
+  "sockets": [],
+  "animations": {
+    "idle": {
+      "frames": 30,
+      "loop": true
+    },
+    "move": {
+      "frames": 30,
+      "loop": true
+    },
+    "attack": {
+      "frames": 24,
+      "loop": false
+    },
+    "hit": {
+      "frames": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 30,
+      "loop": false
+    }
+  },
+  "budget": {
+    "triangles": 5400,
+    "materials": 2,
+    "bones": 48,
+    "bytes": 850000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.78
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

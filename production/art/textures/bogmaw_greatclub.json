@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.bogmaw_greatclub",
+  "textures": [
+    {
+      "name": "bogmaw_greatclub_bogmawmetal_albedo.png",
+      "material": "BogmawMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 413,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "bogmaw_greatclub_bogmawmetal_orm.png",
+      "material": "BogmawMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 416,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "bogmaw_greatclub_bogmawwrap_albedo.png",
+      "material": "BogmawWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "wood",
+        "seed": 420,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "bogmaw_greatclub_bogmawwrap_orm.png",
+      "material": "BogmawWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 423,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.03
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

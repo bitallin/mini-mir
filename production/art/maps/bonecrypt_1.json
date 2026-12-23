@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "scene.bonecrypt_1",
+  "display_name": "蚀骸墓窟 · 一层",
+  "map_source": "content/maps/bonecrypt_1.json",
+  "generator": "production/generators/continent_map.py",
+  "seed": 2111,
+  "origin": "map_center_xz",
+  "units": "m",
+  "biome": "crypt",
+  "palette": {
+    "earth": "343843",
+    "verge": "232733",
+    "road": "5b5b66",
+    "paving": "565460",
+    "stone": "6b6f7a",
+    "stone_light": "949aa6",
+    "rock": "2f3440",
+    "rock_light": "4d5260",
+    "deep_stone": "1d202b",
+    "dark_stone": "252834",
+    "wood": "3d2f2c",
+    "root": "2a2224",
+    "pine": "343c44",
+    "pine_tip": "4f5a62",
+    "orchard_leaf": "4a5458",
+    "moss": "56645c",
+    "cloth": "4a3d5e",
+    "cloth_dark": "2c243c",
+    "brass": "9aa58f",
+    "flame": "7fe6c8",
+    "ember": "4bb79a",
+    "warn_ground": "9d6b57",
+    "soil": "2a2d37",
+    "rune": "67e0c2",
+    "water": "2d4a52",
+    "lava": "5c7f76",
+    "ice": "9fc7c4",
+    "ice_light": "d7f2ee",
+    "snow": "c6d9d6",
+    "crystal": "7fd4b4",
+    "crystal_dark": "3f7e72",
+    "star": "d9fff5",
+    "bone": "e3d9bd",
+    "bone_light": "f6efd9",
+    "bone_dark": "9f9782",
+    "mushroom": "6f9282",
+    "reed": "6a7d6d",
+    "roof": "3d4756"
+  },
+  "lighting": {
+    "background": "0e1419",
+    "ambient_color": "b4ccd8",
+    "ambient_energy": 0.44,
+    "sun_color": "cfe1e8",
+    "sun_energy": 0.58,
+    "fill_color": "8fae9c",
+    "fill_energy": 0.22
+  },
+  "ground": {
+    "grid_m": 1.0,
+    "road_falloff_m": 1.2,
+    "paving_tile_m": 1.8
+  },
+  "trees": {
+    "trunk_radius_m": 0.18,
+    "base_height_m": 3.6,
+    "sides": 9
+  },
+  "rocks": {
+    "sides": 8
+  }
+}

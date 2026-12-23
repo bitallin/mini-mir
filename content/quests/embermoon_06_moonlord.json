@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "quest.embermoon_06_moonlord",
+  "map": "map.embermoon_city",
+  "giver_npc": "npc.captain_elowen",
+  "title": "月井尽头的厄里倪斯",
+  "summary": "深渊月主在月井尽头撕开星蚀裂隙。终结它，让余烬月城重归长夜安宁。",
+  "objectives": [
+    {
+      "kind": "kill",
+      "monster": "monster.abyss_moonlord",
+      "count": 1,
+      "label": "讨伐深渊月主"
+    }
+  ],
+  "reward": {
+    "xp": 9000
+  },
+  "dialogue": {
+    "accepted": "星蚀裂隙正在月井深处扩张。整个第一大陆都在等这一战。",
+    "progress": "月主还站在祭坛中心。裂隙还没有合上。",
+    "completed": "星蚀退去了，月泉重新发亮。余烬月城会记住你的名字。"
+  }
+}

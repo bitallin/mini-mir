@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "scene.frostcrow_keep_2",
+  "display_name": "霜鸦冰堡 · 二层",
+  "map_source": "content/maps/frostcrow_keep_2.json",
+  "generator": "production/generators/continent_map.py",
+  "seed": 2142,
+  "origin": "map_center_xz",
+  "units": "m",
+  "biome": "frost",
+  "palette": {
+    "earth": "384854",
+    "verge": "24323d",
+    "road": "6f7d8c",
+    "paving": "5f6d7d",
+    "stone": "728293",
+    "stone_light": "a3b5c6",
+    "rock": "303d4c",
+    "rock_light": "56687a",
+    "deep_stone": "1d2935",
+    "dark_stone": "25323f",
+    "wood": "3e3631",
+    "root": "2b2725",
+    "pine": "2f4859",
+    "pine_tip": "537492",
+    "orchard_leaf": "4c6a78",
+    "moss": "5f7d86",
+    "cloth": "334a66",
+    "cloth_dark": "1e2e42",
+    "brass": "b0c4d4",
+    "flame": "9fe6ff",
+    "ember": "5daad6",
+    "warn_ground": "8c7a76",
+    "soil": "28343f",
+    "rune": "9fe6ff",
+    "water": "2c5a78",
+    "lava": "4a7c9a",
+    "ice": "bfe8ff",
+    "ice_light": "e6f7ff",
+    "snow": "dbe7f2",
+    "crystal": "9fe6ff",
+    "crystal_dark": "4d86a8",
+    "star": "f0fcff",
+    "bone": "dfe8ea",
+    "bone_light": "f6fbfc",
+    "bone_dark": "9ba9b0",
+    "mushroom": "8bb6c8",
+    "reed": "7c98a4",
+    "roof": "2c3e57"
+  },
+  "lighting": {
+    "background": "101a26",
+    "ambient_color": "c8e3f7",
+    "ambient_energy": 0.48,
+    "sun_color": "e6f4ff",
+    "sun_energy": 0.66,
+    "fill_color": "a3b9db",
+    "fill_energy": 0.26
+  },
+  "ground": {
+    "grid_m": 1.0,
+    "road_falloff_m": 1.2,
+    "paving_tile_m": 1.8
+  },
+  "trees": {
+    "trunk_radius_m": 0.18,
+    "base_height_m": 3.6,
+    "sides": 9
+  },
+  "rocks": {
+    "sides": 8
+  }
+}

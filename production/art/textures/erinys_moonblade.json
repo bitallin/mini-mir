@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.erinys_moonblade",
+  "textures": [
+    {
+      "name": "erinys_moonblade_erinysmetal_albedo.png",
+      "material": "ErinysMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 444,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "erinys_moonblade_erinysmetal_orm.png",
+      "material": "ErinysMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 447,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "erinys_moonblade_erinyswrap_albedo.png",
+      "material": "ErinysWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 451,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "erinys_moonblade_erinyswrap_orm.png",
+      "material": "ErinysWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 454,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

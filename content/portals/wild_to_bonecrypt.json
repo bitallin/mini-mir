@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.wild_to_bonecrypt",
+  "map": "map.embermoon_wilds",
+  "display_name": "蚀骸墓窟 · 入口",
+  "position_xz": [
+    -29,
+    -7
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.bonecrypt_1",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 3
+}

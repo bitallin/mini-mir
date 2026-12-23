@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.glacier_greatsword",
+  "textures": [
+    {
+      "name": "glacier_greatsword_glaciermetal_albedo.png",
+      "material": "GlacierMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 432,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "glacier_greatsword_glaciermetal_orm.png",
+      "material": "GlacierMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 435,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "glacier_greatsword_glacierwrap_albedo.png",
+      "material": "GlacierWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 439,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "glacier_greatsword_glacierwrap_orm.png",
+      "material": "GlacierWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 442,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.bishop_morgen",
+  "textures": [
+    {
+      "name": "bishop_morgen_morgenarmor_albedo.png",
+      "material": "MorgenArmor",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 304,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "bishop_morgen_morgenarmor_orm.png",
+      "material": "MorgenArmor",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 307,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "bishop_morgen_morgencloth_albedo.png",
+      "material": "MorgenCloth",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 311,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "bishop_morgen_morgencloth_orm.png",
+      "material": "MorgenCloth",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 314,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    }
+  ]
+}

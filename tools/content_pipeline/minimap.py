@@ -150,6 +150,24 @@ def draw_symbol(canvas, symbol, px, py):
         canvas.disc(px, py, 8, LANDMARK_DARK)
         canvas.ring(px, py, 6, 2, LANDMARK)
         canvas.fill_polygon([(px, py - 6), (px + 4, py), (px, py + 6), (px - 4, py)], LANDMARK)
+    elif symbol == "keep":
+        canvas.disc(px, py, 8.5, LANDMARK_DARK)
+        canvas.fill_polygon([(px - 6, py + 6), (px - 6, py - 3), (px - 3, py - 3), (px - 3, py - 7),
+                             (px + 3, py - 7), (px + 3, py - 3), (px + 6, py - 3), (px + 6, py + 6)], LANDMARK)
+    elif symbol == "portal":
+        canvas.disc(px, py, 8, LANDMARK_DARK)
+        canvas.ring(px, py, 5.5, 2, LANDMARK)
+        canvas.disc(px, py, 2.4, LANDMARK)
+    elif symbol == "skull":
+        canvas.disc(px, py, 8, LANDMARK_DARK)
+        canvas.disc(px, py - 1, 4.8, LANDMARK)
+        canvas.fill_polygon([(px - 3, py + 2), (px + 3, py + 2), (px + 2, py + 6), (px - 2, py + 6)], LANDMARK)
+    elif symbol == "spire":
+        canvas.disc(px, py, 8, LANDMARK_DARK)
+        canvas.fill_polygon([(px, py - 8), (px + 5, py + 5), (px - 5, py + 5)], LANDMARK)
+    elif symbol == "crystal":
+        canvas.disc(px, py, 8, LANDMARK_DARK)
+        canvas.fill_polygon([(px, py - 7), (px + 5, py), (px, py + 7), (px - 5, py)], LANDMARK)
     else:
         canvas.disc(px, py, 6.5, LANDMARK_DARK)
         canvas.disc(px, py, 4.2, LANDMARK)
@@ -188,6 +206,10 @@ def render_minimap_png(layout, bounds_m):
                 canvas.disc(tx, ty, max(3.0, 1.6 / scale), TREE)
         elif occluder["kind"] == "rock_cluster":
             canvas.disc(px, py, max(2.5, radius * 0.5), BLOCKED)
+        elif occluder["kind"] in ("crystal_cluster", "ice_cluster", "lava_rock", "ruin_cluster", "bone_cluster"):
+            canvas.disc(px, py, max(2.5, radius * 0.5), TERRACE)
+        elif occluder["kind"] in ("tree_cluster", "moor_tree", "reed_cluster"):
+            canvas.disc(px, py, max(2.5, radius * 0.5), TREE)
     for blocker in layout["blockers"]:
         if blocker["kind"] == "circle":
             px, py = world_to_px(layout, blocker["center_xz"])
@@ -203,12 +225,13 @@ def render_minimap_png(layout, bounds_m):
             color = WALL if blocker["id"].startswith("block.orchard_wall_") else BLOCKED
             canvas.fill_polygon(to_px(corners), color)
     # Boss arena frame and orchard clearing accent.
-    arena = layout["boss_arena"]
-    half_x, half_z = arena["size_m"][0] * 0.5, arena["size_m"][1] * 0.5
-    cx, cz = arena["center_xz"]
-    corners = to_px([[cx - half_x, cz - half_z], [cx + half_x, cz - half_z],
-                     [cx + half_x, cz + half_z], [cx - half_x, cz + half_z]])
-    canvas.stroke(corners + [corners[0]], 2.0, ARENA_LINE)
+    arena = layout.get("boss_arena")
+    if arena is not None:
+        half_x, half_z = arena["size_m"][0] * 0.5, arena["size_m"][1] * 0.5
+        cx, cz = arena["center_xz"]
+        corners = to_px([[cx - half_x, cz - half_z], [cx + half_x, cz - half_z],
+                         [cx + half_x, cz + half_z], [cx - half_x, cz + half_z]])
+        canvas.stroke(corners + [corners[0]], 2.0, ARENA_LINE)
     for landmark in layout["landmarks"]:
         if landmark["kind"] == "orchard":
             px, py = world_to_px(layout, landmark["position_xz"])

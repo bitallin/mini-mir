@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "scene.cinder_forge_1",
+  "display_name": "熔脊深坑 · 一层",
+  "map_source": "content/maps/cinder_forge_1.json",
+  "generator": "production/generators/continent_map.py",
+  "seed": 2131,
+  "origin": "map_center_xz",
+  "units": "m",
+  "biome": "forge",
+  "palette": {
+    "earth": "3a2c28",
+    "verge": "251b18",
+    "road": "5b4a44",
+    "paving": "53423c",
+    "stone": "5e534c",
+    "stone_light": "8b7b70",
+    "rock": "2c2725",
+    "rock_light": "4c403b",
+    "deep_stone": "1b1615",
+    "dark_stone": "231c1a",
+    "wood": "3f2b1f",
+    "root": "2b1f18",
+    "pine": "3a2e2a",
+    "pine_tip": "55423a",
+    "orchard_leaf": "5c4636",
+    "moss": "4f4635",
+    "cloth": "4c2b25",
+    "cloth_dark": "281512",
+    "brass": "c08442",
+    "flame": "ff9b3d",
+    "ember": "ff5a22",
+    "warn_ground": "a95f3c",
+    "soil": "2a201c",
+    "rune": "ff7a2a",
+    "water": "3b2e2a",
+    "lava": "e0521c",
+    "ice": "a08272",
+    "ice_light": "d3b09b",
+    "snow": "ccae9e",
+    "crystal": "d18b3f",
+    "crystal_dark": "7d4728",
+    "star": "ffe0a8",
+    "bone": "e0d0b0",
+    "bone_light": "f7e8c8",
+    "bone_dark": "9d8e76",
+    "mushroom": "b07a45",
+    "reed": "806a49",
+    "roof": "332724"
+  },
+  "lighting": {
+    "background": "170f0d",
+    "ambient_color": "dbb3a1",
+    "ambient_energy": 0.42,
+    "sun_color": "ffc493",
+    "sun_energy": 0.62,
+    "fill_color": "a56e60",
+    "fill_energy": 0.22
+  },
+  "ground": {
+    "grid_m": 1.0,
+    "road_falloff_m": 1.2,
+    "paving_tile_m": 1.8
+  },
+  "trees": {
+    "trunk_radius_m": 0.18,
+    "base_height_m": 3.6,
+    "sides": 9
+  },
+  "rocks": {
+    "sides": 8
+  }
+}

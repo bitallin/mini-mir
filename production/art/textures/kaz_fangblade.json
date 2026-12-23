@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.kaz_fangblade",
+  "textures": [
+    {
+      "name": "kaz_fangblade_kazfangmetal_albedo.png",
+      "material": "KazFangMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 403,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "kaz_fangblade_kazfangmetal_orm.png",
+      "material": "KazFangMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 406,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "kaz_fangblade_kazfangwrap_albedo.png",
+      "material": "KazFangWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 410,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "kaz_fangblade_kazfangwrap_orm.png",
+      "material": "KazFangWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 413,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

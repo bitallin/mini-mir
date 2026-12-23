@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.eclipse_warblade",
+  "display_name": "蚀月战刃",
+  "asset": "asset.eclipse_warblade",
+  "slot": "weapon",
+  "rarity": "rare",
+  "attack_bonus": 114,
+  "starter": false,
+  "trade_peer": "item.voidfang_glaive"
+}

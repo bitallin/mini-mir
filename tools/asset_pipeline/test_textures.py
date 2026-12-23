@@ -46,11 +46,14 @@ class TextureTests(unittest.TestCase):
 
     def test_real_texture_specs_cover_all_assets(self):
         specs = textures.load_texture_specs(REPO)
-        self.assertEqual(set(specs), {
+        asset_ids = {json.loads(path.read_text(encoding="utf-8"))["id"]
+                     for path in (REPO / "content/assets").glob("*.json")}
+        self.assertEqual(set(specs), asset_ids)
+        self.assertTrue({
             "asset.waywatcher", "asset.moss_iron_spear", "asset.lost_moonspine", "asset.crown_moonspine",
             "asset.waygate_arch", "asset.feedback_pickup", "asset.ash_hound",
             "asset.barkkin", "asset.crown_lord",
-        })
+        }.issubset(set(specs)))
         for asset_id, record in specs.items():
             materials = {}
             for entry in record["spec"]["textures"]:
@@ -79,6 +82,8 @@ class TextureTests(unittest.TestCase):
 
     def test_orm_channels_stay_inside_authored_ranges(self):
         specs = textures.load_texture_specs(REPO)
+        expected = sum(1 for record in specs.values() for entry in record["spec"]["textures"]
+                       if entry["map"] == "orm")
         checked = 0
         for record in specs.values():
             for entry in record["spec"]["textures"]:
@@ -95,7 +100,8 @@ class TextureTests(unittest.TestCase):
                     self.assertGreaterEqual(minimum, int(low * 255) - 1, f"{entry['name']} low")
                     self.assertLessEqual(maximum, int(high * 255) + 1, f"{entry['name']} high")
                 checked += 1
-        self.assertEqual(checked, 18)
+        self.assertEqual(checked, expected)
+        self.assertGreaterEqual(checked, 18)
         wood = next(entry for entry in specs["asset.moss_iron_spear"]["spec"]["textures"]
                     if entry["material"] == "SpearWood" and entry["map"] == "orm")
         _, pixels = decode_png(textures.render_texture(wood))
@@ -120,7 +126,8 @@ class TextureTests(unittest.TestCase):
                 self.assertEqual((info["width"], info["height"]), (record["width"], record["height"]))
                 self.assertEqual(record["color_space"], "srgb" if record["map"] == "albedo" else "linear")
                 names.add(record["name"])
-        self.assertEqual(len(names), 36)
+        specs = textures.load_texture_specs(REPO)
+        self.assertEqual(len(names), sum(len(record["spec"]["textures"]) for record in specs.values()))
 
     def test_invalid_texture_specs_and_patterns_are_rejected(self):
         path = self.root / "production/art/textures/waywatcher.json"

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "quest.embermoon_03_mire_matron",
+  "map": "map.embermoon_city",
+  "giver_npc": "npc.captain_elowen",
+  "title": "沉雾水陵的低语",
+  "summary": "沉雾水陵的沼祭司以雾瘴唤醒古蟾。深入水陵，击杀沼泽祭司与泥沼巨蟾。",
+  "objectives": [
+    {
+      "kind": "kill",
+      "monster": "monster.mire_toad",
+      "count": 4,
+      "label": "击杀泥沼巨蟾"
+    },
+    {
+      "kind": "kill",
+      "monster": "monster.mire_priest",
+      "count": 1,
+      "label": "击杀沼泽祭司"
+    }
+  ],
+  "reward": {
+    "xp": 1100
+  },
+  "dialogue": {
+    "accepted": "南边的雾越来越浓，水陵里的东西醒过来了。",
+    "progress": "巨蟾还在跳，沼泽祭司还在念咒。",
+    "completed": "雾里终于透出月光。水陵的祭歌停了。"
+  }
+}

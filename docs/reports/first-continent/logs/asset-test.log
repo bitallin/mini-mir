@@ -1,0 +1,6 @@
+BLENDER_BIN="/usr/local/bin/blender" ".venv/bin/python" -m unittest discover -s tools/asset_pipeline
+.....................................
+----------------------------------------------------------------------
+Ran 37 tests in 417.613s
+
+OK

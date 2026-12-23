@@ -1572,7 +1572,15 @@ func _draw_world_badges(area: Rect2) -> void:
 		elif marker == "active":
 			UI.skin(self, "ring", Rect2(npc_pos + Vector2(-6, -35), Vector2(12, 12)), _src_color(BRASS, 0.9))
 		if bool(view.get("in_range", false)):
-			_text(9, npc_pos + Vector2(-60, 30.0), "E 交谈", TEAL, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
+			var prompt := "E 交谈"
+			match String(view.get("service", "")):
+				"heal":
+					prompt = "E 治疗"
+				"supply":
+					prompt = "E 补给"
+				"trade":
+					prompt = "E 交易"
+			_text(9, npc_pos + Vector2(-60, 30.0), prompt, TEAL, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
 	for view in portal_views:
 		var portal_pos := _project(view["world_pos"] + Vector3.UP * float(view.get("height_m", 2.4)))
 		if portal_pos == Vector2.INF or not allowed.has_point(portal_pos):
@@ -2233,6 +2241,14 @@ func _draw_interact_button(rect: Rect2) -> void:
 	_plate(rect, Color("#141d20ec"), _src_color(accent, 0.62), 7, 1)
 	draw_rect(Rect2(rect.position + Vector2(0, 6), Vector2(3, rect.size.y - 12)), _src_color(accent, 0.9))
 	var verb := "前往" if is_portal else "交谈"
+	if not is_portal:
+		match String(view.get("service", "")):
+			"heal":
+				verb = "治疗"
+			"supply":
+				verb = "补给"
+			"trade":
+				verb = "交易"
 	var label := "%s · %s   [E]" % [verb, String(view.get("name", "守夜人"))]
 	_text(11, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5 + 4.0), label, accent,
 		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true, 2)

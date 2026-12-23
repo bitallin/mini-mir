@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.abyssal_moonwell_3_next",
+  "map": "map.abyssal_moonwell_3",
+  "display_name": "深渊月井 · 月主祭坛",
+  "position_xz": [
+    32,
+    20
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.abyssal_moonwell_4",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 19
+}

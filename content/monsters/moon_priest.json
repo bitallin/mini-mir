@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "monster.moon_priest",
+  "display_name": "月井祭司",
+  "asset": "asset.moon_priest",
+  "stats": {
+    "max_hp": 6000,
+    "attack_damage": 104,
+    "move_speed_mps": 1.75,
+    "aggro_radius_m": 6.2,
+    "leash_radius_m": 11.0,
+    "attack_range_m": 2.5,
+    "attack_radius_m": 3.1,
+    "attack_half_angle_deg": 44,
+    "body_radius_m": 0.85,
+    "standoff_radius_m": 1.6
+  },
+  "timings": {
+    "telegraph_ticks": 24,
+    "recover_ticks": 26,
+    "respawn_ticks": 560
+  }
+}

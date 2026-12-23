@@ -1,0 +1,30 @@
+[bosses] actor.boss.0 telemetry 3.5s sigs=2
+[bosses] actor.boss.0 fight 32.2s deaths=0 contributors=6
+[bosses] actor.boss.0 monster.abyss_moonlord hp=24000 in 36.3s drop=item.erinys_moonblade
+[bosses] actor.boss.0 telemetry 3.0s sigs=2
+[bosses] actor.boss.0 fight 2.6s deaths=0 contributors=6
+[bosses] actor.boss.0 monster.bishop_morgen hp=2400 in 6.5s drop=item.morgen_moonscythe
+[bosses] actor.boss.0 telemetry 3.6s sigs=2
+[bosses] actor.boss.0 fight 16.5s deaths=0 contributors=6
+[bosses] actor.boss.0 monster.forge_tyrant hp=9800 in 20.9s drop=item.karon_forgehammer
+[bosses] actor.boss.0 telemetry 3.3s sigs=2
+[bosses] actor.boss.0 fight 8.0s deaths=0 contributors=6
+[bosses] actor.boss.0 monster.mire_matriarch hp=5600 in 12.1s drop=item.serla_tidescepter
+[bosses] actor.boss_ash_alpha.0 telemetry 0.4s sigs=1
+[bosses] actor.boss_ash_alpha.0 fight 1.7s deaths=0 contributors=5
+[bosses] actor.boss_ash_alpha.0 monster.ash_hound_alpha hp=1900 in 44.8s drop=item.kaz_fangblade
+[bosses] actor.boss_bog_colossus.0 telemetry 3.5s sigs=2
+[bosses] actor.boss_bog_colossus.0 fight 12.5s deaths=0 contributors=6
+[bosses] actor.boss_bog_colossus.0 monster.bog_colossus hp=5200 in 17.2s drop=item.bogmaw_greatclub
+[bosses] actor.boss_eclipse_walker.0 telemetry 3.3s sigs=2
+[bosses] actor.boss_eclipse_walker.0 fight 23.6s deaths=0 contributors=6
+[bosses] actor.boss_eclipse_walker.0 monster.eclipse_walker hp=19000 in 27.8s drop=item.eclipse_shardblade
+[bosses] actor.boss_frost_roc.0 telemetry 2.8s sigs=2
+[bosses] actor.boss_frost_roc.0 fight 18.5s deaths=0 contributors=6
+[bosses] actor.boss_frost_roc.0 monster.frost_roc hp=12600 in 22.7s drop=item.frostroc_talon
+[bosses] actor.boss_magma_colossus.0 telemetry 3.3s sigs=2
+[bosses] actor.boss_magma_colossus.0 fight 14.8s deaths=0 contributors=6
+[bosses] actor.boss_magma_colossus.0 monster.magma_colossus hp=8800 in 19.1s drop=item.magma_heart_axe
+[bosses] actor.boss.0 telemetry 3.1s sigs=2
+[bosses] actor.boss.0 fight 16.9s deaths=0 contributors=6
+[bosses] actor.boss.0 monster.frost_duchess hp=13800 in 20.7s drop=item.yselin_frostscythe

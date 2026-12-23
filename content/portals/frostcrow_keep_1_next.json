@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.frostcrow_keep_1_next",
+  "map": "map.frostcrow_keep_1",
+  "display_name": "霜鸦冰堡 · 二层",
+  "position_xz": [
+    32,
+    20
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.frostcrow_keep_2",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 14
+}

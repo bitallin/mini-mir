@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "npc.quartermaster_bran",
+  "display_name": "军需官·布兰",
+  "title": "月烬堡军需",
+  "map": "map.embermoon_city",
+  "asset": "asset.quartermaster_bran",
+  "position_xz": [
+    12,
+    -8
+  ],
+  "facing_xz": [
+    -1.0,
+    0.0
+  ],
+  "interaction_radius_m": 2.8,
+  "quests": [],
+  "service": "supply"
+}

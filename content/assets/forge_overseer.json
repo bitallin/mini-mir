@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "asset.forge_overseer",
+  "display_name": "熔炉监工",
+  "category": "monster",
+  "version": 1,
+  "generator": "production/generators/continent_creature.py",
+  "source": "production/art/assets/forge_overseer.json",
+  "texture_spec": "production/art/textures/forge_overseer.json",
+  "model": "forge_overseer.glb",
+  "manifest": "forge_overseer.json",
+  "origin": "feet_between",
+  "units": "m",
+  "provenance": {
+    "author": "Mini Legend",
+    "license": "internal-original",
+    "usage": "Mini Legend runtime, previews and production review",
+    "restrictions": "Generated from the checked-in specification; no external art, textures or third-party models",
+    "external_sources": []
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "date": null,
+    "notes": "第一大陆原创程序化资产（humanoid）：熔脊深坑精英：角盔重甲、熔铁巨锤与铁盾；待美术评审"
+  },
+  "preview": "docs/reports/phase-2/assets/continent-monsters.png",
+  "import": {
+    "format": "glb",
+    "y_up": true,
+    "fps": 30,
+    "generate_lods": true
+  }
+}

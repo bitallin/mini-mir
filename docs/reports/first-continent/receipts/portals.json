@@ -1,0 +1,598 @@
+{
+  "count": 37,
+  "portals": [
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.abyssal_moonwell_1",
+      "min_level": 17,
+      "notice": "map.abyssal_moonwell_2",
+      "portal": "portal.abyssal_moonwell_1_next",
+      "seconds": 0.03,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.abyssal_moonwell_2"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.abyssal_moonwell_1",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.abyssal_moonwell_1_return",
+      "seconds": 0.03,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.abyssal_moonwell_2",
+      "min_level": 18,
+      "notice": "map.abyssal_moonwell_3",
+      "portal": "portal.abyssal_moonwell_2_next",
+      "seconds": 0.06,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.abyssal_moonwell_3"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.abyssal_moonwell_2",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.abyssal_moonwell_2_return",
+      "seconds": 0.03,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.abyssal_moonwell_3",
+      "min_level": 19,
+      "notice": "map.abyssal_moonwell_4",
+      "portal": "portal.abyssal_moonwell_3_next",
+      "seconds": 0.02,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.abyssal_moonwell_4"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.abyssal_moonwell_3",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.abyssal_moonwell_3_return",
+      "seconds": 0.04,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.abyssal_moonwell_4",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.abyssal_moonwell_4_return",
+      "seconds": 0.02,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.bonecrypt_1",
+      "min_level": 4,
+      "notice": "map.bonecrypt_2",
+      "portal": "portal.bonecrypt_1_next",
+      "seconds": 0.03,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.bonecrypt_2"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.bonecrypt_1",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.bonecrypt_1_return",
+      "seconds": 0.04,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.bonecrypt_2",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.bonecrypt_2_return",
+      "seconds": 0.03,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.cinder_forge_1",
+      "min_level": 11,
+      "notice": "map.cinder_forge_2",
+      "portal": "portal.cinder_forge_1_next",
+      "seconds": 0.06,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.cinder_forge_2"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.cinder_forge_1",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.cinder_forge_1_return",
+      "seconds": 0.05,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.cinder_forge_2",
+      "min_level": 12,
+      "notice": "map.cinder_forge_3",
+      "portal": "portal.cinder_forge_2_next",
+      "seconds": 0.05,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.cinder_forge_3"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.cinder_forge_2",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.cinder_forge_2_return",
+      "seconds": 0.04,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.cinder_forge_3",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.cinder_forge_3_return",
+      "seconds": 0.06,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.drowned_mire_1",
+      "min_level": 7,
+      "notice": "map.drowned_mire_2",
+      "portal": "portal.drowned_mire_1_next",
+      "seconds": 0.02,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.drowned_mire_2"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.drowned_mire_1",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.drowned_mire_1_return",
+      "seconds": 0.02,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.drowned_mire_2",
+      "min_level": 8,
+      "notice": "map.drowned_mire_3",
+      "portal": "portal.drowned_mire_2_next",
+      "seconds": 0.05,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.drowned_mire_3"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.drowned_mire_2",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.drowned_mire_2_return",
+      "seconds": 0.01,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.drowned_mire_3",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.drowned_mire_3_return",
+      "seconds": 0.02,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.embermoon_city",
+      "min_level": 16,
+      "notice": "map.abyssal_moonwell_1",
+      "portal": "portal.city_to_abyss",
+      "seconds": 0.02,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.abyssal_moonwell_1"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.embermoon_city",
+      "min_level": 3,
+      "notice": "map.bonecrypt_1",
+      "portal": "portal.city_to_bonecrypt",
+      "seconds": 0.05,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.bonecrypt_1"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.embermoon_city",
+      "min_level": 10,
+      "notice": "map.cinder_forge_1",
+      "portal": "portal.city_to_forge",
+      "seconds": 0.02,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.cinder_forge_1"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.embermoon_city",
+      "min_level": 13,
+      "notice": "map.frostcrow_keep_1",
+      "portal": "portal.city_to_frost",
+      "seconds": 0.04,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.frostcrow_keep_1"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.embermoon_city",
+      "min_level": 6,
+      "notice": "map.drowned_mire_1",
+      "portal": "portal.city_to_mire",
+      "seconds": 0.05,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.drowned_mire_1"
+    },
+    {
+      "arrival": [
+        -54,
+        0
+      ],
+      "from": "map.embermoon_city",
+      "min_level": 1,
+      "notice": "map.embermoon_wilds",
+      "portal": "portal.city_to_wild",
+      "seconds": 0.01,
+      "target_spawn": [
+        -54,
+        0
+      ],
+      "to": "map.embermoon_wilds"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.embermoon_wilds",
+      "min_level": 16,
+      "notice": "map.abyssal_moonwell_1",
+      "portal": "portal.wild_to_abyss",
+      "seconds": 0.05,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.abyssal_moonwell_1"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.embermoon_wilds",
+      "min_level": 3,
+      "notice": "map.bonecrypt_1",
+      "portal": "portal.wild_to_bonecrypt",
+      "seconds": 0.04,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.bonecrypt_1"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.embermoon_wilds",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.wild_to_city",
+      "seconds": 0.05,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.embermoon_wilds",
+      "min_level": 10,
+      "notice": "map.cinder_forge_1",
+      "portal": "portal.wild_to_forge",
+      "seconds": 0.05,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.cinder_forge_1"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.embermoon_wilds",
+      "min_level": 13,
+      "notice": "map.frostcrow_keep_1",
+      "portal": "portal.wild_to_frost",
+      "seconds": 0.05,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.frostcrow_keep_1"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.embermoon_wilds",
+      "min_level": 6,
+      "notice": "map.drowned_mire_1",
+      "portal": "portal.wild_to_mire",
+      "seconds": 0.04,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.drowned_mire_1"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.frostcrow_keep_1",
+      "min_level": 14,
+      "notice": "map.frostcrow_keep_2",
+      "portal": "portal.frostcrow_keep_1_next",
+      "seconds": 0.02,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.frostcrow_keep_2"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.frostcrow_keep_1",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.frostcrow_keep_1_return",
+      "seconds": 0.04,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        -32,
+        1
+      ],
+      "from": "map.frostcrow_keep_2",
+      "min_level": 15,
+      "notice": "map.frostcrow_keep_3",
+      "portal": "portal.frostcrow_keep_2_next",
+      "seconds": 0.06,
+      "target_spawn": [
+        -32,
+        1
+      ],
+      "to": "map.frostcrow_keep_3"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.frostcrow_keep_2",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.frostcrow_keep_2_return",
+      "seconds": 0.04,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    },
+    {
+      "arrival": [
+        0,
+        22
+      ],
+      "from": "map.frostcrow_keep_3",
+      "min_level": 1,
+      "notice": "map.embermoon_city",
+      "portal": "portal.frostcrow_keep_3_return",
+      "seconds": 0.02,
+      "target_spawn": [
+        0,
+        22
+      ],
+      "to": "map.embermoon_city"
+    }
+  ],
+  "result": "pass"
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "combat.frostcrow_keep_3",
+  "map": "map.frostcrow_keep_3",
+  "player": {
+    "max_hp": 120,
+    "attack_damage": 60,
+    "attack_range_m": 1.8,
+    "target_select_range_m": 7.5,
+    "swing_ticks": 18,
+    "impact_ticks": 4,
+    "respawn_ticks": 60
+  },
+  "monster_assets": {
+    "asset.frost_centurion": "monster.frost_centurion",
+    "asset.frost_duchess": "monster.frost_duchess",
+    "asset.frost_raven": "monster.frost_raven",
+    "asset.ice_guard": "monster.ice_guard"
+  },
+  "skills": [
+    "skill.flame_wheel"
+  ]
+}

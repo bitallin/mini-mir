@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.drowned_mire_1_next",
+  "map": "map.drowned_mire_1",
+  "display_name": "沉雾水陵 · 二层",
+  "position_xz": [
+    33,
+    -22
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.drowned_mire_2",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 7
+}

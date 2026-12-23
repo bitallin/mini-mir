@@ -90,6 +90,406 @@
         1
       ],
       "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.bogfang_cleaver",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.bogmaw_greatclub",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.cinderpick_maul",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.cryptbone_blade",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.eclipse_shardblade",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.eclipse_warblade",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.emberbrand_sword",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.erinys_moonblade",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.frostfeather_saber",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.frostroc_talon",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.glacier_greatsword",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.gravewarden_axe",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.karon_forgehammer",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.kaz_fangblade",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.lily_reaper",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.magma_heart_axe",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.morgen_moonscythe",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.serla_tidescepter",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.voidfang_glaive",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
+    },
+    {
+      "socket": "weapon_r",
+      "asset": "asset.yselin_frostscythe",
+      "position_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "default": false
     }
   ],
   "texture_spec": "production/art/textures/waywatcher.json"

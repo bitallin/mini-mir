@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.moon_priest",
+  "textures": [
+    {
+      "name": "moon_priest_moonpriestbone_albedo.png",
+      "material": "MoonPriestBone",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "stone",
+        "seed": 343,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "moon_priest_moonpriestbone_orm.png",
+      "material": "MoonPriestBone",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 346,
+        "roughness": [
+          0.64,
+          0.9
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.8,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "moon_priest_moonpriestrobe_albedo.png",
+      "material": "MoonPriestRobe",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "cloth",
+        "seed": 350,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "moon_priest_moonpriestrobe_orm.png",
+      "material": "MoonPriestRobe",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 353,
+        "roughness": [
+          0.76,
+          0.95
+        ],
+        "metallic": [
+          0.0,
+          0.0
+        ],
+        "occlusion": [
+          0.84,
+          1.0
+        ]
+      }
+    }
+  ]
+}

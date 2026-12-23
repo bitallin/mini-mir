@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "asset": "asset.morgen_moonscythe",
+  "textures": [
+    {
+      "name": "morgen_moonscythe_morgenmetal_albedo.png",
+      "material": "MorgenMetal",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "metal",
+        "seed": 404,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "morgen_moonscythe_morgenmetal_orm.png",
+      "material": "MorgenMetal",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 407,
+        "roughness": [
+          0.3,
+          0.48
+        ],
+        "metallic": [
+          0.05,
+          0.16
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "morgen_moonscythe_morgenwrap_albedo.png",
+      "material": "MorgenWrap",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "leather",
+        "seed": 411,
+        "strength": 1.0
+      }
+    },
+    {
+      "name": "morgen_moonscythe_morgenwrap_orm.png",
+      "material": "MorgenWrap",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 414,
+        "roughness": [
+          0.58,
+          0.82
+        ],
+        "metallic": [
+          0.0,
+          0.04
+        ],
+        "occlusion": [
+          0.82,
+          1.0
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.glacier_greatsword",
+  "display_name": "冰川巨剑",
+  "asset": "asset.glacier_greatsword",
+  "slot": "weapon",
+  "rarity": "rare",
+  "attack_bonus": 82,
+  "starter": false,
+  "trade_peer": "item.frostfeather_saber"
+}

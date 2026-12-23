@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.cryptbone_blade",
+  "display_name": "蚀骨长刃",
+  "asset": "asset.cryptbone_blade",
+  "slot": "weapon",
+  "rarity": "rare",
+  "attack_bonus": 12,
+  "starter": false,
+  "trade_peer": "item.gravewarden_axe"
+}

@@ -1,0 +1,859 @@
+"/usr/local/bin/blender" --background --factory-startup --python-exit-code 1 --python production/generators/beacon.py -- \
+	production/art/fixtures/beacon.json "apps/client/assets/generated/phase0_beacon.glb" "build/assets/phase0_beacon.json"
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:28:42 | INFO: Starting glTF 2.0 export
+15:28:42 | INFO: Extracting primitive: SM_Phase0Beacon
+15:28:42 | INFO: Primitives created: 3
+15:28:42 | INFO: Finished glTF 2.0 export in 0.011730670928955078 s
+
+{"bytes": 8288, "materials": 3, "size_m": [0.84, 0.84, 1.4], "triangles": 108}
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+".venv/bin/python" tools/asset_pipeline/build.py --blender "/usr/local/bin/blender" --out "build/phase2-assets" --client "apps/client"
+generated 228 textures in 57627 ms
+generated asset.abyss_moonlord in 1714 ms
+generated asset.ash_hound in 1691 ms
+generated asset.ash_hound_alpha in 1736 ms
+generated asset.barkkin in 1804 ms
+generated asset.bishop_morgen in 1622 ms
+generated asset.bog_colossus in 1396 ms
+generated asset.bogfang_cleaver in 996 ms
+generated asset.bogmaw_greatclub in 907 ms
+generated asset.bone_captain in 1580 ms
+generated asset.bone_guard in 1538 ms
+generated asset.cinderpick_maul in 827 ms
+generated asset.crown_lord in 1580 ms
+generated asset.crown_moonspine in 879 ms
+generated asset.crypt_spider in 1383 ms
+generated asset.cryptbone_blade in 844 ms
+generated asset.eclipse_shardblade in 1055 ms
+generated asset.eclipse_walker in 1357 ms
+generated asset.eclipse_warblade in 898 ms
+generated asset.emberbrand_sword in 872 ms
+generated asset.erinys_moonblade in 1048 ms
+generated asset.feedback_pickup in 1032 ms
+generated asset.forge_overseer in 1576 ms
+generated asset.forge_tyrant in 1408 ms
+generated asset.frost_centurion in 1506 ms
+generated asset.frost_duchess in 1630 ms
+generated asset.frost_raven in 1423 ms
+generated asset.frost_roc in 1311 ms
+generated asset.frostfeather_saber in 886 ms
+generated asset.frostroc_talon in 937 ms
+generated asset.glacier_greatsword in 1115 ms
+generated asset.gravewarden_axe in 1139 ms
+generated asset.healer_sera in 1600 ms
+generated asset.ice_guard in 1567 ms
+generated asset.iron_golem in 1231 ms
+generated asset.karon_forgehammer in 911 ms
+generated asset.kaz_fangblade in 1118 ms
+generated asset.lily_reaper in 1018 ms
+generated asset.lost_moonspine in 890 ms
+generated asset.magma_colossus in 1430 ms
+generated asset.magma_heart_axe in 899 ms
+generated asset.magma_imp in 1684 ms
+generated asset.merchant_ilya in 1716 ms
+generated asset.mire_matriarch in 1309 ms
+generated asset.mire_priest in 1570 ms
+generated asset.mire_toad in 1194 ms
+generated asset.mire_vine in 1546 ms
+generated asset.moon_priest in 1626 ms
+generated asset.morgen_moonscythe in 855 ms
+generated asset.moss_iron_spear in 1043 ms
+generated asset.quartermaster_bran in 1557 ms
+generated asset.serla_tidescepter in 931 ms
+generated asset.star_acolyte in 1526 ms
+generated asset.void_crawler in 1296 ms
+generated asset.voidfang_glaive in 802 ms
+generated asset.waygate_arch in 1001 ms
+generated asset.waywatcher in 1986 ms
+generated asset.yselin_frostscythe in 938 ms
+PASS Phase 2 assets: 57 assets, content 2f37ccae61be, textures 57627 ms, generate 72956 ms, validate 2621 ms
+mkdir -p "apps/client/assets/generated/maps" "build/phase2-map"
+for map in nightfall_ashroad crown_sanctum embermoon_city embermoon_wilds bonecrypt_1 bonecrypt_2 drowned_mire_1 drowned_mire_2 drowned_mire_3 cinder_forge_1 cinder_forge_2 cinder_forge_3 frostcrow_keep_1 frostcrow_keep_2 frostcrow_keep_3 abyssal_moonwell_1 abyssal_moonwell_2 abyssal_moonwell_3 abyssal_moonwell_4; do \
+	gen=$(".venv/bin/python" -c "import json; print(json.load(open('production/art/maps/$map.json'))['generator'])"); \
+	"/usr/local/bin/blender" --background --factory-startup --python-exit-code 1 --python "$gen" -- \
+		"content/maps/$map.json" "production/art/maps/$map.json" \
+		"apps/client/assets/generated/maps/$map.glb" "build/phase2-map/$map-report.json" || exit 1; \
+done
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:30:57 | INFO: Starting glTF 2.0 export
+15:30:57 | INFO: Extracting primitive: Map_Brass
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_Cloth
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_Ember
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_Flame
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_Ground
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_Moss
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_OrchardLeaf
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_Paving
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_Pine
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_PineTip
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_Rock
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_RockLight
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_Root
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_Soil
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_Stone
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_StoneLight
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_WarnGround
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Extracting primitive: Map_Wood
+15:30:57 | INFO: Primitives created: 1
+15:30:57 | INFO: Finished glTF 2.0 export in 0.07274198532104492 s
+
+PASS map scene scene.nightfall_ashroad: 35620 triangles, 18 materials, 1453344 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:30:59 | INFO: Starting glTF 2.0 export
+15:30:59 | INFO: Extracting primitive: Map_Brass
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_Cloth
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_Ember
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_Flame
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_Ground
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_Paving
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_Pine
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_PineTip
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_Rock
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_RockLight
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_Root
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_Stone
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_StoneLight
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_WarnGround
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Extracting primitive: Map_Wood
+15:30:59 | INFO: Primitives created: 1
+15:30:59 | INFO: Finished glTF 2.0 export in 0.05175375938415527 s
+
+PASS map scene scene.crown_sanctum: 21286 triangles, 15 materials, 883924 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:00 | INFO: Starting glTF 2.0 export
+15:31:00 | INFO: Extracting primitive: Map_Bone
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_Brass
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_Cloth
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_Flame
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_Ground
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_Paving
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_Pine
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_PineTip
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_Rock
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_RockLight
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_Roof
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_Rune
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_Stone
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_StoneLight
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_Water
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Extracting primitive: Map_Wood
+15:31:00 | INFO: Primitives created: 1
+15:31:00 | INFO: Finished glTF 2.0 export in 0.06287622451782227 s
+
+PASS map scene scene.embermoon_city: 27028 triangles, 16 materials, 1116220 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:02 | INFO: Starting glTF 2.0 export
+15:31:02 | INFO: Extracting primitive: Map_Brass
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Cloth
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Crystal
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_DarkStone
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Ember
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Flame
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Ground
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Ice
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_IceLight
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Lava
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Moss
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Mushroom
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_OrchardLeaf
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Paving
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Pine
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_PineTip
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Reed
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Rock
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_RockLight
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Roof
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Root
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Rune
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Star
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Stone
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_StoneLight
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Extracting primitive: Map_Wood
+15:31:02 | INFO: Primitives created: 1
+15:31:02 | INFO: Finished glTF 2.0 export in 0.15842080116271973 s
+
+PASS map scene scene.embermoon_wilds: 53020 triangles, 26 materials, 1883480 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:03 | INFO: Starting glTF 2.0 export
+15:31:03 | INFO: Extracting primitive: Map_Bone
+15:31:03 | INFO: Primitives created: 1
+15:31:03 | INFO: Extracting primitive: Map_BoneDark
+15:31:03 | INFO: Primitives created: 1
+15:31:03 | INFO: Extracting primitive: Map_Brass
+15:31:03 | INFO: Primitives created: 1
+15:31:03 | INFO: Extracting primitive: Map_DeepStone
+15:31:03 | INFO: Primitives created: 1
+15:31:03 | INFO: Extracting primitive: Map_Flame
+15:31:03 | INFO: Primitives created: 1
+15:31:03 | INFO: Extracting primitive: Map_Ground
+15:31:03 | INFO: Primitives created: 1
+15:31:03 | INFO: Extracting primitive: Map_Paving
+15:31:03 | INFO: Primitives created: 1
+15:31:03 | INFO: Extracting primitive: Map_Roof
+15:31:03 | INFO: Primitives created: 1
+15:31:03 | INFO: Extracting primitive: Map_Stone
+15:31:03 | INFO: Primitives created: 1
+15:31:03 | INFO: Extracting primitive: Map_StoneLight
+15:31:03 | INFO: Primitives created: 1
+15:31:03 | INFO: Extracting primitive: Map_Wood
+15:31:03 | INFO: Primitives created: 1
+15:31:03 | INFO: Finished glTF 2.0 export in 0.0406038761138916 s
+
+PASS map scene scene.bonecrypt_1: 13776 triangles, 11 materials, 427276 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:04 | INFO: Starting glTF 2.0 export
+15:31:04 | INFO: Extracting primitive: Map_Bone
+15:31:04 | INFO: Primitives created: 1
+15:31:04 | INFO: Extracting primitive: Map_BoneDark
+15:31:04 | INFO: Primitives created: 1
+15:31:04 | INFO: Extracting primitive: Map_Brass
+15:31:04 | INFO: Primitives created: 1
+15:31:04 | INFO: Extracting primitive: Map_DeepStone
+15:31:04 | INFO: Primitives created: 1
+15:31:04 | INFO: Extracting primitive: Map_Flame
+15:31:04 | INFO: Primitives created: 1
+15:31:04 | INFO: Extracting primitive: Map_Ground
+15:31:04 | INFO: Primitives created: 1
+15:31:04 | INFO: Extracting primitive: Map_Paving
+15:31:04 | INFO: Primitives created: 1
+15:31:04 | INFO: Extracting primitive: Map_Roof
+15:31:04 | INFO: Primitives created: 1
+15:31:04 | INFO: Extracting primitive: Map_Stone
+15:31:04 | INFO: Primitives created: 1
+15:31:04 | INFO: Extracting primitive: Map_StoneLight
+15:31:04 | INFO: Primitives created: 1
+15:31:04 | INFO: Extracting primitive: Map_WarnGround
+15:31:04 | INFO: Primitives created: 1
+15:31:04 | INFO: Extracting primitive: Map_Wood
+15:31:04 | INFO: Primitives created: 1
+15:31:04 | INFO: Finished glTF 2.0 export in 0.07586026191711426 s
+
+PASS map scene scene.bonecrypt_2: 14104 triangles, 12 materials, 445296 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:05 | INFO: Starting glTF 2.0 export
+15:31:05 | INFO: Extracting primitive: Map_Bone
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Brass
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_DeepStone
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Flame
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Ground
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Moss
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Mushroom
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_OrchardLeaf
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Paving
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Reed
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Rock
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_RockLight
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Roof
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Root
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Stone
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_StoneLight
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Water
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Extracting primitive: Map_Wood
+15:31:05 | INFO: Primitives created: 1
+15:31:05 | INFO: Finished glTF 2.0 export in 0.0752878189086914 s
+
+PASS map scene scene.drowned_mire_1: 14936 triangles, 18 materials, 487456 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:06 | INFO: Starting glTF 2.0 export
+15:31:06 | INFO: Extracting primitive: Map_Bone
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Brass
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_DeepStone
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Flame
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Ground
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Moss
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Mushroom
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_OrchardLeaf
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Paving
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Reed
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Rock
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_RockLight
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Roof
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Root
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Stone
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_StoneLight
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Water
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Extracting primitive: Map_Wood
+15:31:06 | INFO: Primitives created: 1
+15:31:06 | INFO: Finished glTF 2.0 export in 0.04904937744140625 s
+
+PASS map scene scene.drowned_mire_2: 15438 triangles, 18 materials, 514584 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:08 | INFO: Starting glTF 2.0 export
+15:31:08 | INFO: Extracting primitive: Map_Bone
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Brass
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_DeepStone
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Flame
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Ground
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Moss
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Mushroom
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_OrchardLeaf
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Paving
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Reed
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Rock
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_RockLight
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Roof
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Root
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Stone
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_StoneLight
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_WarnGround
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Water
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Extracting primitive: Map_Wood
+15:31:08 | INFO: Primitives created: 1
+15:31:08 | INFO: Finished glTF 2.0 export in 0.1315021514892578 s
+
+PASS map scene scene.drowned_mire_3: 16566 triangles, 19 materials, 575604 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:09 | INFO: Starting glTF 2.0 export
+15:31:09 | INFO: Extracting primitive: Map_Brass
+15:31:09 | INFO: Primitives created: 1
+15:31:09 | INFO: Extracting primitive: Map_DarkStone
+15:31:09 | INFO: Primitives created: 1
+15:31:09 | INFO: Extracting primitive: Map_Ember
+15:31:09 | INFO: Primitives created: 1
+15:31:09 | INFO: Extracting primitive: Map_Flame
+15:31:09 | INFO: Primitives created: 1
+15:31:09 | INFO: Extracting primitive: Map_Ground
+15:31:09 | INFO: Primitives created: 1
+15:31:09 | INFO: Extracting primitive: Map_Lava
+15:31:09 | INFO: Primitives created: 1
+15:31:09 | INFO: Extracting primitive: Map_Paving
+15:31:09 | INFO: Primitives created: 1
+15:31:09 | INFO: Extracting primitive: Map_Rock
+15:31:09 | INFO: Primitives created: 1
+15:31:09 | INFO: Extracting primitive: Map_RockLight
+15:31:09 | INFO: Primitives created: 1
+15:31:09 | INFO: Extracting primitive: Map_Stone
+15:31:09 | INFO: Primitives created: 1
+15:31:09 | INFO: Extracting primitive: Map_StoneLight
+15:31:09 | INFO: Primitives created: 1
+15:31:09 | INFO: Extracting primitive: Map_Wood
+15:31:09 | INFO: Primitives created: 1
+15:31:09 | INFO: Finished glTF 2.0 export in 0.06723904609680176 s
+
+PASS map scene scene.cinder_forge_1: 13266 triangles, 12 materials, 397232 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:10 | INFO: Starting glTF 2.0 export
+15:31:10 | INFO: Extracting primitive: Map_Brass
+15:31:10 | INFO: Primitives created: 1
+15:31:10 | INFO: Extracting primitive: Map_DarkStone
+15:31:10 | INFO: Primitives created: 1
+15:31:10 | INFO: Extracting primitive: Map_Ember
+15:31:10 | INFO: Primitives created: 1
+15:31:10 | INFO: Extracting primitive: Map_Flame
+15:31:10 | INFO: Primitives created: 1
+15:31:10 | INFO: Extracting primitive: Map_Ground
+15:31:10 | INFO: Primitives created: 1
+15:31:10 | INFO: Extracting primitive: Map_Lava
+15:31:10 | INFO: Primitives created: 1
+15:31:10 | INFO: Extracting primitive: Map_Paving
+15:31:10 | INFO: Primitives created: 1
+15:31:10 | INFO: Extracting primitive: Map_Rock
+15:31:10 | INFO: Primitives created: 1
+15:31:10 | INFO: Extracting primitive: Map_RockLight
+15:31:10 | INFO: Primitives created: 1
+15:31:10 | INFO: Extracting primitive: Map_Stone
+15:31:10 | INFO: Primitives created: 1
+15:31:10 | INFO: Extracting primitive: Map_StoneLight
+15:31:10 | INFO: Primitives created: 1
+15:31:10 | INFO: Extracting primitive: Map_Wood
+15:31:10 | INFO: Primitives created: 1
+15:31:10 | INFO: Finished glTF 2.0 export in 0.06552839279174805 s
+
+PASS map scene scene.cinder_forge_2: 13356 triangles, 12 materials, 401956 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:11 | INFO: Starting glTF 2.0 export
+15:31:11 | INFO: Extracting primitive: Map_Brass
+15:31:11 | INFO: Primitives created: 1
+15:31:11 | INFO: Extracting primitive: Map_DarkStone
+15:31:11 | INFO: Primitives created: 1
+15:31:11 | INFO: Extracting primitive: Map_Ember
+15:31:11 | INFO: Primitives created: 1
+15:31:11 | INFO: Extracting primitive: Map_Flame
+15:31:11 | INFO: Primitives created: 1
+15:31:11 | INFO: Extracting primitive: Map_Ground
+15:31:11 | INFO: Primitives created: 1
+15:31:11 | INFO: Extracting primitive: Map_Paving
+15:31:11 | INFO: Primitives created: 1
+15:31:11 | INFO: Extracting primitive: Map_Rock
+15:31:11 | INFO: Primitives created: 1
+15:31:11 | INFO: Extracting primitive: Map_RockLight
+15:31:11 | INFO: Primitives created: 1
+15:31:11 | INFO: Extracting primitive: Map_Stone
+15:31:11 | INFO: Primitives created: 1
+15:31:11 | INFO: Extracting primitive: Map_StoneLight
+15:31:11 | INFO: Primitives created: 1
+15:31:11 | INFO: Extracting primitive: Map_WarnGround
+15:31:11 | INFO: Primitives created: 1
+15:31:11 | INFO: Extracting primitive: Map_Wood
+15:31:11 | INFO: Primitives created: 1
+15:31:11 | INFO: Finished glTF 2.0 export in 0.06088662147521973 s
+
+PASS map scene scene.cinder_forge_3: 13548 triangles, 12 materials, 411800 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:12 | INFO: Starting glTF 2.0 export
+15:31:12 | INFO: Extracting primitive: Map_Bone
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_Brass
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_DeepStone
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_Flame
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_Ground
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_Ice
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_IceLight
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_Paving
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_Pine
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_PineTip
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_Rock
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_RockLight
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_Roof
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_Stone
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_StoneLight
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Extracting primitive: Map_Wood
+15:31:12 | INFO: Primitives created: 1
+15:31:12 | INFO: Finished glTF 2.0 export in 0.10798954963684082 s
+
+PASS map scene scene.frostcrow_keep_1: 17742 triangles, 16 materials, 631276 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:13 | INFO: Starting glTF 2.0 export
+15:31:13 | INFO: Extracting primitive: Map_Bone
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_Brass
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_DeepStone
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_Flame
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_Ground
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_Ice
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_IceLight
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_Paving
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_Pine
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_PineTip
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_Rock
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_RockLight
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_Roof
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_Stone
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_StoneLight
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Extracting primitive: Map_Wood
+15:31:13 | INFO: Primitives created: 1
+15:31:13 | INFO: Finished glTF 2.0 export in 0.04952263832092285 s
+
+PASS map scene scene.frostcrow_keep_2: 17362 triangles, 16 materials, 610284 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:14 | INFO: Starting glTF 2.0 export
+15:31:14 | INFO: Extracting primitive: Map_Bone
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_Brass
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_DeepStone
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_Flame
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_Ground
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_Ice
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_IceLight
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_Paving
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_Pine
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_PineTip
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_Rock
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_RockLight
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_Roof
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_Stone
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_StoneLight
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_WarnGround
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Extracting primitive: Map_Wood
+15:31:14 | INFO: Primitives created: 1
+15:31:14 | INFO: Finished glTF 2.0 export in 0.05161786079406738 s
+
+PASS map scene scene.frostcrow_keep_3: 18502 triangles, 17 materials, 671300 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:16 | INFO: Starting glTF 2.0 export
+15:31:16 | INFO: Extracting primitive: Map_Brass
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Extracting primitive: Map_Crystal
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Extracting primitive: Map_CrystalDark
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Extracting primitive: Map_DeepStone
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Extracting primitive: Map_Flame
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Extracting primitive: Map_Ground
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Extracting primitive: Map_Paving
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Extracting primitive: Map_RockLight
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Extracting primitive: Map_Rune
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Extracting primitive: Map_Star
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Extracting primitive: Map_Stone
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Extracting primitive: Map_StoneLight
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Extracting primitive: Map_Wood
+15:31:16 | INFO: Primitives created: 1
+15:31:16 | INFO: Finished glTF 2.0 export in 0.07114005088806152 s
+
+PASS map scene scene.abyssal_moonwell_1: 15256 triangles, 13 materials, 510564 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:17 | INFO: Starting glTF 2.0 export
+15:31:17 | INFO: Extracting primitive: Map_Brass
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_Crystal
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_CrystalDark
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_DeepStone
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_Flame
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_Ground
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_Paving
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_Rock
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_RockLight
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_Rune
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_Star
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_Stone
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_StoneLight
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Extracting primitive: Map_Wood
+15:31:17 | INFO: Primitives created: 1
+15:31:17 | INFO: Finished glTF 2.0 export in 0.06769728660583496 s
+
+PASS map scene scene.abyssal_moonwell_2: 15102 triangles, 14 materials, 503132 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:18 | INFO: Starting glTF 2.0 export
+15:31:18 | INFO: Extracting primitive: Map_Brass
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_Crystal
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_CrystalDark
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_DeepStone
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_Flame
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_Ground
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_Paving
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_Rock
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_RockLight
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_Rune
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_Star
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_Stone
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_StoneLight
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Extracting primitive: Map_Wood
+15:31:18 | INFO: Primitives created: 1
+15:31:18 | INFO: Finished glTF 2.0 export in 0.0735633373260498 s
+
+PASS map scene scene.abyssal_moonwell_3: 14738 triangles, 14 materials, 483104 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+INFO Draco mesh compression is available, use library at /opt/blender-4.5.17/4.5/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+15:31:19 | INFO: Starting glTF 2.0 export
+15:31:19 | INFO: Extracting primitive: Map_Brass
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_Crystal
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_CrystalDark
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_DeepStone
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_Flame
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_Ground
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_Paving
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_Rock
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_RockLight
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_Rune
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_Star
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_Stone
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_StoneLight
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_WarnGround
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Extracting primitive: Map_Wood
+15:31:19 | INFO: Primitives created: 1
+15:31:19 | INFO: Finished glTF 2.0 export in 0.08794689178466797 s
+
+PASS map scene scene.abyssal_moonwell_4: 15396 triangles, 15 materials, 519868 bytes
+Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29)
+
+Blender quit
+cp "build/phase2-map/nightfall_ashroad-report.json" "build/phase2-map/scene-report.json"
+mkdir -p "build/content-manifests"
+rm -f "build/content-manifests/"*.json
+cp "build/assets/phase0_beacon.json" "build/content-manifests/"
+cp "build/phase2-assets/manifests/"*.json "build/content-manifests/"
+".venv/bin/python" tools/content_pipeline/build_maps.py "shared/schemas/map.schema.json" content/maps "build/content-manifests" "apps/client/assets/generated" \
+	"apps/client/generated/maps.json" "build/server-content/maps.json" \
+	--combat content/combat --monsters content/monsters \
+	--items content/items --growth content/growth \
+	--skills content/skills --npcs content/npcs --quests content/quests --portals content/portals \
+		--events content/events
+Compiled 20 map(s), version 678ef573bb6811a6e549e8897dd928745f117152b0ada74459bbe1a8fa1d08ef
+for map in nightfall_ashroad crown_sanctum embermoon_city embermoon_wilds bonecrypt_1 bonecrypt_2 drowned_mire_1 drowned_mire_2 drowned_mire_3 cinder_forge_1 cinder_forge_2 cinder_forge_3 frostcrow_keep_1 frostcrow_keep_2 frostcrow_keep_3 abyssal_moonwell_1 abyssal_moonwell_2 abyssal_moonwell_3 abyssal_moonwell_4; do \
+	".venv/bin/python" tools/content_pipeline/minimap.py "apps/client/generated/maps.json" "map.$map" \
+		"apps/client/generated/minimap_$map.png" || exit 1; \
+	cp "production/art/maps/$map.json" "apps/client/generated/map_style_$map.json"; \
+done
+Wrote minimap map.nightfall_ashroad (11714 bytes) to apps/client/generated/minimap_nightfall_ashroad.png
+Wrote minimap map.crown_sanctum (6937 bytes) to apps/client/generated/minimap_crown_sanctum.png
+Wrote minimap map.embermoon_city (9306 bytes) to apps/client/generated/minimap_embermoon_city.png
+Wrote minimap map.embermoon_wilds (23788 bytes) to apps/client/generated/minimap_embermoon_wilds.png
+Wrote minimap map.bonecrypt_1 (8143 bytes) to apps/client/generated/minimap_bonecrypt_1.png
+Wrote minimap map.bonecrypt_2 (6673 bytes) to apps/client/generated/minimap_bonecrypt_2.png
+Wrote minimap map.drowned_mire_1 (8135 bytes) to apps/client/generated/minimap_drowned_mire_1.png
+Wrote minimap map.drowned_mire_2 (7664 bytes) to apps/client/generated/minimap_drowned_mire_2.png
+Wrote minimap map.drowned_mire_3 (6860 bytes) to apps/client/generated/minimap_drowned_mire_3.png
+Wrote minimap map.cinder_forge_1 (8147 bytes) to apps/client/generated/minimap_cinder_forge_1.png
+Wrote minimap map.cinder_forge_2 (8157 bytes) to apps/client/generated/minimap_cinder_forge_2.png
+Wrote minimap map.cinder_forge_3 (6889 bytes) to apps/client/generated/minimap_cinder_forge_3.png
+Wrote minimap map.frostcrow_keep_1 (7760 bytes) to apps/client/generated/minimap_frostcrow_keep_1.png
+Wrote minimap map.frostcrow_keep_2 (8186 bytes) to apps/client/generated/minimap_frostcrow_keep_2.png
+Wrote minimap map.frostcrow_keep_3 (6956 bytes) to apps/client/generated/minimap_frostcrow_keep_3.png
+Wrote minimap map.abyssal_moonwell_1 (8194 bytes) to apps/client/generated/minimap_abyssal_moonwell_1.png
+Wrote minimap map.abyssal_moonwell_2 (8208 bytes) to apps/client/generated/minimap_abyssal_moonwell_2.png
+Wrote minimap map.abyssal_moonwell_3 (7794 bytes) to apps/client/generated/minimap_abyssal_moonwell_3.png
+Wrote minimap map.abyssal_moonwell_4 (6971 bytes) to apps/client/generated/minimap_abyssal_moonwell_4.png
+cp production/art/maps/nightfall_ashroad.json "apps/client/generated/map_style.json"
+".venv/bin/python" tools/content_pipeline/sync_runtime.py --repo-root . \
+	--target "apps/client/assets/combat/audio" --manifest "apps/client/generated/combat_audio.json"
+Synced 21 runtime audio clips to apps/client/assets/combat/audio

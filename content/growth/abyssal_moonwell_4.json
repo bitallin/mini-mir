@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "growth.abyssal_moonwell_4",
+  "map": "map.abyssal_moonwell_4",
+  "player": {
+    "base_max_hp": 120,
+    "max_hp_per_level": 20,
+    "base_attack": 60,
+    "attack_per_level": 8,
+    "max_level": 26,
+    "xp_to_next": [
+      60,
+      100,
+      150,
+      210,
+      280,
+      360,
+      450,
+      560,
+      680,
+      820,
+      980,
+      1160,
+      1360,
+      1580,
+      1820,
+      2080,
+      2360,
+      2660,
+      2980,
+      3320,
+      3680,
+      4060,
+      4460,
+      4880,
+      5320
+    ],
+    "pickup_range_m": 1.8,
+    "bag_capacity": 6,
+    "ownership_ticks": 600,
+    "max_ground_drops": 24,
+    "starter_item": "item.moss_iron_spear"
+  },
+  "first_drop": "item.voidfang_glaive",
+  "monsters": {
+    "monster.abyss_moonlord": {
+      "xp": 5200,
+      "drops": [
+        {
+          "item": "item.erinys_moonblade",
+          "weight": 100
+        }
+      ]
+    },
+    "monster.moon_priest": {
+      "xp": 1350,
+      "drops": [
+        {
+          "item": "item.eclipse_warblade",
+          "weight": 50
+        },
+        {
+          "item": "item.voidfang_glaive",
+          "weight": 30
+        }
+      ]
+    },
+    "monster.star_acolyte": {
+      "xp": 560,
+      "drops": [
+        {
+          "item": "item.voidfang_glaive",
+          "weight": 22
+        },
+        {
+          "item": "item.eclipse_warblade",
+          "weight": 14
+        }
+      ]
+    },
+    "monster.void_crawler": {
+      "xp": 620,
+      "drops": [
+        {
+          "item": "item.voidfang_glaive",
+          "weight": 16
+        },
+        {
+          "item": "item.eclipse_warblade",
+          "weight": 20
+        }
+      ]
+    }
+  }
+}

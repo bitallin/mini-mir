@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "monster.ash_hound_alpha",
+  "display_name": "烬牙首领",
+  "asset": "asset.ash_hound_alpha",
+  "stats": {
+    "max_hp": 1900,
+    "attack_damage": 26,
+    "move_speed_mps": 2.15,
+    "aggro_radius_m": 6.5,
+    "leash_radius_m": 12.0,
+    "attack_range_m": 2.3,
+    "attack_radius_m": 2.8,
+    "attack_half_angle_deg": 46,
+    "body_radius_m": 0.95,
+    "standoff_radius_m": 1.55
+  },
+  "timings": {
+    "telegraph_ticks": 20,
+    "recover_ticks": 22,
+    "respawn_ticks": 840
+  },
+  "boss": {
+    "enrage_hp_percent": 45,
+    "enrage_move_speed_multiplier": 1.35,
+    "enrage_damage_multiplier": 1.35,
+    "coop_radius_m": 14
+  }
+}
