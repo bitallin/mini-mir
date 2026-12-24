@@ -280,6 +280,10 @@ type actionMessage struct {
 	SkillID   *string `json:"skill_id,omitempty"`
 	NPCID     *string `json:"npc_id,omitempty"`
 	PortalID  *string `json:"portal_id,omitempty"`
+	TitleID   *string `json:"title_id,omitempty"`
+	TalentID  *string `json:"talent_id,omitempty"`
+	GuildID   *string `json:"guild_id,omitempty"`
+	ArtifactID *string `json:"artifact_id,omitempty"`
 	Enabled   *bool   `json:"enabled,omitempty"`
 	Slot      *string `json:"slot,omitempty"`
 	Count     *int    `json:"count,omitempty"`
@@ -552,6 +556,18 @@ func (h *worldEndpoint) readInputs(conn *websocket.Conn, p *peer, token string) 
 			if request.PortalID != nil {
 				input.PortalID = *request.PortalID
 			}
+			if request.TitleID != nil {
+				input.TitleID = *request.TitleID
+			}
+			if request.TalentID != nil {
+				input.TalentID = *request.TalentID
+			}
+			if request.GuildID != nil {
+				input.GuildID = *request.GuildID
+			}
+			if request.ArtifactID != nil {
+				input.ArtifactID = *request.ArtifactID
+			}
 			if request.Enabled != nil {
 				input.Enabled = *request.Enabled
 			}
@@ -591,7 +607,58 @@ func validAction(a actionMessage) bool {
 		return false
 	}
 	noItems := len(a.Items) == 0
+	if !validLegacyActionFields(a) {
+		return false
+	}
+	noCharacterFields := a.TitleID == nil && a.TalentID == nil && a.GuildID == nil && a.ArtifactID == nil
+	onlyBase := func(allowSkill, allowSlot, allowItem, allowEnabled bool) bool {
+		if a.Held != nil || a.Target != nil || a.DropID != nil || a.RequestID != nil || a.NPCID != nil ||
+			a.PortalID != nil || a.Count != nil || a.Locked != nil || a.IncludePerfect != nil || !noItems ||
+			(!allowSkill && a.SkillID != nil) || (!allowSlot && a.Slot != nil) ||
+			(!allowItem && a.ItemID != nil) || (!allowEnabled && a.Enabled != nil) || !noCharacterFields {
+			return false
+		}
+		return true
+	}
 	switch a.Action {
+	case "learn_skill", "upgrade_skill":
+		return onlyBase(true, false, false, false) && a.SkillID != nil && validActionID(*a.SkillID)
+	case "assign_skill":
+		return onlyBase(true, true, false, false) && a.SkillID != nil && (*a.SkillID == "" || validActionID(*a.SkillID)) &&
+			a.Slot != nil && validActionID(*a.Slot)
+	case "select_title":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil && a.Slot == nil &&
+			a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems &&
+			a.TalentID == nil && a.GuildID == nil && a.ArtifactID == nil &&
+			a.TitleID != nil && validActionID(*a.TitleID)
+	case "learn_talent":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil && a.Slot == nil &&
+			a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems &&
+			a.TitleID == nil && a.GuildID == nil && a.ArtifactID == nil &&
+			a.TalentID != nil && validActionID(*a.TalentID)
+	case "reset_talent":
+		return onlyBase(false, false, false, false)
+	case "fashion":
+		return onlyBase(false, true, true, false) && a.Slot != nil && validActionID(*a.Slot) &&
+			a.ItemID != nil && (*a.ItemID == "" || validActionID(*a.ItemID))
+	case "fashion_show":
+		return onlyBase(false, false, false, true) && a.Enabled != nil
+	case "guild":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil && a.Slot == nil &&
+			a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems &&
+			a.TitleID == nil && a.TalentID == nil && a.ArtifactID == nil &&
+			a.GuildID != nil && (*a.GuildID == "" || validActionID(*a.GuildID))
+	case "pk":
+		return onlyBase(false, false, false, true) && a.Enabled != nil
+	case "artifact":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil && a.Slot == nil &&
+			a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems &&
+			a.TitleID == nil && a.TalentID == nil && a.GuildID == nil &&
+			a.ArtifactID != nil && (*a.ArtifactID == "" || validActionID(*a.ArtifactID))
 	case "attack":
 		return a.Held != nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
 			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil && a.Slot == nil &&
@@ -691,6 +758,17 @@ func validAction(a actionMessage) bool {
 	default:
 		return false
 	}
+}
+
+// Old actions must remain closed over the additive character action fields.
+func validLegacyActionFields(a actionMessage) bool {
+	for _, action := range []string{"attack", "target", "equip", "unequip", "discard", "pickup", "skill",
+		"interact", "portal", "duel", "auto", "lock", "seen", "use", "split", "sort", "salvage", "expand", "enhance"} {
+		if a.Action == action {
+			return a.TitleID == nil && a.TalentID == nil && a.GuildID == nil && a.ArtifactID == nil
+		}
+	}
+	return true
 }
 
 func validActionID(value string) bool {

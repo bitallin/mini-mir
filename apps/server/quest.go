@@ -369,7 +369,15 @@ func (q *questSystem) serve(w *instance, p *player, f *fighter, npc npcRules) {
 	if npc.Service == "heal" {
 		before := f.hp
 		f.hp = f.maxHP
+		if f.mp < f.maxMP {
+			f.mp = f.maxMP
+		}
 		f.version++
+		if w.combat != nil && w.combat.characterActive() && p.fighter != nil {
+			if _, ok := w.combat.character.Buffs[buffMoonBless]; ok {
+				w.combat.applyBuff(w, p, buffMoonBless, npc.ID)
+			}
+		}
 		w.combat.emitEvent(combatEvent{
 			Kind: eventTalk, Source: p.ID, Target: npc.ID, Reason: reason,
 			Amount: f.hp - before, X: p.X, Z: p.Z,
@@ -379,6 +387,9 @@ func (q *questSystem) serve(w *instance, p *player, f *fighter, npc npcRules) {
 	if npc.Service == "supply" {
 		before := f.hp
 		f.hp = f.maxHP
+		if f.mp < f.maxMP {
+			f.mp = f.maxMP
+		}
 		f.version++
 		var items []string
 		if w.growth != nil {
@@ -469,6 +480,9 @@ func (q *questSystem) interact(w *instance, p *player, npcID string) {
 		p.questVersion++
 		if w.growth != nil && rules.Reward.XP > 0 {
 			w.growth.grantXP(w, p, rules.Reward.XP)
+		}
+		if w.growth != nil {
+			w.growth.reconcileTitles(w, p, true)
 		}
 		w.combat.emitEvent(combatEvent{
 			Kind: eventTalk, Source: p.ID, Target: npcID, Quest: questID, Reason: "completed",

@@ -591,13 +591,29 @@ MONSTER_ROWS = [
 ]
 
 
+MONSTER_ELEMENTS = {
+    "frost_raven": "frost",
+    "magma_imp": "fire",
+    "void_crawler": "shadow",
+}
+
+MONSTER_ON_HIT_BUFFS = {
+    "frost_raven": "debuff.frostbite",
+}
+
+
 def monster_records():
     records = {}
     for (slug, name, asset_slug, region, stat_block, timings, boss_block, xp, drops) in MONSTER_ROWS:
+        stats = dict(stat_block)
+        if slug in MONSTER_ELEMENTS:
+            stats["element"] = MONSTER_ELEMENTS[slug]
         record = {
             "schema_version": 1, "id": f"monster.{slug}", "display_name": name,
-            "asset": f"asset.{asset_slug}", "stats": stat_block, "timings": timings,
+            "asset": f"asset.{asset_slug}", "stats": stats, "timings": timings,
         }
+        if slug in MONSTER_ON_HIT_BUFFS:
+            record["on_hit_buff"] = MONSTER_ON_HIT_BUFFS[slug]
         if boss_block:
             record["boss"] = boss_block
         records[slug] = record

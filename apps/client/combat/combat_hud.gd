@@ -19,6 +19,17 @@ signal skill_requested(skill_id: String)
 signal auto_requested(enabled: bool)
 signal interact_requested(npc_id: String)
 signal duel_requested(target_id: String)
+signal learn_skill_requested(skill_id: String)
+signal upgrade_skill_requested(skill_id: String)
+signal assign_skill_requested(slot: String, skill_id: String)
+signal select_title_requested(title_id: String)
+signal learn_talent_requested(talent_id: String)
+signal reset_talent_requested
+signal fashion_requested(slot: String, item_id: String)
+signal fashion_show_requested(enabled: bool)
+signal guild_requested(guild_id: String)
+signal pk_requested(enabled: bool)
+signal artifact_requested(artifact_id: String)
 
 const TOUCH_MOVE = preload("res://world/touch_move.gd")
 const FEEDBACK = preload("res://combat/feedback_settings.gd")
@@ -149,6 +160,16 @@ var skill_name := ""
 var skill_cooldown_ticks := 100
 var self_skill := ""
 var self_skill_cd := 0
+var self_mp := 0
+var self_max_mp := 0
+var self_skill_cds: Dictionary = {}
+var self_buffs: Array = []
+var self_artifact_cd := 0
+var self_title := ""
+var self_guild := ""
+var self_pk_mode := "peace"
+var character_def: Dictionary = {}
+var _skill_icon_cache: Dictionary = {}
 var auto_active := false
 var quests: Array = []
 var npcs: Array = []
@@ -274,6 +295,17 @@ func _build_bag() -> void:
 	_bag.expand_requested.connect(func() -> void: expand_requested.emit())
 	_bag.enhance_requested.connect(func(item_id: String) -> void: enhance_requested.emit(item_id))
 	_bag.seen_requested.connect(func(item_id: String) -> void: seen_requested.emit(item_id))
+	_bag.learn_skill_requested.connect(func(skill_id: String) -> void: learn_skill_requested.emit(skill_id))
+	_bag.upgrade_skill_requested.connect(func(skill_id: String) -> void: upgrade_skill_requested.emit(skill_id))
+	_bag.assign_skill_requested.connect(func(slot: String, skill_id: String) -> void: assign_skill_requested.emit(slot, skill_id))
+	_bag.select_title_requested.connect(func(title_id: String) -> void: select_title_requested.emit(title_id))
+	_bag.learn_talent_requested.connect(func(talent_id: String) -> void: learn_talent_requested.emit(talent_id))
+	_bag.reset_talent_requested.connect(func() -> void: reset_talent_requested.emit())
+	_bag.fashion_requested.connect(func(slot: String, item_id: String) -> void: fashion_requested.emit(slot, item_id))
+	_bag.fashion_show_requested.connect(func(enabled: bool) -> void: fashion_show_requested.emit(enabled))
+	_bag.guild_requested.connect(func(guild_id: String) -> void: guild_requested.emit(guild_id))
+	_bag.pk_requested.connect(func(enabled: bool) -> void: pk_requested.emit(enabled))
+	_bag.artifact_requested.connect(func(artifact_id: String) -> void: artifact_requested.emit(artifact_id))
 	_bag.sound_requested.connect(func(clip: String) -> void:
 		if ui_audio != null:
 			ui_audio.play(clip)
@@ -356,9 +388,141 @@ func configure_skills(combat_def: Dictionary) -> void:
 	queue_redraw()
 
 
+func configure_quest_labels(quest_definitions: Array) -> void:
+	if _bag != null:
+		_bag.configure_quest_labels(quest_definitions)
+
+
+func configure_character(character_data: Dictionary) -> void:
+	character_def = character_data
+	if _bag != null:
+		_bag.configure_character(character_def)
+	var rules: Dictionary = character_def.get("rules", {}) if character_def.get("rules") is Dictionary else {}
+	var starting_skill := String(rules.get("starting_skill", ""))
+	var skill_map: Dictionary = character_def.get("skills", {}) if character_def.get("skills") is Dictionary else {}
+	if not starting_skill.is_empty() and skill_map.has(starting_skill):
+		skill_id = starting_skill
+	else:
+		var ids: Array[String] = []
+		for id: String in skill_map:
+			var def: Variant = skill_map[id]
+			if def is Dictionary and String((def as Dictionary).get("kind", "active")) == "active":
+				ids.append(id)
+		ids.sort()
+		if not ids.is_empty():
+			skill_id = ids[0]
+	if not skill_id.is_empty():
+		var definition: Dictionary = _skill_definition(skill_id)
+		skill_name = String(definition.get("display_name", skill_id))
+		skill_cooldown_ticks = maxi(1, int(definition.get("cooldown_ticks", 100)))
+	queue_redraw()
+
+
+func _skill_definition(skill_id_value: String) -> Dictionary:
+	if character_def.get("skills") is Dictionary:
+		var raw: Variant = (character_def.get("skills") as Dictionary).get(skill_id_value, {})
+		if raw is Dictionary:
+			return raw
+	if skills.get(skill_id_value) is Dictionary:
+		return skills[skill_id_value]
+	return {}
+
+
+func _skill_icon_texture(icon_name: String) -> Texture2D:
+	if icon_name.is_empty():
+		return null
+	if _skill_icon_cache.has(icon_name):
+		return _skill_icon_cache[icon_name] as Texture2D
+	var path := "res://combat/icons/character/%s.svg" % icon_name
+	var texture: Texture2D = null
+	if ResourceLoader.exists(path):
+		var loaded: Resource = load(path)
+		if loaded is Texture2D:
+			texture = loaded as Texture2D
+	_skill_icon_cache[icon_name] = texture
+	return texture
+
+
+func _learned_skill_level(skill_id_value: String) -> int:
+	if not has_growth:
+		return 1
+	var raw_skills: Variant = self_growth.get("skills", {})
+	if raw_skills is Dictionary:
+		return int((raw_skills as Dictionary).get(skill_id_value, 0))
+	return 0
+
+
+func _quickbar_for_growth() -> Array:
+	var result: Array = []
+	var raw: Variant = self_growth.get("quickbar", [])
+	if character_def.is_empty() and not skill_id.is_empty():
+		return [skill_id, "", "", ""]
+	if raw is Array:
+		for index in 4:
+			result.append(String((raw as Array)[index]) if index < (raw as Array).size() else "")
+	else:
+		result = ["", "", "", ""]
+	return result
+
+
+func _quickbar_skill_id(index: int) -> String:
+	var bar := _quickbar_for_growth()
+	var candidate := String(bar[index]) if index < bar.size() else ""
+	if candidate.is_empty():
+		return ""
+	var definition := _skill_definition(candidate)
+	if not character_def.is_empty():
+		if String(definition.get("kind", "active")) != "active":
+			return ""
+		if has_growth and _learned_skill_level(candidate) < 1:
+			return ""
+	return candidate
+
+
+func _skill_cooldown_for(skill_id_value: String) -> int:
+	if skill_id_value.is_empty():
+		return 0
+	if self_skill_cds.has(skill_id_value):
+		return maxi(0, int(self_skill_cds[skill_id_value]))
+	if skill_id_value == skill_id:
+		return maxi(0, self_skill_cd)
+	return 0
+
+
+func _skill_slot_usable(index: int) -> bool:
+	if not online or not has_self or not self_alive or input_blocked() or dialogue_visible:
+		return false
+	var sid := _quickbar_skill_id(index)
+	if sid.is_empty():
+		return false
+	return _skill_cooldown_for(sid) == 0
+
+
+func character_title_name(title_id: String) -> String:
+	if title_id.is_empty():
+		return ""
+	var raw: Variant = character_def.get("titles", [])
+	if raw is Array:
+		for entry in raw:
+			if entry is Dictionary and String((entry as Dictionary).get("id", "")) == title_id:
+				return String((entry as Dictionary).get("display_name", title_id))
+	return title_id
+
+
+func character_guild_name(guild_id: String) -> String:
+	if guild_id.is_empty():
+		return ""
+	var raw: Variant = character_def.get("guilds", {})
+	if raw is Dictionary and (raw as Dictionary).get(guild_id) is Dictionary:
+		return String(((raw as Dictionary)[guild_id] as Dictionary).get("display_name", guild_id))
+	return guild_id
+
+
 func configure_quests(quest_definitions: Array, npc_definitions: Array) -> void:
 	quests = quest_definitions
 	npcs = npc_definitions
+	if _bag != null:
+		_bag.configure_quest_labels(quest_definitions)
 	quest_defs.clear()
 	quest_order.clear()
 	for entry in quests:
@@ -444,6 +608,14 @@ func set_online(value: bool, text := "") -> void:
 		pending_drop_id = ""
 		self_skill = ""
 		self_skill_cd = 0
+		self_mp = 0
+		self_max_mp = 0
+		self_skill_cds = {}
+		self_buffs = []
+		self_artifact_cd = 0
+		self_title = ""
+		self_guild = ""
+		self_pk_mode = "peace"
 		auto_active = false
 		quest_state = {}
 		npc_views.clear()
@@ -482,6 +654,11 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 	self_respawn = int(state.get("respawn", 0))
 	self_skill = String(state.get("skill", ""))
 	self_skill_cd = maxi(0, int(state.get("skill_cd", 0)))
+	self_mp = maxi(0, int(state.get("mp", 0)))
+	self_max_mp = maxi(0, int(state.get("max_mp", 0)))
+	self_skill_cds = state.get("skill_cds", {}) if state.get("skill_cds") is Dictionary else {}
+	self_buffs = state.get("buffs", []) if state.get("buffs") is Array else []
+	self_artifact_cd = maxi(0, int(state.get("artifact_cd", 0)))
 	auto_active = bool(state.get("auto", false))
 	duel_opponent_id = String(state.get("duel", ""))
 	self_world_xz = world_xz
@@ -517,6 +694,9 @@ func _apply_growth(state: Dictionary) -> void:
 		self_currencies = {}
 		self_weapon_name = ""
 		self_weapon_rarity = "common"
+		self_title = ""
+		self_guild = ""
+		self_pk_mode = "peace"
 		return
 	self_growth = raw
 	has_growth = true
@@ -539,6 +719,9 @@ func _apply_growth(state: Dictionary) -> void:
 	var definition: Dictionary = growth_items.get(equipped_item, {})
 	self_weapon_name = String(definition.get("display_name", ""))
 	self_weapon_rarity = String(definition.get("rarity", "common"))
+	self_title = String(self_growth.get("title", ""))
+	self_guild = String(self_growth.get("guild", ""))
+	self_pk_mode = String(self_growth.get("pk_mode", "peace"))
 
 
 func set_drops(views: Array[Dictionary]) -> void:
@@ -712,6 +895,14 @@ func _safe_area() -> Rect2:
 	elif notch_right:
 		area.size.x -= 44.0
 	return area
+
+
+func _skill_slot_center(rects: Dictionary, index: int) -> Vector2:
+	if index <= 0:
+		return rects.get("skill_center", Vector2.ZERO)
+	var origin: Vector2 = (rects["actions"] as Rect2).position
+	var slot: Array = SKILL_SLOTS[clampi(index, 0, SKILL_SLOTS.size() - 1)]
+	return origin + (slot[0] as Vector2)
 
 
 func layout_rects() -> Dictionary:
@@ -912,13 +1103,25 @@ func _request_duel() -> void:
 
 
 func _request_skill() -> void:
-	if not _skill_ready():
+	_request_skill_slot(0)
+
+
+func _request_skill_slot(index: int) -> void:
+	if not _skill_slot_usable(index):
 		if ui_audio != null and online and has_self and self_alive:
 			ui_audio.play("cancel")
 		return
+	var sid := _quickbar_skill_id(index)
+	if sid.is_empty():
+		return
 	if ui_audio != null:
 		ui_audio.play("tap")
-	skill_requested.emit(skill_id)
+	skill_requested.emit(sid)
+
+
+func notify_bag(text: String, tint := PAPER) -> void:
+	if _bag != null:
+		_bag.show_toast(text, tint)
 
 
 func _request_auto() -> void:
@@ -1003,6 +1206,21 @@ func _input(event: InputEvent) -> void:
 		if key_code == KEY_Q or key.physical_keycode == KEY_Q:
 			if key.pressed and not key.echo:
 				_request_skill()
+				get_viewport().set_input_as_handled()
+			return
+		if key_code == KEY_1 or key.physical_keycode == KEY_1:
+			if key.pressed and not key.echo:
+				_request_skill_slot(1)
+				get_viewport().set_input_as_handled()
+			return
+		if key_code == KEY_2 or key.physical_keycode == KEY_2:
+			if key.pressed and not key.echo:
+				_request_skill_slot(2)
+				get_viewport().set_input_as_handled()
+			return
+		if key_code == KEY_3 or key.physical_keycode == KEY_3:
+			if key.pressed and not key.echo:
+				_request_skill_slot(3)
 				get_viewport().set_input_as_handled()
 			return
 		if key_code == KEY_E or key.physical_keycode == KEY_E:
@@ -1132,9 +1350,11 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 		if (rects["auto"] as Rect2).has_point(point):
 			_request_auto()
 			return true
-		if not skill_id.is_empty() and point.distance_to(rects["skill_center"]) <= SKILL_RADIUS * 1.15:
-			_request_skill()
-			return true
+		for slot_index in 4:
+			var slot_center := _skill_slot_center(rects, slot_index)
+			if point.distance_to(slot_center) <= SKILL_RADIUS * 1.15:
+				_request_skill_slot(slot_index)
+				return true
 		if _interact_active() and (rects["interact"] as Rect2).has_point(point):
 			_request_interact()
 			return true
@@ -1656,6 +1876,18 @@ func _draw_world_badges(area: Rect2) -> void:
 		if position == Vector2.INF or not allowed.has_point(position):
 			continue
 		var ratio := clampf(float(view["hp"]) / maxf(1.0, float(view["max_hp"])), 0.0, 1.0)
+		var meta_parts: Array[String] = []
+		var title_text := character_title_name(String(view.get("title", "")))
+		if not title_text.is_empty():
+			meta_parts.append(title_text)
+		var guild_text := character_guild_name(String(view.get("guild", "")))
+		if not guild_text.is_empty():
+			meta_parts.append(guild_text)
+		if String(view.get("pk_mode", "peace")) == "free":
+			meta_parts.append("纷争")
+		if not meta_parts.is_empty():
+			_text(9, position + Vector2(-68, -13), " · ".join(meta_parts), GOLD if String(view.get("pk_mode", "peace")) != "free" else RED_LIGHT,
+				HORIZONTAL_ALIGNMENT_CENTER, 136.0, true, 3)
 		_text(10, position + Vector2(-34, 0), String(view["name"]), TEAL, HORIZONTAL_ALIGNMENT_CENTER, 68.0, true, 3)
 		var bar := Rect2(position + Vector2(-22, 4), Vector2(44, 4))
 		draw_rect(bar.grow(1.0), Color("#0b0d0fe6"))
@@ -1926,7 +2158,10 @@ func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 	_draw_gauge_shape(hp_rect, hp_ratio, RED)
 	var skill_ratio := 0.0
 	var skill_label := "无战技"
-	if not skill_id.is_empty():
+	if self_max_mp > 0:
+		skill_ratio = clampf(float(self_mp) / maxf(1.0, float(self_max_mp)), 0.0, 1.0)
+		skill_label = "法力  %d / %d" % [self_mp, self_max_mp]
+	elif not skill_id.is_empty():
 		if self_skill_cd <= 0:
 			skill_ratio = 1.0
 			skill_label = "%s · 就绪" % skill_name
@@ -1934,7 +2169,7 @@ func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 			skill_ratio = clampf(1.0 - float(self_skill_cd) / float(maxi(1, skill_cooldown_ticks)), 0.0, 1.0)
 			skill_label = "%s · %.1fs" % [skill_name, float(self_skill_cd) * 0.05]
 	var skill_rect := Rect2(origin + Vector2(68, 37), Vector2(129, 11))
-	_draw_gauge_shape(skill_rect, skill_ratio, BLUE)
+	_draw_gauge_shape(skill_rect, skill_ratio, TEAL if self_max_mp > 0 else BLUE)
 	var xp_ratio := 0.0
 	var xp_text := "EXP  —"
 	if has_growth:
@@ -1951,9 +2186,13 @@ func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 		swing_text = "%.1fs" % (float(self_swing) * 0.05)
 	elif not has_self or not self_alive:
 		swing_text = "—"
+	var primary_skill_id := _quickbar_skill_id(0)
+	if primary_skill_id.is_empty():
+		primary_skill_id = skill_id
+	var primary_cd := _skill_cooldown_for(primary_skill_id)
 	var skill_cd_text := "—"
-	if not skill_id.is_empty():
-		skill_cd_text = "就绪" if self_skill_cd <= 0 else "%.1fs" % (float(self_skill_cd) * 0.05)
+	if not primary_skill_id.is_empty():
+		skill_cd_text = "就绪" if primary_cd <= 0 else "%.1fs" % (float(primary_cd) * 0.05)
 	var bonus_percent := _event_bonus_percent()
 	var stats: Array = [
 		["sword", "攻击  %d" % self_attack if has_growth else "攻击  —"],
@@ -1963,7 +2202,7 @@ func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 	]
 	var states: Array = [
 		["sword", swing_text, "#7b3b19"],
-		["flare", skill_cd_text, "#244a82" if not skill_id.is_empty() and has_self and self_alive else "#30343a"],
+		["flare", skill_cd_text, "#244a82" if not primary_skill_id.is_empty() and has_self and self_alive else "#30343a"],
 		["auto", "开启" if auto_active else "自动", "#3e612f" if auto_active else "#2b2e28"],
 		["shield", "营地" if in_safe_zone else "野外", "#456b32" if in_safe_zone else "#7a4b19"],
 		["gem", "+%d%%" % bonus_percent if bonus_percent > 0 else "—", "#244a82" if bonus_percent > 0 else "#2b2e28"],
@@ -2222,23 +2461,33 @@ func _draw_network(rect: Rect2, _area: Rect2) -> void:
 
 
 func _draw_actions(rects: Dictionary) -> void:
-	var origin: Vector2 = (rects["actions"] as Rect2).position
-	var slots: Array = []
-	for index in range(1, SKILL_SLOTS.size()):
-		var slot: Array = SKILL_SLOTS[index]
-		slots.append([origin + (slot[0] as Vector2), String(slot[1])])
-	var skill_center: Vector2 = rects["skill_center"]
 	var attack_center: Vector2 = rects["attack_center"]
 	var auto_center: Vector2 = (rects["auto"] as Rect2).get_center()
 	var aim_center: Vector2 = (rects["aim"] as Rect2).get_center()
 	var potion_center: Vector2 = (rects["potion"] as Rect2).get_center()
 	var cycle_center: Vector2 = (rects["cycle"] as Rect2).get_center()
-	var skill_ready := self_skill_cd == 0
+	var skill_center: Vector2 = rects["skill_center"]
+	var slot_entries: Array[Dictionary] = []
+	for index in 4:
+		var center := _skill_slot_center(rects, index)
+		var sid := _quickbar_skill_id(index)
+		var definition := _skill_definition(sid) if not sid.is_empty() else {}
+		var cd := _skill_cooldown_for(sid) if not sid.is_empty() else 0
+		var base_cd := maxi(1, int(definition.get("cooldown_ticks", skill_cooldown_ticks)))
+		var usable := not sid.is_empty() and online and has_self and self_alive and cd == 0 \
+			and not input_blocked() and not dialogue_visible and not in_safe_zone
+		slot_entries.append({
+			"index": index, "center": center, "id": sid, "def": definition,
+			"cd": cd, "base_cd": base_cd, "usable": usable,
+		})
 	# All round-button skins and glyphs share one atlas texture and batch together.
-	for entry in slots:
-		UI.skin(self, "locked", Rect2((entry[0] as Vector2) - Vector2(SKILL_RADIUS, SKILL_RADIUS), SKILL_SIZE))
-	UI.skin(self, "skill" if skill_ready else "skill_dim",
-		Rect2(skill_center - Vector2(SKILL_RADIUS, SKILL_RADIUS), SKILL_SIZE))
+	for entry in slot_entries:
+		var center: Vector2 = entry["center"]
+		var rect := Rect2(center - Vector2(SKILL_RADIUS, SKILL_RADIUS), SKILL_SIZE)
+		if String(entry["id"]).is_empty():
+			UI.skin(self, "locked", rect)
+		else:
+			UI.skin(self, "skill" if bool(entry["usable"]) else "skill_dim", rect)
 	UI.skin(self, "round_gold" if not target_view.is_empty() and bool(target_view.get("selected", false))
 		else ("round_dim" if _can_select() else "round_off"), rects["aim"])
 	UI.skin(self, "round_off", rects["potion"])
@@ -2246,11 +2495,34 @@ func _draw_actions(rects: Dictionary) -> void:
 	UI.skin(self, "round_dim" if _can_select() else "round_off", rects["cycle"])
 	UI.skin(self, "attack" if _can_attack() else "round_off",
 		Rect2(attack_center - Vector2(ATTACK_RADIUS, ATTACK_RADIUS), Vector2(ATTACK_RADIUS * 2.0, ATTACK_RADIUS * 2.0)))
-	for entry in slots:
-		UI.glyph(self, String(entry[1]), Rect2((entry[0] as Vector2) - Vector2(15, 15), Vector2(30, 30)),
-			_src_color(MUTED, 0.42))
-	UI.glyph(self, "flare", Rect2(skill_center + Vector2(-14, -17), Vector2(28, 28)),
-		Color("#ffd9a0") if _can_skill() else Color("#7e7a72"))
+	# Real quickbar skills use their SVG icons; empty slots keep dark glyphs.
+	for entry in slot_entries:
+		var center: Vector2 = entry["center"]
+		var sid := String(entry["id"])
+		if sid.is_empty():
+			var fallback_glyph := String(SKILL_SLOTS[int(entry["index"])][1])
+			UI.glyph(self, fallback_glyph, Rect2(center - Vector2(15, 15), Vector2(30, 30)), _src_color(MUTED, 0.42))
+			continue
+		var definition: Dictionary = entry["def"]
+		var icon_name := String(definition.get("icon", ""))
+		var texture := _skill_icon_texture(icon_name)
+		var ready_tint := Color.WHITE if online and has_self and self_alive else Color(1, 1, 1, 0.55)
+		if texture != null:
+			draw_texture_rect(texture, Rect2(center - Vector2(18, 18), Vector2(36, 36)), false, ready_tint)
+		else:
+			UI.glyph(self, _skill_fallback_glyph(sid, int(entry["index"])),
+				Rect2(center - Vector2(15, 15), Vector2(30, 30)),
+				Color("#ffd9a0") if bool(entry["usable"]) else _src_color(MUTED, 0.55))
+		var key_label := "Q" if int(entry["index"]) == 0 else str(int(entry["index"]))
+		_text(8, Vector2(center.x - 25.0, center.y - 11.0), key_label, ASH,
+			HORIZONTAL_ALIGNMENT_LEFT, 14.0, true, 2)
+		var cd := int(entry["cd"])
+		if cd > 0:
+			var ratio := clampf(float(cd) / float(int(entry["base_cd"])), 0.0, 1.0)
+			_arc_ribbon(center, SKILL_RADIUS - 2.2, 2.4, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - ratio),
+				_src_color(TEAL, 0.9), 32)
+			_text(10, Vector2(center.x - 20.0, center.y + 4.0), "%.1fs" % (float(cd) * 0.05), PAPER,
+				HORIZONTAL_ALIGNMENT_CENTER, 40.0, true, 2)
 	UI.glyph(self, "aim", Rect2(aim_center - Vector2(10, 10), Vector2(20, 20)),
 		GOLD if not target_view.is_empty() and bool(target_view.get("selected", false))
 		else (PAPER if _can_select() else MUTED))
@@ -2265,28 +2537,40 @@ func _draw_actions(rects: Dictionary) -> void:
 	if attack_down and _can_attack():
 		UI.skin(self, "dot", Rect2(attack_center - Vector2(ATTACK_RADIUS - 4.2, ATTACK_RADIUS - 4.2),
 			Vector2((ATTACK_RADIUS - 4.2) * 2.0, (ATTACK_RADIUS - 4.2) * 2.0)), Color("#8a3a22"))
-	# Cooldown / swing ribbons and the skill caption plate.
-	var skill_ratio := clampf(float(self_skill_cd) / float(maxi(1, skill_cooldown_ticks)), 0.0, 1.0)
-	if skill_ratio > 0.0 and skill_ratio < 0.999:
-		_arc_ribbon(skill_center, SKILL_RADIUS - 2.2, 2.4, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - skill_ratio),
-			_src_color(TEAL, 0.9), 32)
+	# Swing ribbon, primary caption and key hints.
 	var swing_ratio := clampf(float(self_swing) / float(maxi(1, swing_ticks)), 0.0, 1.0)
 	if swing_ratio > 0.0 and swing_ratio < 0.999:
 		_arc_ribbon(attack_center, ATTACK_RADIUS - 2.0, 2.4, -PI * 0.5, -PI * 0.5 + TAU * swing_ratio,
 			_src_color(GOLD, 0.9), 32)
+	var primary_id := String(slot_entries[0]["id"])
+	var primary_def: Dictionary = slot_entries[0]["def"]
+	var primary_cd := int(slot_entries[0]["cd"])
+	var caption := skill_name
+	if not primary_id.is_empty():
+		caption = String(primary_def.get("display_name", primary_id))
+	var caption_tint := PAPER
+	if not primary_id.is_empty() and primary_cd > 0:
+		caption = "%.1fs" % (float(primary_cd) * 0.05)
+		caption_tint = TEAL
+	elif primary_id.is_empty() and not skill_id.is_empty():
+		caption = skill_name
 	var plate_rect := Rect2(skill_center + Vector2(-17, 13), Vector2(34, 13))
 	_plate(plate_rect, Color("#0b0c0bf2"), _src_color(Color("#ab8956"), 0.6), 6, 1, false)
-	var caption := skill_name
-	var caption_tint := PAPER
-	if self_skill_cd > 0:
-		caption = "%.1fs" % (float(self_skill_cd) * 0.05)
-		caption_tint = TEAL
 	_text(9, Vector2(plate_rect.position.x, plate_rect.position.y + 9.5), caption, caption_tint,
 		HORIZONTAL_ALIGNMENT_CENTER, plate_rect.size.x, true, 2)
-	_text(9, Vector2(skill_center.x - 25.0, skill_center.y - 13.0), "Q", ASH,
-		HORIZONTAL_ALIGNMENT_LEFT, 14.0, true, 2)
 	_text(9, Vector2(auto_center.x - 19.0, auto_center.y + 15.0), "开启" if auto_active else "自动",
 		TEAL if auto_active else PAPER, HORIZONTAL_ALIGNMENT_CENTER, 38.0, true, 2)
+
+
+func _skill_fallback_glyph(skill_value: String, slot_index: int) -> String:
+	if skill_value.contains("flame") or skill_value.contains("ember"):
+		return "flare"
+	if skill_value.contains("moon") or skill_value.contains("shadow"):
+		return "vortex"
+	if skill_value.contains("iron") or skill_value.contains("vow"):
+		return "slash"
+	var fallback: Array = ["flare", "vortex", "slash", "ice"]
+	return String(fallback[clampi(slot_index, 0, fallback.size() - 1)])
 
 
 func _draw_interact_button(rect: Rect2) -> void:

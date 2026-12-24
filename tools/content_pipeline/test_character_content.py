@@ -1,0 +1,234 @@
+import copy
+import json
+import unittest
+from pathlib import Path
+
+import build_maps
+import character_icons
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def load_quests():
+    return {
+        record["id"]: record
+        for path in sorted((REPO / "content/quests").glob("*.json"))
+        for record in [json.loads(path.read_text(encoding="utf-8"))]
+    }
+
+
+class CharacterContentTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.schema_dir = REPO / "shared/schemas"
+        cls.skills = build_maps.load_skill_content(cls.schema_dir, REPO / "content/skills")
+        cls.quests = load_quests()
+        cls.client, cls.server = build_maps.load_character_content(
+            cls.schema_dir, REPO / "content/character", cls.skills, cls.quests)
+
+    def test_character_catalog_is_deterministic_and_complete(self):
+        client_again, server_again = build_maps.load_character_content(
+            self.schema_dir, REPO / "content/character", self.skills, self.quests)
+        self.assertEqual(json.dumps(self.client, sort_keys=True, ensure_ascii=False),
+                         json.dumps(client_again, sort_keys=True, ensure_ascii=False))
+        self.assertEqual(json.dumps(self.server, sort_keys=True, ensure_ascii=False),
+                         json.dumps(server_again, sort_keys=True, ensure_ascii=False))
+        self.assertEqual(self.client["id"], "character.core")
+        self.assertEqual([group["key"] for group in self.client["groups"]],
+                         ["base", "offense", "survival", "special", "elements", "versus"])
+        stats = {entry["key"]: entry for entry in self.client["stats"]}
+        self.assertEqual(len(stats), 24)
+        self.assertEqual(stats["damage_reduction"]["group"], "survival")
+        self.assertTrue(stats["damage_reduction"]["derived"])
+        for key, entry in stats.items():
+            self.assertIn(entry["group"], [g["key"] for g in self.client["groups"]], key)
+            self.assertIn(entry["format"], ("int", "percent", "percent1"), key)
+            self.assertTrue(entry["description"], key)
+            self.assertTrue(entry["effective_hint"], key)
+        rules = self.client["rules"]
+        self.assertEqual(rules["quickbar_slots"], 4)
+        self.assertEqual(rules["starting_skill"], "skill.flame_wheel")
+        self.assertEqual(rules["starting_title"], "title.night_watch")
+        additive = set(stats) - {"damage_reduction"}
+        self.assertEqual(set(rules["caps"]), additive - {"max_hp", "max_mp", "attack", "defense"})
+
+        self.assertEqual(set(self.client["skills"]),
+                         {"skill.flame_wheel", "skill.moon_cleave", "skill.iron_vow",
+                          "skill.ember_heart", "skill.night_instinct"})
+        flame = self.client["skills"]["skill.flame_wheel"]
+        self.assertEqual((flame["kind"], flame["effect"], flame["max_level"]), ("active", "damage", 5))
+        self.assertEqual(flame["damage_percent"], 150)
+        self.assertEqual(flame["damage_per_level"], 15)
+        self.assertEqual(flame["self_buff"], "buff.ember_afterglow")
+        self.assertEqual(flame["learn_cost"], {"points": 1, "gold": 20})
+        self.assertEqual(len(flame["upgrade_costs"]), 4)
+        iron = self.client["skills"]["skill.iron_vow"]
+        self.assertEqual((iron["kind"], iron["effect"], iron["max_level"]), ("active", "buff", 1))
+        self.assertEqual(iron["self_buff"], "buff.iron_vow")
+        self.assertEqual(iron["upgrade_costs"], [])
+        for passive_id in ("skill.ember_heart", "skill.night_instinct"):
+            passive = self.client["skills"][passive_id]
+            self.assertEqual(passive["kind"], "passive")
+            self.assertTrue(passive["passive_bonus"])
+            self.assertNotIn("damage_percent", passive)
+        self.assertEqual(set(self.server["skills"]), set(self.client["skills"]))
+
+        self.assertEqual(set(self.client["buffs"]),
+                         {"buff.ember_afterglow", "buff.iron_vow", "buff.moon_blessing", "debuff.frostbite"})
+        frostbite = self.client["buffs"]["debuff.frostbite"]
+        self.assertEqual(frostbite["kind"], "debuff")
+        self.assertTrue(all(value < 0 for value in frostbite["effects"].values()))
+        self.assertEqual(frostbite["duration_ticks"], 100)
+        self.assertEqual(self.server["buffs"]["buff.iron_vow"]["effects"],
+                         {"defense": 12, "pve_reduction": 10})
+
+        titles = {title["id"]: title for title in self.client["titles"]}
+        self.assertEqual(set(titles), {
+            "title.night_watch", "title.ash_road_walker", "title.vigil_keeper",
+            "title.ember_vanguard", "title.crypt_warden", "title.moon_warden",
+        })
+        self.assertEqual(titles["title.night_watch"]["condition"], {"kind": "always"})
+        self.assertEqual(titles["title.ash_road_walker"]["condition"], {"kind": "level", "level": 3})
+        self.assertEqual(titles["title.moon_warden"]["condition"], {"kind": "level", "level": 10})
+        for title in titles.values():
+            cond = title["condition"]
+            if cond["kind"] == "quest":
+                self.assertIn(cond["quest"], self.quests)
+            if cond["kind"] == "level":
+                self.assertLessEqual(cond["level"], 26)
+        self.assertEqual(set(self.server["titles"]), set(titles))
+
+        talents = self.client["talents"]
+        self.assertEqual([b["id"] for b in talents["branches"]],
+                         ["branch.offense", "branch.defense", "branch.utility"])
+        self.assertEqual(len(talents["nodes"]), 9)
+        nodes = {node["id"]: node for node in talents["nodes"]}
+        for node in talents["nodes"]:
+            self.assertIn(node["branch"], [b["id"] for b in talents["branches"]])
+            self.assertGreaterEqual(node["tier"], 1)
+            self.assertLessEqual(node["level_req"], 3)
+            self.assertGreaterEqual(node["max_rank"], 1)
+            self.assertIn("id", node)
+            for req in node["requires"]:
+                self.assertIn(req, nodes)
+                self.assertLess(nodes[req]["tier"], node["tier"])
+        self.assertEqual(set(self.server["talents"]["nodes"]), set(nodes))
+        self.assertEqual(set(self.server["talents"]["branches"]),
+                         {"branch.offense", "branch.defense", "branch.utility"})
+
+        self.assertEqual(set(self.client["guilds"]), {"guild.nightwatch", "guild.emberforge"})
+        self.assertEqual(self.client["guilds"]["guild.nightwatch"]["bonuses"],
+                         {"pve_reduction": 5, "frost_resist": 10, "shadow_resist": 10})
+        self.assertEqual(set(self.client["artifacts"]), {"artifact.moon_heart"})
+        artifact = self.client["artifacts"]["artifact.moon_heart"]
+        self.assertEqual((artifact["effect"], artifact["unlock_level"], artifact["cooldown_ticks"]),
+                         ("lethal_guard", 2, 1800))
+        self.assertEqual(self.server["artifacts"]["artifact.moon_heart"]["effect"], "lethal_guard")
+
+    def test_icons_are_generated_deterministically_and_cover_catalog(self):
+        icons = character_icons.all_character_icons()
+        self.assertEqual(len(icons), 29)
+        self.assertEqual(icons, character_icons.all_character_icons())
+        icon_dir = REPO / "apps/client/combat/icons/character"
+        files = {path.name: path.read_text(encoding="utf-8") for path in sorted(icon_dir.glob("*.svg"))}
+        self.assertEqual(files, icons)
+        names = set(character_icons.ICON_NAMES)
+        referenced = set()
+        for skill in self.client["skills"].values():
+            referenced.add(skill["icon"])
+        for buff in self.client["buffs"].values():
+            referenced.add(buff["icon"])
+        for branch in self.client["talents"]["branches"]:
+            referenced.add(branch["icon"])
+        for node in self.client["talents"]["nodes"]:
+            referenced.add(node["icon"])
+        for guild in self.client["guilds"].values():
+            referenced.add(guild["icon"])
+        for artifact in self.client["artifacts"].values():
+            referenced.add(artifact["icon"])
+        referenced.update({"tab_equipment", "tab_status", "tab_stats", "tab_skills", "tab_growth"})
+        self.assertTrue(referenced <= names, sorted(referenced - names))
+
+    def test_monster_elements_and_on_hit_buffs_match_character_catalog(self):
+        buffs = set(self.server["buffs"])
+        expectations = {
+            "frost_raven": ("frost", "debuff.frostbite"),
+            "magma_imp": ("fire", None),
+            "void_crawler": ("shadow", None),
+        }
+        for stem, (element, on_hit) in expectations.items():
+            record = json.loads((REPO / f"content/monsters/{stem}.json").read_text(encoding="utf-8"))
+            self.assertEqual(record["stats"].get("element"), element)
+            self.assertEqual(record.get("on_hit_buff"), on_hit)
+            if on_hit:
+                self.assertIn(on_hit, buffs)
+
+    def test_character_validation_rejects_invalid_skills_and_references(self):
+        schema = build_maps.Draft202012Validator(
+            json.loads((self.schema_dir / "character.schema.json").read_text(encoding="utf-8")))
+        base = json.loads((REPO / "content/character/core.json").read_text(encoding="utf-8"))
+        schema.validate(base)
+
+        # Skill content failures.
+        bad_skills = copy.deepcopy(self.skills)
+        del bad_skills["skill.flame_wheel"]["damage_percent"]
+        with self.assertRaisesRegex(ValueError, "damage skill needs damage_percent"):
+            build_maps.load_character_content(self.schema_dir, REPO / "content/character",
+                                              bad_skills, self.quests)
+        bad_skills = copy.deepcopy(self.skills)
+        del bad_skills["skill.iron_vow"]["self_buff"]
+        with self.assertRaisesRegex(ValueError, "buff skill needs self_buff"):
+            build_maps.load_character_content(self.schema_dir, REPO / "content/character",
+                                              bad_skills, self.quests)
+        bad_skills = copy.deepcopy(self.skills)
+        bad_skills["skill.ember_heart"]["passive_bonus"] = {"damage_reduction": 5}
+        with self.assertRaisesRegex(ValueError, "unknown stat damage_reduction"):
+            build_maps.load_character_content(self.schema_dir, REPO / "content/character",
+                                              bad_skills, self.quests)
+        bad_skills = copy.deepcopy(self.skills)
+        bad_skills["skill.flame_wheel"]["upgrade_costs"] = bad_skills["skill.flame_wheel"]["upgrade_costs"][:2]
+        with self.assertRaisesRegex(ValueError, "upgrade_costs must contain 4 entries"):
+            build_maps.load_character_content(self.schema_dir, REPO / "content/character",
+                                              bad_skills, self.quests)
+
+        # Character catalog failures use a temporary copy of core.json.
+        def load_mutated(mutate):
+            record = copy.deepcopy(base)
+            mutate(record)
+            with self.assertRaises(ValueError) as caught:
+                self._load_record(record)
+            return str(caught.exception)
+
+        self.assertIn("starting_skill", load_mutated(
+            lambda r: r["rules"].update({"starting_skill": "skill.missing"})))
+        self.assertIn("references unknown quest", load_mutated(
+            lambda r: r["titles"][3]["condition"].update({"quest": "quest.missing"})))
+        self.assertIn("must be in an earlier tier", load_mutated(
+            lambda r: r["talents"]["nodes"][1].update({"requires": ["talent.duelist"]})))
+        self.assertIn("is not one of", load_mutated(
+            lambda r: r["talents"]["nodes"][0]["bonuses"].update({"damage_reduction": 5})))
+        self.assertIn("debuff debuff.bad must not grant positive",
+                      self._mutated_buff_error())
+
+    def _mutated_buff_error(self):
+        record = json.loads((REPO / "content/character/core.json").read_text(encoding="utf-8"))
+        record["buffs"]["debuff.bad"] = {
+            "display_name": "坏减益", "description": "bad", "kind": "debuff", "duration_ticks": 10,
+            "icon": "frostbite", "effects": {"defense": 5},
+        }
+        try:
+            self._load_record(record)
+        except ValueError as error:
+            return str(error)
+        return ""
+
+    def _load_record(self, record):
+        import tempfile
+        with tempfile.TemporaryDirectory() as work:
+            directory = Path(work)
+            (directory / "core.json").write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+            return build_maps.load_character_content(self.schema_dir, directory, self.skills, self.quests)
+
+
+if __name__ == "__main__":
+    unittest.main()

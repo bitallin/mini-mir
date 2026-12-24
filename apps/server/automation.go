@@ -524,13 +524,7 @@ func (a *automation) drivePlayer(w *instance, p *player, f *fighter) {
 		if targetDist <= attackRange+0.02 {
 			if !inSafe {
 				p.autoWantAttack = true
-				for _, skillID := range w.combat.skillOrder {
-					skill := w.combat.profile.Skills[skillID]
-					if f.skillCD == 0 && targetDist <= skill.RangeM+1e-9 {
-						p.autoWantSkill = skillID
-						break
-					}
-				}
+				p.autoWantSkill = w.combat.autoSkillFor(p, f, targetDist)
 			}
 			state.stuck = 0
 			state.lastMoving = false

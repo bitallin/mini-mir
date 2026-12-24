@@ -32,6 +32,7 @@ type mapLayout struct {
 	MapID           string                `json:"-"`
 	Combat          *combatProfile        `json:"-"`
 	Growth          *growthProfile        `json:"-"`
+	Character       *characterRules       `json:"-"`
 	NPCs            []npcRules            `json:"-"`
 	Quests          []questRules          `json:"-"`
 	WorldQuests     map[string]questRules `json:"-"`
@@ -78,12 +79,16 @@ func loadWorldConfigs(path string, mapIDs []string) (map[string]worldConfig, err
 		Quests         map[string][]questRules   `json:"quests,omitempty"`
 		Portals        map[string][]portalRules  `json:"portals,omitempty"`
 		Events         map[string]eventRules     `json:"events,omitempty"`
+		Character      *characterRules           `json:"character,omitempty"`
 	}
 	if err := json.Unmarshal(raw, &bundle); err != nil {
 		return nil, err
 	}
 	if sum, err := hex.DecodeString(bundle.ContentVersion); err != nil || len(sum) != 32 || bundle.SchemaVersion != 1 {
 		return nil, fmt.Errorf("invalid server content version or schema")
+	}
+	if err := validateCharacterRules(bundle.Character); err != nil {
+		return nil, err
 	}
 	if len(mapIDs) == 0 {
 		return nil, fmt.Errorf("no maps requested")
@@ -155,6 +160,7 @@ func loadWorldConfigs(path string, mapIDs []string) (map[string]worldConfig, err
 			}
 			layout.Growth = growth
 		}
+		layout.Character = bundle.Character
 		layout.NPCs = bundle.NPCs[mapID]
 		layout.Quests = bundle.Quests[mapID]
 		layout.WorldQuests = allQuests
@@ -354,6 +360,9 @@ func (w *instance) attachStored(p *peer, token string, record storedPlayer, now 
 		if w.combat != nil {
 			w.combat.restorePlayerCombat(current, record.Combat)
 		}
+		if w.growth != nil {
+			w.growth.reconcileTitles(w, current, false)
+		}
 		w.players[token] = current
 		w.notePlayerAdded(current)
 	}
@@ -404,6 +413,9 @@ func (w *instance) attachTicket(p *peer, key string, info ticketInfo, record sto
 		if w.combat != nil {
 			w.combat.restorePlayerCombat(current, record.Combat)
 		}
+		if w.growth != nil {
+			w.growth.reconcileTitles(w, current, false)
+		}
 		w.players[key] = current
 		w.notePlayerAdded(current)
 	} else if current.Name == "" {
@@ -445,6 +457,9 @@ func newInstance(layout mapLayout) *instance {
 		if layout.Growth != nil {
 			w.growth = newGrowth(layout.Growth, w.combat)
 			w.combat.growth = w.growth
+		}
+		if layout.Character != nil {
+			w.combat.useCharacter(layout.Character)
 		}
 		w.quests = newQuestSystem(layout)
 		w.automation = newAutomation()
@@ -547,6 +562,10 @@ func (w *instance) step(now time.Time) {
 	}
 	distance := moveSpeed * tickPeriod.Seconds()
 	for _, p := range w.players {
+		stepDistance := distance
+		if w.combat != nil {
+			stepDistance *= w.combat.moveSpeedFor(p)
+		}
 		if w.combat != nil && p.autoHunt {
 			if p.connection == nil || p.connection.ctx.Err() != nil {
 				continue
@@ -554,7 +573,7 @@ func (w *instance) step(now time.Time) {
 			if p.fighter != nil && !p.fighter.alive {
 				continue
 			}
-			w.combat.movePlayer(w, p, distance)
+			w.combat.movePlayer(w, p, stepDistance)
 			continue
 		}
 		if p.connection == nil || now.Sub(p.lastInputAt) >= inputLifetime {
@@ -564,7 +583,7 @@ func (w *instance) step(now time.Time) {
 			if p.fighter != nil && !p.fighter.alive {
 				continue
 			}
-			w.combat.movePlayer(w, p, distance)
+			w.combat.movePlayer(w, p, stepDistance)
 			continue
 		}
 		p.X = clamp(p.X+p.dx*distance, w.layout.Bounds[0]/2)

@@ -100,6 +100,14 @@
             "cone",
             "ring"
           ]
+        },
+        "element": {
+          "enum": [
+            "physical",
+            "fire",
+            "frost",
+            "shadow"
+          ]
         }
       }
     },
@@ -180,6 +188,10 @@
           "maximum": 30
         }
       }
+    },
+    "on_hit_buff": {
+      "type": "string",
+      "pattern": "^(buff|debuff)\\.[a-z][a-z0-9_]{0,63}$"
     }
   }
 }

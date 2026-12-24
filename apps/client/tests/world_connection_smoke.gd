@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_check_phase6_protocol()
 	_check_phase7_protocol()
 	_check_phase8_bulletin()
+	_check_character_protocol()
 	if errors.is_empty():
 		print("PASS world connection validation")
 		quit(0)
@@ -521,3 +522,227 @@ func _check_phase7_protocol() -> void:
 	if bad_transfer.state != WorldConnection.State.REJECTED or bad_transfer.rejection_code != "invalid_transfer":
 		_fail("malformed transfer notice was not rejected")
 	bad_transfer.free()
+
+
+func _character_snapshot(tick: int) -> Dictionary:
+	var packet := _snapshot(tick)
+	packet["combat"]["events"] = [
+		{"seq": 1, "tick": 1, "kind": "loot", "source": "monster.1", "target": "1",
+			"x": 1.0, "z": 2.0, "item": "item.lost_moonspine", "drop": "drop.1"},
+		{"seq": 2, "tick": 1, "kind": "buff", "source": "1", "target": "1",
+			"x": 1.0, "z": 2.0, "buff": "buff.iron_vow", "duration_ticks": 200},
+		{"seq": 3, "tick": 1, "kind": "skill_learn", "source": "1", "x": 1.0, "z": 2.0,
+			"skill": "skill.flame_wheel", "level": 2, "points": 1, "gold": 30, "reason": "learned"},
+		{"seq": 4, "tick": 1, "kind": "skill_upgrade", "source": "1", "x": 1.0, "z": 2.0,
+			"skill": "skill.iron_vow", "level": 2, "points": 0, "gold": 30},
+		{"seq": 5, "tick": 1, "kind": "skill_assign", "source": "1", "x": 1.0, "z": 2.0,
+			"skill": "skill.iron_vow", "slot": "1", "reason": "assigned"},
+		{"seq": 6, "tick": 1, "kind": "title", "source": "1", "x": 1.0, "z": 2.0,
+			"title": "title.night_watch", "reason": "selected"},
+		{"seq": 7, "tick": 1, "kind": "talent", "source": "1", "x": 1.0, "z": 2.0,
+			"talent": "talent.keen_edge", "rank": 1, "points": 2, "reason": "learned"},
+		{"seq": 8, "tick": 1, "kind": "fashion", "source": "1", "x": 1.0, "z": 2.0,
+			"slot": "armor", "item": "item.ashhide_vest", "reason": "applied"},
+		{"seq": 9, "tick": 1, "kind": "fashion_show", "source": "1", "x": 1.0, "z": 2.0,
+			"enabled": true, "reason": "shown"},
+		{"seq": 10, "tick": 1, "kind": "guild", "source": "1", "x": 1.0, "z": 2.0,
+			"guild": "guild.nightwatch", "reason": "joined"},
+		{"seq": 11, "tick": 1, "kind": "pk", "source": "1", "x": 1.0, "z": 2.0,
+			"mode": "free", "pk_value": 10, "reason": "free"},
+		{"seq": 12, "tick": 1, "kind": "artifact", "source": "1", "x": 1.0, "z": 2.0,
+			"artifact": "artifact.moon_heart", "reason": "equipped"},
+		{"seq": 13, "tick": 1, "kind": "hit", "source": "1", "target": "monster.1",
+			"x": 1.0, "z": 2.0, "amount": 10, "crit": true},
+		{"seq": 14, "tick": 1, "kind": "heal", "source": "1", "target": "1",
+			"x": 1.0, "z": 2.0, "amount": 10},
+	]
+	var player: Dictionary = packet["combat"]["players"][0]
+	player["mp"] = 55
+	player["max_mp"] = 70
+	player["skill_cds"] = {"skill.flame_wheel": 40}
+	player["buffs"] = [{"id": "buff.iron_vow", "remaining_ticks": 200}]
+	player["artifact_cd"] = 30
+	var growth: Dictionary = player["growth"]
+	growth["max_mp"] = 70
+	growth["equipment"] = {"weapon": "starter"}
+	growth["appearance"] = {"weapon": "item.moss_iron_spear"}
+	growth["stats"] = {"attack": 60, "defense": 4, "max_hp": 120, "max_mp": 70,
+		"crit_damage": 150, "damage_reduction": 4, "mana_regen": 2}
+	growth["breakdown"] = {"attack": {"base": 60}, "max_hp": {"base": 120},
+		"max_mp": {"base": 60}, "defense": {"equip": 4}}
+	growth["skills"] = {"skill.flame_wheel": 2}
+	growth["skill_points"] = 1
+	growth["quickbar"] = ["skill.flame_wheel", "skill.iron_vow", "", ""]
+	growth["titles"] = ["title.night_watch"]
+	growth["title"] = "title.night_watch"
+	growth["talents"] = {"talent.keen_edge": 1}
+	growth["talent_points"] = 0
+	growth["talent_points_total"] = 1
+	growth["fashion"] = {"armor": "item.ashhide_vest"}
+	growth["fashion_show"] = true
+	growth["guild"] = "guild.nightwatch"
+	growth["pk_mode"] = "free"
+	growth["pk_value"] = 10
+	growth["artifact"] = "artifact.moon_heart"
+	return packet
+
+
+func _check_character_protocol() -> void:
+	var link = _new_link()
+	if not bool(link.call("_accept_snapshot", _character_snapshot(1), 0)):
+		_fail("valid character snapshot was rejected")
+		link.free()
+		return
+	var self_state: Dictionary = link.combat_players["1"]
+	if int(self_state.get("mp", -1)) != 55 or int(self_state.get("max_mp", -1)) != 70:
+		_fail("character mp/max_mp were not parsed: " + str(self_state))
+	if int((self_state.get("skill_cds", {}) as Dictionary).get("skill.flame_wheel", 0)) != 40:
+		_fail("character skill_cds were not parsed")
+	if (self_state.get("buffs", []) as Array).size() != 1 \
+			or String(((self_state["buffs"] as Array)[0] as Dictionary).get("id", "")) != "buff.iron_vow":
+		_fail("character buffs were not parsed")
+	if int(self_state.get("artifact_cd", -1)) != 30:
+		_fail("character artifact_cd was not parsed")
+	var growth: Dictionary = self_state.get("growth", {})
+	if (growth.get("skills", {}) as Dictionary) != {"skill.flame_wheel": 2} \
+			or int(growth.get("skill_points", -1)) != 1 \
+			or (growth.get("quickbar", []) as Array) != ["skill.flame_wheel", "skill.iron_vow", "", ""]:
+		_fail("character skill progress was not parsed: " + str(growth))
+	if (growth.get("titles", []) as Array) != ["title.night_watch"] \
+			or String(growth.get("title", "")) != "title.night_watch":
+		_fail("character titles were not parsed")
+	if (growth.get("talents", {}) as Dictionary) != {"talent.keen_edge": 1} \
+			or int(growth.get("talent_points", -1)) != 0 or int(growth.get("talent_points_total", -1)) != 1:
+		_fail("character talents were not parsed")
+	if (growth.get("fashion", {}) as Dictionary) != {"armor": "item.ashhide_vest"} \
+			or not bool(growth.get("fashion_show", false)) \
+			or (growth.get("appearance", {}) as Dictionary) != {"weapon": "item.moss_iron_spear"}:
+		_fail("character fashion/appearance was not parsed: " + str(growth))
+	if String(growth.get("guild", "")) != "guild.nightwatch" \
+			or String(growth.get("pk_mode", "")) != "free" or int(growth.get("pk_value", -1)) != 10 \
+			or String(growth.get("artifact", "")) != "artifact.moon_heart":
+		_fail("character guild/PK/artifact were not parsed")
+	if int((growth.get("stats", {}) as Dictionary).get("max_mp", 0)) != 70 \
+			or int((growth.get("breakdown", {}) as Dictionary).get("attack", {}).get("base", 0)) != 60:
+		_fail("character stats/breakdown were not parsed")
+	var events: Array = link.events
+	if events.size() != 14:
+		_fail("character events count mismatch: %d" % events.size())
+	if String((events[1] as Dictionary).get("buff", "")) != "buff.iron_vow" \
+			or not bool((events[8] as Dictionary).get("enabled", false)) \
+			or String((events[10] as Dictionary).get("mode", "")) != "free" \
+			or int((events[10] as Dictionary).get("pk_value", 0)) != 10 \
+			or not bool((events[12] as Dictionary).get("crit", false)):
+		_fail("character event fields were not parsed: " + str(events))
+	link.free()
+	var bad_cases: Array[Dictionary] = []
+	var add_case := func(label: String, mutate: Callable) -> void:
+		var packet := _character_snapshot(2)
+		mutate.call(packet)
+		bad_cases.append({"label": label, "packet": packet})
+	add_case.call("mp exceeds max_mp", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["mp"] = 71)
+	add_case.call("max_mp string", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["max_mp"] = "70")
+	add_case.call("mp without max_mp", func(p: Dictionary) -> void:
+		p["combat"]["players"][0].erase("max_mp"))
+	add_case.call("skill_cds not dictionary", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["skill_cds"] = [])
+	add_case.call("skill_cd not numeric", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["skill_cds"] = {"skill.flame_wheel": "40"})
+	add_case.call("skill_cd negative", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["skill_cds"] = {"skill.flame_wheel": -1})
+	add_case.call("too many skill cds", func(p: Dictionary) -> void:
+		var cds := {}
+		for index in 17:
+			cds["skill.%d" % index] = 1
+		p["combat"]["players"][0]["skill_cds"] = cds)
+	add_case.call("buff remaining zero", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["buffs"] = [{"id": "buff.iron_vow", "remaining_ticks": 0}])
+	add_case.call("buff id overlong", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["buffs"] = [{"id": "b".repeat(71), "remaining_ticks": 5}])
+	add_case.call("buffs not array", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["buffs"] = {})
+	add_case.call("stats unknown key", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["stats"]["luck"] = 3)
+	add_case.call("stats non-integer", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["stats"]["attack"] = "60")
+	add_case.call("breakdown unknown source", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["breakdown"]["attack"] = {"hack": 5})
+	add_case.call("breakdown unknown stat", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["breakdown"]["luck"] = {"base": 5})
+	add_case.call("appearance invalid slot", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["appearance"] = {"tail": "item.x"})
+	add_case.call("appearance empty value", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["appearance"] = {"weapon": ""})
+	add_case.call("skill level zero", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["skills"] = {"skill.flame_wheel": 0})
+	add_case.call("quickbar non-string", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["quickbar"] = [1, "", "", ""])
+	add_case.call("quickbar overlong entry", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["quickbar"] = ["s".repeat(65), "", "", ""])
+	add_case.call("titles non-string", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["titles"] = [5])
+	add_case.call("talent rank zero", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["talents"] = {"talent.keen_edge": 0})
+	add_case.call("fashion invalid slot", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["fashion"] = {"tail": "item.x"})
+	add_case.call("fashion_show non-bool", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["fashion_show"] = "yes")
+	add_case.call("pk_mode invalid", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["pk_mode"] = "duel")
+	add_case.call("pk_value negative", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["pk_value"] = -1)
+	add_case.call("artifact non-string", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["artifact"] = 7)
+	add_case.call("skill_points negative", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["skill_points"] = -1)
+	add_case.call("talent_points negative", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["talent_points"] = -1)
+	add_case.call("growth max_mp zero", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["max_mp"] = 0)
+	add_case.call("event buff non-string", func(p: Dictionary) -> void:
+		p["combat"]["events"][1]["buff"] = 5)
+	add_case.call("event duration negative", func(p: Dictionary) -> void:
+		p["combat"]["events"][1]["duration_ticks"] = -1)
+	add_case.call("event title non-string", func(p: Dictionary) -> void:
+		p["combat"]["events"][5]["title"] = 5)
+	add_case.call("event talent rank too high", func(p: Dictionary) -> void:
+		p["combat"]["events"][6]["rank"] = 101)
+	add_case.call("event enabled non-bool", func(p: Dictionary) -> void:
+		p["combat"]["events"][8]["enabled"] = "true")
+	add_case.call("event pk_value negative", func(p: Dictionary) -> void:
+		p["combat"]["events"][10]["pk_value"] = -2)
+	add_case.call("event mode overlong", func(p: Dictionary) -> void:
+		p["combat"]["events"][10]["mode"] = "m".repeat(17))
+	add_case.call("event crit non-bool", func(p: Dictionary) -> void:
+		p["combat"]["events"][12]["crit"] = "yes")
+	add_case.call("event guild overlong", func(p: Dictionary) -> void:
+		p["combat"]["events"][9]["guild"] = "g".repeat(65))
+	var reject_link = _new_link()
+	reject_link.call("_accept_snapshot", _character_snapshot(1), 0)
+	for entry in bad_cases:
+		if bool(reject_link.call("_accept_snapshot", entry["packet"], 0)):
+			_fail("malformed character snapshot accepted: " + String(entry["label"]))
+		elif reject_link.server_tick != 1 or int((reject_link.combat_players["1"] as Dictionary).get("mp", 0)) != 55:
+			_fail("malformed character snapshot mutated state: " + String(entry["label"]))
+	reject_link.free()
+	# Local character action queue validation.
+	var action_link = _new_link()
+	action_link.call("_set_state", WorldConnection.State.ONLINE)
+	if not bool(action_link.request_learn_skill("skill.iron_vow")):
+		_fail("valid learn_skill request was rejected locally")
+	if bool(action_link.request_learn_skill("")) or bool(action_link.request_learn_skill("s".repeat(65))):
+		_fail("invalid learn_skill request was accepted locally")
+	if not bool(action_link.request_assign_skill("1", "skill.iron_vow")):
+		_fail("valid assign_skill request was rejected locally")
+	if bool(action_link.request_assign_skill("", "skill.iron_vow")) \
+			or bool(action_link.request_assign_skill("1", "s".repeat(65))):
+		_fail("invalid assign_skill request was accepted locally")
+	if not bool(action_link.request_fashion("armor", "")) or not bool(action_link.request_guild("")):
+		_fail("valid clear fashion/guild requests were rejected locally")
+	if bool(action_link.request_fashion("", "item.ashhide_vest")) \
+			or bool(action_link.request_guild("g".repeat(65))) \
+			or bool(action_link.request_artifact("a".repeat(65))):
+		_fail("invalid character action request was accepted locally")
+	action_link.free()

@@ -13,7 +13,8 @@
     "attack_radius_m": 2.1,
     "attack_half_angle_deg": 36,
     "body_radius_m": 0.45,
-    "standoff_radius_m": 1.4
+    "standoff_radius_m": 1.4,
+    "element": "fire"
   },
   "timings": {
     "telegraph_ticks": 12,

@@ -2,11 +2,27 @@
   "schema_version": 1,
   "id": "skill.flame_wheel",
   "display_name": "焰轮斩",
-  "description": "挥出焰弧横扫身前敌人，造成 150% 攻击伤害。",
+  "description": "挥出焰弧横扫身前敌人，造成 150% 攻击伤害，并留下焰轮余温。",
+  "kind": "active",
+  "effect": "damage",
+  "icon": "skill_flame_wheel",
+  "element": "fire",
   "range_m": 2.4,
   "half_angle_deg": 75.0,
   "cast_ticks": 22,
   "impact_ticks": 6,
   "cooldown_ticks": 100,
-  "damage_percent": 150
+  "damage_percent": 150,
+  "damage_per_level": 15,
+  "mana_cost": 12,
+  "level_req": 1,
+  "max_level": 5,
+  "self_buff": "buff.ember_afterglow",
+  "learn_cost": {"points": 1, "gold": 20},
+  "upgrade_costs": [
+    {"points": 1, "gold": 30},
+    {"points": 1, "gold": 50},
+    {"points": 2, "gold": 80},
+    {"points": 2, "gold": 120}
+  ]
 }

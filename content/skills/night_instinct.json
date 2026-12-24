@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "skill.night_instinct",
+  "display_name": "守夜直觉",
+  "description": "被动：久经夜战磨砺的直觉，提升暴击率与攻击速度。",
+  "kind": "passive",
+  "icon": "skill_night_instinct",
+  "level_req": 1,
+  "max_level": 5,
+  "passive_bonus": {"crit_rate": 2, "attack_speed": 1},
+  "learn_cost": {"points": 1, "gold": 20},
+  "upgrade_costs": [
+    {"points": 1, "gold": 30},
+    {"points": 1, "gold": 50},
+    {"points": 2, "gold": 80},
+    {"points": 2, "gold": 120}
+  ]
+}

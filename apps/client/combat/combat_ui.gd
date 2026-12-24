@@ -180,6 +180,36 @@ static func denial_text(reason: String) -> String:
 			return "当前区域无法回收"
 		"not_consumable":
 			return "该物品无法使用"
+		"not_learned":
+			return "尚未学习该技能"
+		"passive_skill":
+			return "被动技能无法主动施放"
+		"not_enough_mana":
+			return "法力不足"
+		"already_learned":
+			return "已学会该技能"
+		"insufficient_points":
+			return "可用点数不足"
+		"invalid_slot":
+			return "快捷栏位无效"
+		"unknown_title":
+			return "未知称号"
+		"title_locked":
+			return "称号尚未解锁"
+		"unknown_talent":
+			return "未知天赋"
+		"prerequisite":
+			return "前置天赋未解锁"
+		"no_talents":
+			return "尚未投入天赋"
+		"unknown_guild":
+			return "未知行会"
+		"not_in_safe_zone":
+			return "仅限营地内操作"
+		"unknown_artifact":
+			return "未知神器"
+		"unknown_action":
+			return "无法执行"
 		_:
 			return "无法执行"
 

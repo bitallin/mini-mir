@@ -29,6 +29,8 @@ var map_id := ""
 var map_record: Dictionary = {}
 var combat_def: Dictionary = {}
 var growth_def: Dictionary = {}
+var character_def: Dictionary = {}
+var all_character_quests: Array = []
 var npcs: Array = []
 var quests: Array = []
 var portals: Array = []
@@ -100,13 +102,16 @@ var _debug_events: Array[Dictionary] = []
 
 func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary,
 		combat: Dictionary, catalog: Dictionary, growth: Dictionary = {},
-		npc_defs: Array = [], quest_defs: Array = [], portal_defs: Array = []) -> void:
+		npc_defs: Array = [], quest_defs: Array = [], portal_defs: Array = [],
+		character_data: Dictionary = {}, all_quest_defs: Array = []) -> void:
 	world = owner_world
 	connection = link
 	map_id = target_map
 	map_record = record
 	combat_def = combat
 	growth_def = growth
+	character_def = character_data
+	all_character_quests = all_quest_defs
 	npcs = npc_defs
 	quests = quest_defs
 	portals = portal_defs
@@ -514,7 +519,10 @@ func _build_audio_and_hud() -> void:
 	hud.configure_growth(growth_def)
 	hud.configure_assets(entries)
 	hud.configure_skills(combat_def)
+	hud.configure_character(character_def)
 	hud.configure_quests(quests, npcs)
+	if not all_character_quests.is_empty():
+		hud.configure_quest_labels(all_character_quests)
 	hud.configure_portals(portals)
 	hud.set_self_name(str(connection.player_names.get(self_id, "守夜人")))
 	hud.ui_audio = audio
@@ -539,6 +547,17 @@ func _build_audio_and_hud() -> void:
 	hud.auto_requested.connect(_on_auto_requested)
 	hud.interact_requested.connect(_on_interact_requested)
 	hud.duel_requested.connect(_on_duel_requested)
+	hud.learn_skill_requested.connect(_on_learn_skill_requested)
+	hud.upgrade_skill_requested.connect(_on_upgrade_skill_requested)
+	hud.assign_skill_requested.connect(_on_assign_skill_requested)
+	hud.select_title_requested.connect(_on_select_title_requested)
+	hud.learn_talent_requested.connect(_on_learn_talent_requested)
+	hud.reset_talent_requested.connect(_on_reset_talent_requested)
+	hud.fashion_requested.connect(_on_fashion_requested)
+	hud.fashion_show_requested.connect(_on_fashion_show_requested)
+	hud.guild_requested.connect(_on_guild_requested)
+	hud.pk_requested.connect(_on_pk_requested)
+	hud.artifact_requested.connect(_on_artifact_requested)
 	hud.set_online(online, "正在连接世界…" if not online else "")
 
 
@@ -645,6 +664,158 @@ func _on_duel_requested(target_id: String) -> void:
 	if not online or connection == null:
 		return
 	connection.request_duel(target_id)
+
+
+func _on_learn_skill_requested(skill_id: String) -> void:
+	if online and connection != null:
+		connection.request_learn_skill(skill_id)
+
+
+func _on_upgrade_skill_requested(skill_id: String) -> void:
+	if online and connection != null:
+		connection.request_upgrade_skill(skill_id)
+
+
+func _on_assign_skill_requested(slot: String, skill_id: String) -> void:
+	if online and connection != null:
+		connection.request_assign_skill(slot, skill_id)
+
+
+func _on_select_title_requested(title_id: String) -> void:
+	if online and connection != null:
+		connection.request_select_title(title_id)
+
+
+func _on_learn_talent_requested(talent_id: String) -> void:
+	if online and connection != null:
+		connection.request_learn_talent(talent_id)
+
+
+func _on_reset_talent_requested() -> void:
+	if online and connection != null:
+		connection.request_reset_talent()
+
+
+func _on_fashion_requested(slot: String, item_id: String) -> void:
+	if online and connection != null:
+		connection.request_fashion(slot, item_id)
+
+
+func _on_fashion_show_requested(enabled: bool) -> void:
+	if online and connection != null:
+		connection.request_fashion_show(enabled)
+
+
+func _on_guild_requested(guild_id: String) -> void:
+	if online and connection != null:
+		connection.request_guild(guild_id)
+
+
+func _on_pk_requested(enabled: bool) -> void:
+	if online and connection != null:
+		connection.request_pk(enabled)
+
+
+func _on_artifact_requested(artifact_id: String) -> void:
+	if online and connection != null:
+		connection.request_artifact(artifact_id)
+
+
+func _character_skill(skill_id: String) -> Dictionary:
+	var raw_map: Variant = character_def.get("skills", {})
+	if raw_map is Dictionary and (raw_map as Dictionary).get(skill_id) is Dictionary:
+		return (raw_map as Dictionary)[skill_id]
+	return {}
+
+
+func _character_title_name(title_id: String) -> String:
+	if title_id.is_empty():
+		return ""
+	var raw: Variant = character_def.get("titles", [])
+	if raw is Array:
+		for entry in raw:
+			if entry is Dictionary and String((entry as Dictionary).get("id", "")) == title_id:
+				return String((entry as Dictionary).get("display_name", title_id))
+	if raw is Dictionary and (raw as Dictionary).get(title_id) is Dictionary:
+		return String(((raw as Dictionary)[title_id] as Dictionary).get("display_name", title_id))
+	return title_id
+
+
+func _character_talent_name(talent_id: String) -> String:
+	var talents: Variant = character_def.get("talents", {})
+	if talents is Dictionary:
+		var nodes: Variant = (talents as Dictionary).get("nodes", [])
+		if nodes is Array:
+			for entry in nodes:
+				if entry is Dictionary and String((entry as Dictionary).get("id", "")) == talent_id:
+					return String((entry as Dictionary).get("display_name", talent_id))
+		elif nodes is Dictionary and (nodes as Dictionary).get(talent_id) is Dictionary:
+			return String(((nodes as Dictionary)[talent_id] as Dictionary).get("display_name", talent_id))
+	return talent_id
+
+
+func _character_guild_name(guild_id: String) -> String:
+	var raw: Variant = character_def.get("guilds", {})
+	if raw is Dictionary and (raw as Dictionary).get(guild_id) is Dictionary:
+		return String(((raw as Dictionary)[guild_id] as Dictionary).get("display_name", guild_id))
+	return guild_id
+
+
+func _character_artifact_name(artifact_id: String) -> String:
+	var raw: Variant = character_def.get("artifacts", {})
+	if raw is Dictionary and (raw as Dictionary).get(artifact_id) is Dictionary:
+		return String(((raw as Dictionary)[artifact_id] as Dictionary).get("display_name", artifact_id))
+	return artifact_id
+
+
+func _character_notice(text: String, tint: Color, banner := false) -> void:
+	if hud == null or text.is_empty():
+		return
+	if hud.bag_open():
+		hud.notify_bag(text, tint)
+	elif banner:
+		hud.add_banner(text, tint, 2.0)
+	else:
+		var display := _actor_world(self_id)
+		hud.add_float(display + Vector3.UP * 2.25, text, tint, true)
+
+
+func _on_buff_event(source: String, target: String, event: Dictionary) -> void:
+	var buff_id := String(event.get("buff", ""))
+	var reason := String(event.get("reason", ""))
+	var buffs: Variant = character_def.get("buffs", {})
+	var definition: Dictionary = {}
+	if buffs is Dictionary and (buffs as Dictionary).get(buff_id) is Dictionary:
+		definition = (buffs as Dictionary)[buff_id]
+	var buff_name := String(definition.get("display_name", buff_id))
+	var kind := String(definition.get("kind", "buff"))
+	var accent := Color("#f06a55") if kind == "debuff" else Color("#8ee6d1")
+	if target == self_id:
+		var display := _actor_world(self_id)
+		if reason == "expired" or reason == "cleared":
+			if reason == "expired":
+				hud.add_float(display + Vector3.UP * 2.25, "%s 结束" % buff_name, Color("#c8b79b"))
+		else:
+			var text := "%s · %s" % ["受到减益" if kind == "debuff" else "获得增益", buff_name]
+			hud.add_float(display + Vector3.UP * 2.25, text, accent, kind != "debuff")
+			if hud.bag_open():
+				hud.notify_bag(text, accent)
+	elif not target.is_empty() and players.has(target) and reason != "expired" and reason != "cleared":
+		var display := _actor_world(target)
+		hud.add_float(display + Vector3.UP * 2.1, buff_name, accent)
+
+
+func _on_skill_learn_event(source: String, skill_id: String, level: int, upgrade: bool) -> void:
+	if source != self_id:
+		return
+	var definition := _character_skill(skill_id)
+	var skill_name := String(definition.get("display_name", skill_id))
+	if upgrade:
+		_character_notice("技能升级 · %s Lv.%d" % [skill_name, level], Color("#f3cd7c"))
+		audio.play("enhance", -4.0)
+	else:
+		_character_notice("学会技能 · %s" % skill_name, Color("#f3cd7c"), true)
+		audio.play("ready", -3.0)
 
 
 func detach() -> void:
@@ -1006,30 +1177,42 @@ func _sync_player_gear(entry: Dictionary) -> void:
 	var growth_dict: Dictionary = growth
 	var weapon_item := ""
 	var gear_items: Array[String] = []
+	var has_appearance := growth_dict.get("appearance") is Dictionary and not (growth_dict.get("appearance") as Dictionary).is_empty()
 	if growth_dict.has("bag") and growth_dict.get("bag", []) is Array:
-		# Detailed self snapshot: equipment map resolves bag instances.
-		var equipment: Dictionary = {}
-		var raw_equipment: Variant = growth_dict.get("equipment", {})
-		if raw_equipment is Dictionary:
-			equipment = (raw_equipment as Dictionary).duplicate()
-		if equipment.is_empty():
-			var equipped_id := String(growth_dict.get("equipped", ""))
-			if not equipped_id.is_empty():
-				equipment = {"weapon": equipped_id}
-		var bag: Array = growth_dict.get("bag", [])
-		for slot: Variant in equipment.keys():
-			var instance_id := String(equipment[slot])
-			var owned_item := ""
-			for owned in bag:
-				if owned is Dictionary and String(owned.get("id", "")) == instance_id:
-					owned_item = String(owned.get("item", ""))
-					break
-			if owned_item.is_empty():
-				continue
-			if String(slot) == "weapon":
-				weapon_item = owned_item
-			else:
-				gear_items.append(owned_item)
+		if has_appearance:
+			# The server already resolved fashion overrides into appearance.
+			for slot: Variant in (growth_dict.get("appearance") as Dictionary).keys():
+				var appearance_item := String((growth_dict.get("appearance") as Dictionary)[slot])
+				if appearance_item.is_empty():
+					continue
+				if String(slot) == "weapon":
+					weapon_item = appearance_item
+				else:
+					gear_items.append(appearance_item)
+		else:
+			# Detailed self snapshot: equipment map resolves bag instances.
+			var equipment: Dictionary = {}
+			var raw_equipment: Variant = growth_dict.get("equipment", {})
+			if raw_equipment is Dictionary:
+				equipment = (raw_equipment as Dictionary).duplicate()
+			if equipment.is_empty():
+				var equipped_id := String(growth_dict.get("equipped", ""))
+				if not equipped_id.is_empty():
+					equipment = {"weapon": equipped_id}
+			var bag: Array = growth_dict.get("bag", [])
+			for slot: Variant in equipment.keys():
+				var instance_id := String(equipment[slot])
+				var owned_item := ""
+				for owned in bag:
+					if owned is Dictionary and String(owned.get("id", "")) == instance_id:
+						owned_item = String(owned.get("item", ""))
+						break
+				if owned_item.is_empty():
+					continue
+				if String(slot) == "weapon":
+					weapon_item = owned_item
+				else:
+					gear_items.append(owned_item)
 	else:
 		# Public brief for remote players: weapon item id plus slot -> item def map.
 		weapon_item = String(growth_dict.get("item", ""))
@@ -1283,7 +1466,7 @@ func _handle_events() -> void:
 			"swing":
 				_on_swing(source, target, point, aim)
 			"hit":
-				_on_hit(source, target, amount, point)
+				_on_hit(source, target, amount, point, bool(event.get("crit", false)))
 			"miss":
 				if source == self_id:
 					var self_display := _actor_world(self_id)
@@ -1292,7 +1475,11 @@ func _handle_events() -> void:
 				if source == self_id:
 					var self_display := _actor_world(self_id)
 					var reason := String(event.get("reason", ""))
-					hud.add_float(self_display + Vector3.UP * 2.25, UI.denial_text(reason), Color("#f3cd7c"))
+					var denial := UI.denial_text(reason)
+					if hud.bag_open():
+						hud.notify_bag(denial, Color("#ffb45c"))
+					else:
+						hud.add_float(self_display + Vector3.UP * 2.25, denial, Color("#f3cd7c"))
 					audio.play("deny")
 			"telegraph":
 				var distance := _actor_world(self_id).distance_to(Vector3(point.x, 0.0, point.z))
@@ -1406,6 +1593,93 @@ func _handle_events() -> void:
 				_on_enrage_event(source)
 			"duel":
 				_on_duel_event(source, target, String(event.get("reason", "")))
+			"buff":
+				_on_buff_event(source, target, event)
+			"heal":
+				if target == self_id:
+					var heal_display := _actor_world(self_id)
+					hud.add_float(heal_display + Vector3.UP * 2.25, "+%d 生命" % amount, Color("#9bd68a"))
+			"skill_learn":
+				_on_skill_learn_event(source, String(event.get("skill", "")), int(event.get("level", 1)), false)
+			"skill_upgrade":
+				_on_skill_learn_event(source, String(event.get("skill", "")), int(event.get("level", 1)), true)
+			"skill_assign":
+				if source == self_id:
+					var assign_skill := String(event.get("skill", ""))
+					var assign_text := "快捷栏已清空"
+					if not assign_skill.is_empty():
+						assign_text = "快捷栏已装配 · %s" % String(_character_skill(assign_skill).get("display_name", assign_skill))
+					_character_notice(assign_text, Color("#8ee6d1"))
+					audio.play("tap", -5.0)
+			"title":
+				if source == self_id:
+					var title_name := _character_title_name(String(event.get("title", "")))
+					var title_reason := String(event.get("reason", ""))
+					if title_reason == "unlocked":
+						_character_notice("称号解锁 · %s" % title_name, Color("#f3cd7c"), true)
+						audio.play("ready", -3.0)
+					elif title_reason == "selected":
+						_character_notice("已佩戴称号 · %s" % title_name, Color("#f3cd7c"))
+						audio.play("ready", -5.0)
+			"talent":
+				if source == self_id:
+					var talent_reason := String(event.get("reason", ""))
+					if talent_reason == "reset":
+						_character_notice("天赋已重置 · 返还全部天赋点", Color("#8ee6d1"), true)
+						audio.play("ready", -3.0)
+					else:
+						var talent_name := _character_talent_name(String(event.get("talent", "")))
+						_character_notice("天赋提升 · %s Lv.%d" % [talent_name, int(event.get("rank", 1))], Color("#f3cd7c"))
+						audio.play("enhance", -4.0)
+			"fashion":
+				if source == self_id:
+					if String(event.get("reason", "")) == "cleared":
+						_character_notice("已恢复装备原外观", Color("#c8b79b"))
+					else:
+						var fashion_name := String(_item_def(String(event.get("item", ""))).get("display_name", "外观"))
+						_character_notice("时装外观已更新 · %s" % fashion_name, Color("#d7a1ff"))
+					audio.play("ready", -5.0)
+			"fashion_show":
+				if source == self_id:
+					var shown := bool(event.get("enabled", true))
+					_character_notice("时装外观 · %s" % ("显示" if shown else "隐藏"), Color("#8ee6d1"))
+					audio.play("tap", -4.0)
+			"guild":
+				if source == self_id:
+					var guild_id := String(event.get("guild", ""))
+					if String(event.get("reason", "")) == "left":
+						_character_notice("已退出行会", Color("#c8b79b"), true)
+					else:
+						_character_notice("加入行会 · %s" % _character_guild_name(guild_id), Color("#f3cd7c"), true)
+					audio.play("ready", -3.0)
+			"pk":
+				if String(event.get("reason", "")) == "kill" and source == self_id:
+					_character_notice("纷争击杀 · 纷争值 %d" % int(event.get("pk_value", 0)), Color("#f06a55"), true)
+					audio.play("warning", -4.0)
+				elif source == self_id and String(event.get("reason", "")) in ["peace", "free"]:
+					var mode := String(event.get("mode", "peace"))
+					_character_notice("PK 模式 · %s" % ("纷争" if mode == "free" else "和平"),
+						Color("#f06a55") if mode == "free" else Color("#82cdff"))
+					audio.play("tap", -4.0)
+			"artifact":
+				if source == self_id:
+					var artifact_reason := String(event.get("reason", ""))
+					var artifact_name := _character_artifact_name(String(event.get("artifact", "")))
+					if artifact_reason == "triggered":
+						_character_notice("神器触发 · %s 守护致命伤害" % artifact_name, Color("#d7a1ff"), true)
+						audio.play("ready", -1.0)
+					elif artifact_reason == "equipped":
+						_character_notice("已装备神器 · %s" % artifact_name, Color("#d7a1ff"))
+						audio.play("enhance", -4.0)
+					elif artifact_reason == "unequipped":
+						_character_notice("已卸下神器", Color("#c8b79b"))
+						audio.play("cancel", -5.0)
+					elif artifact_reason == "ready":
+						_character_notice("神器冷却已就绪 · %s" % artifact_name, Color("#8ee6d1"))
+						audio.play("ready", -6.0)
+					elif artifact_reason == "unlocked":
+						_character_notice("神器解锁 · %s" % artifact_name, Color("#d7a1ff"), true)
+						audio.play("ready", -3.0)
 
 
 func _player_display_name(player_id: String) -> String:
@@ -1708,18 +1982,21 @@ func _on_swing(source: String, target: String, _point: Vector3, aim: Vector2) ->
 	audio.play("swing", 0.0 if source == self_id else -7.0)
 
 
-func _on_hit(source: String, target: String, amount: int, point: Vector3) -> void:
+func _on_hit(source: String, target: String, amount: int, point: Vector3, crit := false) -> void:
 	var display := point + Vector3(0.0, 0.0, 0.0)
 	var height := 1.2
 	if monsters.has(target):
 		var entry: Dictionary = monsters[target]
 		display = entry["display"]
 		height = float(entry["actor"].height_m)
-		entry["actor"].kick_recoil(1.0)
+		entry["actor"].kick_recoil(1.4 if crit else 1.0)
 	else:
 		display = _actor_world(target)
-	hud.add_float(display + Vector3.UP * (height + 0.35), "-%d" % amount, Color("#f3cd7c"), true)
-	audio.play("hit")
+	var hit_text := "-%d" % amount
+	if crit:
+		hit_text = "暴击 -%d" % amount
+	hud.add_float(display + Vector3.UP * (height + 0.35), hit_text, Color("#ffb45c") if crit else Color("#f3cd7c"), true)
+	audio.play("hit", 1.0 if crit else 0.0)
 	_spawn_sparks(display + Vector3.UP * height * 0.55)
 	if source == self_id and monsters.has(target):
 		_focus_id = target
@@ -2205,11 +2482,16 @@ func _remote_views() -> Array[Dictionary]:
 		if display_name.is_empty():
 			display_name = "同行者 " + id
 		var remote_display: Vector3 = entry["display"]
+		var brief: Dictionary = {}
+		if state.get("growth") is Dictionary and not (state.get("growth") as Dictionary).has("bag"):
+			brief = state.get("growth")
 		remotes.append({
 			"id": id, "name": display_name,
 			"hp": int(state.get("hp", 0)), "max_hp": int(state.get("max_hp", 1)),
 			"alive": bool(state.get("alive", int(state.get("hp", 0)) > 0)),
 			"duel": String(state.get("duel", "")),
+			"title": String(brief.get("title", "")), "guild": String(brief.get("guild", "")),
+			"pk_mode": String(brief.get("pk_mode", "peace")),
 			"in_safe": _point_in_polygon(remote_display.x, remote_display.z, _safe_polygon),
 			"world_pos": remote_display, "height_m": float(entry["actor"].height_m),
 		})

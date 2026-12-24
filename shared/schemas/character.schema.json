@@ -1,0 +1,771 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Character core definition v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "rules",
+    "groups",
+    "stats",
+    "buffs",
+    "titles",
+    "talents",
+    "guilds",
+    "artifacts"
+  ],
+  "$defs": {
+    "statKey": {
+      "enum": [
+        "max_hp",
+        "max_mp",
+        "attack",
+        "defense",
+        "crit_rate",
+        "crit_damage",
+        "attack_speed",
+        "skill_damage",
+        "life_steal",
+        "move_speed",
+        "mana_regen",
+        "cooldown_reduction",
+        "xp_bonus",
+        "fire_damage",
+        "frost_damage",
+        "shadow_damage",
+        "fire_resist",
+        "frost_resist",
+        "shadow_resist",
+        "pve_damage",
+        "pve_reduction",
+        "pvp_damage",
+        "pvp_reduction"
+      ]
+    },
+    "statDelta": {
+      "type": "integer",
+      "minimum": -5000,
+      "maximum": 5000
+    },
+    "iconKey": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^character\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_mana",
+        "mana_per_level",
+        "base_mana_regen",
+        "skill_points_initial",
+        "skill_points_per_level",
+        "talent_points_per_level",
+        "talent_reset_gold",
+        "pk_kill_value",
+        "pk_decay_ticks",
+        "artifact_cooldown_ticks",
+        "quickbar_slots",
+        "starting_skill",
+        "starting_title",
+        "caps"
+      ],
+      "properties": {
+        "base_mana": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "mana_per_level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "base_mana_regen": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "skill_points_initial": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "skill_points_per_level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "talent_points_per_level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "talent_reset_gold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "pk_kill_value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "pk_decay_ticks": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 72000
+        },
+        "artifact_cooldown_ticks": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 7200
+        },
+        "quickbar_slots": {
+          "const": 4
+        },
+        "starting_skill": {
+          "type": "string",
+          "pattern": "^skill\\.[a-z][a-z0-9_]{0,63}$"
+        },
+        "starting_title": {
+          "type": "string",
+          "pattern": "^title\\.[a-z][a-z0-9_]{0,63}$"
+        },
+        "caps": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "crit_rate",
+            "crit_damage",
+            "attack_speed",
+            "skill_damage",
+            "life_steal",
+            "move_speed",
+            "mana_regen",
+            "cooldown_reduction",
+            "xp_bonus",
+            "fire_damage",
+            "frost_damage",
+            "shadow_damage",
+            "fire_resist",
+            "frost_resist",
+            "shadow_resist",
+            "pve_damage",
+            "pve_reduction",
+            "pvp_damage",
+            "pvp_reduction"
+          ],
+          "properties": {
+            "crit_rate": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "crit_damage": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 1000
+            },
+            "attack_speed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200
+            },
+            "skill_damage": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "life_steal": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "move_speed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "mana_regen": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200
+            },
+            "cooldown_reduction": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 80
+            },
+            "xp_bonus": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "fire_damage": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "frost_damage": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "shadow_damage": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "fire_resist": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 90
+            },
+            "frost_resist": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 90
+            },
+            "shadow_resist": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 90
+            },
+            "pve_damage": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "pve_reduction": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 90
+            },
+            "pvp_damage": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "pvp_reduction": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 90
+            }
+          }
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "subtitle"
+        ],
+        "properties": {
+          "key": {
+            "enum": [
+              "base",
+              "offense",
+              "survival",
+              "special",
+              "elements",
+              "versus"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8
+          },
+          "subtitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        }
+      }
+    },
+    "stats": {
+      "type": "array",
+      "minItems": 20,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "group",
+          "label",
+          "format",
+          "description",
+          "effective_hint"
+        ],
+        "properties": {
+          "key": {
+            "enum": [
+              "max_hp",
+              "max_mp",
+              "attack",
+              "defense",
+              "crit_rate",
+              "crit_damage",
+              "attack_speed",
+              "skill_damage",
+              "life_steal",
+              "damage_reduction",
+              "move_speed",
+              "mana_regen",
+              "cooldown_reduction",
+              "xp_bonus",
+              "fire_damage",
+              "frost_damage",
+              "shadow_damage",
+              "fire_resist",
+              "frost_resist",
+              "shadow_resist",
+              "pve_damage",
+              "pve_reduction",
+              "pvp_damage",
+              "pvp_reduction"
+            ]
+          },
+          "group": {
+            "enum": [
+              "base",
+              "offense",
+              "survival",
+              "special",
+              "elements",
+              "versus"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12
+          },
+          "format": {
+            "enum": [
+              "int",
+              "percent",
+              "percent1"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "effective_hint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "derived": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "buffs": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 32,
+      "propertyNames": {
+        "pattern": "^(buff|debuff)\\.[a-z][a-z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display_name",
+          "description",
+          "kind",
+          "duration_ticks",
+          "icon",
+          "effects"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "kind": {
+            "enum": [
+              "buff",
+              "debuff"
+            ]
+          },
+          "duration_ticks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1200
+          },
+          "icon": {
+            "$ref": "#/$defs/iconKey"
+          },
+          "effects": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 6,
+            "propertyNames": {
+              "$ref": "#/$defs/statKey"
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/statDelta"
+            }
+          }
+        }
+      }
+    },
+    "titles": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "display_name",
+          "description",
+          "condition"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^title\\.[a-z][a-z0-9_]{0,63}$"
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "icon": {
+            "$ref": "#/$defs/iconKey"
+          },
+          "condition": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "always",
+                  "level",
+                  "quest"
+                ]
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50
+              },
+              "quest": {
+                "type": "string",
+                "pattern": "^quest\\.[a-z][a-z0-9_]{0,63}$"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "level"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "level"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "quest"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "quest"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "talents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "branches",
+        "nodes"
+      ],
+      "properties": {
+        "branches": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "display_name",
+              "description",
+              "icon"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^branch\\.[a-z][a-z0-9_]{0,63}$"
+              },
+              "display_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48
+              },
+              "icon": {
+                "$ref": "#/$defs/iconKey"
+              }
+            }
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "branch",
+              "tier",
+              "display_name",
+              "description",
+              "max_rank",
+              "requires",
+              "level_req",
+              "bonuses",
+              "icon"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^talent\\.[a-z][a-z0-9_]{0,63}$"
+              },
+              "branch": {
+                "type": "string",
+                "pattern": "^branch\\.[a-z][a-z0-9_]{0,63}$"
+              },
+              "tier": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              },
+              "display_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "max_rank": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "requires": {
+                "type": "array",
+                "maxItems": 2,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^talent\\.[a-z][a-z0-9_]{0,63}$"
+                }
+              },
+              "level_req": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50
+              },
+              "bonuses": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 4,
+                "propertyNames": {
+                  "$ref": "#/$defs/statKey"
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": -500,
+                  "maximum": 500,
+                  "not": {
+                    "const": 0
+                  }
+                }
+              },
+              "icon": {
+                "$ref": "#/$defs/iconKey"
+              }
+            }
+          }
+        }
+      }
+    },
+    "guilds": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 8,
+      "propertyNames": {
+        "pattern": "^guild\\.[a-z][a-z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display_name",
+          "motto",
+          "description",
+          "perk",
+          "icon",
+          "bonuses"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "motto": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "perk": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "icon": {
+            "$ref": "#/$defs/iconKey"
+          },
+          "bonuses": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 5,
+            "propertyNames": {
+              "$ref": "#/$defs/statKey"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": -500,
+              "maximum": 500,
+              "not": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 8,
+      "propertyNames": {
+        "pattern": "^artifact\\.[a-z][a-z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display_name",
+          "description",
+          "effect",
+          "unlock_level",
+          "cooldown_ticks",
+          "icon"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "effect": {
+            "const": "lethal_guard"
+          },
+          "unlock_level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "cooldown_ticks": {
+            "type": "integer",
+            "minimum": 20,
+            "maximum": 7200
+          },
+          "icon": {
+            "$ref": "#/$defs/iconKey"
+          }
+        }
+      }
+    }
+  }
+}

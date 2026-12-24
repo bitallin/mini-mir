@@ -13,11 +13,13 @@
     "attack_radius_m": 2.2,
     "attack_half_angle_deg": 34,
     "body_radius_m": 0.5,
-    "standoff_radius_m": 1.45
+    "standoff_radius_m": 1.45,
+    "element": "frost"
   },
   "timings": {
     "telegraph_ticks": 12,
     "recover_ticks": 14,
     "respawn_ticks": 190
-  }
+  },
+  "on_hit_buff": "debuff.frostbite"
 }

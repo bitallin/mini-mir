@@ -1,0 +1,1772 @@
+{
+  "result": "pass",
+  "summary": {
+    "result": "pass",
+    "shots": {
+      "standard": [
+        "/data/nlp/ligen/mini-legend/build/character/shots/00_city_start.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/01_supply_dialogue.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/02_equipment_panel.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/03_equipment_compare.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/04_equipment_equipped.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/05_equipment_after_salvage.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/06_skills_initial.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/07_skill_iron_vow_detail.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/08_skill_iron_vow_learned.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/09_skills_configured.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/10_world_equipped.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/11_wilds_skills_combat.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/12_wilds_after_combat.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/13_status_buff_guild_pk.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/14_title_equipped.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/15_title_locked_denial.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/16_fashion_applied.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/17_artifact_equipped.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/18_stats_base.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/19_stats_damage_reduction.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/20_stats_elements.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/21_talents_learned.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/22_talent_reset_confirm.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/23_talents_final.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/24_skills_final.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/25_status_final.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/26_world_final.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/30_resumed_world.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/31_resumed_equipment.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/32_resumed_status.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/33_resumed_stats.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/34_resumed_skills.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/35_resumed_talents.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/36_resumed_titles.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/37_resumed_fashion.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/38_resumed_artifact.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots/39_resumed_world_closed.png"
+      ],
+      "low": [
+        "/data/nlp/ligen/mini-legend/build/character/shots-low/30_resumed_world.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots-low/31_resumed_equipment.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots-low/32_resumed_status.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots-low/33_resumed_stats.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots-low/34_resumed_skills.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots-low/35_resumed_talents.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots-low/36_resumed_titles.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots-low/37_resumed_fashion.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots-low/38_resumed_artifact.png",
+        "/data/nlp/ligen/mini-legend/build/character/shots-low/39_resumed_world_closed.png"
+      ]
+    },
+    "initial": {
+      "fresh": {
+        "appearance": {
+          "weapon": "item.moss_iron_spear"
+        },
+        "artifact": "",
+        "attack": 60,
+        "bag": [
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "starter",
+            "item": "item.moss_iron_spear",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          }
+        ],
+        "bag_capacity": 200,
+        "breakdown": {
+          "attack": {
+            "base": 60
+          },
+          "crit_damage": {
+            "base": 150
+          },
+          "mana_regen": {
+            "base": 2
+          },
+          "max_hp": {
+            "base": 120
+          },
+          "max_mp": {
+            "base": 60
+          }
+        },
+        "currencies": {
+          "gold": 0,
+          "moon_essence": 0
+        },
+        "defense": 0,
+        "equipment": {
+          "weapon": "starter"
+        },
+        "equipped": "starter",
+        "fashion": {},
+        "fashion_show": true,
+        "guild": "",
+        "level": 1,
+        "max_hp": 120,
+        "max_mp": 60,
+        "pk_mode": "peace",
+        "pk_value": 0,
+        "quickbar": [
+          "skill.flame_wheel",
+          "",
+          "",
+          ""
+        ],
+        "skill_points": 1,
+        "skills": {
+          "skill.flame_wheel": 1
+        },
+        "stats": {
+          "attack": 60,
+          "crit_damage": 150,
+          "damage_reduction": 0,
+          "mana_regen": 2,
+          "max_hp": 120,
+          "max_mp": 60
+        },
+        "talent_points": 1,
+        "talent_points_total": 1,
+        "talents": {},
+        "title": "title.night_watch",
+        "titles": [
+          "title.night_watch"
+        ],
+        "xp": 0,
+        "xp_next": 60
+      },
+      "salvage": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 12785,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 9,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 144,
+        "guild": "",
+        "instance": "SGIR4DDYSUS6DVZBK7Z7NMQFLL",
+        "item": "",
+        "items": [
+          "item.ember_dust",
+          "item.moon_shard"
+        ],
+        "kind": "salvage",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 2,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "",
+        "request": "e9b6356b7e31d252ada0e8592ce1b5ca",
+        "seq": 5,
+        "skill": "",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "",
+        "tick": 255,
+        "title": "",
+        "x": 12.0274731477589,
+        "z": -5.62062274537549
+      },
+      "learn": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 14270,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 30,
+        "guild": "",
+        "instance": "SGIR4DDYSUS6DVZBK7Z7NMQFLL",
+        "item": "",
+        "items": [],
+        "kind": "skill_learn",
+        "level": 1,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 1,
+        "quest": "",
+        "rank": 0,
+        "reason": "learned",
+        "request": "",
+        "seq": 11,
+        "skill": "skill.iron_vow",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "",
+        "tick": 284,
+        "title": "",
+        "x": 12.0274731477589,
+        "z": -5.62062274537549
+      },
+      "upgrade": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 14672,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 30,
+        "guild": "",
+        "instance": "SGIR4DDYSUS6DVZBK7Z7NMQFLL",
+        "item": "",
+        "items": [],
+        "kind": "skill_upgrade",
+        "level": 2,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "upgraded",
+        "request": "",
+        "seq": 12,
+        "skill": "skill.flame_wheel",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "",
+        "tick": 292,
+        "title": "",
+        "x": 12.0274731477589,
+        "z": -5.62062274537549
+      },
+      "assign": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 14876,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "SGIR4DDYSUS6DVZBK7Z7NMQFLL",
+        "item": "",
+        "items": [],
+        "kind": "skill_assign",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "assigned",
+        "request": "",
+        "seq": 13,
+        "skill": "skill.iron_vow",
+        "slot": "1",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "",
+        "tick": 296,
+        "title": "",
+        "x": 12.0274731477589,
+        "z": -5.62062274537549
+      },
+      "flame_swing": {
+        "aim_x": 0.997501262284545,
+        "aim_z": -0.0706486499569527,
+        "amount": 112,
+        "arrival_ms": 33555,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "NINXKNHYXRAUR6RTHAQG27CXA2",
+        "item": "",
+        "items": [],
+        "kind": "skill_swing",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "",
+        "request": "",
+        "seq": 7,
+        "skill": "skill.flame_wheel",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "actor.ash_road.2",
+        "tick": 671,
+        "title": "",
+        "x": -27.2829585055184,
+        "z": -9.11429705664207
+      },
+      "flame_hit": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 112,
+        "arrival_ms": 33888,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "NINXKNHYXRAUR6RTHAQG27CXA2",
+        "item": "",
+        "items": [],
+        "kind": "hit",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "",
+        "request": "",
+        "seq": 10,
+        "skill": "",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "actor.ash_road.2",
+        "tick": 677,
+        "title": "",
+        "x": -25.8201963930717,
+        "z": -9.21789809692132
+      },
+      "iron_buff": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 33154,
+        "artifact": "",
+        "buff": "buff.iron_vow",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 200,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "NINXKNHYXRAUR6RTHAQG27CXA2",
+        "item": "",
+        "items": [],
+        "kind": "buff",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "",
+        "request": "",
+        "seq": 5,
+        "skill": "",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "tick": 663,
+        "title": "",
+        "x": -27.2829585055184,
+        "z": -9.11429705664207
+      },
+      "ember_buff": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 33888,
+        "artifact": "",
+        "buff": "buff.ember_afterglow",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 120,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "NINXKNHYXRAUR6RTHAQG27CXA2",
+        "item": "",
+        "items": [],
+        "kind": "buff",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "",
+        "request": "",
+        "seq": 11,
+        "skill": "",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "tick": 677,
+        "title": "",
+        "x": -27.2829585055184,
+        "z": -9.11429705664207
+      },
+      "deaths": [
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 35554,
+          "artifact": "",
+          "buff": "",
+          "capacity": 0,
+          "count": 0,
+          "crit": false,
+          "drop": "",
+          "duration_ticks": 0,
+          "enabled": false,
+          "enhance": 0,
+          "gold": 0,
+          "guild": "",
+          "instance": "NINXKNHYXRAUR6RTHAQG27CXA2",
+          "item": "",
+          "items": [],
+          "kind": "death",
+          "level": 0,
+          "mode": "",
+          "moon_essence": 0,
+          "pk_value": 0,
+          "points": 0,
+          "quest": "",
+          "rank": 0,
+          "reason": "",
+          "request": "",
+          "seq": 20,
+          "skill": "",
+          "slot": "",
+          "source": "actor.ash_road.2",
+          "talent": "",
+          "target": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+          "tick": 712,
+          "title": "",
+          "x": -25.8201963930717,
+          "z": -9.21789809692132
+        },
+        {
+          "aim_x": 0.0,
+          "aim_z": 0.0,
+          "amount": 0,
+          "arrival_ms": 36481,
+          "artifact": "",
+          "buff": "",
+          "capacity": 0,
+          "count": 0,
+          "crit": false,
+          "drop": "",
+          "duration_ticks": 0,
+          "enabled": false,
+          "enhance": 0,
+          "gold": 0,
+          "guild": "",
+          "instance": "NINXKNHYXRAUR6RTHAQG27CXA2",
+          "item": "",
+          "items": [],
+          "kind": "death",
+          "level": 0,
+          "mode": "",
+          "moon_essence": 0,
+          "pk_value": 0,
+          "points": 0,
+          "quest": "",
+          "rank": 0,
+          "reason": "",
+          "request": "",
+          "seq": 27,
+          "skill": "",
+          "slot": "",
+          "source": "actor.ash_road.1",
+          "talent": "",
+          "target": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+          "tick": 730,
+          "title": "",
+          "x": -26.3950978168591,
+          "z": -7.79639119134496
+        }
+      ],
+      "title_unlock": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 36481,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "NINXKNHYXRAUR6RTHAQG27CXA2",
+        "item": "",
+        "items": [],
+        "kind": "title",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "unlocked",
+        "request": "",
+        "seq": 30,
+        "skill": "",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "",
+        "tick": 730,
+        "title": "title.ash_road_walker",
+        "x": -26.8837046841454,
+        "z": -9.18110718920519
+      },
+      "guild": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 60285,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "guild.nightwatch",
+        "instance": "SGIR4DDYSUS6DVZBK7Z7NMQFLL",
+        "item": "",
+        "items": [],
+        "kind": "guild",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "joined",
+        "request": "",
+        "seq": 16,
+        "skill": "",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "",
+        "tick": 1205,
+        "title": "",
+        "x": -8.59995243657158,
+        "z": 5.1243642921635
+      },
+      "pk": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 60395,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "SGIR4DDYSUS6DVZBK7Z7NMQFLL",
+        "item": "",
+        "items": [],
+        "kind": "pk",
+        "level": 0,
+        "mode": "free",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "free",
+        "request": "",
+        "seq": 17,
+        "skill": "",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "",
+        "tick": 1207,
+        "title": "",
+        "x": -8.59995243657158,
+        "z": 5.1243642921635
+      },
+      "title": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 61178,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "SGIR4DDYSUS6DVZBK7Z7NMQFLL",
+        "item": "",
+        "items": [],
+        "kind": "title",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "selected",
+        "request": "",
+        "seq": 18,
+        "skill": "",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "",
+        "tick": 1222,
+        "title": "title.ash_road_walker",
+        "x": -8.59995243657158,
+        "z": 5.1243642921635
+      },
+      "fashion": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 62002,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "SGIR4DDYSUS6DVZBK7Z7NMQFLL",
+        "item": "item.ashhide_vest",
+        "items": [],
+        "kind": "fashion",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "applied",
+        "request": "",
+        "seq": 20,
+        "skill": "",
+        "slot": "armor",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "",
+        "tick": 1238,
+        "title": "",
+        "x": -8.59995243657158,
+        "z": 5.1243642921635
+      },
+      "artifact": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 62886,
+        "artifact": "artifact.moon_heart",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "SGIR4DDYSUS6DVZBK7Z7NMQFLL",
+        "item": "",
+        "items": [],
+        "kind": "artifact",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "equipped",
+        "request": "",
+        "seq": 23,
+        "skill": "",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "",
+        "tick": 1256,
+        "title": "",
+        "x": -8.59995243657158,
+        "z": 5.1243642921635
+      },
+      "talent": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 65360,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "SGIR4DDYSUS6DVZBK7Z7NMQFLL",
+        "item": "",
+        "items": [],
+        "kind": "talent",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 2,
+        "quest": "",
+        "rank": 1,
+        "reason": "learned",
+        "request": "",
+        "seq": 24,
+        "skill": "",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "talent.keen_edge",
+        "target": "",
+        "tick": 1307,
+        "title": "",
+        "x": -8.59995243657158,
+        "z": 5.1243642921635
+      },
+      "talent_reset": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 65993,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 80,
+        "guild": "",
+        "instance": "SGIR4DDYSUS6DVZBK7Z7NMQFLL",
+        "item": "",
+        "items": [],
+        "kind": "talent",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 3,
+        "quest": "",
+        "rank": 0,
+        "reason": "reset",
+        "request": "",
+        "seq": 25,
+        "skill": "",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "",
+        "target": "",
+        "tick": 1319,
+        "title": "",
+        "x": -8.59995243657158,
+        "z": 5.1243642921635
+      },
+      "talent_relearn": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 66197,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "SGIR4DDYSUS6DVZBK7Z7NMQFLL",
+        "item": "",
+        "items": [],
+        "kind": "talent",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 2,
+        "quest": "",
+        "rank": 1,
+        "reason": "learned",
+        "request": "",
+        "seq": 26,
+        "skill": "",
+        "slot": "",
+        "source": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+        "talent": "talent.keen_edge",
+        "target": "",
+        "tick": 1322,
+        "title": "",
+        "x": -8.59995243657158,
+        "z": 5.1243642921635
+      },
+      "final_growth": {
+        "appearance": {
+          "armor": "item.ashhide_vest",
+          "weapon": "item.moss_iron_spear"
+        },
+        "artifact": "artifact.moon_heart",
+        "attack": 80,
+        "bag": [
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "starter",
+            "item": "item.moss_iron_spear",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.1",
+            "item": "item.ashhide_vest",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 3,
+            "enhance": 0,
+            "id": "bag.1",
+            "item": "item.health_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.2",
+            "item": "item.greater_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 16,
+            "enhance": 0,
+            "id": "bag.3",
+            "item": "item.ember_dust",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.5",
+            "item": "item.moon_shard",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          }
+        ],
+        "bag_capacity": 200,
+        "breakdown": {
+          "attack": {
+            "base": 60,
+            "level": 16,
+            "talent": 4
+          },
+          "crit_damage": {
+            "base": 150
+          },
+          "defense": {
+            "equip": 4
+          },
+          "frost_resist": {
+            "guild": 10
+          },
+          "mana_regen": {
+            "base": 2,
+            "buff": 3
+          },
+          "max_hp": {
+            "base": 120,
+            "equip": 12,
+            "level": 40
+          },
+          "max_mp": {
+            "base": 60,
+            "level": 20
+          },
+          "pve_reduction": {
+            "buff": 5,
+            "guild": 5
+          },
+          "shadow_resist": {
+            "guild": 10
+          }
+        },
+        "currencies": {
+          "gold": 4,
+          "moon_essence": 2
+        },
+        "defense": 4,
+        "equipment": {
+          "armor": "kit.1",
+          "weapon": "starter"
+        },
+        "equipped": "starter",
+        "fashion": {
+          "armor": "item.ashhide_vest"
+        },
+        "fashion_show": true,
+        "guild": "guild.nightwatch",
+        "level": 3,
+        "max_hp": 172,
+        "max_mp": 80,
+        "pk_mode": "free",
+        "pk_value": 0,
+        "quickbar": [
+          "skill.flame_wheel",
+          "skill.iron_vow",
+          "",
+          ""
+        ],
+        "skill_points": 1,
+        "skills": {
+          "skill.flame_wheel": 2,
+          "skill.iron_vow": 1
+        },
+        "stats": {
+          "attack": 80,
+          "crit_damage": 150,
+          "damage_reduction": 4,
+          "defense": 4,
+          "frost_resist": 10,
+          "mana_regen": 5,
+          "max_hp": 172,
+          "max_mp": 80,
+          "pve_reduction": 10,
+          "shadow_resist": 10
+        },
+        "talent_points": 2,
+        "talent_points_total": 3,
+        "talents": {
+          "talent.keen_edge": 1
+        },
+        "title": "title.ash_road_walker",
+        "titles": [
+          "title.ash_road_walker",
+          "title.night_watch"
+        ],
+        "xp": 8,
+        "xp_next": 150
+      },
+      "world_gear_signature": "asset.gear_ash_vest",
+      "preview_gear_count": 1,
+      "panel_frames": {
+        "avg_fps": 19.8,
+        "avg_ms": 50.39,
+        "count": 1262,
+        "max_ms": 149.47,
+        "p50_ms": 48.12,
+        "p95_ms": 67.56,
+        "p99_ms": 109.44,
+        "peak_draw_calls": 615,
+        "peak_objects": 1109,
+        "peak_primitives": 130307,
+        "peak_static_memory_bytes": 211621534,
+        "static_memory_bytes": 171655579,
+        "texture_memory_bytes": 34206710,
+        "video_memory_bytes": 43369694
+      },
+      "world_frames": {
+        "avg_fps": 19.8,
+        "avg_ms": 50.39,
+        "count": 1262,
+        "max_ms": 149.47,
+        "p50_ms": 48.12,
+        "p95_ms": 67.56,
+        "p99_ms": 109.44,
+        "peak_draw_calls": 615,
+        "peak_objects": 1109,
+        "peak_primitives": 130307,
+        "peak_static_memory_bytes": 211621534,
+        "static_memory_bytes": 171664519,
+        "texture_memory_bytes": 34206710,
+        "video_memory_bytes": 43369694
+      },
+      "draw_calls_by_shot": {
+        "00_city_start": {
+          "draw_calls": 117,
+          "objects": 751,
+          "primitives": 66357
+        },
+        "01_supply_dialogue": {
+          "draw_calls": 131,
+          "objects": 937,
+          "primitives": 68275
+        },
+        "02_equipment_panel": {
+          "draw_calls": 318,
+          "objects": 734,
+          "primitives": 105224
+        },
+        "03_equipment_compare": {
+          "draw_calls": 315,
+          "objects": 777,
+          "primitives": 105310
+        },
+        "04_equipment_equipped": {
+          "draw_calls": 327,
+          "objects": 760,
+          "primitives": 105876
+        },
+        "05_equipment_after_salvage": {
+          "draw_calls": 294,
+          "objects": 763,
+          "primitives": 105282
+        },
+        "06_skills_initial": {
+          "draw_calls": 179,
+          "objects": 496,
+          "primitives": 79032
+        },
+        "07_skill_iron_vow_detail": {
+          "draw_calls": 179,
+          "objects": 471,
+          "primitives": 79070
+        },
+        "08_skill_iron_vow_learned": {
+          "draw_calls": 179,
+          "objects": 453,
+          "primitives": 78946
+        },
+        "09_skills_configured": {
+          "draw_calls": 179,
+          "objects": 457,
+          "primitives": 78954
+        },
+        "10_world_equipped": {
+          "draw_calls": 132,
+          "objects": 859,
+          "primitives": 68479
+        },
+        "11_wilds_skills_combat": {
+          "draw_calls": 156,
+          "objects": 837,
+          "primitives": 128579
+        },
+        "12_wilds_after_combat": {
+          "draw_calls": 174,
+          "objects": 1082,
+          "primitives": 130377
+        },
+        "13_status_buff_guild_pk": {
+          "draw_calls": 192,
+          "objects": 463,
+          "primitives": 81814
+        },
+        "14_title_equipped": {
+          "draw_calls": 165,
+          "objects": 329,
+          "primitives": 79378
+        },
+        "15_title_locked_denial": {
+          "draw_calls": 167,
+          "objects": 339,
+          "primitives": 79790
+        },
+        "16_fashion_applied": {
+          "draw_calls": 177,
+          "objects": 362,
+          "primitives": 83162
+        },
+        "17_artifact_equipped": {
+          "draw_calls": 133,
+          "objects": 293,
+          "primitives": 74994
+        },
+        "18_stats_base": {
+          "draw_calls": 172,
+          "objects": 318,
+          "primitives": 77004
+        },
+        "19_stats_damage_reduction": {
+          "draw_calls": 188,
+          "objects": 317,
+          "primitives": 76218
+        },
+        "20_stats_elements": {
+          "draw_calls": 184,
+          "objects": 312,
+          "primitives": 76992
+        },
+        "21_talents_learned": {
+          "draw_calls": 186,
+          "objects": 526,
+          "primitives": 79380
+        },
+        "22_talent_reset_confirm": {
+          "draw_calls": 191,
+          "objects": 528,
+          "primitives": 79384
+        },
+        "23_talents_final": {
+          "draw_calls": 186,
+          "objects": 525,
+          "primitives": 79378
+        },
+        "24_skills_final": {
+          "draw_calls": 181,
+          "objects": 505,
+          "primitives": 79338
+        },
+        "25_status_final": {
+          "draw_calls": 192,
+          "objects": 465,
+          "primitives": 81818
+        },
+        "26_world_final": {
+          "draw_calls": 134,
+          "objects": 857,
+          "primitives": 68763
+        }
+      },
+      "audio": {
+        "cancel": true,
+        "enhance": true,
+        "levelup": true,
+        "ready": true,
+        "tap": true
+      },
+      "renderer": {
+        "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+        "driver": "opengl3",
+        "method": "gl_compatibility",
+        "viewport": [
+          960.0,
+          540.0
+        ]
+      }
+    },
+    "resume": {
+      "growth": {
+        "appearance": {
+          "armor": "item.ashhide_vest",
+          "weapon": "item.moss_iron_spear"
+        },
+        "artifact": "artifact.moon_heart",
+        "attack": 80,
+        "bag": [
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "starter",
+            "item": "item.moss_iron_spear",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.1",
+            "item": "item.ashhide_vest",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 3,
+            "enhance": 0,
+            "id": "bag.1",
+            "item": "item.health_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.2",
+            "item": "item.greater_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 16,
+            "enhance": 0,
+            "id": "bag.3",
+            "item": "item.ember_dust",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.5",
+            "item": "item.moon_shard",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          }
+        ],
+        "bag_capacity": 200,
+        "breakdown": {
+          "attack": {
+            "base": 60,
+            "level": 16,
+            "talent": 4
+          },
+          "crit_damage": {
+            "base": 150
+          },
+          "defense": {
+            "equip": 4
+          },
+          "frost_resist": {
+            "guild": 10
+          },
+          "mana_regen": {
+            "base": 2,
+            "buff": 3
+          },
+          "max_hp": {
+            "base": 120,
+            "equip": 12,
+            "level": 40
+          },
+          "max_mp": {
+            "base": 60,
+            "level": 20
+          },
+          "pve_reduction": {
+            "buff": 5,
+            "guild": 5
+          },
+          "shadow_resist": {
+            "guild": 10
+          }
+        },
+        "currencies": {
+          "gold": 4,
+          "moon_essence": 2
+        },
+        "defense": 4,
+        "equipment": {
+          "armor": "kit.1",
+          "weapon": "starter"
+        },
+        "equipped": "starter",
+        "fashion": {
+          "armor": "item.ashhide_vest"
+        },
+        "fashion_show": true,
+        "guild": "guild.nightwatch",
+        "level": 3,
+        "max_hp": 172,
+        "max_mp": 80,
+        "pk_mode": "free",
+        "pk_value": 0,
+        "quickbar": [
+          "skill.flame_wheel",
+          "skill.iron_vow",
+          "",
+          ""
+        ],
+        "skill_points": 1,
+        "skills": {
+          "skill.flame_wheel": 2,
+          "skill.iron_vow": 1
+        },
+        "stats": {
+          "attack": 80,
+          "crit_damage": 150,
+          "damage_reduction": 4,
+          "defense": 4,
+          "frost_resist": 10,
+          "mana_regen": 5,
+          "max_hp": 172,
+          "max_mp": 80,
+          "pve_reduction": 10,
+          "shadow_resist": 10
+        },
+        "talent_points": 2,
+        "talent_points_total": 3,
+        "talents": {
+          "talent.keen_edge": 1
+        },
+        "title": "title.ash_road_walker",
+        "titles": [
+          "title.ash_road_walker",
+          "title.night_watch"
+        ],
+        "xp": 8,
+        "xp_next": 150
+      },
+      "equipment": {
+        "armor": "kit.1",
+        "weapon": "starter"
+      },
+      "bag": [
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "starter",
+          "item": "item.moss_iron_spear",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "kit.1",
+          "item": "item.ashhide_vest",
+          "locked": false,
+          "new": false,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 3,
+          "enhance": 0,
+          "id": "bag.1",
+          "item": "item.health_potion",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 1,
+          "enhance": 0,
+          "id": "bag.2",
+          "item": "item.greater_potion",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 16,
+          "enhance": 0,
+          "id": "bag.3",
+          "item": "item.ember_dust",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        },
+        {
+          "affixes": [],
+          "count": 2,
+          "enhance": 0,
+          "id": "bag.5",
+          "item": "item.moon_shard",
+          "locked": false,
+          "new": true,
+          "perfect": false
+        }
+      ],
+      "world_gear_signature": "asset.gear_ash_vest",
+      "preview_gear_count": 1,
+      "frames": {
+        "avg_fps": 18.0,
+        "avg_ms": 55.43,
+        "count": 87,
+        "max_ms": 146.45,
+        "p50_ms": 56.62,
+        "p95_ms": 123.27,
+        "p99_ms": 143.78,
+        "peak_draw_calls": 1017,
+        "peak_objects": 1193,
+        "peak_primitives": 105838,
+        "peak_static_memory_bytes": 172278956,
+        "static_memory_bytes": 169934091,
+        "texture_memory_bytes": 33602124,
+        "video_memory_bytes": 42765108
+      },
+      "renderer": {
+        "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+        "driver": "opengl3",
+        "method": "gl_compatibility",
+        "viewport": [
+          960.0,
+          540.0
+        ]
+      }
+    },
+    "low": {
+      "growth": {
+        "appearance": {
+          "armor": "item.ashhide_vest",
+          "weapon": "item.moss_iron_spear"
+        },
+        "artifact": "artifact.moon_heart",
+        "attack": 80,
+        "bag": [
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "starter",
+            "item": "item.moss_iron_spear",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.1",
+            "item": "item.ashhide_vest",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 3,
+            "enhance": 0,
+            "id": "bag.1",
+            "item": "item.health_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "bag.2",
+            "item": "item.greater_potion",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 16,
+            "enhance": 0,
+            "id": "bag.3",
+            "item": "item.ember_dust",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.5",
+            "item": "item.moon_shard",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          }
+        ],
+        "bag_capacity": 200,
+        "breakdown": {
+          "attack": {
+            "base": 60,
+            "level": 16,
+            "talent": 4
+          },
+          "crit_damage": {
+            "base": 150
+          },
+          "defense": {
+            "equip": 4
+          },
+          "frost_resist": {
+            "guild": 10
+          },
+          "mana_regen": {
+            "base": 2,
+            "buff": 3
+          },
+          "max_hp": {
+            "base": 120,
+            "equip": 12,
+            "level": 40
+          },
+          "max_mp": {
+            "base": 60,
+            "level": 20
+          },
+          "pve_reduction": {
+            "buff": 5,
+            "guild": 5
+          },
+          "shadow_resist": {
+            "guild": 10
+          }
+        },
+        "currencies": {
+          "gold": 4,
+          "moon_essence": 2
+        },
+        "defense": 4,
+        "equipment": {
+          "armor": "kit.1",
+          "weapon": "starter"
+        },
+        "equipped": "starter",
+        "fashion": {
+          "armor": "item.ashhide_vest"
+        },
+        "fashion_show": true,
+        "guild": "guild.nightwatch",
+        "level": 3,
+        "max_hp": 172,
+        "max_mp": 80,
+        "pk_mode": "free",
+        "pk_value": 0,
+        "quickbar": [
+          "skill.flame_wheel",
+          "skill.iron_vow",
+          "",
+          ""
+        ],
+        "skill_points": 1,
+        "skills": {
+          "skill.flame_wheel": 2,
+          "skill.iron_vow": 1
+        },
+        "stats": {
+          "attack": 80,
+          "crit_damage": 150,
+          "damage_reduction": 4,
+          "defense": 4,
+          "frost_resist": 10,
+          "mana_regen": 5,
+          "max_hp": 172,
+          "max_mp": 80,
+          "pve_reduction": 10,
+          "shadow_resist": 10
+        },
+        "talent_points": 2,
+        "talent_points_total": 3,
+        "talents": {
+          "talent.keen_edge": 1
+        },
+        "title": "title.ash_road_walker",
+        "titles": [
+          "title.ash_road_walker",
+          "title.night_watch"
+        ],
+        "xp": 8,
+        "xp_next": 150
+      },
+      "equipment": {
+        "armor": "kit.1",
+        "weapon": "starter"
+      },
+      "frames": {
+        "avg_fps": 26.2,
+        "avg_ms": 38.2,
+        "count": 109,
+        "max_ms": 145.25,
+        "p50_ms": 27.84,
+        "p95_ms": 126.38,
+        "p99_ms": 143.29,
+        "peak_draw_calls": 969,
+        "peak_objects": 1145,
+        "peak_primitives": 68765,
+        "peak_static_memory_bytes": 172255414,
+        "static_memory_bytes": 169911909,
+        "texture_memory_bytes": 25307724,
+        "video_memory_bytes": 34471328
+      },
+      "renderer": {
+        "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+        "driver": "opengl3",
+        "method": "gl_compatibility",
+        "viewport": [
+          960.0,
+          540.0
+        ]
+      }
+    },
+    "persisted": {
+      "character_id": "154619ea-4bb7-4015-bab4-7b2375f034fa",
+      "map_id": "map.embermoon_city",
+      "level": 3,
+      "xp": 8,
+      "skills": {
+        "skill.iron_vow": 1,
+        "skill.flame_wheel": 2
+      },
+      "skill_points": 1,
+      "quickbar": [
+        "skill.flame_wheel",
+        "skill.iron_vow",
+        "",
+        ""
+      ],
+      "titles": [
+        "title.ash_road_walker",
+        "title.night_watch"
+      ],
+      "title": "title.ash_road_walker",
+      "talents": {
+        "talent.keen_edge": 1
+      },
+      "fashion": {
+        "armor": "item.ashhide_vest"
+      },
+      "fashion_show": true,
+      "guild": "guild.nightwatch",
+      "pk_mode": "free",
+      "artifact": "artifact.moon_heart",
+      "currencies": {
+        "gold": 4,
+        "moon_essence": 2
+      },
+      "equipment": {
+        "armor": "kit.1",
+        "weapon": "starter"
+      },
+      "bag_count": 6
+    },
+    "environment": {
+      "timestamp_utc": "2026-12-23T13:49:12+00:00",
+      "godot": "4.7.2.stable.official.ed1daf0bf",
+      "server": "build/bin/mini-legend-server",
+      "content": "/data/nlp/ligen/mini-legend/build/server-content/maps.json",
+      "python": "3.11.15",
+      "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+      "kernel": "3.10.0-1160.95.1.el7.x86_64",
+      "cpu_count": 128,
+      "display": ":99",
+      "renderer": "Godot gl_compatibility under Xvfb (Mesa llvmpipe software rasterizer)"
+    }
+  },
+  "seconds": 85.16,
+  "environment": {
+    "timestamp_utc": "2026-12-23T13:49:12+00:00",
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "server": "build/bin/mini-legend-server",
+    "content": "/data/nlp/ligen/mini-legend/build/server-content/maps.json",
+    "python": "3.11.15",
+    "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+    "kernel": "3.10.0-1160.95.1.el7.x86_64",
+    "cpu_count": 128,
+    "display": ":99",
+    "renderer": "Godot gl_compatibility under Xvfb (Mesa llvmpipe software rasterizer)"
+  }
+}

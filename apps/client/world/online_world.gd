@@ -147,8 +147,15 @@ func _activate_formal_stage() -> bool:
 	for definition_map in quest_profiles:
 		if quest_profiles.get(definition_map) is Array:
 			quest_defs.append_array(quest_profiles[definition_map])
+	var character_profiles: Dictionary = _bundle.get("character", {}) if _bundle.get("character") is Dictionary else {}
+	var all_quest_defs: Array = []
+	var quest_groups: Variant = _bundle.get("quests", {})
+	if quest_groups is Dictionary:
+		for quest_group: Variant in (quest_groups as Dictionary).values():
+			if quest_group is Array:
+				all_quest_defs.append_array(quest_group)
 	_stage.setup(self, connection, map_id, record, combat_profiles[map_id], _assets_catalog,
-		growth_profiles.get(map_id, {}), npc_defs, quest_defs, portal_defs)
+		growth_profiles.get(map_id, {}), npc_defs, quest_defs, portal_defs, character_profiles, all_quest_defs)
 	_stage.hud.change_server_available = OS.has_feature("mobile") or _account_mode
 	_stage.hud.change_server_label = "返回角色" if _account_mode else "更换线路"
 	_stage.change_server_requested.connect(_return_to_server)

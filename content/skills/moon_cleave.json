@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "skill.moon_cleave",
+  "display_name": "月弧斩",
+  "description": "踏前半步挥出暗影月弧，造成 115% 攻击伤害，出手更快、耗蓝更低。",
+  "kind": "active",
+  "effect": "damage",
+  "icon": "skill_moon_cleave",
+  "element": "shadow",
+  "range_m": 2.0,
+  "half_angle_deg": 65.0,
+  "cast_ticks": 16,
+  "impact_ticks": 4,
+  "cooldown_ticks": 60,
+  "damage_percent": 115,
+  "damage_per_level": 12,
+  "mana_cost": 8,
+  "level_req": 2,
+  "max_level": 5,
+  "learn_cost": {"points": 1, "gold": 30},
+  "upgrade_costs": [
+    {"points": 1, "gold": 40},
+    {"points": 1, "gold": 60},
+    {"points": 2, "gold": 90},
+    {"points": 2, "gold": 130}
+  ]
+}

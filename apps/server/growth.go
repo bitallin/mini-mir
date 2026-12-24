@@ -232,6 +232,18 @@ type playerProgressState struct {
 	BagCapacity      int               `json:"bag_capacity,omitempty"`
 	BagNext          uint64            `json:"bag_next,omitempty"`
 	Ops              []inventoryOp     `json:"inventory_ops,omitempty"`
+	Skills           map[string]int    `json:"skills,omitempty"`
+	SkillPoints      int               `json:"skill_points,omitempty"`
+	Quickbar         []string          `json:"quickbar,omitempty"`
+	Titles           []string          `json:"titles,omitempty"`
+	Title            string            `json:"title,omitempty"`
+	Talents          map[string]int    `json:"talents,omitempty"`
+	Fashion          map[string]string `json:"fashion,omitempty"`
+	FashionShow      *bool             `json:"fashion_show,omitempty"`
+	Guild            string            `json:"guild,omitempty"`
+	PKMode           string            `json:"pk_mode,omitempty"`
+	PKValue          int               `json:"pk_value,omitempty"`
+	Artifact         string            `json:"artifact,omitempty"`
 }
 
 type dropState struct {
@@ -260,23 +272,44 @@ type ownedItemState struct {
 }
 
 type playerGrowthState struct {
-	Level       int               `json:"level"`
-	XP          int               `json:"xp"`
-	XPNext      int               `json:"xp_next"`
-	Attack      int               `json:"attack"`
-	Defense     int               `json:"defense"`
-	MaxHP       int               `json:"max_hp"`
-	Equipped    string            `json:"equipped"`
-	Equipment   map[string]string `json:"equipment"`
-	Bag         []ownedItemState  `json:"bag"`
-	Currencies  map[string]int    `json:"currencies"`
-	BagCapacity int               `json:"bag_capacity"`
+	Level             int                         `json:"level"`
+	XP                int                         `json:"xp"`
+	XPNext            int                         `json:"xp_next"`
+	Attack            int                         `json:"attack"`
+	Defense           int                         `json:"defense"`
+	MaxHP             int                         `json:"max_hp"`
+	MaxMP             int                         `json:"max_mp,omitempty"`
+	Equipped          string                      `json:"equipped"`
+	Equipment         map[string]string           `json:"equipment"`
+	Appearance        map[string]string           `json:"appearance,omitempty"`
+	Bag               []ownedItemState            `json:"bag"`
+	Currencies        map[string]int              `json:"currencies"`
+	BagCapacity       int                         `json:"bag_capacity"`
+	Stats             map[string]int              `json:"stats,omitempty"`
+	Breakdown         map[string]map[string]int   `json:"breakdown,omitempty"`
+	Skills            map[string]int              `json:"skills,omitempty"`
+	SkillPoints       int                         `json:"skill_points,omitempty"`
+	Quickbar          []string                    `json:"quickbar,omitempty"`
+	Titles            []string                    `json:"titles,omitempty"`
+	Title             string                      `json:"title,omitempty"`
+	Talents           map[string]int              `json:"talents,omitempty"`
+	TalentPoints      int                         `json:"talent_points,omitempty"`
+	TalentPointsTotal int                         `json:"talent_points_total,omitempty"`
+	Fashion           map[string]string           `json:"fashion,omitempty"`
+	FashionShow       bool                        `json:"fashion_show"`
+	Guild             string                      `json:"guild,omitempty"`
+	PKMode            string                      `json:"pk_mode,omitempty"`
+	PKValue           int                         `json:"pk_value,omitempty"`
+	Artifact          string                      `json:"artifact,omitempty"`
 }
 
 type playerGrowthBrief struct {
-	Level int               `json:"level"`
-	Item  string            `json:"item"`
-	Gear  map[string]string `json:"gear,omitempty"`
+	Level   int               `json:"level"`
+	Item    string            `json:"item"`
+	Gear    map[string]string `json:"gear,omitempty"`
+	Title   string            `json:"title,omitempty"`
+	Guild   string            `json:"guild,omitempty"`
+	PKMode  string            `json:"pk_mode,omitempty"`
 }
 
 type dropView struct {
@@ -305,24 +338,38 @@ type activePickup struct {
 }
 
 type progressState struct {
-	level            int
-	xp               int
-	bag              []ownedItem
-	equipped         string
-	equipment        map[string]string
-	firstDropGranted bool
-	supplyKitGranted bool
-	pickups          []pickupRecord
-	currencies       map[string]int
-	bagCapacity      int
-	bagNext          uint64
-	ops              []inventoryOp
+	level                int
+	xp                   int
+	bag                  []ownedItem
+	equipped             string
+	equipment            map[string]string
+	firstDropGranted     bool
+	supplyKitGranted     bool
+	pickups              []pickupRecord
+	currencies           map[string]int
+	bagCapacity          int
+	bagNext              uint64
+	ops                  []inventoryOp
+	characterInitialized bool
+	skills               map[string]int
+	skillPoints          int
+	quickbar             []string
+	titles               []string
+	title                string
+	talents              map[string]int
+	fashion              map[string]string
+	fashionShow          bool
+	guild                string
+	pkMode               string
+	pkValue              int
+	artifact             string
 }
 
 type playerStats struct {
 	Attack  int
 	Defense int
 	MaxHP   int
+	MaxMP   int
 }
 
 type groundDrop struct {
@@ -332,6 +379,7 @@ type groundDrop struct {
 type growth struct {
 	profile     *growthProfile
 	combat      *combat
+	character   *characterRules
 	rng         *rand.Rand
 	drops       []*groundDrop
 	dropByID    map[string]*groundDrop
@@ -633,6 +681,9 @@ func (g *growth) ensureProgress(p *player) *progressState {
 			progress.equipment[slotWeapon] = progress.equipped
 		}
 	}
+	if g.hasCharacter() && !progress.characterInitialized {
+		g.initCharacterProgress(progress)
+	}
 	return progress
 }
 
@@ -652,64 +703,6 @@ func (g *growth) itemForInstance(progress *progressState, instance string) (item
 	}
 	item, ok := g.profile.Items[owned.Item]
 	return item, ok
-}
-
-func (g *growth) stats(p *player) playerStats {
-	progress := g.ensureProgress(p)
-	stats := playerStats{
-		Attack: g.profile.Player.BaseAttack + (progress.level-1)*g.profile.Player.AttackPerLevel,
-		MaxHP:  g.profile.Player.BaseMaxHP + (progress.level-1)*g.profile.Player.MaxHPPerLevel,
-	}
-	keys := make([]string, 0, len(progress.equipment))
-	for key := range progress.equipment {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		instance := progress.equipment[key]
-		owned, ok := g.ownedItemForInstance(progress, instance)
-		if !ok {
-			continue
-		}
-		item, ok := g.profile.Items[owned.Item]
-		if !ok || itemKindOf(item) != kindEquipment {
-			continue
-		}
-		attack, defense, maxHP := g.enhancedBonuses(item, owned.Enhance)
-		stats.Attack += attack
-		stats.Defense += defense
-		stats.MaxHP += maxHP
-		for _, affix := range owned.Affixes {
-			switch affix.Stat {
-			case "attack":
-				stats.Attack += affix.Value
-			case "defense":
-				stats.Defense += affix.Value
-			case "max_hp":
-				stats.MaxHP += affix.Value
-			}
-		}
-	}
-	setAttack, setDefense, setMaxHP, _ := g.setBonuses(progress)
-	stats.Attack += setAttack
-	stats.Defense += setDefense
-	stats.MaxHP += setMaxHP
-	return stats
-}
-
-func (g *growth) maxHP(p *player) int {
-	return g.stats(p).MaxHP
-}
-
-func (g *growth) attack(p *player) int {
-	return g.stats(p).Attack
-}
-
-func (g *growth) defense(p *player) int {
-	if g == nil || p == nil {
-		return 0
-	}
-	return g.stats(p).Defense
 }
 
 func (g *growth) xpNext(level int) int {
@@ -739,32 +732,55 @@ func (g *growth) playerSnapshot(p *player) *playerGrowthState {
 	for _, currency := range g.profile.Currencies {
 		currencies[currency.ID] = g.currency(progress, currency.ID)
 	}
-	stats := g.stats(p)
-	return &playerGrowthState{
-		Level: progress.level, XP: progress.xp, XPNext: g.xpNext(progress.level),
-		Attack: stats.Attack, Defense: stats.Defense, MaxHP: stats.MaxHP,
-		Equipped: progress.equipped, Equipment: equipment, Bag: bag,
-		Currencies: currencies, BagCapacity: g.capacity(progress),
+	calculated := g.calculateStats(p)
+	stats := map[string]int{}
+	for _, key := range characterAdditiveStats {
+		if value := calculated.Values[key]; value != 0 {
+			stats[key] = value
+		}
 	}
+	stats["damage_reduction"] = int(math.Round(damageReductionPercent(calculated.Defense)))
+	state := &playerGrowthState{
+		Level: progress.level, XP: progress.xp, XPNext: g.xpNext(progress.level),
+		Attack: calculated.Attack, Defense: calculated.Defense, MaxHP: calculated.MaxHP, MaxMP: calculated.MaxMP,
+		Equipped: progress.equipped, Equipment: equipment, Appearance: g.appearanceMap(progress),
+		Bag: bag, Currencies: currencies, BagCapacity: g.capacity(progress),
+	}
+	if g.hasCharacter() {
+		state.Stats = stats
+		state.Breakdown = calculated.Breakdown
+		state.Skills = copyIntMap(progress.skills)
+		state.SkillPoints = progress.skillPoints
+		state.Quickbar = append([]string(nil), progress.quickbar...)
+		state.Titles = append([]string(nil), progress.titles...)
+		state.Title = progress.title
+		state.Talents = copyIntMap(progress.talents)
+		state.TalentPoints = g.talentPointsAvailable(progress)
+		state.TalentPointsTotal = g.totalTalentPoints(progress.level)
+		state.Fashion = copyStringMap(progress.fashion)
+		state.FashionShow = progress.fashionShow
+		state.Guild = progress.guild
+		state.PKMode = progress.pkMode
+		state.PKValue = progress.pkValue
+		state.Artifact = progress.artifact
+	}
+	return state
 }
 
-// playerBrief carries the public exterior another player needs (level and the
-// equipped gear) without exposing their bag or experience.
+// playerBrief carries the public exterior another player needs (level, title,
+// guild, PK mode and the equipped appearance) without exposing their bag or
+// experience.
 func (g *growth) playerBrief(p *player) *playerGrowthBrief {
 	progress := g.ensureProgress(p)
-	item := ""
-	gear := make(map[string]string, len(progress.equipment))
-	for key, instance := range progress.equipment {
-		owned, ok := g.ownedItemForInstance(progress, instance)
-		if !ok {
-			continue
-		}
-		gear[key] = owned.Item
-		if key == slotWeapon {
-			item = owned.Item
-		}
+	appearance := g.appearanceFor(progress)
+	item := appearance[slotWeapon]
+	brief := &playerGrowthBrief{Level: progress.level, Item: item, Gear: appearance}
+	if g.hasCharacter() {
+		brief.Title = progress.title
+		brief.Guild = progress.guild
+		brief.PKMode = progress.pkMode
 	}
-	return &playerGrowthBrief{Level: progress.level, Item: item, Gear: gear}
+	return brief
 }
 
 func (g *growth) isEquipped(progress *progressState, instance string) bool {
@@ -938,12 +954,18 @@ func (g *growth) grantXP(w *instance, p *player, amount int) {
 	if progress.level >= g.profile.Player.MaxLevel {
 		return
 	}
+	if g.hasCharacter() {
+		if bonus := g.calculateStats(p).value("xp_bonus"); bonus > 0 {
+			amount += amount * bonus / 100
+		}
+	}
 	progress.xp += amount
 	f.version++
 	g.combat.emitEvent(combatEvent{
 		Kind: eventXP, Source: p.ID, Amount: amount, X: p.X, Z: p.Z,
 	})
 	leveled := false
+	levelsGained := 0
 	for progress.level < g.profile.Player.MaxLevel {
 		next := g.xpNext(progress.level)
 		if progress.xp < next {
@@ -952,6 +974,7 @@ func (g *growth) grantXP(w *instance, p *player, amount int) {
 		progress.xp -= next
 		progress.level++
 		leveled = true
+		levelsGained++
 	}
 	if progress.level >= g.profile.Player.MaxLevel {
 		// Max-level progress is persisted with zero XP; discarded overflow
@@ -959,12 +982,35 @@ func (g *growth) grantXP(w *instance, p *player, amount int) {
 		progress.xp = 0
 	}
 	if leveled {
-		f.maxHP = g.maxHP(p)
-		f.hp = f.maxHP
+		if g.hasCharacter() {
+			progress.skillPoints += levelsGained * g.character.Rules.SkillPointsPerLevel
+		}
+		stats := g.calculateStats(p)
+		f.maxHP, f.maxMP = stats.MaxHP, stats.MaxMP
+		f.hp, f.mp = f.maxHP, f.maxMP
 		f.version++
 		g.combat.emitEvent(combatEvent{
 			Kind: eventLevelUp, Source: p.ID, Level: progress.level, X: p.X, Z: p.Z,
 		})
+		if g.hasCharacter() {
+			artifactIDs := make([]string, 0, len(g.character.Artifacts))
+			for id := range g.character.Artifacts {
+				artifactIDs = append(artifactIDs, id)
+			}
+			sort.Strings(artifactIDs)
+			for _, id := range artifactIDs {
+				artifact := g.character.Artifacts[id]
+				if progress.level-levelsGained < artifact.UnlockLevel && progress.level >= artifact.UnlockLevel {
+					g.combat.emitEvent(combatEvent{
+						Kind: eventArtifact, Source: p.ID, Artifact: id, Reason: "unlocked", X: p.X, Z: p.Z,
+					})
+				}
+			}
+		}
+		g.reconcileTitles(w, p, true)
+	}
+	if g.hasCharacter() && progress.pkMode == "" {
+		progress.pkMode = pkModePeace
 	}
 }
 
@@ -1206,17 +1252,30 @@ func (g *growth) queuePickup(w *instance, p *player, f *fighter, requestID, drop
 	p.pickupRequest = &pickupRequest{RequestID: requestID, DropID: dropID}
 }
 
-func (g *growth) adjustMaxHP(p *player, f *fighter, oldMax int) {
-	if f == nil {
+func (g *growth) syncMax(p *player, f *fighter) {
+	if g == nil || f == nil {
 		return
 	}
-	newMax := g.maxHP(p)
-	f.maxHP = newMax
+	stats := g.calculateStats(p)
+	oldMaxHP, oldMaxMP := f.maxHP, f.maxMP
+	f.maxHP, f.maxMP = stats.MaxHP, stats.MaxMP
 	if f.alive {
-		f.hp = min(newMax, max(1, f.hp+(newMax-oldMax)))
+		if f.maxHP != oldMaxHP {
+			f.hp = min(f.maxHP, max(1, f.hp+(f.maxHP-oldMaxHP)))
+		}
+		if f.maxMP != oldMaxMP {
+			f.mp = min(f.maxMP, max(0, f.mp+(f.maxMP-oldMaxMP)))
+		} else if f.mp > f.maxMP {
+			f.mp = f.maxMP
+		}
 	} else {
 		f.hp = 0
+		f.mp = min(f.mp, f.maxMP)
 	}
+}
+
+func (g *growth) adjustMaxHP(p *player, f *fighter, oldMax int) {
+	g.syncMax(p, f)
 }
 
 func (g *growth) equip(w *instance, p *player, f *fighter, itemID, preferredSlot string) {
@@ -1656,7 +1715,7 @@ func copyEquipment(equipment map[string]string) map[string]string {
 
 func (g *growth) exportProgress(p *player) *playerProgressState {
 	progress := g.ensureProgress(p)
-	return &playerProgressState{
+	state := &playerProgressState{
 		Level: progress.level, XP: progress.xp,
 		Bag:              copyOwnedItems(progress.bag),
 		Equipped:         progress.equipped,
@@ -1669,6 +1728,8 @@ func (g *growth) exportProgress(p *player) *playerProgressState {
 		BagNext:          progress.bagNext,
 		Ops:              copyInventoryOps(progress.ops),
 	}
+	g.exportCharacterState(progress, state)
+	return state
 }
 
 func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
@@ -1853,7 +1914,7 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 		ops = append(ops, entry)
 	}
 	equipped := equipment[slotWeapon]
-	p.progress = &progressState{
+	restored := &progressState{
 		level: saved.Level, xp: saved.XP,
 		bag:              normalizedBag,
 		equipped:         equipped,
@@ -1866,6 +1927,10 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 		bagNext:          bagNext,
 		ops:              ops,
 	}
+	if err := g.restoreCharacterState(restored, saved, itemsByInstance); err != nil {
+		return err
+	}
+	p.progress = restored
 	return nil
 }
 

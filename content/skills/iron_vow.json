@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "skill.iron_vow",
+  "display_name": "守夜壁垒",
+  "description": "立下守夜誓言，在 10 秒内提升防御与受怪减伤。",
+  "kind": "active",
+  "effect": "buff",
+  "icon": "skill_iron_vow",
+  "element": "physical",
+  "range_m": 2.0,
+  "half_angle_deg": 60.0,
+  "cast_ticks": 10,
+  "impact_ticks": 4,
+  "cooldown_ticks": 300,
+  "mana_cost": 15,
+  "level_req": 2,
+  "max_level": 1,
+  "self_buff": "buff.iron_vow",
+  "learn_cost": {"points": 1, "gold": 30}
+}

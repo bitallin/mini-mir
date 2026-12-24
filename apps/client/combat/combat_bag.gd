@@ -18,11 +18,23 @@ signal salvage_requested(item_ids: Array, include_perfect: bool)
 signal expand_requested
 signal enhance_requested(item_id: String)
 signal seen_requested(item_id: String)
+signal learn_skill_requested(skill_id: String)
+signal upgrade_skill_requested(skill_id: String)
+signal assign_skill_requested(slot: String, skill_id: String)
+signal select_title_requested(title_id: String)
+signal learn_talent_requested(talent_id: String)
+signal reset_talent_requested
+signal fashion_requested(slot: String, item_id: String)
+signal fashion_show_requested(enabled: bool)
+signal guild_requested(guild_id: String)
+signal pk_requested(enabled: bool)
+signal artifact_requested(artifact_id: String)
 signal sound_requested(clip: String)
 signal closed
 
 const UI = preload("res://combat/combat_ui.gd")
 const ACTOR = preload("res://combat/combat_actor.gd")
+const CHAR_PANEL = preload("res://combat/character_panel.gd")
 const PANEL_DESIGN := Vector2(936, 516)
 const GRID_COLUMNS := 9
 const GRID_ROWS := 4
@@ -113,6 +125,9 @@ var rules_bag_expand: Dictionary = {}
 var rules_salvage: Dictionary = {}
 var rules_enhance: Dictionary = {}
 var rules_sets: Dictionary = {}
+var character_catalog: Dictionary = {}
+var quest_labels: Dictionary = {}
+var _character_panel: RefCounted
 
 var filter_kind := "all"
 var filter_quality := "all"
@@ -152,6 +167,31 @@ func _ready() -> void:
 	visible = false
 	z_index = 20
 	set_process(true)
+	if _character_panel == null:
+		_character_panel = CHAR_PANEL.new()
+
+
+func configure_quest_labels(quest_defs: Array) -> void:
+	quest_labels.clear()
+	for entry in quest_defs:
+		if not entry is Dictionary:
+			continue
+		var quest_id := String((entry as Dictionary).get("id", ""))
+		if quest_id.is_empty():
+			continue
+		var label := String((entry as Dictionary).get("title", (entry as Dictionary).get("display_name", "")))
+		if not label.is_empty():
+			quest_labels[quest_id] = label
+	_refresh_view()
+	queue_redraw()
+
+
+func configure_character(character_data: Dictionary) -> void:
+	character_catalog = character_data.duplicate(true)
+	if _character_panel == null:
+		_character_panel = CHAR_PANEL.new()
+	_refresh_view()
+	queue_redraw()
 
 
 func configure(catalog: Dictionary, bag_capacity: int, slots: Array = [],
@@ -292,6 +332,9 @@ func set_state(state: Dictionary) -> void:
 
 func open_panel(state: Dictionary) -> void:
 	self_state = state
+	if _character_panel == null:
+		_character_panel = CHAR_PANEL.new()
+	_character_panel.reset()
 	confirm_discard = false
 	confirm_salvage = false
 	salvage_confirm_armed = false
@@ -362,6 +405,8 @@ func _process(delta: float) -> void:
 		return
 	var now := Time.get_ticks_msec()
 	var needs_redraw := false
+	if _character_panel != null and _character_panel.tick(now):
+		needs_redraw = true
 	if _anim_time > 0.0 or _pulse_until_ms > now or _toast_until_ms > now or _confirm_deadline_ms > now:
 		_anim_time = fmod(_anim_time + delta, 1000.0)
 		needs_redraw = true
@@ -459,7 +504,7 @@ func layout_rects() -> Dictionary:
 			"tier": tier,
 			"rect": local.call(510.0 + index * 40.0, 182.0, 36.0, 20.0),
 		})
-	return {
+	var result := {
 		"panel": local.call(0.0, 0.0, 936.0, 516.0),
 		"close": local.call(886.0, 8.0, 38.0, 30.0),
 		"preview": local.call(12.0, 48.0, 252.0, 168.0),
@@ -501,6 +546,10 @@ func layout_rects() -> Dictionary:
 		"salvage_confirm": local.call(654.0, 456.0, 264.0, 32.0),
 		"xp_bar": local.call(26.0, 342.0, 224.0, 8.0),
 	}
+	if _character_panel == null:
+		_character_panel = CHAR_PANEL.new()
+	_character_panel.extend_layout(self, result)
+	return result
 
 
 func _pt(x: float, y: float) -> Vector2:
@@ -1807,6 +1856,11 @@ func handle_tap(point: Vector2) -> bool:
 	if (rects["close"] as Rect2).has_point(point):
 		close_panel()
 		return true
+	if _character_panel != null and _character_panel.handle_tap(self, point, rects):
+		queue_redraw()
+		return true
+	if _character_panel != null and _character_panel.main_tab != "equipment":
+		return true
 	if (rects["preview_toggle"] as Rect2).has_point(point):
 		appearance_preview = not appearance_preview
 		sound_requested.emit("tap")
@@ -2066,9 +2120,33 @@ func _layout_preview() -> void:
 	if _preview_container == null:
 		return
 	var rects := layout_rects()
+	if _character_panel != null:
+		var should_show: bool = _character_panel.preview_visible()
+		_preview_container.visible = should_show
+		if not should_show:
+			if _preview_viewport != null:
+				_preview_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			return
+		var target: Rect2 = _character_panel.preview_rect(self, rects)
+		if target.size.x <= 0.0 or target.size.y <= 0.0:
+			return
+		_preview_container.position = target.position
+		_preview_container.size = target.size
+		if _preview_viewport != null and visible:
+			_preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		return
 	var inner: Rect2 = rects["preview_inner"]
 	_preview_container.position = inner.position
 	_preview_container.size = inner.size
+
+
+func _character_panel_changed() -> void:
+	_layout_preview()
+	queue_redraw()
+
+
+func show_toast(text: String, tint := UI.PAPER) -> void:
+	_toast(text, tint)
 
 
 func _weapon_fit(asset: String) -> Dictionary:
@@ -2079,26 +2157,55 @@ func _weapon_fit(asset: String) -> Dictionary:
 	return {"socket": "weapon_r", "position_m": [0, 0, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1]}
 
 
+func _base_equipped_def(slot: String) -> Dictionary:
+	var instance := String(_equipment_map().get(slot, ""))
+	if instance.is_empty():
+		return {}
+	var entry := _entry_by_id(instance)
+	if entry.is_empty():
+		return {}
+	return _item_def(entry)
+
+
 func _preview_loadout() -> Dictionary:
 	var slot_items: Dictionary = {}
-	var equipment := _equipment_map()
-	for slot in SLOT_ORDER:
-		var instance := String(equipment.get(slot, ""))
-		if instance.is_empty():
-			continue
-		var entry := _entry_by_id(instance)
-		if entry.is_empty():
-			continue
-		var definition := _item_def(entry)
-		if not definition.is_empty():
-			slot_items[slot] = definition
-	if appearance_preview:
+	var growth := _growth()
+	var raw_appearance: Variant = growth.get("appearance", {})
+	var has_appearance := raw_appearance is Dictionary and not (raw_appearance as Dictionary).is_empty()
+	var on_equipment: bool = _character_panel == null or String(_character_panel.main_tab) == "equipment"
+	if has_appearance and not (appearance_preview and on_equipment):
+		for slot in SLOT_ORDER:
+			var item_id := String((raw_appearance as Dictionary).get(slot, ""))
+			if item_id.is_empty():
+				continue
+			var definition := _def_by_id(item_id)
+			if not definition.is_empty():
+				slot_items[slot] = definition
+	else:
+		for slot in SLOT_ORDER:
+			var definition := _base_equipped_def(slot)
+			if not definition.is_empty():
+				slot_items[slot] = definition
+	if appearance_preview and on_equipment:
 		var selected_entry := _selected_entry()
 		if not selected_entry.is_empty() and salvage_mode == false:
 			var selected_def := _item_def(selected_entry)
 			var target := _target_slot_for(selected_entry)
 			if not target.is_empty() and not selected_def.is_empty():
 				slot_items[target] = selected_def
+	if _character_panel != null and _character_panel.main_tab == "growth" and _character_panel.growth_subtab == "fashion":
+		var slot: String = _character_panel.fashion_slot
+		if _character_panel.fashion_choice_set:
+			if String(_character_panel.fashion_choice).is_empty():
+				var base_def := _base_equipped_def(slot)
+				if base_def.is_empty():
+					slot_items.erase(slot)
+				else:
+					slot_items[slot] = base_def
+			else:
+				var choice_def := _def_by_id(String(_character_panel.fashion_choice))
+				if not choice_def.is_empty():
+					slot_items[slot] = choice_def
 	var weapon_asset := ""
 	var gear_assets: Array[String] = []
 	for slot in SLOT_ORDER:
@@ -2196,6 +2303,13 @@ func _draw() -> void:
 	var rects := layout_rects()
 	var scale := _layout_scale
 	var panel: Rect2 = rects["panel"]
+	var now := Time.get_ticks_msec()
+	if _character_panel != null and _character_panel.main_tab != "equipment":
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#06060ad4"))
+		UI.plate(self, panel, Color("#17151c"), UI.BRASS, 10, 2, false)
+		_character_panel.draw_page(self, rects, scale, now)
+		_draw_toast(scale, now)
+		return
 	var growth := _growth()
 	var bag := _bag()
 	var level := int(growth.get("level", 1))
@@ -2213,7 +2327,6 @@ func _draw() -> void:
 	var has_entry := not entry.is_empty() and not definition.is_empty()
 	var primary := _primary_action()
 	var equipped_count := equip_map.size()
-	var now := Time.get_ticks_msec()
 	var pulse := 0.5 + 0.5 * sin(_anim_time * 6.0)
 
 	# Backdrop, panel plates and main columns.
@@ -2485,26 +2598,8 @@ func _draw() -> void:
 		UI.plate(self, detail_icon_rect, Color("#14151b"), Color("#343038"), 5, 1, false)
 		UI.glyph(self, "bag", detail_icon_rect.grow(-8.0 * scale), UI.alpha(UI.MUTED, 0.6))
 
-	# Top bar: title, currencies, capacity, expand, close.
-	UI.text(self, _fs(16), _pt(22.0, 29.0), "行 囊", UI.PAPER, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	UI.text(self, _fs(10), _pt(84.0, 28.0), "%s · Lv.%d" % [character_name, level], UI.ASH)
-	var currency_count := rules_currencies.size()
-	if currency_count > 0:
-		var chip_gap := 6.0
-		var chip_width := floorf((368.0 - chip_gap * float(currency_count - 1)) / float(currency_count))
-		for index in currency_count:
-			var currency_def: Dictionary = {}
-			if rules_currencies[index] is Dictionary:
-				currency_def = rules_currencies[index]
-			var chip_rect := Rect2(_pt(212.0 + index * (chip_width + chip_gap), 8.0), Vector2(chip_width, 26.0) * scale)
-			UI.plate(self, chip_rect, Color("#0f1016"), Color("#343038"), 5, 1, false)
-			var currency_id := String(currency_def.get("id", ""))
-			var icon_name := String(currency_def.get("icon", _currency_icon(currency_id)))
-			var coin_rect := Rect2(chip_rect.position + Vector2(4.0, 5.0) * scale, Vector2(16.0, 16.0) * scale)
-			if not _draw_badge_icon(self, icon_name, coin_rect):
-				UI.glyph(self, "diamond", coin_rect, UI.GOLD)
-			UI.text(self, _fs(8), chip_rect.position + Vector2(23.0, 11.0) * scale, String(currency_def.get("display_name", currency_id)), UI.MUTED)
-			UI.text(self, _fs(11), chip_rect.position + Vector2(4.0, 21.0) * scale, _format_number(_currency(currency_id)), UI.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, chip_rect.size.x - 8.0 * scale, true)
+	# Shared header: title, five main tabs, currencies and close.
+	_character_panel.draw_header(self, rects, scale)
 	var capacity_rect: Rect2 = rects["capacity"]
 	UI.text(self, _fs(10), capacity_rect.position + Vector2(0.0, 17.0) * scale, "行囊 %d/%d" % [bag.size(), capacity], UI.PAPER if bag.size() >= capacity else UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, capacity_rect.size.x, true)
 	if capacity >= expand_max:
@@ -2512,8 +2607,6 @@ func _draw() -> void:
 	else:
 		UI.text(self, _fs(10), expand_rect.position + Vector2(0.0, 12.0) * scale, expand_label, UI.PAPER if expand_enabled else UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, expand_rect.size.x, true)
 		UI.text(self, _fs(8), expand_rect.position + Vector2(0.0, 23.0) * scale, expand_cost_label, UI.GOLD if expand_enabled else UI.WARN, HORIZONTAL_ALIGNMENT_CENTER, expand_rect.size.x)
-	var close_rect: Rect2 = rects["close"]
-	UI.text(self, _fs(18), close_rect.position + Vector2(0.0, 22.0) * scale, "×", UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, close_rect.size.x, true)
 	var toggle_rect: Rect2 = rects["preview_toggle"]
 	UI.text(self, _fs(10), toggle_rect.position + Vector2(0.0, 16.0) * scale, "外观预览", UI.GOLD if appearance_preview else UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, toggle_rect.size.x, true)
 	var strip_y := inner.position.y + inner.size.y - 7.0 * scale
@@ -2543,7 +2636,7 @@ func _draw() -> void:
 		draw_rect(Rect2(xp_rect.position, Vector2(xp_rect.size.x * xp_ratio, xp_rect.size.y)), UI.GOLD)
 	var mitigation := 0
 	if defense > 0:
-		mitigation = int(round(100.0 * float(defense) / float(defense + 50)))
+		mitigation = int(round(100.0 * float(defense) / float(defense + 100)))
 	UI.text(self, _fs(9), Vector2(stats_rect.position.x + 14.0 * scale, stats_rect.position.y + 111.0 * scale), "经验 %d/%d" % [xp, xp_next], UI.MUTED)
 	UI.text(self, _fs(9), Vector2(stats_rect.position.x, stats_rect.position.y + 111.0 * scale), "减伤 %d%%" % mitigation, UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, stats_rect.size.x - 14.0 * scale)
 
@@ -3094,7 +3187,7 @@ func _draw_toast(scale: float, now: int) -> void:
 		return
 	var remain := _toast_until_ms - now
 	var alpha := clampf(float(remain) / 300.0, 0.0, 1.0)
-	var rect := Rect2(_pt(540.0, 250.0), Vector2(348.0, 24.0) * scale)
+	var rect := Rect2(_pt(294.0, 38.0), Vector2(348.0, 24.0) * scale)
 	UI.plate(self, rect, Color(0.05, 0.05, 0.07, 0.94 * alpha), UI.alpha(_toast_tint, 0.85 * alpha), 5, 1, false)
 	UI.text(self, _fs(10), rect.position + Vector2(0.0, 16.0) * scale, _toast_text, UI.alpha(_toast_tint, alpha), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true)
 

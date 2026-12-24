@@ -593,7 +593,7 @@ def load_skill_content(schema_dir, skill_dir):
             raise ValueError(f"{path}: id {record['id']!r} must match file name")
         if record["id"] in skills:
             raise ValueError(f"{path}: duplicate skill ID {record['id']}")
-        if record["impact_ticks"] >= record["cast_ticks"]:
+        if record["kind"] == "active" and record["impact_ticks"] >= record["cast_ticks"]:
             raise ValueError(f"{path}: impact_ticks must be less than cast_ticks")
         skills[record["id"]] = record
     return skills
@@ -830,6 +830,8 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                     "stats": monsters[monster_id]["stats"],
                     "timings": monsters[monster_id]["timings"],
                     **({"boss": monsters[monster_id]["boss"]} if "boss" in monsters[monster_id] else {}),
+                    **({"on_hit_buff": monsters[monster_id]["on_hit_buff"]}
+                       if "on_hit_buff" in monsters[monster_id] else {}),
                 }
                 for monster_id in used_monsters
             },
@@ -1446,9 +1448,236 @@ def load_event_content(schema_dir, event_dir):
     return client, server
 
 
+CHARACTER_STAT_KEYS = (
+    "max_hp", "max_mp", "attack", "defense",
+    "crit_rate", "crit_damage", "attack_speed", "skill_damage",
+    "life_steal", "damage_reduction", "move_speed", "mana_regen",
+    "cooldown_reduction", "xp_bonus",
+    "fire_damage", "frost_damage", "shadow_damage",
+    "fire_resist", "frost_resist", "shadow_resist",
+    "pve_damage", "pve_reduction", "pvp_damage", "pvp_reduction",
+)
+CHARACTER_GROUPS = ("base", "offense", "survival", "special", "elements", "versus")
+
+
+def _validate_skill_costs(skill_id, record, additive_keys):
+    kind = record["kind"]
+    max_level = record.get("max_level", 1)
+    costs = record.get("upgrade_costs", [])
+    if max_level == 1 and costs:
+        raise ValueError(f"{skill_id}: max_level 1 must not define upgrade_costs")
+    if max_level > 1 and len(costs) != max_level - 1:
+        raise ValueError(f"{skill_id}: upgrade_costs must contain {max_level - 1} entries")
+    for index, cost in enumerate(costs):
+        if cost["points"] <= 0 and cost["gold"] <= 0:
+            raise ValueError(f"{skill_id}: upgrade_costs[{index}] must cost points or gold")
+    learn = record.get("learn_cost", {"points": 0, "gold": 0})
+    if max_level > 1 and kind == "active" and learn["points"] <= 0 and learn["gold"] <= 0:
+        raise ValueError(f"{skill_id}: learn_cost must cost points or gold")
+    if kind == "passive":
+        bonus = record.get("passive_bonus") or {}
+        if not bonus:
+            raise ValueError(f"{skill_id}: passive skill needs passive_bonus")
+        for key in bonus:
+            if key not in additive_keys:
+                raise ValueError(f"{skill_id}: passive_bonus has unknown stat {key}")
+        if "effect" in record and record["effect"] != "damage":
+            raise ValueError(f"{skill_id}: passive skill cannot use effect {record['effect']}")
+    else:
+        effect = record.get("effect", "damage")
+        if effect == "damage":
+            if "damage_percent" not in record:
+                raise ValueError(f"{skill_id}: damage skill needs damage_percent")
+        elif effect == "buff":
+            if not record.get("self_buff"):
+                raise ValueError(f"{skill_id}: buff skill needs self_buff")
+        else:
+            raise ValueError(f"{skill_id}: unknown effect {effect}")
+
+
+def load_character_content(schema_dir, character_dir, skills, quests):
+    if character_dir is None:
+        return None, None
+    if not skills:
+        raise ValueError("character content requires skill sources")
+    char_schema = Draft202012Validator(read_json(Path(schema_dir) / "character.schema.json"))
+    Draft202012Validator.check_schema(char_schema.schema)
+    directory = Path(character_dir)
+    paths = sorted(directory.glob("*.json"))
+    if len(paths) != 1 or paths[0].stem != "core":
+        raise ValueError(f"{character_dir}: expected exactly one core.json character source")
+    record = read_json(paths[0])
+    path = paths[0]
+    try:
+        char_schema.validate(record)
+    except ValidationError as exc:
+        raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
+    if record["id"] != "character.core":
+        raise ValueError(f"{path}: id must be character.core")
+
+    group_keys = [group["key"] for group in record["groups"]]
+    if len(set(group_keys)) != len(group_keys) or set(group_keys) != set(CHARACTER_GROUPS):
+        raise ValueError(f"{path}: groups must define each of {CHARACTER_GROUPS} once")
+    stat_keys = [entry["key"] for entry in record["stats"]]
+    if len(set(stat_keys)) != len(stat_keys) or set(stat_keys) != set(CHARACTER_STAT_KEYS):
+        missing = sorted(set(CHARACTER_STAT_KEYS) - set(stat_keys))
+        unknown = sorted(set(stat_keys) - set(CHARACTER_STAT_KEYS))
+        raise ValueError(f"{path}: stats catalog mismatch missing={missing} unknown={unknown}")
+    for entry in record["stats"]:
+        is_derived = entry["key"] == "damage_reduction"
+        if bool(entry.get("derived", False)) != is_derived:
+            raise ValueError(f"{path}: only damage_reduction may be marked derived")
+        if is_derived and entry["group"] != "survival":
+            raise ValueError(f"{path}: damage_reduction must stay in the survival group")
+        if entry["group"] not in group_keys:
+            raise ValueError(f"{path}: stat {entry['key']} has unknown group {entry['group']}")
+    additive_keys = {entry["key"] for entry in record["stats"] if not entry.get("derived", False)}
+
+    buffs = record["buffs"]
+    for buff_id, buff in buffs.items():
+        sign = 1 if buff["kind"] == "buff" else -1
+        for key, value in buff["effects"].items():
+            if key not in additive_keys:
+                raise ValueError(f"{path}: buff {buff_id} alters unknown or derived stat {key}")
+            if value == 0:
+                raise ValueError(f"{path}: buff {buff_id} has a zero effect on {key}")
+            if buff["kind"] == "debuff" and value > 0:
+                raise ValueError(f"{path}: debuff {buff_id} must not grant positive {key}")
+
+    for skill_id, skill in sorted(skills.items()):
+        _validate_skill_costs(skill_id, skill, additive_keys)
+        buff_id = skill.get("self_buff")
+        if buff_id and buff_id not in buffs:
+            raise ValueError(f"{skill_id}: references unknown buff {buff_id}")
+    starting_skill = record["rules"]["starting_skill"]
+    if starting_skill not in skills:
+        raise ValueError(f"{path}: starting_skill {starting_skill} is not defined")
+    if skills[starting_skill]["kind"] != "active":
+        raise ValueError(f"{path}: starting_skill {starting_skill} must be active")
+    if skills[starting_skill].get("max_level", 1) < 1:
+        raise ValueError(f"{path}: starting_skill {starting_skill} is invalid")
+
+    titles = record["titles"]
+    title_ids = [title["id"] for title in titles]
+    if len(set(title_ids)) != len(title_ids):
+        raise ValueError(f"{path}: duplicate title id")
+    title_by_id = {title["id"]: title for title in titles}
+    if record["rules"]["starting_title"] not in title_by_id:
+        raise ValueError(f"{path}: starting_title is not defined")
+    starter_title = title_by_id[record["rules"]["starting_title"]]
+    cond = starter_title["condition"]
+    if not (cond["kind"] == "always" or (cond["kind"] == "level" and cond.get("level", 99) <= 1)):
+        raise ValueError(f"{path}: starting_title must be unlocked at level 1")
+    quest_ids = set(quests.keys()) if quests else set()
+    for title in titles:
+        condition = title["condition"]
+        if condition["kind"] == "quest" and condition["quest"] not in quest_ids:
+            raise ValueError(f"{path}: title {title['id']} references unknown quest {condition['quest']}")
+
+    talent_defs = record["talents"]
+    branch_ids = [branch["id"] for branch in talent_defs["branches"]]
+    if len(set(branch_ids)) != len(branch_ids):
+        raise ValueError(f"{path}: duplicate talent branch id")
+    node_ids = [node["id"] for node in talent_defs["nodes"]]
+    if len(set(node_ids)) != len(node_ids):
+        raise ValueError(f"{path}: duplicate talent node id")
+    nodes_by_id = {node["id"]: node for node in talent_defs["nodes"]}
+    for branch_id in branch_ids:
+        if not any(node["branch"] == branch_id for node in talent_defs["nodes"]):
+            raise ValueError(f"{path}: talent branch {branch_id} has no nodes")
+    for node in talent_defs["nodes"]:
+        if node["branch"] not in branch_ids:
+            raise ValueError(f"{path}: talent {node['id']} references unknown branch {node['branch']}")
+        for key in node["bonuses"]:
+            if key not in additive_keys:
+                raise ValueError(f"{path}: talent {node['id']} alters unknown or derived stat {key}")
+        for prereq in node["requires"]:
+            if prereq not in nodes_by_id or prereq == node["id"]:
+                raise ValueError(f"{path}: talent {node['id']} has invalid prerequisite {prereq}")
+            if nodes_by_id[prereq]["tier"] >= node["tier"]:
+                raise ValueError(f"{path}: talent {node['id']} prerequisite {prereq} must be in an earlier tier")
+        if node["tier"] == 1 and node["requires"]:
+            raise ValueError(f"{path}: tier 1 talent {node['id']} must not require other talents")
+    for guild_id, guild in record["guilds"].items():
+        for key in guild["bonuses"]:
+            if key not in additive_keys:
+                raise ValueError(f"{path}: guild {guild_id} alters unknown or derived stat {key}")
+
+    def skill_public(skill_id, skill):
+        entry = {
+            "id": skill_id, "display_name": skill["display_name"], "description": skill["description"],
+            "kind": skill["kind"], "icon": skill.get("icon", skill_id.split(".", 1)[1]),
+            "element": skill.get("element", "physical"),
+            "level_req": skill.get("level_req", 1), "max_level": skill.get("max_level", 1),
+            "mana_cost": skill.get("mana_cost", 0),
+            "learn_cost": dict(skill.get("learn_cost", {"points": 0, "gold": 0})),
+            "upgrade_costs": [dict(cost) for cost in skill.get("upgrade_costs", [])],
+        }
+        if skill["kind"] == "passive":
+            entry["passive_bonus"] = dict(skill.get("passive_bonus", {}))
+        else:
+            entry.update({
+                "effect": skill.get("effect", "damage"),
+                "range_m": skill["range_m"], "half_angle_deg": skill["half_angle_deg"],
+                "cast_ticks": skill["cast_ticks"], "impact_ticks": skill["impact_ticks"],
+                "cooldown_ticks": skill["cooldown_ticks"],
+                "damage_per_level": skill.get("damage_per_level", 0),
+            })
+            if skill.get("effect", "damage") == "damage":
+                entry["damage_percent"] = skill["damage_percent"]
+            if skill.get("self_buff"):
+                entry["self_buff"] = skill["self_buff"]
+        return entry
+
+    client_skills = {skill_id: skill_public(skill_id, skill) for skill_id, skill in sorted(skills.items())}
+    server_skills = {skill_id: dict(entry) for skill_id, entry in client_skills.items()}
+    client_character = {
+        "id": record["id"],
+        "rules": dict(record["rules"]),
+        "groups": [dict(group) for group in record["groups"]],
+        "stats": [dict(entry) for entry in record["stats"]],
+        "skills": client_skills,
+        "buffs": {buff_id: dict(buff) for buff_id, buff in sorted(buffs.items())},
+        "titles": [dict(title) for title in titles],
+        "talents": {
+            "branches": [dict(branch) for branch in talent_defs["branches"]],
+            "nodes": [dict(node) for node in talent_defs["nodes"]],
+        },
+        "guilds": {guild_id: dict(guild) for guild_id, guild in sorted(record["guilds"].items())},
+        "artifacts": {artifact_id: dict(artifact)
+                      for artifact_id, artifact in sorted(record["artifacts"].items())},
+    }
+    server_character = {
+        "id": record["id"],
+        "rules": dict(record["rules"]),
+        "skills": server_skills,
+        "buffs": {buff_id: {"kind": buff["kind"], "duration_ticks": buff["duration_ticks"],
+                            "effects": dict(buff["effects"])}
+                  for buff_id, buff in sorted(buffs.items())},
+        "titles": {title["id"]: {"display_name": title["display_name"], "condition": dict(title["condition"])}
+                   for title in titles},
+        "talents": {
+            "branches": list(branch_ids),
+            "nodes": {node["id"]: {
+                "branch": node["branch"], "tier": node["tier"],
+                "display_name": node["display_name"], "max_rank": node["max_rank"],
+                "requires": list(node["requires"]), "level_req": node["level_req"],
+                "bonuses": dict(node["bonuses"]),
+            } for node in talent_defs["nodes"]},
+        },
+        "guilds": {guild_id: {"display_name": guild["display_name"], "bonuses": dict(guild["bonuses"])}
+                   for guild_id, guild in sorted(record["guilds"].items())},
+        "artifacts": {artifact_id: {
+            "display_name": artifact["display_name"], "effect": artifact["effect"],
+            "unlock_level": artifact["unlock_level"], "cooldown_ticks": artifact["cooldown_ticks"],
+        } for artifact_id, artifact in sorted(record["artifacts"].items())},
+    }
+    return client_character, server_character
+
+
 def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None, monster_dir=None,
                  item_dir=None, growth_dir=None, skill_dir=None, npc_dir=None, quest_dir=None,
-                 portal_dir=None, event_dir=None, affix_dir=None):
+                 portal_dir=None, event_dir=None, affix_dir=None, character_dir=None):
     schema = read_json(schema_path)
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
@@ -1544,6 +1773,21 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     events_server = {}
     if event_dir is not None:
         events_client, events_server = load_event_content(Path(schema_path).parent, event_dir)
+    character_client = None
+    character_server = None
+    if character_dir is not None:
+        quest_records = {}
+        for map_quests in quest_server.values():
+            for quest in map_quests:
+                quest_records[quest["id"]] = quest
+        character_client, character_server = load_character_content(
+            Path(schema_path).parent, character_dir, skills, quest_records if quest_records else None)
+        known_buffs = character_server["buffs"]
+        for map_id, profile in combat_server.items():
+            for monster_id, monster in profile.get("monsters", {}).items():
+                buff_id = monster.get("on_hit_buff")
+                if buff_id and buff_id not in known_buffs:
+                    raise ValueError(f"{map_id}: monster {monster_id} references unknown buff {buff_id}")
 
     fingerprint = {
         "schema_version": 1,
@@ -1569,6 +1813,9 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if events_client or events_server:
         fingerprint["events_client"] = events_client
         fingerprint["events_server"] = events_server
+    if character_client or character_server:
+        fingerprint["character_client"] = character_client
+        fingerprint["character_server"] = character_server
     version = hashlib.sha256(json_bytes(fingerprint)).hexdigest()
     client = {"schema_version": 1, "content_version": version, "maps": client_maps}
     server = {"schema_version": 1, "content_version": version, "maps": server_maps}
@@ -1590,6 +1837,9 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if events_client:
         client["events"] = events_client
         server["events"] = events_server
+    if character_client:
+        client["character"] = character_client
+        server["character"] = character_server
     return client, server
 
 
@@ -1611,6 +1861,7 @@ def main():
     parser.add_argument("--quests", type=Path, help="quest definition directory")
     parser.add_argument("--portals", type=Path, help="portal definition directory")
     parser.add_argument("--events", type=Path, help="scheduled event definition directory")
+    parser.add_argument("--character", type=Path, help="character core content directory")
     args = parser.parse_args()
 
     try:
@@ -1619,7 +1870,7 @@ def main():
                                       item_dir=args.items, growth_dir=args.growth,
                                       skill_dir=args.skills, npc_dir=args.npcs, quest_dir=args.quests,
                                       portal_dir=args.portals, event_dir=args.events,
-                                      affix_dir=args.affixes)
+                                      affix_dir=args.affixes, character_dir=args.character)
         write_bundle(args.client_output, client)
         write_bundle(args.server_output, server)
     except (KeyError, OSError, ValueError, SchemaError) as exc:

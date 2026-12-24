@@ -8,13 +8,30 @@
     "id",
     "display_name",
     "description",
-    "range_m",
-    "half_angle_deg",
-    "cast_ticks",
-    "impact_ticks",
-    "cooldown_ticks",
-    "damage_percent"
+    "kind"
   ],
+  "$defs": {
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["points", "gold"],
+      "properties": {
+        "points": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "gold": { "type": "integer", "minimum": 0, "maximum": 100000 }
+      }
+    },
+    "passiveStat": {
+      "enum": [
+        "max_hp", "max_mp", "attack", "defense",
+        "crit_rate", "crit_damage", "attack_speed", "skill_damage",
+        "life_steal", "move_speed", "mana_regen",
+        "cooldown_reduction", "xp_bonus",
+        "fire_damage", "frost_damage", "shadow_damage",
+        "fire_resist", "frost_resist", "shadow_resist",
+        "pve_damage", "pve_reduction", "pvp_damage", "pvp_reduction"
+      ]
+    }
+  },
   "properties": {
     "schema_version": {
       "const": 1
@@ -32,6 +49,42 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 80
+    },
+    "kind": {
+      "enum": ["active", "passive"]
+    },
+    "effect": {
+      "enum": ["damage", "buff"]
+    },
+    "icon": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "element": {
+      "enum": ["physical", "fire", "frost", "shadow"]
+    },
+    "level_req": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "max_level": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "mana_cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999
+    },
+    "learn_cost": {
+      "$ref": "#/$defs/cost"
+    },
+    "upgrade_costs": {
+      "type": "array",
+      "maxItems": 9,
+      "items": { "$ref": "#/$defs/cost" }
     },
     "range_m": {
       "type": "number",
@@ -62,6 +115,80 @@
       "type": "integer",
       "minimum": 100,
       "maximum": 300
+    },
+    "damage_per_level": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "self_buff": {
+      "type": "string",
+      "pattern": "^buff\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "passive_bonus": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 4,
+      "propertyNames": { "$ref": "#/$defs/passiveStat" },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 500
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "kind": { "const": "passive" } },
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["passive_bonus"],
+        "not": {
+          "anyOf": [
+            { "required": ["range_m"] },
+            { "required": ["half_angle_deg"] },
+            { "required": ["cast_ticks"] },
+            { "required": ["impact_ticks"] },
+            { "required": ["cooldown_ticks"] },
+            { "required": ["damage_percent"] },
+            { "required": ["self_buff"] }
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "range_m", "half_angle_deg", "cast_ticks",
+          "impact_ticks", "cooldown_ticks"
+        ]
+      }
+    },
+    {
+      "if": {
+        "allOf": [
+          { "required": ["kind"], "properties": { "kind": { "const": "active" } } },
+          {
+            "anyOf": [
+              { "not": { "required": ["effect"] } },
+              { "required": ["effect"], "properties": { "effect": { "const": "damage" } } }
+            ]
+          }
+        ]
+      },
+      "then": { "required": ["damage_percent"] }
+    },
+    {
+      "if": {
+        "allOf": [
+          { "required": ["kind"], "properties": { "kind": { "const": "active" } } },
+          { "required": ["effect"], "properties": { "effect": { "const": "buff" } } }
+        ]
+      },
+      "then": {
+        "required": ["self_buff"],
+        "not": { "required": ["damage_percent"] }
+      }
+    }
+  ]
 }

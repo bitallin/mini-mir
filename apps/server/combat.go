@@ -63,6 +63,7 @@ type monsterStats struct {
 	BodyRadiusM        float64 `json:"body_radius_m"`
 	StandoffRadiusM    float64 `json:"standoff_radius_m"`
 	Shape              string  `json:"shape,omitempty"`
+	Element            string  `json:"element,omitempty"`
 }
 
 func (s monsterStats) attackShape() string {
@@ -83,6 +84,7 @@ type monsterRules struct {
 	Stats       monsterStats   `json:"stats"`
 	Timings     monsterTimings `json:"timings"`
 	Boss        *bossRules     `json:"boss,omitempty"`
+	OnHitBuff   string         `json:"on_hit_buff,omitempty"`
 }
 
 type spawnDef struct {
@@ -114,49 +116,60 @@ type combatProfile struct {
 }
 
 type combatPlayerState struct {
-	ID      string             `json:"id"`
-	HP      int                `json:"hp"`
-	MaxHP   int                `json:"max_hp"`
-	Alive   bool               `json:"alive"`
-	Target  string             `json:"target,omitempty"`
-	Swing   int                `json:"swing,omitempty"`
-	AimX    float64            `json:"aim_x,omitempty"`
-	AimZ    float64            `json:"aim_z,omitempty"`
-	Respawn int                `json:"respawn,omitempty"`
-	Skill   string             `json:"skill,omitempty"`
-	SkillCD int                `json:"skill_cd,omitempty"`
-	Auto    bool               `json:"auto,omitempty"`
-	Quest   *questView         `json:"quest,omitempty"`
-	Duel    string             `json:"duel,omitempty"`
-	Growth  *playerGrowthState `json:"-"`
-	Brief   *playerGrowthBrief `json:"-"`
+	ID         string             `json:"id"`
+	HP         int                `json:"hp"`
+	MaxHP      int                `json:"max_hp"`
+	MP         int                `json:"mp,omitempty"`
+	MaxMP      int                `json:"max_mp,omitempty"`
+	Alive      bool               `json:"alive"`
+	Target     string             `json:"target,omitempty"`
+	Swing      int                `json:"swing,omitempty"`
+	AimX       float64            `json:"aim_x,omitempty"`
+	AimZ       float64            `json:"aim_z,omitempty"`
+	Respawn    int                `json:"respawn,omitempty"`
+	Skill      string             `json:"skill,omitempty"`
+	SkillCD    int                `json:"skill_cd,omitempty"`
+	SkillCDs   map[string]int     `json:"skill_cds,omitempty"`
+	Buffs      []buffView         `json:"buffs,omitempty"`
+	ArtifactCD int                `json:"artifact_cd,omitempty"`
+	Auto       bool               `json:"auto,omitempty"`
+	Quest      *questView         `json:"quest,omitempty"`
+	Duel       string             `json:"duel,omitempty"`
+	Growth     *playerGrowthState `json:"-"`
+	Brief      *playerGrowthBrief `json:"-"`
 }
 
 type combatPlayerWire struct {
-	ID      string          `json:"id"`
-	HP      int             `json:"hp"`
-	MaxHP   int             `json:"max_hp"`
-	Alive   bool            `json:"alive"`
-	Target  string          `json:"target,omitempty"`
-	Swing   int             `json:"swing,omitempty"`
-	AimX    float64         `json:"aim_x,omitempty"`
-	AimZ    float64         `json:"aim_z,omitempty"`
-	Respawn int             `json:"respawn,omitempty"`
-	Skill   string          `json:"skill,omitempty"`
-	SkillCD int             `json:"skill_cd,omitempty"`
-	Auto    bool            `json:"auto,omitempty"`
-	Quest   *questView      `json:"quest,omitempty"`
-	Duel    string          `json:"duel,omitempty"`
-	Growth  json.RawMessage `json:"growth,omitempty"`
+	ID         string          `json:"id"`
+	HP         int             `json:"hp"`
+	MaxHP      int             `json:"max_hp"`
+	MP         int             `json:"mp,omitempty"`
+	MaxMP      int             `json:"max_mp,omitempty"`
+	Alive      bool            `json:"alive"`
+	Target     string          `json:"target,omitempty"`
+	Swing      int             `json:"swing,omitempty"`
+	AimX       float64         `json:"aim_x,omitempty"`
+	AimZ       float64         `json:"aim_z,omitempty"`
+	Respawn    int             `json:"respawn,omitempty"`
+	Skill      string          `json:"skill,omitempty"`
+	SkillCD    int             `json:"skill_cd,omitempty"`
+	SkillCDs   map[string]int  `json:"skill_cds,omitempty"`
+	Buffs      []buffView      `json:"buffs,omitempty"`
+	ArtifactCD int             `json:"artifact_cd,omitempty"`
+	Auto       bool            `json:"auto,omitempty"`
+	Quest      *questView      `json:"quest,omitempty"`
+	Duel       string          `json:"duel,omitempty"`
+	Growth     json.RawMessage `json:"growth,omitempty"`
 }
 
 // MarshalJSON emits the full growth object only for the viewer (stored in
 // Growth) and a compact public page (Brief) for everyone else.
 func (s combatPlayerState) MarshalJSON() ([]byte, error) {
 	wire := combatPlayerWire{
-		ID: s.ID, HP: s.HP, MaxHP: s.MaxHP, Alive: s.Alive, Target: s.Target,
+		ID: s.ID, HP: s.HP, MaxHP: s.MaxHP, MP: s.MP, MaxMP: s.MaxMP, Alive: s.Alive, Target: s.Target,
 		Swing: s.Swing, AimX: s.AimX, AimZ: s.AimZ, Respawn: s.Respawn,
-		Skill: s.Skill, SkillCD: s.SkillCD, Auto: s.Auto, Quest: s.Quest, Duel: s.Duel,
+		Skill: s.Skill, SkillCD: s.SkillCD, SkillCDs: s.SkillCDs, Buffs: s.Buffs, ArtifactCD: s.ArtifactCD,
+		Auto: s.Auto, Quest: s.Quest, Duel: s.Duel,
 	}
 	switch {
 	case s.Growth != nil:
@@ -180,9 +193,10 @@ func (s *combatPlayerState) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &wire); err != nil {
 		return err
 	}
-	s.ID, s.HP, s.MaxHP, s.Alive = wire.ID, wire.HP, wire.MaxHP, wire.Alive
+	s.ID, s.HP, s.MaxHP, s.MP, s.MaxMP, s.Alive = wire.ID, wire.HP, wire.MaxHP, wire.MP, wire.MaxMP, wire.Alive
 	s.Target, s.Swing, s.AimX, s.AimZ, s.Respawn = wire.Target, wire.Swing, wire.AimX, wire.AimZ, wire.Respawn
-	s.Skill, s.SkillCD, s.Auto, s.Quest, s.Duel = wire.Skill, wire.SkillCD, wire.Auto, wire.Quest, wire.Duel
+	s.Skill, s.SkillCD, s.SkillCDs, s.Buffs, s.ArtifactCD = wire.Skill, wire.SkillCD, wire.SkillCDs, wire.Buffs, wire.ArtifactCD
+	s.Auto, s.Quest, s.Duel = wire.Auto, wire.Quest, wire.Duel
 	s.Growth, s.Brief = nil, nil
 	raw := bytes.TrimSpace(wire.Growth)
 	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
@@ -207,10 +221,15 @@ func (s *combatPlayerState) UnmarshalJSON(data []byte) error {
 // playerCombatState is the durable part of a fighter; transient swing and
 // input state is never checkpointed.
 type playerCombatState struct {
-	HP      int    `json:"hp"`
-	Alive   bool   `json:"alive"`
-	Respawn int    `json:"respawn,omitempty"`
-	Target  string `json:"target,omitempty"`
+	HP         int            `json:"hp"`
+	MP         *int           `json:"mp,omitempty"`
+	Alive      bool           `json:"alive"`
+	Respawn    int            `json:"respawn,omitempty"`
+	Target     string         `json:"target,omitempty"`
+	Buffs      map[string]int `json:"buffs,omitempty"`
+	SkillCDs   map[string]int `json:"skill_cds,omitempty"`
+	ArtifactCD int            `json:"artifact_cd,omitempty"`
+	PKDecay    int            `json:"pk_decay,omitempty"`
 }
 
 // mapCombatState is the durable shared monster state for one map instance.
@@ -263,6 +282,18 @@ type combatEvent struct {
 	Moon    int      `json:"moon_essence,omitempty"`
 	Capacity int     `json:"capacity,omitempty"`
 	Enhance int      `json:"enhance,omitempty"`
+	Crit    bool     `json:"crit,omitempty"`
+	Title   string   `json:"title,omitempty"`
+	Talent  string   `json:"talent,omitempty"`
+	Rank    int      `json:"rank,omitempty"`
+	Buff    string   `json:"buff,omitempty"`
+	Duration int     `json:"duration_ticks,omitempty"`
+	Points  int      `json:"points,omitempty"`
+	Guild   string   `json:"guild,omitempty"`
+	Artifact string  `json:"artifact,omitempty"`
+	Mode    string   `json:"mode,omitempty"`
+	PKValue int      `json:"pk_value,omitempty"`
+	Enabled bool     `json:"enabled,omitempty"`
 }
 
 type combatSnapshot struct {
@@ -274,12 +305,16 @@ type combatSnapshot struct {
 
 type fighter struct {
 	hp, maxHP      int
+	mp, maxMP      int
 	alive          bool
 	swing          int
 	swingTarget    string
 	swingDamage    int
 	swingSkill     string
-	skillCD        int
+	skillCDs       map[string]int
+	buffs          map[string]int
+	artifactCD     int
+	pkDecay        int
 	selectedTarget string
 	respawn        int
 	aimX, aimZ     float64
@@ -291,6 +326,13 @@ type fighter struct {
 	ackActionSeq   uint64
 	eventSeq       uint64
 	version        uint64
+}
+
+func (f *fighter) cooldown(id string) int {
+	if f == nil || f.skillCDs == nil {
+		return 0
+	}
+	return f.skillCDs[id]
 }
 
 type combatMonster struct {
@@ -319,10 +361,12 @@ type combatMonster struct {
 type combat struct {
 	profile     *combatProfile
 	growth      *growth
+	character   *characterRules
 	nav         *navigation
 	rules       playerRules
 	monsters    []*combatMonster
 	monsterByID map[string]*combatMonster
+	skills      map[string]characterSkillRules
 	skillOrder  []string
 	events      []combatEvent
 	eventSeq    uint64
@@ -424,13 +468,25 @@ func validateCombatProfile(profile *combatProfile) error {
 	return nil
 }
 
+func legacyCharacterSkill(id string, skill skillRules) characterSkillRules {
+	return characterSkillRules{
+		ID: id, DisplayName: id, Kind: characterKindActive, Effect: characterEffectDamage,
+		Element: "physical", LevelReq: 1, MaxLevel: 1,
+		RangeM: skill.RangeM, HalfAngleDeg: skill.HalfAngleDeg,
+		CastTicks: skill.CastTicks, ImpactTicks: skill.ImpactTicks,
+		CooldownTicks: skill.CooldownTicks, DamagePercent: skill.DamagePercent,
+	}
+}
+
 func newCombat(profile *combatProfile) *combat {
 	c := &combat{
 		profile: profile, nav: profile.Navigation, rules: profile.Player,
 		monsterByID: make(map[string]*combatMonster, len(profile.Spawns)),
+		skills:      make(map[string]characterSkillRules, len(profile.Skills)),
 		rng:         rand.New(rand.NewSource(randomSeed())),
 	}
-	for skillID := range profile.Skills {
+	for skillID, skill := range profile.Skills {
+		c.skills[skillID] = legacyCharacterSkill(skillID, skill)
 		c.skillOrder = append(c.skillOrder, skillID)
 	}
 	sort.Strings(c.skillOrder)
@@ -455,21 +511,67 @@ func newCombat(profile *combatProfile) *combat {
 	return c
 }
 
+// useCharacter installs the authoritative character catalog. Legacy tests that
+// build layouts without character content keep using converted profile skills.
+func (c *combat) useCharacter(rules *characterRules) {
+	if c == nil || rules == nil {
+		return
+	}
+	c.character = rules
+	c.skills = make(map[string]characterSkillRules, len(rules.Skills))
+	for id, skill := range rules.Skills {
+		c.skills[id] = skill
+	}
+	for id, skill := range c.profile.Skills {
+		if _, exists := c.skills[id]; !exists {
+			c.skills[id] = legacyCharacterSkill(id, skill)
+		}
+	}
+	c.skillOrder = c.skillOrder[:0]
+	ids := make([]string, 0, len(c.skills))
+	for id, skill := range c.skills {
+		if skill.Kind == characterKindActive {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	c.skillOrder = append(c.skillOrder, ids...)
+	if c.growth != nil {
+		c.growth.character = rules
+	}
+}
+
 func (c *combat) ensureFighter(p *player) *fighter {
-	maxHP := c.rules.MaxHP
+	maxHP, maxMP := c.rules.MaxHP, 0
 	if c.growth != nil {
 		c.growth.ensureProgress(p)
-		maxHP = c.growth.maxHP(p)
+		stats := c.growth.calculateStats(p)
+		maxHP, maxMP = stats.MaxHP, stats.MaxMP
 	}
 	if p.fighter == nil {
 		p.fighter = &fighter{
-			hp: maxHP, maxHP: maxHP, alive: true,
+			hp: maxHP, maxHP: maxHP, mp: maxMP, maxMP: maxMP, alive: true,
+			skillCDs: make(map[string]int), buffs: make(map[string]int),
 			lastX: 1, eventSeq: c.eventSeq,
 		}
-	} else if p.fighter.maxHP != maxHP {
-		p.fighter.maxHP = maxHP
-		if p.fighter.hp > maxHP {
-			p.fighter.hp = maxHP
+	} else {
+		if p.fighter.maxHP != maxHP {
+			p.fighter.maxHP = maxHP
+			if p.fighter.hp > maxHP {
+				p.fighter.hp = maxHP
+			}
+		}
+		if p.fighter.maxMP != maxMP {
+			p.fighter.maxMP = maxMP
+			if p.fighter.mp > maxMP {
+				p.fighter.mp = maxMP
+			}
+		}
+		if p.fighter.skillCDs == nil {
+			p.fighter.skillCDs = make(map[string]int)
+		}
+		if p.fighter.buffs == nil {
+			p.fighter.buffs = make(map[string]int)
 		}
 	}
 	return p.fighter
@@ -535,6 +637,10 @@ type actionInput struct {
 	SkillID   string
 	NPCID     string
 	PortalID  string
+	TitleID   string
+	TalentID  string
+	GuildID   string
+	ArtifactID string
 	Enabled   bool
 	Slot      string
 	Count     int
@@ -672,6 +778,28 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 		if w.growth != nil {
 			w.growth.enhanceItem(w, p, f, input.ItemID, input.RequestID)
 		}
+	case "learn_skill":
+		w.learnSkill(p, f, input.SkillID)
+	case "upgrade_skill":
+		w.upgradeSkill(p, f, input.SkillID)
+	case "assign_skill":
+		w.assignSkill(p, f, input.Slot, input.SkillID)
+	case "select_title":
+		w.selectTitle(p, f, input.TitleID)
+	case "learn_talent":
+		w.learnTalent(p, f, input.TalentID)
+	case "reset_talent":
+		w.resetTalents(p, f)
+	case "fashion":
+		w.applyFashion(p, f, input.Slot, input.ItemID)
+	case "fashion_show":
+		w.setFashionShow(p, f, input.Enabled)
+	case "guild":
+		w.changeGuild(p, f, input.GuildID)
+	case "pk":
+		w.setPKMode(p, f, input.Enabled)
+	case "artifact":
+		w.setArtifact(p, f, input.ArtifactID)
 	default:
 		f.attackHeld = false
 	}
@@ -783,8 +911,48 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 		if f.denyTicks > 0 {
 			f.denyTicks--
 		}
-		if f.skillCD > 0 {
-			f.skillCD--
+		for id, cd := range f.skillCDs {
+			if cd <= 1 {
+				delete(f.skillCDs, id)
+			} else {
+				f.skillCDs[id] = cd - 1
+			}
+		}
+		if f.artifactCD > 0 {
+			f.artifactCD--
+			if f.artifactCD == 0 && c.characterActive() && w.growth != nil {
+				progress := w.growth.ensureProgress(p)
+				if progress.artifact != "" {
+					c.emitEvent(combatEvent{
+						Kind: eventArtifact, Source: p.ID, Artifact: progress.artifact, Reason: "ready", X: p.X, Z: p.Z,
+					})
+				}
+			}
+		}
+		if f.alive {
+			c.tickBuffs(w, p, f)
+			if c.characterActive() && w.growth != nil {
+				progress := w.growth.ensureProgress(p)
+				if progress.pkValue > 0 {
+					f.pkDecay++
+					if f.pkDecay >= c.character.Rules.PKDecayTicks {
+						f.pkDecay = 0
+						progress.pkValue = max(0, progress.pkValue-1)
+						f.version++
+						c.emitEvent(combatEvent{
+							Kind: eventPK, Source: p.ID, Reason: "decay", PKValue: progress.pkValue, X: p.X, Z: p.Z,
+						})
+					}
+				} else if f.pkDecay != 0 {
+					f.pkDecay = 0
+				}
+				if w.tick%20 == 0 && f.mp < f.maxMP {
+					if regen := w.growth.calculateStats(p).value("mana_regen"); regen > 0 {
+						f.mp = min(f.maxMP, f.mp+regen)
+						f.version++
+					}
+				}
+			}
 		}
 		if !f.alive {
 			f.swing = 0
@@ -812,14 +980,14 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 		if f.swing > 0 {
 			f.swing--
 			if f.swingSkill != "" {
-				if skill, ok := c.profile.Skills[f.swingSkill]; ok &&
+				if skill, ok := c.skills[f.swingSkill]; ok && skill.Kind == characterKindActive &&
 					f.swing == skill.CastTicks-skill.ImpactTicks {
 					c.resolveSkillSwing(w, p, f, skill)
 				}
 				if f.swing == 0 {
 					f.swingSkill = ""
 				}
-			} else if f.swing == c.rules.SwingTicks-c.rules.ImpactTicks {
+			} else if f.swing == c.effectiveSwingTicks(p, c.rules.SwingTicks)-c.rules.ImpactTicks {
 				c.resolvePlayerSwing(w, p, f)
 			}
 		}
@@ -827,7 +995,7 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 			if f.swing != 0 {
 				continue
 			}
-			if p.autoWantSkill != "" && f.skillCD == 0 {
+			if p.autoWantSkill != "" && f.cooldown(p.autoWantSkill) == 0 {
 				c.startPlayerSkill(w, p, f, p.autoWantSkill)
 			} else if p.autoWantAttack {
 				c.startPlayerSwing(w, p, f)
@@ -876,6 +1044,27 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 			}
 		}
 	}
+	var freeTarget *player
+	if duelTarget == nil && target == nil && c.characterActive() && w.growth != nil {
+		progress := w.growth.ensureProgress(p)
+		if progress.pkMode == pkModeFree && !c.nav.inSafeZone(p.X, p.Z) {
+			best := c.rules.AttackRangeM + 1e-9
+			for _, candidate := range c.sortedPlayers(w) {
+				if candidate == p || candidate.fighter == nil || !candidate.fighter.alive ||
+					c.nav.inSafeZone(candidate.X, candidate.Z) {
+					continue
+				}
+				other := w.growth.ensureProgress(candidate)
+				if other.pkMode != pkModeFree {
+					continue
+				}
+				d := math.Hypot(p.X-candidate.X, p.Z-candidate.Z)
+				if d <= best-1e-9 || (math.Abs(d-best) <= 1e-9 && (freeTarget == nil || candidate.ID < freeTarget.ID)) {
+					freeTarget, best = candidate, d
+				}
+			}
+		}
+	}
 	aimX, aimZ := f.lastX, f.lastZ
 	if math.Hypot(aimX, aimZ) < 1e-6 {
 		aimX, aimZ = 1, 0
@@ -887,6 +1076,9 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 	} else if target != nil {
 		aimX, aimZ = target.x-p.X, target.z-p.Z
 		targetID = target.id
+	} else if freeTarget != nil {
+		aimX, aimZ = freeTarget.X-p.X, freeTarget.Z-p.Z
+		targetID = freeTarget.ID
 	}
 	length := math.Hypot(aimX, aimZ)
 	if length > 1e-6 {
@@ -896,7 +1088,7 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 	if c.growth != nil {
 		damage = c.growth.attack(p)
 	}
-	f.swing = c.rules.SwingTicks
+	f.swing = c.effectiveSwingTicks(p, c.rules.SwingTicks)
 	f.swingTarget = targetID
 	f.swingDamage = damage
 	f.swingSkill = ""
@@ -904,27 +1096,41 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 	c.emit(eventSwing, p.ID, targetID, 0, p.X, p.Z, aimX, aimZ)
 }
 
+func (c *combat) denySkill(p *player, f *fighter, reason string) {
+	if f.denyTicks == 0 {
+		c.emitDenied(p, reason)
+		f.denyTicks = 10
+	}
+}
+
 func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID string) {
-	skill, ok := c.profile.Skills[skillID]
+	skill, ok := c.skills[skillID]
 	if !ok {
-		if f.denyTicks == 0 {
-			c.emitDenied(p, "unknown_skill")
-			f.denyTicks = 10
-		}
+		c.denySkill(p, f, "unknown_skill")
 		return
 	}
-	if f.skillCD > 0 {
-		if f.denyTicks == 0 {
-			c.emitDenied(p, "cooldown")
-			f.denyTicks = 10
+	if skill.Kind != characterKindActive {
+		c.denySkill(p, f, "passive_skill")
+		return
+	}
+	level := 1
+	if c.characterActive() {
+		level = c.skillLevel(p, skillID)
+		if level < 1 {
+			c.denySkill(p, f, "not_learned")
+			return
 		}
+		if f.mp < skill.ManaCost {
+			c.denySkill(p, f, "not_enough_mana")
+			return
+		}
+	}
+	if f.cooldown(skillID) > 0 {
+		c.denySkill(p, f, "cooldown")
 		return
 	}
 	if f.swing > 0 {
-		if f.denyTicks == 0 {
-			c.emitDenied(p, "casting")
-			f.denyTicks = 10
-		}
+		c.denySkill(p, f, "casting")
 		return
 	}
 	if c.nav.inSafeZone(p.X, p.Z) {
@@ -965,16 +1171,29 @@ func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID st
 	} else {
 		aimX, aimZ = 1, 0
 	}
-	base := c.rules.AttackDamage
-	if c.growth != nil {
-		base = c.growth.attack(p)
+	damage := 0
+	if skill.Effect == characterEffectDamage {
+		base := c.rules.AttackDamage
+		if c.growth != nil {
+			base = c.growth.attack(p)
+		}
+		percent := scaledSkillPercent(skill, level)
+		damage = max(1, base*percent/100)
 	}
-	damage := max(1, base*skill.DamagePercent/100)
 	f.swing = skill.CastTicks
 	f.swingTarget = targetID
 	f.swingDamage = damage
 	f.swingSkill = skillID
-	f.skillCD = skill.CooldownTicks
+	if f.skillCDs == nil {
+		f.skillCDs = make(map[string]int)
+	}
+	f.skillCDs[skillID] = c.effectiveCooldown(p, skill.CooldownTicks)
+	if c.characterActive() {
+		f.mp -= skill.ManaCost
+		if f.mp < 0 {
+			f.mp = 0
+		}
+	}
 	f.aimX, f.aimZ = aimX, aimZ
 	c.emitEvent(combatEvent{
 		Kind: eventSkillSwing, Source: p.ID, Target: targetID, Amount: damage, Skill: skillID,
@@ -983,9 +1202,23 @@ func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID st
 }
 
 func (c *combat) resolvePlayerSwing(w *instance, p *player, f *fighter) {
+	var opponent *player
 	if w.duels != nil && w.duels.opponent(p.ID) == f.swingTarget {
-		opponent := w.playerByID(f.swingTarget)
-		if opponent == nil || opponent.fighter == nil || !opponent.fighter.alive ||
+		opponent = w.playerByID(f.swingTarget)
+	}
+	if opponent == nil && c.characterActive() && w.growth != nil && f.swingTarget != "" {
+		candidate := w.playerByID(f.swingTarget)
+		if candidate != nil && candidate != p && candidate.fighter != nil && candidate.fighter.alive &&
+			!c.nav.inSafeZone(p.X, p.Z) && !c.nav.inSafeZone(candidate.X, candidate.Z) {
+			mine := w.growth.ensureProgress(p)
+			theirs := w.growth.ensureProgress(candidate)
+			if mine.pkMode == pkModeFree && theirs.pkMode == pkModeFree {
+				opponent = candidate
+			}
+		}
+	}
+	if opponent != nil {
+		if opponent.fighter == nil || !opponent.fighter.alive ||
 			c.nav.inSafeZone(opponent.X, opponent.Z) ||
 			math.Hypot(p.X-opponent.X, p.Z-opponent.Z) > c.rules.AttackRangeM+0.05 {
 			c.emit(eventMiss, p.ID, f.swingTarget, 0, p.X, p.Z, f.aimX, f.aimZ)
@@ -998,8 +1231,12 @@ func (c *combat) resolvePlayerSwing(w *instance, p *player, f *fighter) {
 				damage = c.growth.attack(p)
 			}
 		}
-		c.emit(eventHit, p.ID, opponent.ID, damage, opponent.X, opponent.Z, 0, 0)
-		c.hurtPlayer(w, opponent, damage, p.ID)
+		final, crit := c.outgoingPlayerDamage(p, damage, "")
+		c.emitEvent(combatEvent{
+			Kind: eventHit, Source: p.ID, Target: opponent.ID, Amount: final, Crit: crit,
+			X: opponent.X, Z: opponent.Z,
+		})
+		c.hurtPlayer(w, opponent, final, p.ID)
 		return
 	}
 	m := c.monsterByID[f.swingTarget]
@@ -1014,10 +1251,30 @@ func (c *combat) resolvePlayerSwing(w *instance, p *player, f *fighter) {
 			damage = c.growth.attack(p)
 		}
 	}
-	c.applyMonsterDamage(w, p, f, m, damage)
+	final, crit := c.outgoingMonsterDamage(p, f, damage, "")
+	c.applyMonsterDamage(w, p, f, m, final, crit)
 }
 
-func (c *combat) applyMonsterDamage(w *instance, p *player, f *fighter, m *combatMonster, damage int) bool {
+func (c *combat) applyLifeSteal(w *instance, p *player, f *fighter, damage int) {
+	if !c.characterActive() || w == nil || w.growth == nil || f == nil || !f.alive || damage <= 0 {
+		return
+	}
+	steal := w.growth.calculateStats(p).value("life_steal")
+	if steal <= 0 || f.hp >= f.maxHP {
+		return
+	}
+	heal := max(1, damage*steal/100)
+	before := f.hp
+	f.hp = min(f.maxHP, f.hp+heal)
+	if f.hp != before {
+		f.version++
+		c.emitEvent(combatEvent{
+			Kind: eventHeal, Source: p.ID, Target: p.ID, Amount: f.hp - before, X: p.X, Z: p.Z,
+		})
+	}
+}
+
+func (c *combat) applyMonsterDamage(w *instance, p *player, f *fighter, m *combatMonster, damage int, crit bool) bool {
 	if m == nil || m.hp <= 0 || damage <= 0 {
 		return false
 	}
@@ -1030,7 +1287,10 @@ func (c *combat) applyMonsterDamage(w *instance, p *player, f *fighter, m *comba
 		}
 		m.damageBy[p.ID] += damage
 	}
-	c.emit(eventHit, p.ID, m.id, damage, m.x, m.z, 0, 0)
+	c.emitEvent(combatEvent{
+		Kind: eventHit, Source: p.ID, Target: m.id, Amount: damage, Crit: crit, X: m.x, Z: m.z,
+	})
+	c.applyLifeSteal(w, p, f, damage)
 	if rules.Boss != nil && m.hp > 0 && before*100 > rules.Stats.MaxHP*rules.Boss.EnrageHPPercent &&
 		m.hp*100 <= rules.Stats.MaxHP*rules.Boss.EnrageHPPercent {
 		c.emit(eventEnrage, m.id, "", 0, m.x, m.z, 0, 0)
@@ -1062,12 +1322,22 @@ func (c *combat) applyMonsterDamage(w *instance, p *player, f *fighter, m *comba
 	return false
 }
 
-func (c *combat) resolveSkillSwing(w *instance, p *player, f *fighter, skill skillRules) {
+func (c *combat) resolveSkillSwing(w *instance, p *player, f *fighter, skill characterSkillRules) {
+	if skill.Effect == characterEffectBuff {
+		if skill.SelfBuff != "" {
+			c.applyBuff(w, p, skill.SelfBuff, p.ID)
+		}
+		return
+	}
 	half := skill.HalfAngleDeg * math.Pi / 180
 	cosHalf := math.Cos(half)
 	damage := f.swingDamage
 	if damage <= 0 {
-		damage = max(1, c.rules.AttackDamage*skill.DamagePercent/100)
+		level := 1
+		if c.characterActive() {
+			level = max(1, c.skillLevel(p, skill.ID))
+		}
+		damage = max(1, c.rules.AttackDamage*scaledSkillPercent(skill, level)/100)
 	}
 	hit := false
 	for _, m := range c.monsters {
@@ -1083,28 +1353,60 @@ func (c *combat) resolveSkillSwing(w *instance, p *player, f *fighter, skill ski
 			continue
 		}
 		hit = true
-		c.applyMonsterDamage(w, p, f, m, damage)
+		final, crit := c.outgoingMonsterDamage(p, f, damage, skill.ID)
+		c.applyMonsterDamage(w, p, f, m, final, crit)
+	}
+	hitPlayers := make(map[string]bool)
+	hitPlayer := func(opponent *player) {
+		if opponent == nil || hitPlayers[opponent.ID] || opponent == p || opponent.fighter == nil || !opponent.fighter.alive ||
+			c.nav.inSafeZone(opponent.X, opponent.Z) {
+			return
+		}
+		dx, dz := opponent.X-p.X, opponent.Z-p.Z
+		dist := math.Hypot(dx, dz)
+		if dist <= skill.RangeM+1e-9 && (dist <= 1e-9 || dx*f.aimX+dz*f.aimZ >= dist*cosHalf-1e-9) {
+			hit = true
+			hitPlayers[opponent.ID] = true
+			damageAgainstPlayer := f.swingDamage
+			if damageAgainstPlayer <= 0 {
+				level := 1
+				if c.characterActive() {
+					level = max(1, c.skillLevel(p, skill.ID))
+				}
+				damageAgainstPlayer = max(1, c.rules.AttackDamage*scaledSkillPercent(skill, level)/100)
+			}
+			final, crit := c.outgoingPlayerDamage(p, damageAgainstPlayer, skill.ID)
+			c.emitEvent(combatEvent{
+				Kind: eventHit, Source: p.ID, Target: opponent.ID, Amount: final, Crit: crit,
+				X: opponent.X, Z: opponent.Z,
+			})
+			c.hurtPlayer(w, opponent, final, p.ID)
+		}
 	}
 	if w.duels != nil {
 		if opponentID := w.duels.opponent(p.ID); opponentID != "" {
-			if opponent := w.playerByID(opponentID); opponent != nil && opponent.fighter != nil && opponent.fighter.alive &&
-				!c.nav.inSafeZone(opponent.X, opponent.Z) {
-				dx, dz := opponent.X-p.X, opponent.Z-p.Z
-				dist := math.Hypot(dx, dz)
-				if dist <= skill.RangeM+1e-9 && (dist <= 1e-9 || dx*f.aimX+dz*f.aimZ >= dist*cosHalf-1e-9) {
-					hit = true
-					damageAgainstPlayer := f.swingDamage
-					if damageAgainstPlayer <= 0 {
-						damageAgainstPlayer = max(1, c.rules.AttackDamage*skill.DamagePercent/100)
-					}
-					c.emit(eventHit, p.ID, opponent.ID, damageAgainstPlayer, opponent.X, opponent.Z, 0, 0)
-					c.hurtPlayer(w, opponent, damageAgainstPlayer, p.ID)
+			hitPlayer(w.playerByID(opponentID))
+		}
+	}
+	if c.characterActive() && w.growth != nil && !c.nav.inSafeZone(p.X, p.Z) {
+		if mine := w.growth.ensureProgress(p); mine.pkMode == pkModeFree {
+			for _, candidate := range c.sortedPlayers(w) {
+				if candidate == p || hitPlayers[candidate.ID] || candidate.fighter == nil || !candidate.fighter.alive {
+					continue
+				}
+				theirs := w.growth.ensureProgress(candidate)
+				if theirs.pkMode == pkModeFree {
+					hitPlayer(candidate)
 				}
 			}
 		}
 	}
 	if !hit {
 		c.emit(eventMiss, p.ID, "", 0, p.X, p.Z, f.aimX, f.aimZ)
+	}
+	// Damage skills may also leave a timed self buff after the impact.
+	if skill.SelfBuff != "" {
+		c.applyBuff(w, p, skill.SelfBuff, p.ID)
 	}
 }
 
@@ -1113,9 +1415,39 @@ func (c *combat) hurtPlayer(w *instance, target *player, amount int, source stri
 	if f == nil || !f.alive || amount <= 0 {
 		return
 	}
-	if c.growth != nil {
-		if defense := c.growth.defense(target); defense > 0 {
-			amount = max(1, int(math.Round(float64(amount)*100.0/float64(100+defense))))
+	sourcePlayer := false
+	sourceElement := ""
+	var killer *player
+	if w != nil {
+		if killer = w.playerByID(source); killer != nil {
+			sourcePlayer = true
+		}
+	}
+	if !sourcePlayer {
+		if monster := c.monsterByID[source]; monster != nil {
+			sourceElement = c.profile.Monsters[monster.template].Stats.Element
+		}
+	}
+	amount = c.mitigateIncoming(target, amount, sourcePlayer, sourceElement)
+	if amount <= 0 {
+		amount = 1
+	}
+	if c.characterActive() && w != nil && w.growth != nil {
+		progress := w.growth.ensureProgress(target)
+		if progress.artifact != "" && f.artifactCD == 0 && amount >= f.hp {
+			if artifact, ok := c.character.Artifacts[progress.artifact]; ok && artifact.Effect == "lethal_guard" &&
+				progress.level >= artifact.UnlockLevel {
+				before := f.hp
+				f.hp = 1
+				f.artifactCD = artifact.CooldownTicks
+				f.version++
+				c.emitEvent(combatEvent{
+					Kind: eventArtifact, Source: target.ID, Target: target.ID, Artifact: progress.artifact,
+					Reason: "triggered", Amount: amount, X: target.X, Z: target.Z,
+				})
+				c.emit(eventHurt, source, target.ID, max(0, before-1), target.X, target.Z, 0, 0)
+				return
+			}
 		}
 	}
 	f.hp = max(0, f.hp-amount)
@@ -1132,6 +1464,26 @@ func (c *combat) hurtPlayer(w *instance, target *player, amount int, source stri
 	f.version++
 	target.dx, target.dz = 0, 0
 	target.lastInputAt = target.lastInputAt.Add(-inputLifetime)
+	if len(f.buffs) > 0 {
+		c.clearBuffs(target, target.ID, "cleared")
+	}
+	if c.characterActive() && w.growth != nil && sourcePlayer && killer != nil && killer != target {
+		inDuel := w.duels != nil && (w.duels.inDuel(target.ID) || w.duels.inDuel(killer.ID))
+		if !inDuel && !c.nav.inSafeZone(target.X, target.Z) {
+			victimProgress := w.growth.ensureProgress(target)
+			killerProgress := w.growth.ensureProgress(killer)
+			if victimProgress.pkMode == pkModeFree && killerProgress.pkMode == pkModeFree && c.character.Rules.PKKillValue > 0 {
+				killerProgress.pkValue += c.character.Rules.PKKillValue
+				if killer.fighter != nil {
+					killer.fighter.version++
+				}
+				c.emitEvent(combatEvent{
+					Kind: eventPK, Source: killer.ID, Target: target.ID, Reason: "kill",
+					PKValue: killerProgress.pkValue, X: target.X, Z: target.Z,
+				})
+			}
+		}
+	}
 	c.emit(eventDeath, target.ID, source, 0, target.X, target.Z, 0, 0)
 	if target.autoHunt {
 		w.stopAuto(target, "dead")
@@ -1143,9 +1495,10 @@ func (c *combat) hurtPlayer(w *instance, target *player, amount int, source stri
 
 func (c *combat) respawnPlayer(p *player, f *fighter) {
 	p.X, p.Z = c.nav.ReturnXZ[0], c.nav.ReturnXZ[1]
-	f.hp, f.alive, f.respawn = f.maxHP, true, 0
+	f.hp, f.mp, f.alive, f.respawn = f.maxHP, f.maxMP, true, 0
 	f.swing, f.swingTarget, f.swingSkill = 0, "", ""
-	f.skillCD = 0
+	f.skillCDs = make(map[string]int)
+	f.buffs = make(map[string]int)
 	c.setSelectedTarget(f, "")
 	f.attackHeld, f.attackPending = false, false
 	f.lastX, f.lastZ = 1, 0
@@ -1417,6 +1770,9 @@ func (c *combat) resolveMonsterImpact(w *instance, m *combatMonster, rules monst
 			damage = max(1, int(math.Round(float64(damage)*rules.Boss.EnrageDamageMultiplier)))
 		}
 		c.hurtPlayer(w, p, damage, m.id)
+		if rules.OnHitBuff != "" && p.fighter != nil && p.fighter.alive {
+			c.applyBuff(w, p, rules.OnHitBuff, m.id)
+		}
 	}
 	if lockTarget != nil && !hit[lockTarget.ID] && lockTarget.fighter.alive && !c.nav.inSafeZone(lockTarget.X, lockTarget.Z) {
 		c.emit(eventDodge, m.id, lockTarget.ID, 0, lockTarget.X, lockTarget.Z, m.aimX, m.aimZ)
@@ -1449,11 +1805,17 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 		}
 		pf := c.ensureFighter(p)
 		state := combatPlayerState{
-			ID: p.ID, HP: pf.hp, MaxHP: pf.maxHP, Alive: pf.alive, Target: pf.selectedTarget,
-			Swing: pf.swing, AimX: pf.aimX, AimZ: pf.aimZ, Respawn: pf.respawn, Skill: pf.swingSkill,
+			ID: p.ID, HP: pf.hp, MaxHP: pf.maxHP, MP: pf.mp, MaxMP: pf.maxMP, Alive: pf.alive,
+			Target: pf.selectedTarget, Swing: pf.swing, AimX: pf.aimX, AimZ: pf.aimZ,
+			Respawn: pf.respawn, Skill: pf.swingSkill,
 		}
 		if p.ID == viewer.ID {
-			state.SkillCD = pf.skillCD
+			state.SkillCD = c.skillCooldown(pf, c.primarySkillID(p))
+			if len(pf.skillCDs) > 0 {
+				state.SkillCDs = copyIntMap(pf.skillCDs)
+			}
+			state.Buffs = c.buffViews(pf)
+			state.ArtifactCD = pf.artifactCD
 			state.Auto = p.autoHunt
 			if w.quests != nil {
 				state.Quest = w.quests.view(p)
@@ -1566,23 +1928,85 @@ func mergeCombatDelta(previous, next *combatSnapshot, visible []position) {
 	next.Players = merged
 }
 
+func (c *combat) primarySkillID(p *player) string {
+	if c.growth != nil && c.characterActive() && p != nil {
+		progress := c.growth.ensureProgress(p)
+		if len(progress.quickbar) > 0 && progress.quickbar[0] != "" {
+			return progress.quickbar[0]
+		}
+	}
+	for _, id := range c.skillOrder {
+		if skill, ok := c.skills[id]; ok && skill.Kind == characterKindActive {
+			return id
+		}
+	}
+	if len(c.skillOrder) > 0 {
+		return c.skillOrder[0]
+	}
+	return ""
+}
+
 func (c *combat) exportPlayerCombat(p *player) *playerCombatState {
 	f := c.ensureFighter(p)
-	return &playerCombatState{
-		HP: f.hp, Alive: f.alive, Respawn: f.respawn, Target: f.selectedTarget,
+	mp := f.mp
+	state := &playerCombatState{
+		HP: f.hp, MP: &mp, Alive: f.alive, Respawn: f.respawn, Target: f.selectedTarget,
+		ArtifactCD: f.artifactCD, PKDecay: f.pkDecay,
 	}
+	if len(f.buffs) > 0 {
+		state.Buffs = copyIntMap(f.buffs)
+	}
+	if len(f.skillCDs) > 0 {
+		state.SkillCDs = copyIntMap(f.skillCDs)
+	}
+	return state
 }
 
 func (c *combat) restorePlayerCombat(p *player, saved *playerCombatState) {
 	f := c.ensureFighter(p)
-	f.swing, f.swingTarget, f.swingSkill, f.skillCD = 0, "", "", 0
+	f.swing, f.swingTarget, f.swingSkill = 0, "", ""
+	f.skillCDs = make(map[string]int)
+	f.buffs = make(map[string]int)
+	f.artifactCD, f.pkDecay = 0, 0
 	f.attackHeld, f.attackPending, f.denyTicks = false, false, 0
 	f.actionSeq, f.ackActionSeq, f.aimX, f.aimZ = 0, 0, 0, 0
 	f.lastX, f.lastZ = 1, 0
 	f.eventSeq = c.eventSeq
 	if saved == nil {
+		if c.growth != nil {
+			c.growth.syncMax(p, f)
+		}
+		f.mp = f.maxMP
 		f.version = 0
 		return
+	}
+	if saved.Alive && c.characterActive() {
+		for id, remaining := range saved.Buffs {
+			buff, ok := c.character.Buffs[id]
+			if !ok || remaining <= 0 {
+				continue
+			}
+			f.buffs[id] = min(remaining, buff.DurationTicks)
+		}
+	}
+	if c.growth != nil {
+		c.growth.syncMax(p, f)
+	}
+	for id, cooldown := range saved.SkillCDs {
+		skill, ok := c.skills[id]
+		if !ok || skill.Kind != characterKindActive || cooldown <= 0 {
+			continue
+		}
+		f.skillCDs[id] = min(cooldown, skill.CooldownTicks)
+	}
+	if c.characterActive() {
+		f.artifactCD = min(max(saved.ArtifactCD, 0), max(c.character.Rules.ArtifactCooldown, 0))
+		f.pkDecay = min(max(saved.PKDecay, 0), max(c.character.Rules.PKDecayTicks-1, 0))
+	}
+	if saved.MP != nil {
+		f.mp = min(max(*saved.MP, 0), f.maxMP)
+	} else {
+		f.mp = f.maxMP
 	}
 	if saved.Alive && saved.HP > 0 {
 		f.alive = true
@@ -1592,8 +2016,13 @@ func (c *combat) restorePlayerCombat(p *player, saved *playerCombatState) {
 	} else {
 		f.alive = false
 		f.hp = 0
+		f.mp = 0
 		f.respawn = min(max(saved.Respawn, 1), c.rules.RespawnTicks)
 		f.selectedTarget = ""
+		f.buffs = make(map[string]int)
+		if c.growth != nil {
+			c.growth.syncMax(p, f)
+		}
 	}
 	f.version = 0
 }

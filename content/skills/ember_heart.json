@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "skill.ember_heart",
+  "display_name": "余烬之心",
+  "description": "被动：余烬在血脉中燃烧，提升生命上限与受怪减伤。",
+  "kind": "passive",
+  "icon": "skill_ember_heart",
+  "level_req": 1,
+  "max_level": 5,
+  "passive_bonus": {"max_hp": 14, "pve_reduction": 1},
+  "learn_cost": {"points": 1, "gold": 20},
+  "upgrade_costs": [
+    {"points": 1, "gold": 30},
+    {"points": 1, "gold": 50},
+    {"points": 2, "gold": 80},
+    {"points": 2, "gold": 120}
+  ]
+}

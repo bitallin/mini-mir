@@ -12,10 +12,16 @@ const PROTOCOL := 2
 const INPUT_INTERVAL_MS := 100
 const ACTION_INTERVAL_MS := 100
 const MONSTER_STATES := ["idle", "chase", "windup", "recover", "return", "dead"]
-const BRIEF_GROWTH_KEYS := ["level", "item", "gear"]
+const BRIEF_GROWTH_KEYS := ["level", "item", "gear", "title", "guild", "pk_mode"]
 const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "dodge", "death", "respawn",
 	"xp", "loot", "pickup", "equip", "unequip", "discard", "levelup", "skill_swing", "talk", "auto", "enrage", "duel",
-	"use", "lock", "seen", "split", "sort", "salvage", "expand", "enhance"]
+	"use", "lock", "seen", "split", "sort", "salvage", "expand", "enhance", "buff", "heal",
+	"skill_learn", "skill_upgrade", "skill_assign", "title", "talent", "fashion", "fashion_show", "guild", "pk", "artifact"]
+const CHARACTER_STAT_KEYS := ["attack", "defense", "max_hp", "max_mp", "crit_rate", "crit_damage",
+	"attack_speed", "skill_damage", "life_steal", "damage_reduction", "move_speed", "mana_regen",
+	"cooldown_reduction", "xp_bonus", "fire_damage", "frost_damage", "shadow_damage",
+	"fire_resist", "frost_resist", "shadow_resist", "pve_damage", "pve_reduction", "pvp_damage", "pvp_reduction"]
+const BREAKDOWN_SOURCES := ["base", "level", "equip", "enhance", "affix", "set", "passive", "talent", "buff", "guild"]
 const EQUIPMENT_SLOTS := ["weapon", "helmet", "armor", "necklace", "bracelet_1", "bracelet_2",
 	"ring_1", "ring_2", "belt", "boots", "medal"]
 const AFFIX_STATS := ["attack", "defense", "max_hp"]
@@ -56,6 +62,11 @@ var transfer_map_id: String = ""
 var auto_active: bool = false
 var self_skill: String = ""
 var self_skill_cd: int = 0
+var self_mp: int = 0
+var self_max_mp: int = 0
+var self_skill_cds: Dictionary = {}
+var self_buffs: Array = []
+var self_artifact_cd: int = 0
 var quest: Dictionary = {}
 var bulletin: Dictionary = {"announcements": [], "events": []}
 
@@ -83,6 +94,7 @@ var _pending_lock_value := false
 var _pending_seen := ""
 var _pending_sort := false
 var _pending_inventory: Array[Dictionary] = []
+var _pending_character: Array[Dictionary] = []
 var _inflight_ops: Dictionary = {}
 var _pickup_request_id := ""
 var _pickup_drop_id := ""
@@ -556,6 +568,77 @@ func request_duel(target_id: String) -> bool:
 	return true
 
 
+func _queue_character_action(action: Dictionary) -> bool:
+	if state != State.ONLINE or _pending_character.size() >= 8:
+		return false
+	var signature := JSON.stringify(action)
+	for pending in _pending_character:
+		if JSON.stringify(pending) == signature:
+			return false
+	_pending_character.append(action)
+	return true
+
+
+func request_learn_skill(skill_id: String) -> bool:
+	if skill_id.is_empty() or skill_id.length() > 64:
+		return false
+	return _queue_character_action({"action": "learn_skill", "skill_id": skill_id})
+
+
+func request_upgrade_skill(skill_id: String) -> bool:
+	if skill_id.is_empty() or skill_id.length() > 64:
+		return false
+	return _queue_character_action({"action": "upgrade_skill", "skill_id": skill_id})
+
+
+func request_assign_skill(slot: String, skill_id: String) -> bool:
+	if slot.is_empty() or slot.length() > 8 or skill_id.length() > 64:
+		return false
+	return _queue_character_action({"action": "assign_skill", "slot": slot, "skill_id": skill_id})
+
+
+func request_select_title(title_id: String) -> bool:
+	if title_id.is_empty() or title_id.length() > 64:
+		return false
+	return _queue_character_action({"action": "select_title", "title_id": title_id})
+
+
+func request_learn_talent(talent_id: String) -> bool:
+	if talent_id.is_empty() or talent_id.length() > 64:
+		return false
+	return _queue_character_action({"action": "learn_talent", "talent_id": talent_id})
+
+
+func request_reset_talent() -> bool:
+	return _queue_character_action({"action": "reset_talent"})
+
+
+func request_fashion(slot: String, item_id: String) -> bool:
+	if slot.is_empty() or slot.length() > 32 or item_id.length() > 64:
+		return false
+	return _queue_character_action({"action": "fashion", "slot": slot, "item_id": item_id})
+
+
+func request_fashion_show(enabled: bool) -> bool:
+	return _queue_character_action({"action": "fashion_show", "enabled": enabled})
+
+
+func request_guild(guild_id: String) -> bool:
+	if guild_id.length() > 64:
+		return false
+	return _queue_character_action({"action": "guild", "guild_id": guild_id})
+
+
+func request_pk(enabled: bool) -> bool:
+	return _queue_character_action({"action": "pk", "enabled": enabled})
+
+
+func request_artifact(artifact_id: String) -> bool:
+	if artifact_id.length() > 64:
+		return false
+	return _queue_character_action({"action": "artifact", "artifact_id": artifact_id})
+
+
 func _new_request_id() -> String:
 	return Crypto.new().generate_random_bytes(16).hex_encode()
 
@@ -665,6 +748,11 @@ func _pump_action(now: int) -> void:
 		if not _send_pickup(_pickup_drop_id, _pickup_request_id, now):
 			return
 		_pickup_sent = true
+	if not _pending_character.is_empty():
+		var character_action: Dictionary = _pending_character[0]
+		if not _send_inventory(character_action, now):
+			return
+		_pending_character.remove_at(0)
 	if not _pending_inventory.is_empty():
 		var next_action: Dictionary = _pending_inventory[0]
 		if not _send_inventory(next_action, now):
@@ -804,6 +892,11 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 	auto_active = bool(self_state.get("auto", false))
 	self_skill = String(self_state.get("skill", ""))
 	self_skill_cd = int(self_state.get("skill_cd", 0))
+	self_mp = int(self_state.get("mp", 0))
+	self_max_mp = int(self_state.get("max_mp", 0))
+	self_skill_cds = self_state.get("skill_cds", {}) if self_state.get("skill_cds") is Dictionary else {}
+	self_buffs = self_state.get("buffs", []) if self_state.get("buffs") is Array else []
+	self_artifact_cd = int(self_state.get("artifact_cd", 0))
 	var raw_quest: Variant = self_state.get("quest", {})
 	quest = raw_quest if raw_quest is Dictionary else {}
 	_deadline = now + SNAPSHOT_LIMIT_MS
@@ -848,6 +941,67 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 		var skill_cd := int(raw_skill_cd)
 		if skill_cd < 0 or skill_cd > 100000:
 			return -1
+		var mp := 0
+		var max_mp := 0
+		if record.has("max_mp"):
+			var raw_max_mp: Variant = record.get("max_mp")
+			if not raw_max_mp is int and not raw_max_mp is float:
+				return -1
+			max_mp = int(raw_max_mp)
+			if max_mp < 1 or max_mp > 100000:
+				return -1
+			var raw_mp: Variant = record.get("mp", 0)
+			if not raw_mp is int and not raw_mp is float:
+				return -1
+			mp = int(raw_mp)
+			if mp < 0 or mp > max_mp:
+				return -1
+		elif record.has("mp"):
+			return -1
+		var skill_cds: Dictionary = {}
+		if record.has("skill_cds"):
+			var raw_cds: Variant = record.get("skill_cds")
+			if not raw_cds is Dictionary or (raw_cds as Dictionary).size() > 16:
+				return -1
+			for cd_key: Variant in (raw_cds as Dictionary).keys():
+				if not cd_key is String:
+					return -1
+				var cd_skill := String(cd_key)
+				if cd_skill.is_empty() or cd_skill.length() > 64:
+					return -1
+				var cd_value: Variant = (raw_cds as Dictionary)[cd_key]
+				if not cd_value is int and not cd_value is float:
+					return -1
+				var cd_ticks := int(cd_value)
+				if cd_ticks < 0 or cd_ticks > 100000:
+					return -1
+				skill_cds[cd_skill] = cd_ticks
+		var buffs: Array[Dictionary] = []
+		if record.has("buffs"):
+			var raw_buffs: Variant = record.get("buffs")
+			if not raw_buffs is Array or (raw_buffs as Array).size() > 16:
+				return -1
+			for buff_entry: Variant in raw_buffs:
+				if not buff_entry is Dictionary:
+					return -1
+				var buff_id_value: Variant = (buff_entry as Dictionary).get("id")
+				var remaining_value: Variant = (buff_entry as Dictionary).get("remaining_ticks")
+				if not buff_id_value is String or String(buff_id_value).is_empty() or String(buff_id_value).length() > 70:
+					return -1
+				if not remaining_value is int and not remaining_value is float:
+					return -1
+				var remaining := int(remaining_value)
+				if remaining < 1 or remaining > 100000:
+					return -1
+				buffs.append({"id": String(buff_id_value), "remaining_ticks": remaining})
+		var artifact_cd := 0
+		if record.has("artifact_cd"):
+			var raw_artifact_cd: Variant = record.get("artifact_cd")
+			if not raw_artifact_cd is int and not raw_artifact_cd is float:
+				return -1
+			artifact_cd = int(raw_artifact_cd)
+			if artifact_cd < 0 or artifact_cd > 100000:
+				return -1
 		var auto_value: Variant = record.get("auto", false)
 		if not auto_value is bool:
 			return -1
@@ -855,13 +1009,14 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 		if not duel_value is String or String(duel_value).length() > 64:
 			return -1
 		var player_state := {
-			"id": id, "hp": hp, "max_hp": maximum,
+			"id": id, "hp": hp, "max_hp": maximum, "mp": mp, "max_mp": max_mp,
 			"alive": bool(alive_value),
 			"target": String(target_value),
 			"swing": maxi(0, int(record.get("swing", 0))),
 			"respawn": maxi(0, int(record.get("respawn", 0))),
 			"aim_x": float(record.get("aim_x", 0.0)), "aim_z": float(record.get("aim_z", 0.0)),
-			"skill": String(skill_value), "skill_cd": skill_cd, "auto": bool(auto_value),
+			"skill": String(skill_value), "skill_cd": skill_cd, "skill_cds": skill_cds,
+			"buffs": buffs, "artifact_cd": artifact_cd, "auto": bool(auto_value),
 			"duel": String(duel_value),
 		}
 		if record.has("quest"):
@@ -966,10 +1121,42 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			"moon_essence": maxi(0, int(record.get("moon_essence", 0))),
 			"capacity": maxi(0, int(record.get("capacity", 0))),
 			"enhance": maxi(0, int(record.get("enhance", 0))),
+			"crit": false, "title": "", "talent": "", "rank": 0, "buff": "",
+			"duration_ticks": 0, "points": 0, "guild": "", "artifact": "", "mode": "",
+			"pk_value": 0, "enabled": false,
 		}
 		for key in ["item", "drop", "request", "reason", "skill", "quest", "slot"]:
 			if String(parsed[key]).length() > 64:
 				return -1
+		if record.has("crit"):
+			if not record.get("crit") is bool:
+				return -1
+			parsed["crit"] = bool(record.get("crit"))
+		if record.has("enabled"):
+			if not record.get("enabled") is bool:
+				return -1
+			parsed["enabled"] = bool(record.get("enabled"))
+		for field_spec: Variant in [["title", 64], ["talent", 64], ["buff", 70], ["guild", 64],
+				["artifact", 64], ["mode", 16]]:
+			var spec: Array = field_spec
+			var field_name := String(spec[0])
+			if record.has(field_name):
+				var field_value: Variant = record.get(field_name)
+				if not field_value is String or String(field_value).length() > int(spec[1]):
+					return -1
+				parsed[field_name] = String(field_value)
+		for int_spec: Variant in [["rank", 0, 100], ["duration_ticks", 0, 100000], ["points", 0, 100000],
+				["pk_value", 0, 1000000]]:
+			var ispec: Array = int_spec
+			var int_name := String(ispec[0])
+			if record.has(int_name):
+				var int_value: Variant = record.get(int_name)
+				if not int_value is int and not int_value is float:
+					return -1
+				var parsed_int := int(int_value)
+				if parsed_int < int(ispec[1]) or parsed_int > int(ispec[2]):
+					return -1
+				parsed[int_name] = parsed_int
 		var raw_items: Variant = record.get("items", [])
 		if not raw_items is Array or (raw_items as Array).size() > 32:
 			return -1
@@ -1199,11 +1386,154 @@ func _accept_growth(raw: Variant) -> Dictionary:
 	else:
 		if String(equipment.get("weapon", "")) != equipped:
 			return {}
+	var max_mp := 0
+	if growth.has("max_mp"):
+		var raw_max_mp: Variant = growth.get("max_mp")
+		if not raw_max_mp is int and not raw_max_mp is float:
+			return {}
+		max_mp = int(raw_max_mp)
+		if max_mp < 1 or max_mp > 100000:
+			return {}
+	var stats: Dictionary = {}
+	if growth.has("stats"):
+		var parsed_stats: Variant = _parse_int_map_strict(growth.get("stats"), CHARACTER_STAT_KEYS,
+			CHARACTER_STAT_KEYS.size(), -1000000, 1000000)
+		if not parsed_stats is Dictionary:
+			return {}
+		stats = parsed_stats
+	var breakdown: Dictionary = {}
+	if growth.has("breakdown"):
+		var raw_breakdown: Variant = growth.get("breakdown")
+		if not raw_breakdown is Dictionary or (raw_breakdown as Dictionary).size() > CHARACTER_STAT_KEYS.size():
+			return {}
+		for stat_key: Variant in (raw_breakdown as Dictionary).keys():
+			if not stat_key is String or not CHARACTER_STAT_KEYS.has(String(stat_key)):
+				return {}
+			var raw_sources: Variant = (raw_breakdown as Dictionary)[stat_key]
+			if not raw_sources is Dictionary or (raw_sources as Dictionary).size() > BREAKDOWN_SOURCES.size():
+				return {}
+			var sources: Dictionary = {}
+			for source_key: Variant in (raw_sources as Dictionary).keys():
+				if not source_key is String or not BREAKDOWN_SOURCES.has(String(source_key)):
+					return {}
+				var source_value: Variant = (raw_sources as Dictionary)[source_key]
+				if not source_value is int and not source_value is float:
+					return {}
+				var source_int := int(source_value)
+				if source_int < -1000000 or source_int > 1000000:
+					return {}
+				sources[String(source_key)] = source_int
+			breakdown[String(stat_key)] = sources
+	var appearance: Dictionary = {}
+	if growth.has("appearance"):
+		var parsed_appearance: Variant = _parse_string_map_strict(growth.get("appearance"),
+			EQUIPMENT_SLOTS, EQUIPMENT_SLOTS.size(), 64, false)
+		if not parsed_appearance is Dictionary:
+			return {}
+		appearance = parsed_appearance
+	var learned_skills: Dictionary = {}
+	if growth.has("skills"):
+		var parsed_skills: Variant = _parse_int_map_strict(growth.get("skills"), [], 64, 1, 100)
+		if not parsed_skills is Dictionary:
+			return {}
+		learned_skills = parsed_skills
+	var skill_points := 0
+	if growth.has("skill_points"):
+		var raw_skill_points: Variant = growth.get("skill_points")
+		if not raw_skill_points is int and not raw_skill_points is float:
+			return {}
+		skill_points = int(raw_skill_points)
+		if skill_points < 0 or skill_points > 10000:
+			return {}
+	var quickbar: Array = []
+	if growth.has("quickbar"):
+		var parsed_quickbar: Variant = _parse_string_array_strict(growth.get("quickbar"), 8, 64, true)
+		if not parsed_quickbar is Array:
+			return {}
+		quickbar = parsed_quickbar
+	var titles: Array = []
+	if growth.has("titles"):
+		var parsed_titles: Variant = _parse_string_array_strict(growth.get("titles"), 64, 64, false)
+		if not parsed_titles is Array:
+			return {}
+		titles = parsed_titles
+	var title := ""
+	if growth.has("title"):
+		var raw_title: Variant = growth.get("title")
+		if not raw_title is String or String(raw_title).length() > 64:
+			return {}
+		title = String(raw_title)
+	var talents: Dictionary = {}
+	if growth.has("talents"):
+		var parsed_talents: Variant = _parse_int_map_strict(growth.get("talents"), [], 64, 1, 100)
+		if not parsed_talents is Dictionary:
+			return {}
+		talents = parsed_talents
+	var talent_points := 0
+	if growth.has("talent_points"):
+		var raw_talent_points: Variant = growth.get("talent_points")
+		if not raw_talent_points is int and not raw_talent_points is float:
+			return {}
+		talent_points = int(raw_talent_points)
+		if talent_points < 0 or talent_points > 10000:
+			return {}
+	var talent_points_total := 0
+	if growth.has("talent_points_total"):
+		var raw_talent_total: Variant = growth.get("talent_points_total")
+		if not raw_talent_total is int and not raw_talent_total is float:
+			return {}
+		talent_points_total = int(raw_talent_total)
+		if talent_points_total < 0 or talent_points_total > 10000:
+			return {}
+	var fashion: Dictionary = {}
+	if growth.has("fashion"):
+		var parsed_fashion: Variant = _parse_string_map_strict(growth.get("fashion"),
+			EQUIPMENT_SLOTS, EQUIPMENT_SLOTS.size(), 64, false)
+		if not parsed_fashion is Dictionary:
+			return {}
+		fashion = parsed_fashion
+	var fashion_show := true
+	if growth.has("fashion_show"):
+		var raw_fashion_show: Variant = growth.get("fashion_show")
+		if not raw_fashion_show is bool:
+			return {}
+		fashion_show = bool(raw_fashion_show)
+	var guild := ""
+	if growth.has("guild"):
+		var raw_guild: Variant = growth.get("guild")
+		if not raw_guild is String or String(raw_guild).length() > 64:
+			return {}
+		guild = String(raw_guild)
+	var pk_mode := "peace"
+	if growth.has("pk_mode"):
+		var raw_pk_mode: Variant = growth.get("pk_mode")
+		if not raw_pk_mode is String or not (String(raw_pk_mode) in ["peace", "free"]):
+			return {}
+		pk_mode = String(raw_pk_mode)
+	var pk_value := 0
+	if growth.has("pk_value"):
+		var raw_pk_value: Variant = growth.get("pk_value")
+		if not raw_pk_value is int and not raw_pk_value is float:
+			return {}
+		pk_value = int(raw_pk_value)
+		if pk_value < 0 or pk_value > 1000000:
+			return {}
+	var artifact := ""
+	if growth.has("artifact"):
+		var raw_artifact: Variant = growth.get("artifact")
+		if not raw_artifact is String or String(raw_artifact).length() > 64:
+			return {}
+		artifact = String(raw_artifact)
 	return {
 		"level": level, "xp": xp, "xp_next": xp_next, "attack": attack,
-		"defense": defense, "max_hp": max_hp, "equipped": equipped,
-		"equipment": equipment, "bag": bag, "currencies": currencies,
-		"bag_capacity": bag_capacity,
+		"defense": defense, "max_hp": max_hp, "max_mp": max_mp, "equipped": equipped,
+		"equipment": equipment, "appearance": appearance, "bag": bag, "currencies": currencies,
+		"bag_capacity": bag_capacity, "stats": stats, "breakdown": breakdown,
+		"skills": learned_skills, "skill_points": skill_points, "quickbar": quickbar,
+		"titles": titles, "title": title, "talents": talents,
+		"talent_points": talent_points, "talent_points_total": talent_points_total,
+		"fashion": fashion, "fashion_show": fashion_show, "guild": guild,
+		"pk_mode": pk_mode, "pk_value": pk_value, "artifact": artifact,
 	}
 
 
@@ -1231,7 +1561,25 @@ func _accept_growth_brief(raw: Variant) -> Dictionary:
 		if asset_item.is_empty() or asset_item.length() > 64:
 			return {}
 		gear[key] = asset_item
-	return {"level": level, "item": item, "gear": gear}
+	var title := ""
+	if growth.has("title"):
+		var raw_title: Variant = growth.get("title")
+		if not raw_title is String or String(raw_title).length() > 64:
+			return {}
+		title = String(raw_title)
+	var guild := ""
+	if growth.has("guild"):
+		var raw_guild: Variant = growth.get("guild")
+		if not raw_guild is String or String(raw_guild).length() > 64:
+			return {}
+		guild = String(raw_guild)
+	var pk_mode := "peace"
+	if growth.has("pk_mode"):
+		var raw_pk_mode: Variant = growth.get("pk_mode")
+		if not raw_pk_mode is String or not (String(raw_pk_mode) in ["peace", "free"]):
+			return {}
+		pk_mode = String(raw_pk_mode)
+	return {"level": level, "item": item, "gear": gear, "title": title, "guild": guild, "pk_mode": pk_mode}
 
 func _retry(now: int) -> void:
 	_socket = null
@@ -1255,6 +1603,7 @@ func _reject(code: String) -> void:
 	_pending_seen = ""
 	_pending_sort = false
 	_pending_inventory.clear()
+	_pending_character.clear()
 	_inflight_ops.clear()
 	_pending_skill = ""
 	_pending_interact = ""
@@ -1280,12 +1629,18 @@ func _clear_state() -> void:
 	auto_active = false
 	self_skill = ""
 	self_skill_cd = 0
+	self_mp = 0
+	self_max_mp = 0
+	self_skill_cds = {}
+	self_buffs = []
+	self_artifact_cd = 0
 	quest = {}
 	bulletin = {"announcements": [], "events": []}
 	ack_action_seq = 0
 	_attack_sent_held = false
 	_attack_tap = false
 	_pending_inventory.clear()
+	_pending_character.clear()
 	_pending_sort = false
 	_pending_lock = ""
 	_pending_seen = ""
@@ -1300,3 +1655,61 @@ func _set_state(next: State) -> void:
 	if state != next:
 		state = next
 		state_changed.emit()
+
+
+func _parse_int_map_strict(raw: Variant, allowed: Array, max_size: int, min_value: int, max_value: int) -> Variant:
+	if not raw is Dictionary or (raw as Dictionary).size() > max_size:
+		return null
+	var out: Dictionary = {}
+	for key: Variant in (raw as Dictionary).keys():
+		if not key is String:
+			return null
+		var key_text := String(key)
+		if key_text.is_empty() or key_text.length() > 64:
+			return null
+		if not allowed.is_empty() and not allowed.has(key_text):
+			return null
+		var value: Variant = (raw as Dictionary)[key]
+		if not value is int and not value is float:
+			return null
+		var ivalue := int(value)
+		if ivalue < min_value or ivalue > max_value:
+			return null
+		out[key_text] = ivalue
+	return out
+
+
+func _parse_string_map_strict(raw: Variant, allowed: Array, max_size: int, max_length: int, allow_empty: bool) -> Variant:
+	if not raw is Dictionary or (raw as Dictionary).size() > max_size:
+		return null
+	var out: Dictionary = {}
+	for key: Variant in (raw as Dictionary).keys():
+		if not key is String:
+			return null
+		var key_text := String(key)
+		if key_text.is_empty() or key_text.length() > 64:
+			return null
+		if not allowed.is_empty() and not allowed.has(key_text):
+			return null
+		var value: Variant = (raw as Dictionary)[key]
+		if not value is String:
+			return null
+		var text := String(value)
+		if (not allow_empty and text.is_empty()) or text.length() > max_length:
+			return null
+		out[key_text] = text
+	return out
+
+
+func _parse_string_array_strict(raw: Variant, max_size: int, max_length: int, allow_empty: bool) -> Variant:
+	if not raw is Array or (raw as Array).size() > max_size:
+		return null
+	var out: Array[String] = []
+	for entry: Variant in raw:
+		if not entry is String:
+			return null
+		var text := String(entry)
+		if (not allow_empty and text.is_empty()) or text.length() > max_length:
+			return null
+		out.append(text)
+	return out
