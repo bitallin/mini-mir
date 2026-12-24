@@ -11,6 +11,8 @@ const TELEGRAPH_SHADER = preload("res://combat/combat_telegraph.gdshader")
 const RING_TELEGRAPH_SHADER = preload("res://combat/combat_telegraph_ring.gdshader")
 const SLASH_SHADER = preload("res://combat/combat_slash.gdshader")
 const RING_SHADER = preload("res://combat/combat_ring.gdshader")
+const SKILL_FX = preload("res://combat/combat_skill_fx.gd")
+const SKILL_FX_SHADER = preload("res://combat/combat_skill_fx.gdshader")
 const UI = preload("res://combat/combat_ui.gd")
 const LEGACY_STYLE_PATH := "res://generated/map_style.json"
 const LEGACY_MINIMAP_PATH := "res://generated/minimap_nightfall_ashroad.png"
@@ -90,11 +92,15 @@ var _has_gate := false
 var _azimuth := 0.0
 var _sparks: Array[Dictionary] = []
 var _slashes: Array[Dictionary] = []
+var _pending_fx: Array[Dictionary] = []
+var _skill_fx: Array[Dictionary] = []
+var _self_auras: Dictionary = {}
 var _fx_counter := 0
 var _spark_mesh: BoxMesh
 var _spark_material: StandardMaterial3D
 var _spark_multimesh: MultiMesh
 var _slash_mesh: QuadMesh
+var _skill_fx_mesh: QuadMesh
 var _elapsed := 0.0
 var _safe_polygon: Array = []
 var _debug_events: Array[Dictionary] = []
@@ -500,6 +506,8 @@ func _build_fx() -> void:
 	_slash_mesh.size = Vector2(2.0, 2.0)
 	_ring_mesh = QuadMesh.new()
 	_ring_mesh.size = Vector2(2.0, 2.0)
+	_skill_fx_mesh = QuadMesh.new()
+	_skill_fx_mesh.size = Vector2(2.0, 2.0)
 
 
 func _build_audio_and_hud() -> void:
@@ -783,6 +791,9 @@ func _character_notice(text: String, tint: Color, banner := false) -> void:
 func _on_buff_event(source: String, target: String, event: Dictionary) -> void:
 	var buff_id := String(event.get("buff", ""))
 	var reason := String(event.get("reason", ""))
+	if reason == "consumed":
+		# The fire-blade detonation is rendered by skill_proc(reason=fire_blade).
+		return
 	var buffs: Variant = character_def.get("buffs", {})
 	var definition: Dictionary = {}
 	if buffs is Dictionary and (buffs as Dictionary).get(buff_id) is Dictionary:
@@ -800,6 +811,18 @@ func _on_buff_event(source: String, target: String, event: Dictionary) -> void:
 			hud.add_float(display + Vector3.UP * 2.25, text, accent, kind != "debuff")
 			if hud.bag_open():
 				hud.notify_bag(text, accent)
+			if buff_id == "buff.fire_blade":
+				_spawn_skill_burst(display, SKILL_FX.BURST_FIRE, 1.1, 0.48, SKILL_FX.visual("skill.fire_sword"), 6)
+				audio.play("warrior_fire_sword", -2.0)
+			elif buff_id == "buff.iron_vow":
+				_spawn_skill_burst(display, SKILL_FX.BURST_WARD, 1.35, 0.52, SKILL_FX.visual("skill.iron_vow"), 6)
+				audio.play("warrior_iron_vow", -2.0)
+	elif not target.is_empty() and monsters.has(target) and reason != "expired" and reason != "cleared":
+		var display := _actor_world(target)
+		var height := float(monsters[target]["actor"].height_m)
+		hud.add_float(display + Vector3.UP * (height + 0.45), buff_name, accent)
+		var debuff_visual := {"tint_a": accent, "tint_b": Color("#ffe0c8"), "accent": accent}
+		_spawn_skill_burst(display, SKILL_FX.BURST_WARD, 0.9, 0.34, debuff_visual, 0)
 	elif not target.is_empty() and players.has(target) and reason != "expired" and reason != "cleared":
 		var display := _actor_world(target)
 		hud.add_float(display + Vector3.UP * 2.1, buff_name, accent)
@@ -926,6 +949,7 @@ func _clear_entities() -> void:
 		if is_instance_valid(ring_node):
 			ring_node.queue_free()
 	_rings.clear()
+	_clear_skill_fx()
 	_focus_id = ""
 	_self_prev = {}
 	_self_hp_prev = -1
@@ -1108,9 +1132,14 @@ func _apply_snapshot(first: bool) -> void:
 	var facing_vec := Vector2(float(self_state.get("aim_x", 1.0)), float(self_state.get("aim_z", 0.0)))
 	if players.has(self_id):
 		facing_vec = players[self_id]["facing"]
-	hud.set_self_state(self_state, int(combat_def.get("player", {}).get("swing_ticks", 18)),
+	var self_swing_max := int(combat_def.get("player", {}).get("swing_ticks", 18))
+	var self_cast := _character_skill(String(self_state.get("skill", "")))
+	if not self_cast.is_empty():
+		self_swing_max = maxi(1, int(self_cast.get("cast_ticks", self_swing_max)))
+	hud.set_self_state(self_state, self_swing_max,
 		int(combat_def.get("player", {}).get("respawn_ticks", 60)),
 		_self_world_xz(), facing_vec, _point_in_polygon(_self_world_xz().x, _self_world_xz().y, _safe_polygon))
+	_sync_self_auras(self_state)
 
 
 func _update_player_transition(id: String, entry: Dictionary, first: bool) -> void:
@@ -1139,8 +1168,24 @@ func _update_player_transition(id: String, entry: Dictionary, first: bool) -> vo
 		if aim.length_squared() > 0.01:
 			entry["facing"] = aim.normalized()
 			actor.snap_facing(entry["facing"])
-		var cycle := maxf(0.1, float(combat_def.get("player", {}).get("swing_ticks", 18)) * 0.05)
+		var swing_skill := String(state.get("skill", ""))
+		var skill_def := _character_skill(swing_skill)
+		var cast_ticks := float(combat_def.get("player", {}).get("swing_ticks", 18))
+		if not skill_def.is_empty():
+			cast_ticks = maxf(1.0, float(skill_def.get("cast_ticks", cast_ticks)))
+		var cycle := maxf(0.1, cast_ticks * 0.05)
 		actor.play_action(PLAYER_ANIM, actor.action_length(PLAYER_ANIM) / cycle)
+		var effect := String(skill_def.get("effect", "damage"))
+		var shape := String(skill_def.get("shape", "cone"))
+		if effect != "toggle" and effect != "buff" and effect != "imbue":
+			var lunge_dist := 0.22
+			if shape == "line":
+				lunge_dist = 0.36
+			elif shape == "dash":
+				lunge_dist = 0.0
+			if swing_skill == "skill.sky_cleave":
+				lunge_dist = 0.44
+			actor.lunge(lunge_dist, maxf(0.12, minf(cycle * 0.72, 0.9)))
 	if id == self_id and not alive:
 		_focus_id = ""
 	entry["alive"] = alive
@@ -1466,7 +1511,8 @@ func _handle_events() -> void:
 			"swing":
 				_on_swing(source, target, point, aim)
 			"hit":
-				_on_hit(source, target, amount, point, bool(event.get("crit", false)))
+				_on_hit(source, target, amount, point, bool(event.get("crit", false)),
+					String(event.get("skill", "")), String(event.get("reason", "")))
 			"miss":
 				if source == self_id:
 					var self_display := _actor_world(self_id)
@@ -1583,6 +1629,13 @@ func _handle_events() -> void:
 				_on_levelup(source, int(event.get("level", 0)))
 			"skill_swing":
 				_on_skill_swing(source, target, point, aim, amount, String(event.get("skill", "")))
+			"skill_proc":
+				_on_skill_proc(source, target, amount, point,
+					bool(event.get("crit", false)), String(event.get("skill", "")), String(event.get("reason", "")))
+			"skill_toggle":
+				_on_skill_toggle(source, String(event.get("skill", "")), bool(event.get("enabled", false)), point)
+			"stun":
+				_on_stun_event(source, target, point, String(event.get("skill", "")), int(event.get("duration_ticks", 0)))
 			"auto":
 				_on_auto_event(source, String(event.get("reason", "")))
 			"talk":
@@ -1854,8 +1907,8 @@ func _on_auto_event(source: String, reason: String) -> void:
 			audio.play("tap", -5.0)
 
 
-func _on_skill_swing(source: String, target: String, _point: Vector3, aim: Vector2, _amount: int,
-		_skill_id: String) -> void:
+func _on_skill_swing(source: String, target: String, point: Vector3, aim: Vector2, _amount: int,
+		skill_id: String) -> void:
 	if not players.has(source):
 		return
 	if source == self_id and not target.is_empty() and monsters.has(target):
@@ -1863,17 +1916,394 @@ func _on_skill_swing(source: String, target: String, _point: Vector3, aim: Vecto
 	var entry: Dictionary = players[source]
 	var display: Vector3 = entry["display"]
 	var dir := aim
-	if dir.length_squared() < 0.01 and players.has(source):
+	if dir.length_squared() < 0.01:
 		dir = entry.get("facing", Vector2(1, 0))
 	if dir.length_squared() > 0.01:
 		dir = dir.normalized()
 		entry["facing"] = dir
 	else:
 		dir = Vector2(1, 0)
-	_spawn_slash(Vector3(display.x, 0.0, display.z), dir, 2.75)
-	_spawn_ring(Vector3(display.x, 0.0, display.z), Color("#ff9d52"), 0.75, 3.7, 0.42, true, 0.14)
-	audio.play("swing", 0.0 if source == self_id else -7.0)
-	audio.play("ready", -8.0)
+	var skill_def := _character_skill(skill_id)
+	var visual := SKILL_FX.visual(skill_id)
+	var effect := String(skill_def.get("effect", "damage"))
+	var impact_ticks := int(skill_def.get("impact_ticks", 6))
+	# Server convention: impact_ticks counts ticks from cast start to the hit;
+	# the remaining cast ticks are recovery.
+	var delay := clampf(float(maxi(0, impact_ticks)) * 0.05, 0.0, 3.0)
+	var origin := Vector3(display.x, 0.0, display.z)
+	if point.distance_to(origin) <= 4.0:
+		origin = Vector3(point.x, 0.0, point.z)
+	var self_cast := source == self_id
+	var cast_sfx := String(visual.get("cast_sfx", ""))
+	var play_volume := 0.0 if self_cast else -7.0
+	if cast_sfx.is_empty() and (effect == "damage" or effect == "dash"):
+		cast_sfx = "swing"
+		play_volume -= 4.0
+	if not cast_sfx.is_empty():
+		audio.play(cast_sfx, play_volume)
+	if effect == "dash":
+		# The rush lane is laid down at cast start while the server advances the
+		# dash; the burst and hit feedback follow at impact.
+		var dash_dist := float(skill_def.get("dash_distance_m", 3.2))
+		var dash_width := maxf(0.8, float(skill_def.get("dash_hit_radius_m", 1.3)) * 0.9)
+		var center := origin + Vector3(dir.x, 0.0, dir.y) * dash_dist * 0.5
+		_spawn_skill_quad(SKILL_FX.MODE_LINE, SKILL_FX.LINE_DASH, center, dir, dash_width, dash_dist * 0.5,
+			{"length_m": dash_dist, "width_m": dash_width}, 0.78, 0.0, visual)
+		_spawn_fx_sparks_along(origin, dir, dash_dist * 0.7, 5)
+	if effect == "toggle" or effect == "buff" or effect == "imbue":
+		return
+	var pending := {
+		"delay": delay, "source": source, "origin": origin, "aim": dir,
+		"skill_id": skill_id, "target": target, "self_cast": self_cast, "visual": visual,
+	}
+	if delay <= 0.001:
+		_launch_skill_impact(pending)
+	else:
+		_pending_fx.append(pending)
+
+
+func _launch_skill_impact(pending: Dictionary) -> void:
+	var source := String(pending.get("source", ""))
+	var skill_id := String(pending.get("skill_id", ""))
+	var skill_def := _character_skill(skill_id)
+	var visual: Dictionary = pending.get("visual", {})
+	var dir: Vector2 = pending.get("aim", Vector2(1, 0))
+	var origin: Vector3 = pending.get("origin", Vector3.ZERO)
+	if players.has(source):
+		var display: Vector3 = players[source]["display"]
+		origin = Vector3(display.x, 0.0, display.z)
+	var effect := String(skill_def.get("effect", "damage"))
+	var shape := String(skill_def.get("shape", "cone"))
+	var life := float(visual.get("life", 0.32))
+	var self_cast := bool(pending.get("self_cast", false))
+	var forward := Vector3(dir.x, 0.0, dir.y)
+	if effect == "damage" and shape == "line":
+		var range_m := float(skill_def.get("range_m", 3.0))
+		var width := float(skill_def.get("line_width_m", 0.9))
+		var style := int(visual.get("style", SKILL_FX.LINE_PIERCE))
+		var center := origin + forward * range_m * 0.5
+		var params := {"length_m": range_m, "width_m": width}
+		_spawn_skill_quad(SKILL_FX.MODE_LINE, style, center, dir, width * 1.35, range_m * 0.5, params, life, 0.0, visual)
+		if skill_id == "skill.sky_cleave":
+			_spawn_skill_burst(origin, SKILL_FX.BURST_WARD, float(visual.get("burst_radius", 1.6)), 0.55, visual, 0)
+			_spawn_fx_sparks_along(origin, dir, range_m * 0.6, int(visual.get("sparks", 8)))
+			_spawn_ring(origin, Color("#ffd58a"), 0.7, 3.8, 0.42, true, 0.16)
+		elif skill_id == "skill.sun_chase":
+			var far := origin + forward * range_m * 0.88
+			var far_radius := float(visual.get("burst_radius", 1.5))
+			_spawn_skill_quad(SKILL_FX.MODE_BURST, SKILL_FX.BURST_FIRE, far, dir, far_radius * 1.16, far_radius * 1.16,
+				{"radius_m": far_radius, "inner_ratio": 0.2}, 0.62, 0.0, visual)
+			_spawn_fx_sparks_along(origin, dir, range_m * 0.85, int(visual.get("sparks", 8)))
+		else:
+			_spawn_fx_sparks_along(origin, dir, range_m * 0.75, int(visual.get("sparks", 5)))
+			_spawn_skill_burst(origin, SKILL_FX.BURST_WARD, 0.85, 0.28,
+				{"tint_a": visual.get("tint_a", Color("#9fd8ff")), "tint_b": visual.get("tint_b", Color("#ffffff")), "accent": visual.get("accent", Color("#3577b8"))}, 0)
+	elif effect == "damage":
+		var range_m := float(skill_def.get("range_m", 2.2))
+		var half_angle_deg := float(skill_def.get("half_angle_deg", 70.0))
+		var style := int(visual.get("style", SKILL_FX.ARC_SWEEP))
+		var extent := range_m * 1.10
+		var params := {"range_m": range_m, "half_angle": deg_to_rad(half_angle_deg), "inner_ratio": 0.28}
+		_spawn_skill_quad(SKILL_FX.MODE_ARC, style, origin, dir, extent, extent, params, life, 0.0, visual)
+		var burst_style := SKILL_FX.BURST_FIRE if skill_id == "skill.flame_wheel" else SKILL_FX.BURST_WARD
+		var burst_radius := float(visual.get("burst_radius", 1.05))
+		_spawn_skill_burst(origin, burst_style, burst_radius, 0.34, visual, 0)
+		_spawn_fx_sparks_along(origin, dir, range_m * 0.72, int(visual.get("sparks", 5)))
+	elif effect == "dash":
+		var radius := float(visual.get("burst_radius", 1.5))
+		_spawn_skill_burst(origin, SKILL_FX.BURST_FIRE, radius, 0.56, visual, 0)
+		_spawn_ring(origin, Color("#ffb066"), 0.6, radius * 2.4, 0.52, true, 0.12)
+		_spawn_fx_sparks_along(origin, dir, 1.2, int(visual.get("sparks", 8)))
+		if players.has(source) and is_instance_valid(players[source].get("actor")):
+			(players[source]["actor"] as Node3D).call("lunge", 1.7, 0.2)
+	var impact_sfx := String(visual.get("impact_sfx", ""))
+	if not impact_sfx.is_empty():
+		audio.play(impact_sfx, 0.0 if self_cast else -7.0)
+	var shake := float(visual.get("shake", 0.0))
+	if shake > 0.0 and self_cast:
+		_shake_camera(shake)
+
+
+func _on_skill_proc(source: String, target: String, amount: int, point: Vector3, crit: bool,
+		skill_id: String, reason: String) -> void:
+	var visual := SKILL_FX.visual(skill_id)
+	var display := point
+	var height := 1.2
+	var direction := Vector2(1, 0)
+	if players.has(source) and (monsters.has(target) or players.has(target)):
+		var origin := _actor_world(source)
+		var target_pos := _actor_world(target)
+		var delta := Vector2(target_pos.x - origin.x, target_pos.z - origin.z)
+		if delta.length_squared() > 0.01:
+			direction = delta.normalized()
+	if monsters.has(target):
+		var entry: Dictionary = monsters[target]
+		display = entry["display"]
+		height = float(entry["actor"].height_m)
+		entry["actor"].kick_recoil(1.7 if reason == "fire_blade" else 1.35)
+	else:
+		display = _actor_world(target)
+	var self_cast := source == self_id
+	if reason == "fire_blade":
+		var radius := 1.8
+		var fire_src := _character_skill("skill.fire_sword")
+		if not fire_src.is_empty():
+			radius = float(fire_src.get("imbue_radius_m", 1.8))
+		var fire_visual := SKILL_FX.visual("skill.fire_sword")
+		_spawn_skill_burst(Vector3(display.x, 0.0, display.z), SKILL_FX.BURST_FIRE, radius, 0.58, fire_visual, 0)
+		_spawn_ring(Vector3(display.x, 0.0, display.z), Color("#ff9a3c"), 0.6, radius * 2.15, 0.5, true, 0.2)
+		var bursts := 2 if low else 3
+		for _i in bursts:
+			_spawn_sparks(Vector3(display.x, 0.75, display.z))
+		audio.play("warrior_fire_burst", 0.0 if self_cast else -7.0)
+		if self_cast:
+			_shake_camera(0.16)
+		hud.add_float(display + Vector3.UP * (height + 0.45),
+			("烈焰暴击 -%d" if crit else "烈焰引爆 -%d") % amount, Color("#ff8f4a"), true)
+	else:
+		var arc_life := float(visual.get("life", 0.24))
+		var range_m := 1.25
+		_spawn_skill_quad(SKILL_FX.MODE_ARC, int(visual.get("style", SKILL_FX.ARC_SWEEP)),
+			Vector3(display.x, 0.0, display.z), direction, range_m * 1.1, range_m * 1.1,
+			{"range_m": range_m, "half_angle": deg_to_rad(110.0), "inner_ratio": 0.32}, arc_life, 0.0, visual)
+		_spawn_sparks(Vector3(display.x, 0.8, display.z))
+		var proc_sfx := String(visual.get("proc_sfx", ""))
+		if not proc_sfx.is_empty():
+			audio.play(proc_sfx, 0.0 if self_cast else -8.0)
+		hud.add_float(display + Vector3.UP * (height + 0.4),
+			("攻杀暴击 -%d" if crit else "攻杀 -%d") % amount, Color("#ffb066"), true)
+	if source == self_id and monsters.has(target):
+		_focus_id = target
+
+
+func _on_skill_toggle(source: String, skill_id: String, enabled: bool, _point: Vector3) -> void:
+	if not players.has(source):
+		return
+	var skill_def := _character_skill(skill_id)
+	var visual := SKILL_FX.visual(skill_id)
+	var display := _actor_world(source)
+	var pos := Vector3(display.x, 0.0, display.z)
+	if enabled:
+		_spawn_skill_burst(pos, SKILL_FX.BURST_WARD, float(visual.get("burst_radius", 1.4)), 0.55, visual, 0)
+		_spawn_ring(pos, Color("#ff9a5c"), 0.9, 3.4, 0.55, true, 0.18)
+		for _i in (1 if low else 2):
+			_spawn_sparks(Vector3(display.x, 0.9, display.z))
+	else:
+		_spawn_ring(pos, Color("#8ee6d1"), 2.6, 0.6, 0.32, false, 0.0)
+	var self_cast := source == self_id
+	audio.play("warrior_trance", (0.0 if enabled else -3.0) + (0.0 if self_cast else -8.0))
+	var skill_name := String(skill_def.get("display_name", skill_id))
+	var text := "%s · %s" % [skill_name, "开启" if enabled else "解除"]
+	if self_cast:
+		hud.add_float(display + Vector3.UP * 2.3, text, Color("#ffbe7a") if enabled else Color("#c8b79b"), enabled)
+		if hud.bag_open():
+			hud.notify_bag(text, Color("#ffbe7a") if enabled else Color("#c8b79b"))
+	else:
+		var height := float(players[source]["actor"].height_m)
+		hud.add_float(display + Vector3.UP * (height + 0.5), text, Color("#ffbe7a") if enabled else Color("#c8b79b"))
+
+
+func _on_stun_event(source: String, target: String, _point: Vector3, _skill_id: String, duration_ticks: int) -> void:
+	if not monsters.has(target):
+		return
+	var display := _actor_world(target)
+	var height := float(monsters[target]["actor"].height_m)
+	var stun_visual := {"tint_a": Color("#ffe08a"), "tint_b": Color("#ffffff"), "accent": Color("#d99a2b")}
+	_spawn_skill_burst(Vector3(display.x, 0.0, display.z), SKILL_FX.BURST_WARD, 1.05, 0.4, stun_visual, 0)
+	_spawn_ring(Vector3(display.x, 0.0, display.z), Color("#ffe08a"), 0.5, 2.2, 0.34, true, 0.15)
+	hud.add_float(display + Vector3.UP * (height + 0.5), "眩晕" if duration_ticks > 0 else "打断", Color("#ffe08a"), true)
+	audio.play("warrior_stun", 0.0 if source == self_id else -8.0)
+
+
+func _spawn_skill_quad(mode: int, style: int, center: Vector3, dir: Vector2, half_w: float, half_len: float,
+		params: Dictionary, life: float, delay: float, visual: Dictionary) -> void:
+	if _skill_fx_mesh == null:
+		return
+	var node := MeshInstance3D.new()
+	node.mesh = _skill_fx_mesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = SKILL_FX_SHADER
+	var seed_value := float(_fx_counter % 97) * 0.37 + 0.13
+	_fx_counter += 1
+	material.set_shader_parameter("mode", mode)
+	material.set_shader_parameter("style", style)
+	material.set_shader_parameter("age", 0.0)
+	material.set_shader_parameter("time", _elapsed)
+	material.set_shader_parameter("seed", seed_value)
+	material.set_shader_parameter("low_quality", 1.0 if low else 0.0)
+	material.set_shader_parameter("intensity", 1.0)
+	material.set_shader_parameter("tint_a", visual.get("tint_a", Color("#ffb066")))
+	material.set_shader_parameter("tint_b", visual.get("tint_b", Color("#fff0c8")))
+	material.set_shader_parameter("accent", visual.get("accent", Color("#b8451c")))
+	for key: Variant in params.keys():
+		if String(key) == "life":
+			continue
+		material.set_shader_parameter(String(key), params[key])
+	node.material_override = material
+	var d := dir.normalized() if dir.length_squared() > 0.001 else Vector2(1.0, 0.0)
+	var basis := Basis()
+	basis.x = Vector3(-d.y, 0.0, d.x) * half_w
+	basis.y = Vector3(d.x, 0.0, d.y) * half_len
+	basis.z = Vector3(0.0, 1.0, 0.0)
+	var height := 0.075 + 0.006 * float(_skill_fx.size() % 4)
+	node.transform = Transform3D(basis, Vector3(center.x, center.y + height, center.z))
+	node.visible = delay <= 0.0001
+	add_child(node)
+	_skill_fx.append({
+		"node": node, "mat": material, "age": 0.0, "life": maxf(0.05, life),
+		"delay": maxf(0.0, delay), "seed": seed_value, "mode": mode,
+	})
+
+
+func _spawn_skill_burst(center: Vector3, style: int, radius: float, life: float, visual: Dictionary, sparks: int) -> void:
+	var safe_radius := maxf(0.2, radius)
+	_spawn_skill_quad(SKILL_FX.MODE_BURST, style, Vector3(center.x, 0.0, center.z), Vector2(1.0, 0.0),
+		safe_radius * 1.16, safe_radius * 1.16, {"radius_m": safe_radius, "inner_ratio": 0.2}, life, 0.0, visual)
+	if sparks > 0:
+		var bursts := clampi(int(ceil(float(sparks) / 7.0)), 1, 2)
+		for _i in bursts:
+			_spawn_sparks(Vector3(center.x, center.y + 0.75, center.z))
+
+
+func _spawn_fx_sparks_along(origin: Vector3, dir: Vector2, distance: float, count: int) -> void:
+	var bursts := clampi(int(ceil(float(count) / 6.0)), 1, 3)
+	for index in bursts:
+		var t := (float(index) + 0.5) / float(bursts)
+		var point := origin + Vector3(dir.x, 0.0, dir.y) * distance * t + Vector3.UP * 0.75
+		_spawn_sparks(point)
+
+
+func _make_aura_node(style: int, radius: float, visual: Dictionary) -> Dictionary:
+	if _skill_fx_mesh == null:
+		return {}
+	var node := MeshInstance3D.new()
+	node.mesh = _skill_fx_mesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = SKILL_FX_SHADER
+	var seed_value := float(_fx_counter % 97) * 0.37 + 0.21
+	_fx_counter += 1
+	material.set_shader_parameter("mode", SKILL_FX.MODE_AURA)
+	material.set_shader_parameter("style", style)
+	material.set_shader_parameter("age", 0.0)
+	material.set_shader_parameter("time", _elapsed)
+	material.set_shader_parameter("seed", seed_value)
+	material.set_shader_parameter("low_quality", 1.0 if low else 0.0)
+	material.set_shader_parameter("radius_m", radius)
+	material.set_shader_parameter("intensity", 1.0)
+	material.set_shader_parameter("tint_a", visual.get("tint_a", Color("#ff8a2a")))
+	material.set_shader_parameter("tint_b", visual.get("tint_b", Color("#fff0b0")))
+	material.set_shader_parameter("accent", visual.get("accent", Color("#c9310d")))
+	if style == SKILL_FX.AURA_TRANCE:
+		material.set_shader_parameter("tint_a", Color("#ff5f3a"))
+		material.set_shader_parameter("tint_b", Color("#ffd27a"))
+		material.set_shader_parameter("accent", Color("#701c0e"))
+	node.material_override = material
+	var extent := radius * 1.18
+	var basis := Basis()
+	basis.x = Vector3(0.0, 0.0, 1.0) * extent
+	basis.y = Vector3(1.0, 0.0, 0.0) * extent
+	basis.z = Vector3(0.0, 1.0, 0.0)
+	node.transform = Transform3D(basis, Vector3(0.0, 0.078, 0.0))
+	node.visible = false
+	add_child(node)
+	return {"node": node, "mat": material, "seed": seed_value}
+
+
+func _sync_self_auras(state: Dictionary) -> void:
+	var desired: Dictionary = {}
+	if not state.is_empty() and bool(state.get("alive", false)):
+		var buffs: Variant = state.get("buffs", [])
+		if buffs is Array:
+			for buff in buffs:
+				if buff is Dictionary and String((buff as Dictionary).get("id", "")) == "buff.fire_blade":
+					desired["buff.fire_blade"] = true
+		var growth: Variant = state.get("growth", {})
+		if growth is Dictionary:
+			var toggles: Variant = (growth as Dictionary).get("toggles", {})
+			if toggles is Dictionary and bool((toggles as Dictionary).get("skill.battle_trance", false)):
+				desired["skill.battle_trance"] = true
+	for key: Variant in desired.keys():
+		var id := String(key)
+		if _self_auras.has(id):
+			continue
+		var style := SKILL_FX.AURA_FIRE if id == "buff.fire_blade" else SKILL_FX.AURA_TRANCE
+		var radius := 0.95 if id == "buff.fire_blade" else 1.25
+		var visual := SKILL_FX.visual("skill.fire_sword" if id == "buff.fire_blade" else "skill.battle_trance")
+		var entry := _make_aura_node(style, radius, visual)
+		if not entry.is_empty():
+			_self_auras[id] = entry
+	for key: Variant in _self_auras.keys():
+		var id := String(key)
+		var aura: Dictionary = _self_auras[id]
+		var node: MeshInstance3D = aura["node"]
+		if is_instance_valid(node):
+			node.visible = desired.has(id)
+
+
+func _update_auras() -> void:
+	if _self_auras.is_empty():
+		return
+	var self_pos := _actor_world(self_id)
+	for key: Variant in _self_auras.keys():
+		var aura: Dictionary = _self_auras[key]
+		var node: MeshInstance3D = aura["node"]
+		if not is_instance_valid(node) or not node.visible:
+			continue
+		node.position = Vector3(self_pos.x, 0.078, self_pos.z)
+		var material: ShaderMaterial = aura["mat"]
+		material.set_shader_parameter("time", _elapsed + float(aura["seed"]))
+		material.set_shader_parameter("intensity", 0.86 + 0.14 * sin(_elapsed * 4.2 + float(aura["seed"])))
+
+
+func _animate_skill_fx(delta: float) -> void:
+	var kept_pending: Array[Dictionary] = []
+	for pending in _pending_fx:
+		pending["delay"] = float(pending.get("delay", 0.0)) - delta
+		if float(pending["delay"]) <= 0.0:
+			_launch_skill_impact(pending)
+		else:
+			kept_pending.append(pending)
+	_pending_fx = kept_pending
+	var kept: Array[Dictionary] = []
+	for entry in _skill_fx:
+		var delay := float(entry.get("delay", 0.0))
+		var node: MeshInstance3D = entry["node"]
+		if delay > 0.0:
+			delay = maxf(0.0, delay - delta)
+			entry["delay"] = delay
+			if delay > 0.0:
+				kept.append(entry)
+				continue
+			if is_instance_valid(node):
+				node.visible = true
+		var age := float(entry["age"]) + delta / float(entry["life"])
+		entry["age"] = age
+		if age >= 1.0:
+			if is_instance_valid(node):
+				node.queue_free()
+			continue
+		var material: ShaderMaterial = entry["mat"]
+		material.set_shader_parameter("age", clampf(age, 0.0, 1.0))
+		material.set_shader_parameter("time", _elapsed + float(entry.get("seed", 0.0)))
+		kept.append(entry)
+	_skill_fx = kept
+
+
+func _clear_skill_fx() -> void:
+	_pending_fx.clear()
+	for entry in _skill_fx:
+		var node: MeshInstance3D = entry["node"]
+		if is_instance_valid(node):
+			node.queue_free()
+	_skill_fx.clear()
+	for key: Variant in _self_auras.keys():
+		var aura: Dictionary = _self_auras[key]
+		var node: MeshInstance3D = aura["node"]
+		if is_instance_valid(node):
+			node.queue_free()
+	_self_auras.clear()
 
 
 func _item_tint(rarity: String) -> Color:
@@ -1982,21 +2412,40 @@ func _on_swing(source: String, target: String, _point: Vector3, aim: Vector2) ->
 	audio.play("swing", 0.0 if source == self_id else -7.0)
 
 
-func _on_hit(source: String, target: String, amount: int, point: Vector3, crit := false) -> void:
-	var display := point + Vector3(0.0, 0.0, 0.0)
+func _on_hit(source: String, target: String, amount: int, point: Vector3, crit := false,
+		skill_id := "", reason := "") -> void:
+	var display := point
 	var height := 1.2
+	var recoil_amount := 1.4 if crit else 1.0
+	if skill_id == "skill.sky_cleave":
+		recoil_amount *= 1.55
+	elif skill_id == "skill.sun_chase":
+		recoil_amount *= 1.35
+	elif skill_id == "skill.slash" or skill_id == "skill.half_moon":
+		recoil_amount *= 1.15
+	elif reason == "splash":
+		recoil_amount *= 0.5
 	if monsters.has(target):
 		var entry: Dictionary = monsters[target]
 		display = entry["display"]
 		height = float(entry["actor"].height_m)
-		entry["actor"].kick_recoil(1.4 if crit else 1.0)
+		entry["actor"].kick_recoil(recoil_amount)
 	else:
 		display = _actor_world(target)
+	var tint := Color("#ffb45c") if crit else Color("#f3cd7c")
+	if skill_id in ["skill.fire_sword", "skill.sun_chase", "skill.flame_wheel"]:
+		tint = Color("#ff9b54")
+	elif skill_id == "skill.moon_cleave":
+		tint = Color("#cdb8ff")
+	elif skill_id == "skill.sky_cleave":
+		tint = Color("#ffe6a8")
 	var hit_text := "-%d" % amount
 	if crit:
 		hit_text = "暴击 -%d" % amount
-	hud.add_float(display + Vector3.UP * (height + 0.35), hit_text, Color("#ffb45c") if crit else Color("#f3cd7c"), true)
-	audio.play("hit", 1.0 if crit else 0.0)
+	elif reason == "splash":
+		hit_text = "溅射 -%d" % amount
+	hud.add_float(display + Vector3.UP * (height + 0.35), hit_text, tint, true)
+	audio.play("hit", (1.0 if crit else 0.0) + (-4.0 if reason == "splash" else 0.0))
 	_spawn_sparks(display + Vector3.UP * height * 0.55)
 	if source == self_id and monsters.has(target):
 		_focus_id = target
@@ -2301,6 +2750,8 @@ func _animate_fx(delta: float) -> void:
 		if active != _combat_active:
 			_combat_active = active
 			audio.set_combat(active)
+	_animate_skill_fx(delta)
+	_update_auras()
 
 
 func _update_camera(delta: float) -> void:

@@ -26,6 +26,19 @@ const CLIPS := {
 	"loot": preload("res://assets/combat/audio/sfx_loot.wav"),
 	"pickup": preload("res://assets/combat/audio/sfx_pickup.wav"),
 	"levelup": preload("res://assets/combat/audio/sfx_levelup.wav"),
+	"warrior_slaughter": preload("res://assets/combat/audio/sfx_warrior_slaughter.wav"),
+	"warrior_trance": preload("res://assets/combat/audio/sfx_warrior_trance.wav"),
+	"warrior_half_moon": preload("res://assets/combat/audio/sfx_warrior_half_moon.wav"),
+	"warrior_pierce": preload("res://assets/combat/audio/sfx_warrior_pierce.wav"),
+	"warrior_fire_sword": preload("res://assets/combat/audio/sfx_warrior_fire_sword.wav"),
+	"warrior_fire_burst": preload("res://assets/combat/audio/sfx_warrior_fire_burst.wav"),
+	"warrior_charge": preload("res://assets/combat/audio/sfx_warrior_charge.wav"),
+	"warrior_sky_cleave": preload("res://assets/combat/audio/sfx_warrior_sky_cleave.wav"),
+	"warrior_sun_chase": preload("res://assets/combat/audio/sfx_warrior_sun_chase.wav"),
+	"warrior_stun": preload("res://assets/combat/audio/sfx_warrior_stun.wav"),
+	"warrior_flame_wheel": preload("res://assets/combat/audio/sfx_warrior_flame_wheel.wav"),
+	"warrior_moon_cleave": preload("res://assets/combat/audio/sfx_warrior_moon_cleave.wav"),
+	"warrior_iron_vow": preload("res://assets/combat/audio/sfx_warrior_iron_vow.wav"),
 }
 const STEP_CLIPS := {
 	"stone": [preload("res://assets/combat/audio/sfx_step_stone_1.wav"), preload("res://assets/combat/audio/sfx_step_stone_2.wav")],
@@ -40,6 +53,11 @@ const VOLUME_DB := {
 	"tap": -10.0, "cancel": -12.0, "ready": -11.0,
 	"use": -8.0, "lock": -10.0, "split": -10.0, "salvage": -7.0, "enhance": -6.0,
 	"loot": -4.0, "pickup": -3.0, "levelup": -1.0,
+	"warrior_slaughter": -5.0, "warrior_trance": -2.0, "warrior_half_moon": -3.0,
+	"warrior_pierce": -3.0, "warrior_fire_sword": -2.0, "warrior_fire_burst": -1.0,
+	"warrior_charge": -2.0, "warrior_sky_cleave": -1.0, "warrior_sun_chase": -1.0,
+	"warrior_stun": -3.0, "warrior_flame_wheel": -3.0, "warrior_moon_cleave": -4.0,
+	"warrior_iron_vow": -3.0,
 }
 const KEY_CUES := ["warning", "death", "clear", "loot", "pickup", "levelup"]
 const VOICES := 3

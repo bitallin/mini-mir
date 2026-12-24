@@ -385,13 +385,161 @@ def _emblem(name: str) -> tuple[str, tuple[str, str, str, str]]:
             + _poly([(32, 7), (36, 15), (44, 16), (38, 21), (40, 29), (32, 25), (24, 29), (26, 21), (20, 16), (28, 15)], pal[2], OUTLINE, 2.0),
             pal,
         )
+    if name == "skill_slaughter_sword":
+        pal = PALETTES["blood"]
+        return (
+            _blade(pal, 13, 51, 50, 13, 5.4)
+            + _blade(pal, 50, 51, 14, 15, 4.2)
+            + _path("M20,34 L30,26 M34,30 L44,22", "none", pal[2], 2.2)
+            + _circle(33, 32, 5.2, pal[0], OUTLINE, 2.2)
+            + _path("M33,27 L35,31 L39,32 L35,34 L33,39 L31,34 L27,32 L31,31 Z", pal[2], OUTLINE, 1.2),
+            pal,
+        )
+    if name == "skill_battle_trance":
+        pal = PALETTES["gold"]
+        return (
+            _path("M32,54 L32,22", "none", OUTLINE, 7.0)
+            + _path("M32,54 L32,22", "none", pal[1], 3.8)
+            + _path("M18,40 L32,26 L46,40", "none", OUTLINE, 6.2)
+            + _path("M18,40 L32,26 L46,40", "none", pal[2], 2.8)
+            + _path("M22,28 L32,17 L42,28", "none", OUTLINE, 5.2)
+            + _path("M22,28 L32,17 L42,28", "none", pal[1], 2.2)
+            + _flame(pal, 32, 44, 0.30),
+            pal,
+        )
+    if name == "skill_half_moon":
+        pal = PALETTES["steel"]
+        arc = ""
+        for offset, width, tint in ((0, 5.4, pal[1]), (6, 2.6, pal[2]), (-6, 2.2, pal[3])):
+            arc += _path(f"M11,{49+offset} C{6+offset},28 28,{7+offset} 54,14", "none", OUTLINE, width + 2.6)
+            arc += _path(f"M11,{49+offset} C{6+offset},28 28,{7+offset} 54,14", "none", tint, width)
+        arc += _blade(pal, 44, 22, 56, 12, 4.4)
+        arc += _path("M14,52 L28,46", "none", pal[2], 2.0)
+        return arc, pal
+    if name == "skill_pierce_thrust":
+        pal = PALETTES["teal"]
+        return (
+            _path("M8,50 L48,14", "none", OUTLINE, 7.0)
+            + _path("M8,50 L48,14", "none", pal[1], 3.8)
+            + _path("M48,14 L57,10 L53,20 Z", pal[2], OUTLINE, 1.8)
+            + _path("M14,42 L22,42 M10,34 L20,34 M22,50 L30,50", "none", pal[3], 2.2)
+            + _path("M28,28 L38,28 M34,21 L44,21", "none", pal[2], 1.8)
+            + _circle(46, 17, 2.2, pal[2], OUTLINE, 1.0),
+            pal,
+        )
+    if name == "skill_fire_sword":
+        pal = PALETTES["ember"]
+        return (
+            _blade(pal, 18, 52, 48, 12, 5.6)
+            + _path("M12,54 L24,42", "none", pal[2], 4.6)
+            + _path("M14,40 Q10,48 14,54 Q19,48 14,40 Z", pal[1], OUTLINE, 2.0)
+            + _flame(pal, 44, 20, 0.44)
+            + _flame(pal, 26, 36, 0.30)
+            + _path("M22,44 L38,22", "none", pal[2], 1.8),
+            pal,
+        )
+    if name == "skill_wild_charge":
+        pal = PALETTES["gold"]
+        return (
+            _poly([(12, 26), (30, 18), (46, 26), (50, 42), (38, 52), (22, 52), (10, 42)], pal[3], OUTLINE, 2.6)
+            + _path("M18,24 Q14,12 24,15 M46,24 Q50,12 40,15", "none", OUTLINE, 5.2)
+            + _path("M18,24 Q14,12 24,15 M46,24 Q50,12 40,15", "none", pal[1], 2.6)
+            + _path("M22,34 L28,34 M36,34 L42,34", "none", pal[2], 2.6)
+            + _path("M26,44 L38,44", "none", pal[2], 2.2)
+            + _path("M6,32 L14,32 M48,28 L58,28", "none", pal[2], 2.0),
+            pal,
+        )
+    if name == "skill_sky_cleave":
+        pal = PALETTES["gold"]
+        return (
+            _path("M32,54 L32,10", "none", OUTLINE, 8.0)
+            + _path("M32,54 L32,10", "none", pal[1], 4.4)
+            + _path("M32,10 L38,6 L35,16 Z", pal[2], OUTLINE, 1.6)
+            + _path("M10,24 L24,24 M40,24 L54,24 M16,34 L24,34 M40,34 L48,34", "none", pal[2], 2.2)
+            + _path("M14,50 Q32,60 50,50", "none", pal[3], 2.6)
+            + _blade(pal, 20, 44, 44, 20, 4.2),
+            pal,
+        )
+    if name == "skill_sun_chase":
+        pal = PALETTES["ember"]
+        return (
+            _circle(46, 18, 11, pal[1], OUTLINE, 2.4)
+            + _circle(46, 18, 6.2, pal[2], OUTLINE, 1.4)
+            + _path("M8,52 L42,26", "none", OUTLINE, 7.0)
+            + _path("M8,52 L42,26", "none", pal[1], 3.8)
+            + _flame(pal, 34, 32, 0.34)
+            + _path("M18,30 L26,30 M12,40 L22,40 M30,48 L40,48", "none", pal[2], 2.0),
+            pal,
+        )
+    if name == "fire_blade":
+        pal = PALETTES["ember"]
+        return (
+            _circle(32, 32, 23, "none", pal[3], 2.0)
+            + _blade(pal, 18, 48, 46, 14, 4.8)
+            + _flame(pal, 38, 24, 0.62)
+            + _path("M14,50 L24,40", "none", pal[2], 3.4),
+            pal,
+        )
+    if name == "battle_trance":
+        pal = PALETTES["gold"]
+        return (
+            _path("M16,52 L32,14 L48,52", "none", OUTLINE, 7.0)
+            + _path("M16,52 L32,14 L48,52", "none", pal[1], 3.6)
+            + _flame(pal, 32, 38, 0.40)
+            + _path("M32,52 L32,58", "none", pal[2], 3.0),
+            pal,
+        )
+    if name == "armor_break":
+        pal = PALETTES["steel"]
+        return (
+            _shield(pal, 32, 32, 0.9)
+            + _path("M32,12 L27,24 L36,32 L28,42 L33,52", "none", OUTLINE, 5.0)
+            + _path("M32,12 L27,24 L36,32 L28,42 L33,52", "none", PALETTES["blood"][1], 2.6)
+            + _path("M14,42 L22,38 M44,20 L50,26", "none", pal[2], 2.0),
+            pal,
+        )
+    if name == "sun_scorch":
+        pal = PALETTES["ember"]
+        rays = ""
+        import math
+        for angle in range(0, 360, 45):
+            a = math.radians(angle)
+            x1, y1 = 32 + math.cos(a) * 17, 32 + math.sin(a) * 17
+            x2, y2 = 32 + math.cos(a) * 25, 32 + math.sin(a) * 25
+            rays += _path(f"M{x1:.1f},{y1:.1f} L{x2:.1f},{y2:.1f}", "none", pal[1], 3.0)
+        return (
+            rays
+            + _circle(32, 32, 14, "url(#ac)", OUTLINE, 2.4)
+            + _circle(32, 32, 7, pal[2], OUTLINE, 1.2)
+            + _path("M14,54 Q32,48 50,54", "none", pal[3], 2.6),
+            pal,
+        )
+    if name == "stunned":
+        pal = PALETTES["violet"]
+        spiral = ""
+        import math
+        points = []
+        for index in range(28):
+            t = index / 27.0
+            angle = t * math.pi * 3.0
+            radius = 4.0 + t * 18.0
+            points.append((32 + math.cos(angle) * radius, 32 + math.sin(angle) * radius))
+        path = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in points)
+        spiral += _path(path, "none", OUTLINE, 6.2) + _path(path, "none", pal[1], 3.0)
+        for cx, cy in ((18, 18), (46, 17), (32, 50)):
+            spiral += _circle(cx, cy, 2.6, pal[2], OUTLINE, 1.2)
+        return spiral, pal
     raise KeyError(name)
 
 
 ICON_NAMES = (
     "skill_flame_wheel", "skill_moon_cleave", "skill_iron_vow",
     "skill_ember_heart", "skill_night_instinct",
+    "skill_slaughter_sword", "skill_battle_trance", "skill_half_moon",
+    "skill_pierce_thrust", "skill_fire_sword", "skill_wild_charge",
+    "skill_sky_cleave", "skill_sun_chase",
     "ember_afterglow", "iron_vow", "moon_blessing", "frostbite",
+    "fire_blade", "battle_trance", "armor_break", "sun_scorch", "stunned",
     "branch_offense", "branch_defense", "branch_utility",
     "talent_keen_edge", "talent_flame_mastery", "talent_duelist",
     "talent_iron_wall", "talent_ember_aegis", "talent_moon_bulwark",

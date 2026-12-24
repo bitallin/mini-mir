@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "id": "skill.sun_chase",
+  "display_name": "逐日剑法",
+  "description": "挥出远程火焰剑气长浪，灼烧直线上的敌人并降低其火抗。",
+  "kind": "active",
+  "effect": "damage",
+  "icon": "skill_sun_chase",
+  "element": "fire",
+  "shape": "line",
+  "level_req": 5,
+  "max_level": 5,
+  "mana_cost": 24,
+  "learn_cost": {
+    "points": 0,
+    "gold": 25
+  },
+  "upgrade_costs": [
+    {
+      "points": 1,
+      "gold": 90
+    },
+    {
+      "points": 2,
+      "gold": 120
+    },
+    {
+      "points": 2,
+      "gold": 160
+    },
+    {
+      "points": 3,
+      "gold": 220
+    }
+  ],
+  "range_m": 5.0,
+  "half_angle_deg": 32.0,
+  "line_width_m": 1.2,
+  "cast_ticks": 28,
+  "impact_ticks": 18,
+  "cooldown_ticks": 320,
+  "damage_percent": 250,
+  "damage_per_level": 20,
+  "target_buff": "debuff.sun_scorch"
+}

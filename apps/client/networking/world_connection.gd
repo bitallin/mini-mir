@@ -16,7 +16,8 @@ const BRIEF_GROWTH_KEYS := ["level", "item", "gear", "title", "guild", "pk_mode"
 const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "dodge", "death", "respawn",
 	"xp", "loot", "pickup", "equip", "unequip", "discard", "levelup", "skill_swing", "talk", "auto", "enrage", "duel",
 	"use", "lock", "seen", "split", "sort", "salvage", "expand", "enhance", "buff", "heal",
-	"skill_learn", "skill_upgrade", "skill_assign", "title", "talent", "fashion", "fashion_show", "guild", "pk", "artifact"]
+	"skill_learn", "skill_upgrade", "skill_assign", "skill_toggle", "skill_proc", "stun",
+	"title", "talent", "fashion", "fashion_show", "guild", "pk", "artifact"]
 const CHARACTER_STAT_KEYS := ["attack", "defense", "max_hp", "max_mp", "crit_rate", "crit_damage",
 	"attack_speed", "skill_damage", "life_steal", "damage_reduction", "move_speed", "mana_regen",
 	"cooldown_reduction", "xp_bonus", "fire_damage", "frost_damage", "shadow_damage",
@@ -1524,6 +1525,20 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		if not raw_artifact is String or String(raw_artifact).length() > 64:
 			return {}
 		artifact = String(raw_artifact)
+	var toggles: Dictionary = {}
+	if growth.has("toggles"):
+		var raw_toggles: Variant = growth.get("toggles")
+		if not raw_toggles is Dictionary or (raw_toggles as Dictionary).size() > 16:
+			return {}
+		for toggle_key: Variant in (raw_toggles as Dictionary).keys():
+			if not toggle_key is String:
+				return {}
+			var toggle_id := String(toggle_key)
+			var toggle_value: Variant = (raw_toggles as Dictionary)[toggle_key]
+			if toggle_id.is_empty() or toggle_id.length() > 64 or not toggle_value is bool:
+				return {}
+			if bool(toggle_value):
+				toggles[toggle_id] = true
 	return {
 		"level": level, "xp": xp, "xp_next": xp_next, "attack": attack,
 		"defense": defense, "max_hp": max_hp, "max_mp": max_mp, "equipped": equipped,
@@ -1533,7 +1548,7 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		"titles": titles, "title": title, "talents": talents,
 		"talent_points": talent_points, "talent_points_total": talent_points_total,
 		"fashion": fashion, "fashion_show": fashion_show, "guild": guild,
-		"pk_mode": pk_mode, "pk_value": pk_value, "artifact": artifact,
+		"pk_mode": pk_mode, "pk_value": pk_value, "artifact": artifact, "toggles": toggles,
 	}
 
 

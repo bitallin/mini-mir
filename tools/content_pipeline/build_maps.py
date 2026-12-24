@@ -593,7 +593,8 @@ def load_skill_content(schema_dir, skill_dir):
             raise ValueError(f"{path}: id {record['id']!r} must match file name")
         if record["id"] in skills:
             raise ValueError(f"{path}: duplicate skill ID {record['id']}")
-        if record["kind"] == "active" and record["impact_ticks"] >= record["cast_ticks"]:
+        if record["kind"] == "active" and record.get("effect", "damage") != "toggle" and \
+                record["impact_ticks"] >= record["cast_ticks"]:
             raise ValueError(f"{path}: impact_ticks must be less than cast_ticks")
         skills[record["id"]] = record
     return skills
@@ -1476,23 +1477,58 @@ def _validate_skill_costs(skill_id, record, additive_keys):
         raise ValueError(f"{skill_id}: learn_cost must cost points or gold")
     if kind == "passive":
         bonus = record.get("passive_bonus") or {}
-        if not bonus:
-            raise ValueError(f"{skill_id}: passive skill needs passive_bonus")
+        proc = record.get("proc")
+        if not bonus and not proc:
+            raise ValueError(f"{skill_id}: passive skill needs passive_bonus or proc")
         for key in bonus:
             if key not in additive_keys:
                 raise ValueError(f"{skill_id}: passive_bonus has unknown stat {key}")
         if "effect" in record and record["effect"] != "damage":
             raise ValueError(f"{skill_id}: passive skill cannot use effect {record['effect']}")
+        if proc and proc.get("trigger") != "basic_attack":
+            raise ValueError(f"{skill_id}: passive proc must trigger on basic_attack")
+        if proc and record.get("element") and proc.get("element") and record["element"] != proc["element"]:
+            raise ValueError(f"{skill_id}: passive proc element must match skill element")
     else:
         effect = record.get("effect", "damage")
+        shape = record.get("shape", "cone")
         if effect == "damage":
             if "damage_percent" not in record:
                 raise ValueError(f"{skill_id}: damage skill needs damage_percent")
+            if shape == "line":
+                if "line_width_m" not in record:
+                    raise ValueError(f"{skill_id}: line skill needs line_width_m")
+            elif shape == "cone":
+                if "half_angle_deg" not in record:
+                    raise ValueError(f"{skill_id}: cone skill needs half_angle_deg")
+            else:
+                raise ValueError(f"{skill_id}: unknown damage shape {shape}")
         elif effect == "buff":
             if not record.get("self_buff"):
                 raise ValueError(f"{skill_id}: buff skill needs self_buff")
+        elif effect == "imbue":
+            if not record.get("self_buff"):
+                raise ValueError(f"{skill_id}: imbue skill needs self_buff")
+            if "imbue_bonus_percent" not in record or "imbue_radius_m" not in record:
+                raise ValueError(f"{skill_id}: imbue skill needs imbue_bonus_percent and imbue_radius_m")
+        elif effect == "dash":
+            if shape != "dash":
+                raise ValueError(f"{skill_id}: dash skill must use shape dash")
+            if "dash_distance_m" not in record or "dash_hit_radius_m" not in record:
+                raise ValueError(f"{skill_id}: dash skill needs dash_distance_m and dash_hit_radius_m")
+            if "damage_percent" not in record:
+                raise ValueError(f"{skill_id}: dash skill needs damage_percent")
+        elif effect == "toggle":
+            if not record.get("self_buff"):
+                raise ValueError(f"{skill_id}: toggle skill needs self_buff")
         else:
             raise ValueError(f"{skill_id}: unknown effect {effect}")
+        if ("far_bonus_percent" in record) != ("far_distance_m" in record):
+            raise ValueError(f"{skill_id}: far_bonus_percent and far_distance_m must appear together")
+        if ("execute_threshold_percent" in record) != ("execute_bonus_percent" in record):
+            raise ValueError(f"{skill_id}: execute fields must appear together")
+        if record.get("target_buff") and effect not in ("damage", "dash"):
+            raise ValueError(f"{skill_id}: target_buff is only valid for damage or dash skills")
 
 
 def load_character_content(schema_dir, character_dir, skills, quests):
@@ -1543,12 +1579,32 @@ def load_character_content(schema_dir, character_dir, skills, quests):
                 raise ValueError(f"{path}: buff {buff_id} has a zero effect on {key}")
             if buff["kind"] == "debuff" and value > 0:
                 raise ValueError(f"{path}: debuff {buff_id} must not grant positive {key}")
+        if "control" in buff:
+            if buff["control"] != "stun":
+                raise ValueError(f"{path}: buff {buff_id} has unknown control {buff['control']}")
+            if buff["kind"] != "debuff":
+                raise ValueError(f"{path}: buff {buff_id} control requires a debuff")
 
+    imbue_buffs = {}
     for skill_id, skill in sorted(skills.items()):
         _validate_skill_costs(skill_id, skill, additive_keys)
         buff_id = skill.get("self_buff")
         if buff_id and buff_id not in buffs:
             raise ValueError(f"{skill_id}: references unknown buff {buff_id}")
+        target_buff = skill.get("target_buff")
+        if target_buff:
+            if target_buff not in buffs:
+                raise ValueError(f"{skill_id}: references unknown buff {target_buff}")
+            if buffs[target_buff]["kind"] != "debuff":
+                raise ValueError(f"{skill_id}: target_buff {target_buff} must be a debuff")
+        if skill.get("effect") == "imbue":
+            if buff_id in imbue_buffs:
+                raise ValueError(f"{skill_id}: imbue buff {buff_id} is already used by {imbue_buffs[buff_id]}")
+            imbue_buffs[buff_id] = skill_id
+        if skill.get("effect") == "toggle":
+            toggle_buff = buffs.get(buff_id or "")
+            if toggle_buff and toggle_buff["kind"] != "buff":
+                raise ValueError(f"{skill_id}: toggle skill must reference a buff")
     starting_skill = record["rules"]["starting_skill"]
     if starting_skill not in skills:
         raise ValueError(f"{path}: starting_skill {starting_skill} is not defined")
@@ -1614,19 +1670,21 @@ def load_character_content(schema_dir, character_dir, skills, quests):
             "upgrade_costs": [dict(cost) for cost in skill.get("upgrade_costs", [])],
         }
         if skill["kind"] == "passive":
-            entry["passive_bonus"] = dict(skill.get("passive_bonus", {}))
+            if skill.get("passive_bonus"):
+                entry["passive_bonus"] = dict(skill.get("passive_bonus", {}))
+            if skill.get("proc"):
+                entry["proc"] = dict(skill["proc"])
         else:
-            entry.update({
-                "effect": skill.get("effect", "damage"),
-                "range_m": skill["range_m"], "half_angle_deg": skill["half_angle_deg"],
-                "cast_ticks": skill["cast_ticks"], "impact_ticks": skill["impact_ticks"],
-                "cooldown_ticks": skill["cooldown_ticks"],
-                "damage_per_level": skill.get("damage_per_level", 0),
-            })
-            if skill.get("effect", "damage") == "damage":
-                entry["damage_percent"] = skill["damage_percent"]
-            if skill.get("self_buff"):
-                entry["self_buff"] = skill["self_buff"]
+            effect = skill.get("effect", "damage")
+            entry["effect"] = effect
+            for key in ("shape", "range_m", "half_angle_deg", "line_width_m", "min_range_m",
+                        "cast_ticks", "impact_ticks", "cooldown_ticks", "damage_percent",
+                        "damage_per_level", "armor_pen_percent", "far_bonus_percent", "far_distance_m",
+                        "execute_threshold_percent", "execute_bonus_percent", "dash_distance_m",
+                        "dash_hit_radius_m", "imbue_bonus_percent", "imbue_bonus_per_level",
+                        "imbue_radius_m", "imbue_splash_percent", "self_buff", "target_buff"):
+                if key in skill:
+                    entry[key] = skill[key]
         return entry
 
     client_skills = {skill_id: skill_public(skill_id, skill) for skill_id, skill in sorted(skills.items())}
@@ -1651,9 +1709,11 @@ def load_character_content(schema_dir, character_dir, skills, quests):
         "id": record["id"],
         "rules": dict(record["rules"]),
         "skills": server_skills,
-        "buffs": {buff_id: {"kind": buff["kind"], "duration_ticks": buff["duration_ticks"],
-                            "effects": dict(buff["effects"])}
-                  for buff_id, buff in sorted(buffs.items())},
+        "buffs": {buff_id: {
+            "kind": buff["kind"], "duration_ticks": buff["duration_ticks"],
+            "effects": dict(buff["effects"]),
+            **({"control": buff["control"]} if buff.get("control") else {}),
+        } for buff_id, buff in sorted(buffs.items())},
         "titles": {title["id"]: {"display_name": title["display_name"], "condition": dict(title["condition"])}
                    for title in titles},
         "talents": {

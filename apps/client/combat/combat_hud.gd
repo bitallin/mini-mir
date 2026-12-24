@@ -163,6 +163,7 @@ var self_skill_cd := 0
 var self_mp := 0
 var self_max_mp := 0
 var self_skill_cds: Dictionary = {}
+var self_toggles: Dictionary = {}
 var self_buffs: Array = []
 var self_artifact_cd := 0
 var self_title := ""
@@ -298,6 +299,7 @@ func _build_bag() -> void:
 	_bag.learn_skill_requested.connect(func(skill_id: String) -> void: learn_skill_requested.emit(skill_id))
 	_bag.upgrade_skill_requested.connect(func(skill_id: String) -> void: upgrade_skill_requested.emit(skill_id))
 	_bag.assign_skill_requested.connect(func(slot: String, skill_id: String) -> void: assign_skill_requested.emit(slot, skill_id))
+	_bag.toggle_skill_requested.connect(func(skill_id: String) -> void: skill_requested.emit(skill_id))
 	_bag.select_title_requested.connect(func(title_id: String) -> void: select_title_requested.emit(title_id))
 	_bag.learn_talent_requested.connect(func(talent_id: String) -> void: learn_talent_requested.emit(talent_id))
 	_bag.reset_talent_requested.connect(func() -> void: reset_talent_requested.emit())
@@ -489,6 +491,16 @@ func _skill_cooldown_for(skill_id_value: String) -> int:
 	return 0
 
 
+func _skill_is_toggle(skill_id_value: String) -> bool:
+	if skill_id_value.is_empty():
+		return false
+	return String(_skill_definition(skill_id_value).get("effect", "damage")) == "toggle"
+
+
+func _skill_toggle_on(skill_id_value: String) -> bool:
+	return self_toggles.has(skill_id_value) and bool(self_toggles[skill_id_value])
+
+
 func _skill_slot_usable(index: int) -> bool:
 	if not online or not has_self or not self_alive or input_blocked() or dialogue_visible:
 		return false
@@ -611,6 +623,7 @@ func set_online(value: bool, text := "") -> void:
 		self_mp = 0
 		self_max_mp = 0
 		self_skill_cds = {}
+		self_toggles = {}
 		self_buffs = []
 		self_artifact_cd = 0
 		self_title = ""
@@ -697,6 +710,7 @@ func _apply_growth(state: Dictionary) -> void:
 		self_title = ""
 		self_guild = ""
 		self_pk_mode = "peace"
+		self_toggles = {}
 		return
 	self_growth = raw
 	has_growth = true
@@ -722,6 +736,8 @@ func _apply_growth(state: Dictionary) -> void:
 	self_title = String(self_growth.get("title", ""))
 	self_guild = String(self_growth.get("guild", ""))
 	self_pk_mode = String(self_growth.get("pk_mode", "peace"))
+	var raw_toggles: Variant = self_growth.get("toggles", {})
+	self_toggles = raw_toggles if raw_toggles is Dictionary else {}
 
 
 func set_drops(views: Array[Dictionary]) -> void:
@@ -2474,11 +2490,13 @@ func _draw_actions(rects: Dictionary) -> void:
 		var definition := _skill_definition(sid) if not sid.is_empty() else {}
 		var cd := _skill_cooldown_for(sid) if not sid.is_empty() else 0
 		var base_cd := maxi(1, int(definition.get("cooldown_ticks", skill_cooldown_ticks)))
+		var toggle_skill := String(definition.get("effect", "damage")) == "toggle"
 		var usable := not sid.is_empty() and online and has_self and self_alive and cd == 0 \
-			and not input_blocked() and not dialogue_visible and not in_safe_zone
+			and not input_blocked() and not dialogue_visible and (toggle_skill or not in_safe_zone)
 		slot_entries.append({
 			"index": index, "center": center, "id": sid, "def": definition,
-			"cd": cd, "base_cd": base_cd, "usable": usable,
+			"cd": cd, "base_cd": base_cd, "usable": usable, "toggle": toggle_skill,
+			"toggle_on": toggle_skill and _skill_toggle_on(sid),
 		})
 	# All round-button skins and glyphs share one atlas texture and batch together.
 	for entry in slot_entries:
@@ -2523,6 +2541,12 @@ func _draw_actions(rects: Dictionary) -> void:
 				_src_color(TEAL, 0.9), 32)
 			_text(10, Vector2(center.x - 20.0, center.y + 4.0), "%.1fs" % (float(cd) * 0.05), PAPER,
 				HORIZONTAL_ALIGNMENT_CENTER, 40.0, true, 2)
+		elif bool(entry["toggle_on"]):
+			_arc_ribbon(center, SKILL_RADIUS - 1.6, 2.6, -PI * 0.5, -PI * 0.5 + TAU,
+				_src_color(GOLD, 0.92), 36)
+			UI.skin(self, "dot", Rect2(center + Vector2(10, -20), Vector2(9, 9)), TEAL)
+			_text(8, Vector2(center.x + 2.0, center.y - 7.0), "开", GOLD,
+				HORIZONTAL_ALIGNMENT_CENTER, 18.0, true, 2)
 	UI.glyph(self, "aim", Rect2(aim_center - Vector2(10, 10), Vector2(20, 20)),
 		GOLD if not target_view.is_empty() and bool(target_view.get("selected", false))
 		else (PAPER if _can_select() else MUTED))
@@ -2552,6 +2576,8 @@ func _draw_actions(rects: Dictionary) -> void:
 	if not primary_id.is_empty() and primary_cd > 0:
 		caption = "%.1fs" % (float(primary_cd) * 0.05)
 		caption_tint = TEAL
+	elif bool(slot_entries[0]["toggle_on"]):
+		caption_tint = GOLD
 	elif primary_id.is_empty() and not skill_id.is_empty():
 		caption = skill_name
 	var plate_rect := Rect2(skill_center + Vector2(-17, 13), Vector2(34, 13))

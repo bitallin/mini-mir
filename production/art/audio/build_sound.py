@@ -320,6 +320,147 @@ def _boss_ring(t, duration, rng):
     return _envelope(t, duration, 0.008, 0.22) * (total * 0.7 + rise + air)
 
 
+def _warrior_slaughter(t, duration, rng):
+    # 攻杀剑术: tight metallic double-slash accent.
+    air = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.028)
+    ring = (math.sin(TAU * 1320.0 * t) + 0.6 * math.sin(TAU * 1980.0 * t)) * math.exp(-t / 0.055)
+    sweep = math.sin(TAU * (420.0 * t + 900.0 * t * t / duration)) * math.exp(-t / 0.05) * 0.45
+    second = 0.0
+    if t >= 0.06:
+        local = t - 0.06
+        second = (math.sin(TAU * 1760.0 * local) * math.exp(-local / 0.045)
+                  + rng.uniform(-1.0, 1.0) * math.exp(-local / 0.02) * 0.5) * 0.7
+    return _envelope(t, duration, 0.002, 0.12) * (air * 0.55 + ring * 0.55 + sweep + second)
+
+
+def _warrior_trance(t, duration, rng):
+    # 战意: rising war-horn swell over a chest thump.
+    rise = 96.0 + 68.0 * min(1.0, t / (duration * 0.75))
+    phase = TAU * (96.0 * t + 68.0 * t * t / (duration * 1.5))
+    horn = (math.sin(phase) + 0.45 * math.sin(2.0 * phase) + 0.22 * math.sin(3.0 * phase))
+    breath = rng.uniform(-1.0, 1.0) * 0.18
+    thump = math.sin(TAU * 58.0 * t) * math.exp(-t / 0.10) * 0.9
+    return _envelope(t, duration, 0.03, 0.24) * (horn * 0.46 + breath * (0.4 + 0.06 * rise) + thump)
+
+
+def _warrior_half_moon(t, duration, rng):
+    # 半月弯刀: broad two-layered whoosh for a 230-degree sweep.
+    air = rng.uniform(-1.0, 1.0)
+    air2 = sum(rng.uniform(-1.0, 1.0) for _ in range(3)) / 3.0
+    swell = math.sin(math.pi * min(1.0, t / duration)) ** 1.2
+    sweep = math.sin(TAU * (240.0 * t + 260.0 * t * t / duration))
+    shimmer = math.sin(TAU * (960.0 * t - 420.0 * t * t / duration)) * 0.25
+    return swell * (air * 0.32 + air2 * 0.5 + sweep * 0.42 + shimmer)
+
+
+def _warrior_pierce(t, duration, rng):
+    # 刺杀剑术: needle-sharp thrust with a fast rising zing.
+    phase = TAU * (520.0 * t + 2600.0 * t * t / (2.0 * duration))
+    zing = math.sin(phase) * math.exp(-t / 0.055)
+    rip = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.02) * 0.7
+    low = math.sin(TAU * 150.0 * t) * math.exp(-t / 0.05) * 0.5
+    return _envelope(t, duration, 0.002, 0.13) * (zing * 0.72 + rip + low)
+
+
+def _warrior_fire_sword(t, duration, rng):
+    # 烈火剑法: ignition crackle and wavering flame bed.
+    noise = rng.uniform(-1.0, 1.0)
+    bed = math.sin(TAU * (165.0 * t + 140.0 * t * t / duration)) * 0.48
+    flutter = 0.65 + 0.35 * math.sin(TAU * 11.0 * t)
+    crackle = (1.0 if rng.random() < 0.06 else 0.0) * rng.uniform(-1.0, 1.0) * 0.6
+    whoosh = math.sin(math.pi * min(1.0, t / 0.30)) * 0.28 * noise
+    return _envelope(t, duration, 0.025, 0.26) * (bed * flutter + whoosh + crackle + noise * 0.16)
+
+
+def _warrior_fire_burst(t, duration, rng):
+    # 烈火引爆: detonating flame with sub boom and spark tail.
+    phase = 74.0 * t + 42.0 * (1.0 - math.exp(-t / 0.10)) * 0.35
+    boom = math.sin(TAU * phase) * math.exp(-t / 0.16)
+    blast = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.055) * 0.9
+    crackle = (1.0 if rng.random() < 0.05 else 0.0) * rng.uniform(-1.0, 1.0) * math.exp(-t / 0.30) * 0.6
+    hiss = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.24) * 0.22
+    return _envelope(t, duration, 0.004, 0.30) * (boom * 1.05 + blast * 0.65 + crackle + hiss)
+
+
+def _warrior_charge(t, duration, rng):
+    # 野蛮冲撞: shoulder rush wind followed by a body thud.
+    wind = sum(rng.uniform(-1.0, 1.0) for _ in range(3)) / 3.0
+    push = 0.55 + 0.45 * min(1.0, t / 0.16)
+    thud = 0.0
+    if t >= 0.16:
+        local = t - 0.16
+        thud = (math.sin(TAU * 84.0 * local) * math.exp(-local / 0.075)
+                + rng.uniform(-1.0, 1.0) * math.exp(-local / 0.02) * 0.6)
+    rush = math.sin(TAU * (150.0 * t + 280.0 * t * t / duration)) * 0.35
+    return _envelope(t, duration, 0.02, 0.14) * (wind * push * 0.75 + rush + thud * 0.95)
+
+
+def _warrior_sky_cleave(t, duration, rng):
+    # 开天斩: rising steel flash then a heavy split-earth impact.
+    flash = math.sin(TAU * (260.0 * t + 2400.0 * t * t / 0.2)) * math.exp(-t / 0.045) * 0.45
+    boom = 0.0
+    ring = 0.0
+    if t >= 0.07:
+        local = t - 0.07
+        boom = math.sin(TAU * (66.0 - 26.0 * local) * local) * math.exp(-local / 0.19)
+        ring = (math.sin(TAU * 392.0 * local) + 0.5 * math.sin(TAU * 587.0 * local)) * math.exp(-local / 0.24)
+    crack = rng.uniform(-1.0, 1.0) * math.exp(-max(0.0, t - 0.07) / 0.04) * (1.0 if t >= 0.07 else 0.0)
+    return _envelope(t, duration, 0.006, 0.34) * (flash + boom * 1.0 + ring * 0.42 + crack * 0.65)
+
+
+def _warrior_sun_chase(t, duration, rng):
+    # 逐日剑法: roaring fire wave with a bright crest shimmer.
+    noise = rng.uniform(-1.0, 1.0)
+    smooth = sum(rng.uniform(-1.0, 1.0) for _ in range(4)) / 4.0
+    swell = _envelope(t, duration, 0.10, 0.34)
+    roar = smooth * (0.55 + 0.25 * math.sin(TAU * 6.0 * t))
+    bed = math.sin(TAU * (110.0 * t + 190.0 * t * t / duration)) * 0.45
+    crest = math.sin(TAU * (660.0 * t + 320.0 * t * t / duration)) * math.exp(-((t - 0.26) ** 2) / 0.016) * 0.35
+    crackle = (1.0 if rng.random() < 0.05 else 0.0) * rng.uniform(-1.0, 1.0) * 0.45
+    return swell * (roar * 1.05 + bed + crest + noise * 0.18 + crackle)
+
+
+def _warrior_stun(t, duration, rng):
+    # 野蛮冲撞命中: inharmonic helmet-clang with dizzy wobble.
+    wobble = 0.6 + 0.4 * math.sin(TAU * 9.0 * t)
+    clang = (math.sin(TAU * 610.0 * t) + 0.6 * math.sin(TAU * 930.0 * t)
+             + 0.4 * math.sin(TAU * 1270.0 * t)) * math.exp(-t / 0.13)
+    knock = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.018) * 0.7
+    pulse = math.sin(TAU * 180.0 * t) * math.exp(-t / 0.16) * 0.35
+    return _envelope(t, duration, 0.003, 0.18) * (clang * 0.55 * wobble + knock + pulse)
+
+
+def _warrior_flame_wheel(t, duration, rng):
+    # 焰轮斩: rotating fire arc with tremolo whoosh and embers.
+    spin = 0.62 + 0.38 * math.sin(TAU * 12.0 * t)
+    sweep = math.sin(TAU * (300.0 * t + 240.0 * t * t / duration))
+    air = rng.uniform(-1.0, 1.0) * spin
+    crackle = (1.0 if rng.random() < 0.05 else 0.0) * rng.uniform(-1.0, 1.0) * 0.5
+    warm = math.sin(TAU * 174.0 * t) * math.exp(-t / 0.20) * 0.45
+    return _envelope(t, duration, 0.02, 0.26) * (sweep * 0.45 * spin + air * 0.48 + warm + crackle)
+
+
+def _warrior_moon_cleave(t, duration, rng):
+    # 月弧斩: cool airy crescent whisper with a soft high bell.
+    air = rng.uniform(-1.0, 1.0)
+    swell = math.sin(math.pi * min(1.0, t / duration)) ** 1.1
+    sweep = math.sin(TAU * (900.0 * t - 320.0 * t * t / duration)) * 0.32
+    bell = (math.sin(TAU * 1174.66 * t) + 0.5 * math.sin(TAU * 1567.98 * t)) * math.exp(-t / 0.14) * 0.32
+    return swell * (air * 0.42 + sweep * 0.5 + bell)
+
+
+def _warrior_iron_vow(t, duration, rng):
+    # 守夜壁垒: stone-set shield pulse and warm rising guard bell.
+    thump = math.sin(TAU * 72.0 * t) * math.exp(-t / 0.11) * 0.85
+    stone = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.035) * 0.35
+    total = 0.0
+    for offset, frequency, level in ((0.02, 196.0, 0.8), (0.07, 293.66, 0.75), (0.12, 392.0, 0.6)):
+        local = t - offset
+        if local >= 0:
+            total += math.sin(TAU * frequency * local) * math.exp(-local / 0.22) * level
+    return _envelope(t, duration, 0.01, 0.24) * (thump + stone + total * 0.55)
+
+
 def _step_stone(pitch):
     # Hard-soled heel on flagstones: low body, bright grit tick and a short scuff.
     def synth(t, duration, rng):
@@ -502,6 +643,19 @@ CLIPS = {
         "skill_warrior": (0.58, _skill_warrior),
         "skill_mage": (0.55, _skill_mage),
         "skill_taoist": (0.62, _skill_taoist),
+        "warrior_slaughter": (0.24, _warrior_slaughter),
+        "warrior_trance": (0.62, _warrior_trance),
+        "warrior_half_moon": (0.42, _warrior_half_moon),
+        "warrior_pierce": (0.34, _warrior_pierce),
+        "warrior_fire_sword": (0.55, _warrior_fire_sword),
+        "warrior_fire_burst": (0.62, _warrior_fire_burst),
+        "warrior_charge": (0.46, _warrior_charge),
+        "warrior_sky_cleave": (0.72, _warrior_sky_cleave),
+        "warrior_sun_chase": (0.80, _warrior_sun_chase),
+        "warrior_stun": (0.36, _warrior_stun),
+        "warrior_flame_wheel": (0.50, _warrior_flame_wheel),
+        "warrior_moon_cleave": (0.36, _warrior_moon_cleave),
+        "warrior_iron_vow": (0.50, _warrior_iron_vow),
         "boss_meteor": (0.50, _boss_meteor),
         "boss_ring": (0.52, _boss_ring),
         "step_grass_1": (0.13, _step_grass(1.0)),

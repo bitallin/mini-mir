@@ -427,6 +427,11 @@
           "icon": {
             "$ref": "#/$defs/iconKey"
           },
+          "control": {
+            "enum": [
+              "stun"
+            ]
+          },
           "effects": {
             "type": "object",
             "minProperties": 1,

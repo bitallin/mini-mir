@@ -11,6 +11,9 @@ var current_action := ""
 var current_speed := 1.0
 var dead := false
 var recoil := 0.0
+var lunge_distance := 0.0
+var lunge_elapsed := 0.0
+var lunge_duration := 0.0
 var action_lengths: Dictionary = {}
 var weapon_asset := ""
 var weapon_attachment: BoneAttachment3D
@@ -207,6 +210,9 @@ func play_death() -> void:
 		return
 	dead = true
 	recoil = 0.0
+	lunge_distance = 0.0
+	lunge_elapsed = 0.0
+	lunge_duration = 0.0
 	current_action = ""
 	if anim != null and anim.has_animation("death"):
 		anim.play("death")
@@ -218,6 +224,9 @@ func play_death() -> void:
 func revive() -> void:
 	dead = false
 	recoil = 0.0
+	lunge_distance = 0.0
+	lunge_elapsed = 0.0
+	lunge_duration = 0.0
 	current_action = ""
 	if model != null:
 		model.rotation = Vector3.ZERO
@@ -227,6 +236,12 @@ func revive() -> void:
 
 func kick_recoil(amount := 1.0) -> void:
 	recoil = maxf(recoil, amount)
+
+
+func lunge(distance_m: float, duration: float) -> void:
+	lunge_distance = maxf(0.0, distance_m)
+	lunge_duration = maxf(0.05, duration)
+	lunge_elapsed = 0.0
 
 
 func snap_facing(direction: Vector2) -> void:
@@ -240,13 +255,30 @@ func face(direction: Vector2, delta: float, rate := 16.0) -> void:
 
 
 func _process(delta: float) -> void:
-	if recoil <= 0.0:
+	var had_recoil := recoil > 0.0
+	if had_recoil:
+		recoil = move_toward(recoil, 0.0, delta * 5.5)
+	var lunge_progress := 0.0
+	if lunge_duration > 0.0:
+		lunge_elapsed += delta
+		var t := clampf(lunge_elapsed / lunge_duration, 0.0, 1.0)
+		var out := 1.0 - pow(1.0 - clampf(t / 0.35, 0.0, 1.0), 2.0)
+		var back := 1.0 - smoothstep(0.55, 1.0, t)
+		lunge_progress = out * back
+		if t >= 1.0:
+			lunge_duration = 0.0
+			lunge_progress = 0.0
+	if not had_recoil and lunge_duration <= 0.0:
+		if recoil <= 0.001 and model != null and (absf(model.rotation.x) > 0.0001 or absf(model.position.z) > 0.0001):
+			model.rotation.x = 0.0
+			model.position.z = 0.0
 		return
-	recoil = move_toward(recoil, 0.0, delta * 5.5)
 	if model != null:
 		var blend := 1.0 - exp(-delta * 18.0)
-		model.rotation.x = lerpf(model.rotation.x, -0.10 * recoil, blend)
-		model.position.z = lerpf(model.position.z, 0.055 * recoil, blend)
-		if recoil <= 0.001:
+		var target_rot := -0.10 * recoil + 0.16 * lunge_progress
+		var target_z := 0.055 * recoil - lunge_distance * lunge_progress
+		model.rotation.x = lerpf(model.rotation.x, target_rot, blend)
+		model.position.z = lerpf(model.position.z, target_z, blend)
+		if recoil <= 0.001 and lunge_duration <= 0.0:
 			model.rotation.x = 0.0
 			model.position.z = 0.0

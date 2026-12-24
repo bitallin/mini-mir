@@ -52,9 +52,13 @@ class CharacterContentTests(unittest.TestCase):
         additive = set(stats) - {"damage_reduction"}
         self.assertEqual(set(rules["caps"]), additive - {"max_hp", "max_mp", "attack", "defense"})
 
-        self.assertEqual(set(self.client["skills"]),
-                         {"skill.flame_wheel", "skill.moon_cleave", "skill.iron_vow",
-                          "skill.ember_heart", "skill.night_instinct"})
+        self.assertEqual(set(self.client["skills"]), {
+            "skill.flame_wheel", "skill.moon_cleave", "skill.iron_vow",
+            "skill.ember_heart", "skill.night_instinct",
+            "skill.slaughter_sword", "skill.battle_trance", "skill.half_moon",
+            "skill.pierce_thrust", "skill.fire_sword", "skill.wild_charge",
+            "skill.sky_cleave", "skill.sun_chase",
+        })
         flame = self.client["skills"]["skill.flame_wheel"]
         self.assertEqual((flame["kind"], flame["effect"], flame["max_level"]), ("active", "damage", 5))
         self.assertEqual(flame["damage_percent"], 150)
@@ -71,10 +75,40 @@ class CharacterContentTests(unittest.TestCase):
             self.assertEqual(passive["kind"], "passive")
             self.assertTrue(passive["passive_bonus"])
             self.assertNotIn("damage_percent", passive)
+        slaughter = self.client["skills"]["skill.slaughter_sword"]
+        self.assertEqual((slaughter["kind"], slaughter["proc"]["trigger"]), ("passive", "basic_attack"))
+        self.assertEqual((slaughter["proc"]["chance_percent"], slaughter["proc"]["damage_percent"]), (20, 35))
+        self.assertNotIn("passive_bonus", slaughter)
+        trance = self.client["skills"]["skill.battle_trance"]
+        self.assertEqual((trance["effect"], trance["self_buff"], trance["max_level"]), ("toggle", "buff.battle_trance", 1))
+        half = self.client["skills"]["skill.half_moon"]
+        self.assertEqual((half["shape"], half["half_angle_deg"], half["damage_percent"]), ("cone", 115.0, 110))
+        pierce = self.client["skills"]["skill.pierce_thrust"]
+        self.assertEqual((pierce["shape"], pierce["line_width_m"], pierce["armor_pen_percent"]), ("line", 0.9, 50))
+        self.assertEqual((pierce["far_bonus_percent"], pierce["far_distance_m"]), (25, 1.8))
+        fire = self.client["skills"]["skill.fire_sword"]
+        self.assertEqual((fire["effect"], fire["self_buff"], fire["imbue_bonus_percent"]), ("imbue", "buff.fire_blade", 90))
+        self.assertEqual((fire["imbue_radius_m"], fire["imbue_splash_percent"]), (1.8, 60))
+        charge = self.client["skills"]["skill.wild_charge"]
+        self.assertEqual((charge["effect"], charge["shape"], charge["target_buff"]), ("dash", "dash", "debuff.stunned"))
+        self.assertEqual((charge["dash_distance_m"], charge["dash_hit_radius_m"]), (3.2, 1.3))
+        sky = self.client["skills"]["skill.sky_cleave"]
+        self.assertEqual((sky["shape"], sky["execute_threshold_percent"], sky["execute_bonus_percent"]), ("line", 35, 35))
+        self.assertEqual(sky["target_buff"], "debuff.armor_break")
+        sun = self.client["skills"]["skill.sun_chase"]
+        self.assertEqual((sun["shape"], sun["range_m"], sun["element"]), ("line", 5.0, "fire"))
+        self.assertEqual(sun["target_buff"], "debuff.sun_scorch")
         self.assertEqual(set(self.server["skills"]), set(self.client["skills"]))
 
-        self.assertEqual(set(self.client["buffs"]),
-                         {"buff.ember_afterglow", "buff.iron_vow", "buff.moon_blessing", "debuff.frostbite"})
+        self.assertEqual(set(self.client["buffs"]), {
+            "buff.ember_afterglow", "buff.iron_vow", "buff.moon_blessing",
+            "buff.fire_blade", "buff.battle_trance",
+            "debuff.armor_break", "debuff.sun_scorch", "debuff.stunned", "debuff.frostbite",
+        })
+        self.assertEqual(self.client["buffs"]["debuff.stunned"]["control"], "stun")
+        self.assertEqual(self.server["buffs"]["debuff.stunned"]["control"], "stun")
+        self.assertEqual(self.client["buffs"]["buff.battle_trance"]["effects"],
+                         {"attack": 10, "attack_speed": 8, "move_speed": 4, "defense": -4, "pve_reduction": -5})
         frostbite = self.client["buffs"]["debuff.frostbite"]
         self.assertEqual(frostbite["kind"], "debuff")
         self.assertTrue(all(value < 0 for value in frostbite["effects"].values()))
@@ -127,7 +161,7 @@ class CharacterContentTests(unittest.TestCase):
 
     def test_icons_are_generated_deterministically_and_cover_catalog(self):
         icons = character_icons.all_character_icons()
-        self.assertEqual(len(icons), 29)
+        self.assertEqual(len(icons), 42)
         self.assertEqual(icons, character_icons.all_character_icons())
         icon_dir = REPO / "apps/client/combat/icons/character"
         files = {path.name: path.read_text(encoding="utf-8") for path in sorted(icon_dir.glob("*.svg"))}
@@ -188,6 +222,28 @@ class CharacterContentTests(unittest.TestCase):
         bad_skills = copy.deepcopy(self.skills)
         bad_skills["skill.flame_wheel"]["upgrade_costs"] = bad_skills["skill.flame_wheel"]["upgrade_costs"][:2]
         with self.assertRaisesRegex(ValueError, "upgrade_costs must contain 4 entries"):
+            build_maps.load_character_content(self.schema_dir, REPO / "content/character",
+                                              bad_skills, self.quests)
+        bad_skills = copy.deepcopy(self.skills)
+        del bad_skills["skill.pierce_thrust"]["line_width_m"]
+        with self.assertRaisesRegex(ValueError, "line_width_m"):
+            build_maps.load_character_content(self.schema_dir, REPO / "content/character",
+                                              bad_skills, self.quests)
+        bad_skills = copy.deepcopy(self.skills)
+        bad_skills["skill.sky_cleave"]["target_buff"] = "buff.iron_vow"
+        with self.assertRaisesRegex(ValueError, "must be a debuff"):
+            build_maps.load_character_content(self.schema_dir, REPO / "content/character",
+                                              bad_skills, self.quests)
+        bad_skills = copy.deepcopy(self.skills)
+        duplicate_imbue = copy.deepcopy(bad_skills["skill.fire_sword"])
+        duplicate_imbue["id"] = "skill.imbue_dup"
+        bad_skills["skill.imbue_dup"] = duplicate_imbue
+        with self.assertRaisesRegex(ValueError, "imbue buff buff.fire_blade is already used"):
+            build_maps.load_character_content(self.schema_dir, REPO / "content/character",
+                                              bad_skills, self.quests)
+        bad_skills = copy.deepcopy(self.skills)
+        bad_skills["skill.slaughter_sword"]["proc"]["trigger"] = "on_hit"
+        with self.assertRaisesRegex(ValueError, "basic_attack"):
             build_maps.load_character_content(self.schema_dir, REPO / "content/character",
                                               bad_skills, self.quests)
 

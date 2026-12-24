@@ -13,6 +13,15 @@ const (
 
 	characterEffectDamage = "damage"
 	characterEffectBuff   = "buff"
+	characterEffectImbue  = "imbue"
+	characterEffectDash   = "dash"
+	characterEffectToggle = "toggle"
+
+	characterShapeCone = "cone"
+	characterShapeLine = "line"
+	characterShapeDash = "dash"
+
+	buffControlStun = "stun"
 
 	sourceBase    = "base"
 	sourceLevel   = "level"
@@ -44,6 +53,9 @@ const (
 	eventGuild       = "guild"
 	eventPK          = "pk"
 	eventArtifact    = "artifact"
+	eventSkillProc   = "skill_proc"
+	eventSkillToggle = "skill_toggle"
+	eventStun        = "stun"
 )
 
 // characterAdditiveStats are the catalog keys whose values sum from sources and
@@ -77,20 +89,20 @@ func validCharacterStat(stat string) bool {
 }
 
 type characterRuleValues struct {
-	BaseMana            int            `json:"base_mana"`
-	ManaPerLevel        int            `json:"mana_per_level"`
-	BaseManaRegen       int            `json:"base_mana_regen"`
-	SkillPointsInitial  int            `json:"skill_points_initial"`
-	SkillPointsPerLevel int            `json:"skill_points_per_level"`
-	TalentPointsPerLevel int           `json:"talent_points_per_level"`
-	TalentResetGold     int            `json:"talent_reset_gold"`
-	PKKillValue         int            `json:"pk_kill_value"`
-	PKDecayTicks        int            `json:"pk_decay_ticks"`
-	ArtifactCooldown    int            `json:"artifact_cooldown_ticks"`
-	QuickbarSlots       int            `json:"quickbar_slots"`
-	StartingSkill       string         `json:"starting_skill"`
-	StartingTitle       string         `json:"starting_title"`
-	Caps                map[string]int `json:"caps"`
+	BaseMana             int            `json:"base_mana"`
+	ManaPerLevel         int            `json:"mana_per_level"`
+	BaseManaRegen        int            `json:"base_mana_regen"`
+	SkillPointsInitial   int            `json:"skill_points_initial"`
+	SkillPointsPerLevel  int            `json:"skill_points_per_level"`
+	TalentPointsPerLevel int            `json:"talent_points_per_level"`
+	TalentResetGold      int            `json:"talent_reset_gold"`
+	PKKillValue          int            `json:"pk_kill_value"`
+	PKDecayTicks         int            `json:"pk_decay_ticks"`
+	ArtifactCooldown     int            `json:"artifact_cooldown_ticks"`
+	QuickbarSlots        int            `json:"quickbar_slots"`
+	StartingSkill        string         `json:"starting_skill"`
+	StartingTitle        string         `json:"starting_title"`
+	Caps                 map[string]int `json:"caps"`
 }
 
 type characterSkillCost struct {
@@ -98,33 +110,60 @@ type characterSkillCost struct {
 	Gold   int `json:"gold"`
 }
 
+type characterSkillProcRules struct {
+	Trigger        string `json:"trigger"`
+	ChancePercent  int    `json:"chance_percent"`
+	ChancePerLevel int    `json:"chance_per_level,omitempty"`
+	DamagePercent  int    `json:"damage_percent"`
+	DamagePerLevel int    `json:"damage_per_level,omitempty"`
+	PityMisses     int    `json:"pity_misses,omitempty"`
+	Element        string `json:"element,omitempty"`
+}
+
 type characterSkillRules struct {
-	ID              string               `json:"id"`
-	DisplayName     string               `json:"display_name"`
-	Description     string               `json:"description,omitempty"`
-	Icon            string               `json:"icon,omitempty"`
-	Kind            string               `json:"kind"`
-	Effect          string               `json:"effect,omitempty"`
-	Element         string               `json:"element,omitempty"`
-	LevelReq        int                  `json:"level_req"`
-	MaxLevel        int                  `json:"max_level"`
-	ManaCost        int                  `json:"mana_cost"`
-	LearnCost       characterSkillCost   `json:"learn_cost"`
-	UpgradeCosts    []characterSkillCost `json:"upgrade_costs,omitempty"`
-	RangeM          float64              `json:"range_m,omitempty"`
-	HalfAngleDeg    float64              `json:"half_angle_deg,omitempty"`
-	CastTicks       int                  `json:"cast_ticks,omitempty"`
-	ImpactTicks     int                  `json:"impact_ticks,omitempty"`
-	CooldownTicks   int                  `json:"cooldown_ticks,omitempty"`
-	DamagePercent   int                  `json:"damage_percent,omitempty"`
-	DamagePerLevel  int                  `json:"damage_per_level,omitempty"`
-	SelfBuff        string               `json:"self_buff,omitempty"`
-	PassiveBonus    map[string]int       `json:"passive_bonus,omitempty"`
+	ID                      string                   `json:"id"`
+	DisplayName             string                   `json:"display_name"`
+	Description             string                   `json:"description,omitempty"`
+	Icon                    string                   `json:"icon,omitempty"`
+	Kind                    string                   `json:"kind"`
+	Effect                  string                   `json:"effect,omitempty"`
+	Element                 string                   `json:"element,omitempty"`
+	LevelReq                int                      `json:"level_req"`
+	MaxLevel                int                      `json:"max_level"`
+	ManaCost                int                      `json:"mana_cost"`
+	LearnCost               characterSkillCost       `json:"learn_cost"`
+	UpgradeCosts            []characterSkillCost     `json:"upgrade_costs,omitempty"`
+	Shape                   string                   `json:"shape,omitempty"`
+	RangeM                  float64                  `json:"range_m,omitempty"`
+	HalfAngleDeg            float64                  `json:"half_angle_deg,omitempty"`
+	LineWidthM              float64                  `json:"line_width_m,omitempty"`
+	MinRangeM               float64                  `json:"min_range_m,omitempty"`
+	CastTicks               int                      `json:"cast_ticks,omitempty"`
+	ImpactTicks             int                      `json:"impact_ticks,omitempty"`
+	CooldownTicks           int                      `json:"cooldown_ticks,omitempty"`
+	DamagePercent           int                      `json:"damage_percent,omitempty"`
+	DamagePerLevel          int                      `json:"damage_per_level,omitempty"`
+	ArmorPenPercent         int                      `json:"armor_pen_percent,omitempty"`
+	FarBonusPercent         int                      `json:"far_bonus_percent,omitempty"`
+	FarDistanceM            float64                  `json:"far_distance_m,omitempty"`
+	ExecuteThresholdPercent int                      `json:"execute_threshold_percent,omitempty"`
+	ExecuteBonusPercent     int                      `json:"execute_bonus_percent,omitempty"`
+	DashDistanceM           float64                  `json:"dash_distance_m,omitempty"`
+	DashHitRadiusM          float64                  `json:"dash_hit_radius_m,omitempty"`
+	ImbueBonusPercent       int                      `json:"imbue_bonus_percent,omitempty"`
+	ImbueBonusPerLevel      int                      `json:"imbue_bonus_per_level,omitempty"`
+	ImbueRadiusM            float64                  `json:"imbue_radius_m,omitempty"`
+	ImbueSplashPercent      int                      `json:"imbue_splash_percent,omitempty"`
+	SelfBuff                string                   `json:"self_buff,omitempty"`
+	TargetBuff              string                   `json:"target_buff,omitempty"`
+	PassiveBonus            map[string]int           `json:"passive_bonus,omitempty"`
+	Proc                    *characterSkillProcRules `json:"proc,omitempty"`
 }
 
 type characterBuffRules struct {
 	Kind          string         `json:"kind"`
 	DurationTicks int            `json:"duration_ticks"`
+	Control       string         `json:"control,omitempty"`
 	Effects       map[string]int `json:"effects"`
 }
 
@@ -232,6 +271,7 @@ func validateCharacterRules(c *characterRules) error {
 	if len(c.Skills) == 0 {
 		return fmt.Errorf("character rules %s have no skills", c.ID)
 	}
+	imbueBuffs := make(map[string]string)
 	for id, skill := range c.Skills {
 		if id != skill.ID || !validActionID(id) || skill.DisplayName == "" ||
 			(skill.Kind != characterKindActive && skill.Kind != characterKindPassive) ||
@@ -250,43 +290,178 @@ func validateCharacterRules(c *characterRules) error {
 			return fmt.Errorf("character rules %s skill %s has an invalid learn cost", c.ID, id)
 		}
 		if skill.Kind == characterKindPassive {
-			if skill.Effect != "" || len(skill.PassiveBonus) == 0 || skill.SelfBuff != "" || skill.DamagePercent != 0 {
+			if skill.Effect != "" || skill.SelfBuff != "" || skill.TargetBuff != "" ||
+				skill.DamagePercent != 0 || skill.DamagePerLevel != 0 || skill.RangeM != 0 ||
+				skill.HalfAngleDeg != 0 || skill.LineWidthM != 0 || skill.MinRangeM != 0 ||
+				skill.CastTicks != 0 || skill.ImpactTicks != 0 || skill.CooldownTicks != 0 ||
+				skill.Shape != "" || skill.ArmorPenPercent != 0 || skill.FarBonusPercent != 0 ||
+				skill.FarDistanceM != 0 || skill.ExecuteThresholdPercent != 0 ||
+				skill.ExecuteBonusPercent != 0 || skill.DashDistanceM != 0 || skill.DashHitRadiusM != 0 ||
+				skill.ImbueBonusPercent != 0 || skill.ImbueBonusPerLevel != 0 ||
+				skill.ImbueRadiusM != 0 || skill.ImbueSplashPercent != 0 {
 				return fmt.Errorf("character rules %s passive skill %s has active fields", c.ID, id)
+			}
+			if len(skill.PassiveBonus) == 0 && skill.Proc == nil {
+				return fmt.Errorf("character rules %s passive skill %s needs passive_bonus or proc", c.ID, id)
 			}
 			for stat, value := range skill.PassiveBonus {
 				if !validCharacterStat(stat) || value == 0 || value < -5000 || value > 5000 {
 					return fmt.Errorf("character rules %s passive skill %s has invalid bonus %s", c.ID, id, stat)
 				}
 			}
+			if skill.Proc != nil {
+				proc := skill.Proc
+				if proc.Trigger != "basic_attack" || proc.ChancePercent < 1 || proc.ChancePercent > 100 ||
+					proc.ChancePerLevel < 0 || proc.ChancePerLevel > 50 ||
+					proc.DamagePercent < 10 || proc.DamagePercent > 300 ||
+					proc.DamagePerLevel < 0 || proc.DamagePerLevel > 100 ||
+					proc.PityMisses < 0 || proc.PityMisses > 20 ||
+					!validCharacterElement(proc.Element) {
+					return fmt.Errorf("character rules %s passive skill %s has invalid proc", c.ID, id)
+				}
+			}
 			continue
 		}
-		if len(skill.PassiveBonus) != 0 ||
-			(skill.Effect != characterEffectDamage && skill.Effect != characterEffectBuff) {
+		if len(skill.PassiveBonus) != 0 || skill.Proc != nil {
+			return fmt.Errorf("character rules %s active skill %s has passive fields", c.ID, id)
+		}
+		effect := skill.Effect
+		if effect != characterEffectDamage && effect != characterEffectBuff && effect != characterEffectImbue &&
+			effect != characterEffectDash && effect != characterEffectToggle {
 			return fmt.Errorf("character rules %s active skill %s has invalid effect", c.ID, id)
-		}
-		if math.IsNaN(skill.RangeM) || math.IsInf(skill.RangeM, 0) || skill.RangeM < 1.2 || skill.RangeM > 4.0 ||
-			math.IsNaN(skill.HalfAngleDeg) || math.IsInf(skill.HalfAngleDeg, 0) ||
-			skill.HalfAngleDeg < 30 || skill.HalfAngleDeg > 180 ||
-			skill.CastTicks < 6 || skill.CastTicks > 60 ||
-			skill.ImpactTicks < 1 || skill.ImpactTicks >= skill.CastTicks ||
-			skill.CooldownTicks < 20 || skill.CooldownTicks > 1200 ||
-			skill.DamagePerLevel < 0 || skill.DamagePerLevel > 200 {
-			return fmt.Errorf("character rules %s skill %s has invalid cast geometry or timings", c.ID, id)
-		}
-		if skill.Effect == characterEffectDamage {
-			if skill.DamagePercent < 100 || skill.DamagePercent > 300 {
-				return fmt.Errorf("character rules %s damage skill %s has invalid damage rules", c.ID, id)
-			}
-		} else if skill.DamagePercent != 0 || skill.DamagePerLevel != 0 {
-			return fmt.Errorf("character rules %s buff skill %s must not deal damage", c.ID, id)
 		}
 		if skill.SelfBuff != "" {
 			if _, ok := c.Buffs[skill.SelfBuff]; !ok {
 				return fmt.Errorf("character rules %s skill %s references unknown buff %s", c.ID, id, skill.SelfBuff)
 			}
 		}
-		if skill.Effect == characterEffectBuff && skill.SelfBuff == "" {
-			return fmt.Errorf("character rules %s buff skill %s lacks a self buff", c.ID, id)
+		if skill.TargetBuff != "" {
+			buff, ok := c.Buffs[skill.TargetBuff]
+			if !ok || buff.Kind != "debuff" {
+				return fmt.Errorf("character rules %s skill %s references invalid target buff %s", c.ID, id, skill.TargetBuff)
+			}
+		}
+		if skill.ArmorPenPercent < 0 || skill.ArmorPenPercent > 100 ||
+			skill.FarBonusPercent < 0 || skill.FarBonusPercent > 100 ||
+			math.IsNaN(skill.FarDistanceM) || math.IsInf(skill.FarDistanceM, 0) ||
+			skill.FarDistanceM < 0 || skill.FarDistanceM > 5 ||
+			(skill.FarBonusPercent > 0) != (skill.FarDistanceM > 0) ||
+			skill.ExecuteThresholdPercent < 0 || skill.ExecuteThresholdPercent > 99 ||
+			skill.ExecuteBonusPercent < 0 || skill.ExecuteBonusPercent > 200 ||
+			(skill.ExecuteThresholdPercent > 0) != (skill.ExecuteBonusPercent > 0) ||
+			math.IsNaN(skill.MinRangeM) || math.IsInf(skill.MinRangeM, 0) ||
+			skill.MinRangeM < 0 || skill.MinRangeM > 3 {
+			return fmt.Errorf("character rules %s skill %s has invalid modifiers", c.ID, id)
+		}
+		if effect == characterEffectToggle {
+			if skill.SelfBuff == "" {
+				return fmt.Errorf("character rules %s toggle skill %s lacks a self buff", c.ID, id)
+			}
+			if buff, ok := c.Buffs[skill.SelfBuff]; !ok || buff.Kind != "buff" {
+				return fmt.Errorf("character rules %s toggle skill %s must reference a buff", c.ID, id)
+			}
+			if skill.RangeM != 0 || skill.HalfAngleDeg != 0 || skill.LineWidthM != 0 || skill.MinRangeM != 0 ||
+				skill.CastTicks != 0 || skill.ImpactTicks != 0 || skill.CooldownTicks != 0 ||
+				skill.DamagePercent != 0 || skill.DamagePerLevel != 0 || skill.Shape != "" ||
+				skill.ArmorPenPercent != 0 || skill.FarBonusPercent != 0 || skill.FarDistanceM != 0 ||
+				skill.ExecuteThresholdPercent != 0 || skill.ExecuteBonusPercent != 0 ||
+				skill.DashDistanceM != 0 || skill.DashHitRadiusM != 0 ||
+				skill.ImbueBonusPercent != 0 || skill.ImbueBonusPerLevel != 0 ||
+				skill.ImbueRadiusM != 0 || skill.ImbueSplashPercent != 0 || skill.TargetBuff != "" {
+				return fmt.Errorf("character rules %s toggle skill %s has active fields", c.ID, id)
+			}
+			continue
+		}
+		if skill.CastTicks < 6 || skill.CastTicks > 60 ||
+			skill.ImpactTicks < 1 || skill.ImpactTicks >= skill.CastTicks ||
+			skill.CooldownTicks < 20 || skill.CooldownTicks > 1200 ||
+			skill.DamagePerLevel < 0 || skill.DamagePerLevel > 200 {
+			return fmt.Errorf("character rules %s skill %s has invalid cast geometry or timings", c.ID, id)
+		}
+		if effect != characterEffectImbue && (math.IsNaN(skill.RangeM) || math.IsInf(skill.RangeM, 0) ||
+			skill.RangeM < 1.2 || skill.RangeM > 6.0) {
+			return fmt.Errorf("character rules %s skill %s has invalid range", c.ID, id)
+		}
+		switch effect {
+		case characterEffectDamage:
+			if skill.DamagePercent < 50 || skill.DamagePercent > 300 {
+				return fmt.Errorf("character rules %s damage skill %s has invalid damage rules", c.ID, id)
+			}
+			shape := skill.Shape
+			if shape == "" {
+				shape = characterShapeCone
+			}
+			if shape == characterShapeCone {
+				if math.IsNaN(skill.HalfAngleDeg) || math.IsInf(skill.HalfAngleDeg, 0) ||
+					skill.HalfAngleDeg < 30 || skill.HalfAngleDeg > 180 {
+					return fmt.Errorf("character rules %s skill %s has invalid cone angle", c.ID, id)
+				}
+			} else if shape == characterShapeLine {
+				if math.IsNaN(skill.LineWidthM) || math.IsInf(skill.LineWidthM, 0) ||
+					skill.LineWidthM < 0.4 || skill.LineWidthM > 2.5 {
+					return fmt.Errorf("character rules %s skill %s has invalid line width", c.ID, id)
+				}
+				if skill.HalfAngleDeg != 0 && (math.IsNaN(skill.HalfAngleDeg) || skill.HalfAngleDeg < 30 || skill.HalfAngleDeg > 180) {
+					return fmt.Errorf("character rules %s skill %s has invalid display angle", c.ID, id)
+				}
+			} else {
+				return fmt.Errorf("character rules %s damage skill %s has invalid shape", c.ID, id)
+			}
+			if skill.DashDistanceM != 0 || skill.DashHitRadiusM != 0 || skill.ImbueBonusPercent != 0 ||
+				skill.ImbueBonusPerLevel != 0 || skill.ImbueRadiusM != 0 || skill.ImbueSplashPercent != 0 {
+				return fmt.Errorf("character rules %s damage skill %s has foreign effect fields", c.ID, id)
+			}
+		case characterEffectBuff:
+			if skill.SelfBuff == "" {
+				return fmt.Errorf("character rules %s buff skill %s lacks a self buff", c.ID, id)
+			}
+			if math.IsNaN(skill.HalfAngleDeg) || math.IsInf(skill.HalfAngleDeg, 0) ||
+				skill.HalfAngleDeg < 30 || skill.HalfAngleDeg > 180 {
+				return fmt.Errorf("character rules %s buff skill %s has invalid angle", c.ID, id)
+			}
+			if skill.DamagePercent != 0 || skill.DamagePerLevel != 0 || skill.TargetBuff != "" ||
+				skill.DashDistanceM != 0 || skill.DashHitRadiusM != 0 || skill.ImbueBonusPercent != 0 ||
+				skill.ImbueBonusPerLevel != 0 || skill.ImbueRadiusM != 0 || skill.ImbueSplashPercent != 0 {
+				return fmt.Errorf("character rules %s buff skill %s has invalid fields", c.ID, id)
+			}
+		case characterEffectImbue:
+			if skill.SelfBuff == "" {
+				return fmt.Errorf("character rules %s imbue skill %s lacks a self buff", c.ID, id)
+			}
+			if previous, exists := imbueBuffs[skill.SelfBuff]; exists {
+				return fmt.Errorf("character rules %s imbue skill %s reuses buff %s from %s", c.ID, id, skill.SelfBuff, previous)
+			}
+			imbueBuffs[skill.SelfBuff] = id
+			if skill.ImbueBonusPercent < 10 || skill.ImbueBonusPercent > 300 ||
+				skill.ImbueBonusPerLevel < 0 || skill.ImbueBonusPerLevel > 100 ||
+				math.IsNaN(skill.ImbueRadiusM) || math.IsInf(skill.ImbueRadiusM, 0) ||
+				skill.ImbueRadiusM < 0.5 || skill.ImbueRadiusM > 4.0 ||
+				skill.ImbueSplashPercent < 0 || skill.ImbueSplashPercent > 100 {
+				return fmt.Errorf("character rules %s imbue skill %s has invalid imbue rules", c.ID, id)
+			}
+			if skill.DamagePercent != 0 || skill.DamagePerLevel != 0 || skill.RangeM != 0 ||
+				skill.HalfAngleDeg != 0 || skill.LineWidthM != 0 || skill.MinRangeM != 0 || skill.TargetBuff != "" ||
+				skill.Shape != "" || skill.DashDistanceM != 0 || skill.DashHitRadiusM != 0 ||
+				skill.ArmorPenPercent != 0 || skill.FarBonusPercent != 0 || skill.FarDistanceM != 0 ||
+				skill.ExecuteThresholdPercent != 0 || skill.ExecuteBonusPercent != 0 {
+				return fmt.Errorf("character rules %s imbue skill %s has foreign fields", c.ID, id)
+			}
+		case characterEffectDash:
+			if skill.Shape != characterShapeDash {
+				return fmt.Errorf("character rules %s dash skill %s must use shape dash", c.ID, id)
+			}
+			if skill.DamagePercent < 50 || skill.DamagePercent > 300 ||
+				math.IsNaN(skill.DashDistanceM) || math.IsInf(skill.DashDistanceM, 0) ||
+				skill.DashDistanceM < 1.0 || skill.DashDistanceM > 5.0 ||
+				math.IsNaN(skill.DashHitRadiusM) || math.IsInf(skill.DashHitRadiusM, 0) ||
+				skill.DashHitRadiusM < 0.5 || skill.DashHitRadiusM > 3.0 {
+				return fmt.Errorf("character rules %s dash skill %s has invalid dash rules", c.ID, id)
+			}
+			if skill.SelfBuff != "" || skill.HalfAngleDeg != 0 || skill.LineWidthM != 0 ||
+				skill.ImbueBonusPercent != 0 || skill.ImbueBonusPerLevel != 0 ||
+				skill.ImbueRadiusM != 0 || skill.ImbueSplashPercent != 0 {
+				return fmt.Errorf("character rules %s dash skill %s has foreign fields", c.ID, id)
+			}
 		}
 	}
 	if len(c.Buffs) == 0 {
@@ -298,6 +473,9 @@ func validateCharacterRules(c *characterRules) error {
 			(buff.Kind == "debuff" && !strings.HasPrefix(id, "debuff.")) ||
 			buff.DurationTicks < 1 || buff.DurationTicks > 100000 || len(buff.Effects) == 0 {
 			return fmt.Errorf("character rules %s have an invalid buff %s", c.ID, id)
+		}
+		if buff.Control != "" && (buff.Control != buffControlStun || buff.Kind != "debuff") {
+			return fmt.Errorf("character rules %s buff %s has an invalid control %s", c.ID, id, buff.Control)
 		}
 		for stat, value := range buff.Effects {
 			if !validCharacterStat(stat) || value == 0 || value < -5000 || value > 5000 ||
@@ -543,6 +721,33 @@ func (g *growth) calculateStats(p *player) characterStats {
 				}
 			}
 		}
+		if len(progress.toggles) > 0 {
+			toggleIDs := make([]string, 0, len(progress.toggles))
+			for id, enabled := range progress.toggles {
+				if enabled {
+					toggleIDs = append(toggleIDs, id)
+				}
+			}
+			sort.Strings(toggleIDs)
+			for _, id := range toggleIDs {
+				skill, ok := g.character.Skills[id]
+				if !ok || skill.Effect != characterEffectToggle || skill.SelfBuff == "" {
+					continue
+				}
+				buff, ok := g.character.Buffs[skill.SelfBuff]
+				if !ok {
+					continue
+				}
+				stats := make([]string, 0, len(buff.Effects))
+				for stat := range buff.Effects {
+					stats = append(stats, stat)
+				}
+				sort.Strings(stats)
+				for _, stat := range stats {
+					add(sourceBuff, stat, buff.Effects[stat])
+				}
+			}
+		}
 		if progress.guild != "" {
 			if guild, ok := g.character.Guilds[progress.guild]; ok {
 				stats := make([]string, 0, len(guild.Bonuses))
@@ -639,6 +844,7 @@ func (g *growth) initCharacterProgress(progress *progressState) {
 	progress.fashion = map[string]string{}
 	progress.fashionShow = true
 	progress.pkMode = pkModePeace
+	progress.toggles = map[string]bool{}
 }
 
 func copyIntMap(source map[string]int) map[string]int {
@@ -648,6 +854,22 @@ func copyIntMap(source map[string]int) map[string]int {
 	out := make(map[string]int, len(source))
 	for key, value := range source {
 		out[key] = value
+	}
+	return out
+}
+
+func copyBoolMap(source map[string]bool) map[string]bool {
+	if len(source) == 0 {
+		return nil
+	}
+	out := make(map[string]bool, len(source))
+	for key, value := range source {
+		if value {
+			out[key] = true
+		}
+	}
+	if len(out) == 0 {
+		return nil
 	}
 	return out
 }
@@ -917,7 +1139,7 @@ func (c *combat) outgoingMonsterDamage(p *player, f *fighter, base int, skillID 
 		}
 	}
 	if skillID != "" {
-		if skill, ok := c.skills[skillID]; ok && skill.Effect == characterEffectDamage {
+		if skill, ok := c.skills[skillID]; ok && skillAppliesDamageBonuses(skill) {
 			if bonus := stats.value("skill_damage"); bonus > 0 {
 				value *= 1.0 + float64(bonus)/100.0
 			}
@@ -930,6 +1152,11 @@ func (c *combat) outgoingMonsterDamage(p *player, f *fighter, base int, skillID 
 		value *= 1.0 + float64(bonus)/100.0
 	}
 	return roundDamage(value), crit
+}
+
+func skillAppliesDamageBonuses(skill characterSkillRules) bool {
+	return skill.Effect == characterEffectDamage || skill.Effect == characterEffectDash ||
+		skill.Effect == characterEffectImbue
 }
 
 func elementDamageBonus(stats characterStats, element string) int {
@@ -967,7 +1194,7 @@ func (c *combat) outgoingPlayerDamage(p *player, base int, skillID string) (int,
 		}
 	}
 	if skillID != "" {
-		if skill, ok := c.skills[skillID]; ok && skill.Effect == characterEffectDamage {
+		if skill, ok := c.skills[skillID]; ok && skillAppliesDamageBonuses(skill) {
 			if bonus := stats.value("skill_damage"); bonus > 0 {
 				value *= 1.0 + float64(bonus)/100.0
 			}
@@ -986,6 +1213,10 @@ func (c *combat) outgoingPlayerDamage(p *player, base int, skillID string) (int,
 // a fixed order. Without character rules only the legacy defense formula runs,
 // preserving existing damage numbers exactly.
 func (c *combat) mitigateIncoming(target *player, amount int, sourcePlayer bool, sourceElement string) int {
+	return c.mitigateIncomingPen(target, amount, sourcePlayer, sourceElement, 0)
+}
+
+func (c *combat) mitigateIncomingPen(target *player, amount int, sourcePlayer bool, sourceElement string, armorPenPercent int) int {
 	if amount <= 0 {
 		return 0
 	}
@@ -999,7 +1230,14 @@ func (c *combat) mitigateIncoming(target *player, amount int, sourcePlayer bool,
 		return amount
 	}
 	stats := c.growth.calculateStats(target)
-	if defense := stats.Defense; defense > 0 {
+	defense := stats.Defense
+	if armorPenPercent > 0 && defense > 0 {
+		if armorPenPercent > 100 {
+			armorPenPercent = 100
+		}
+		defense = int(math.Round(float64(defense) * float64(100-armorPenPercent) / 100.0))
+	}
+	if defense > 0 {
 		amount = max(1, int(math.Round(float64(amount)*100.0/float64(100+defense))))
 	}
 	if sourcePlayer {
@@ -1048,6 +1286,12 @@ func (c *combat) applyBuff(w *instance, target *player, buffID, source string) b
 		f.buffs = make(map[string]int)
 	}
 	f.buffs[buffID] = buff.DurationTicks
+	if buff.Control == buffControlStun {
+		f.swing, f.swingTarget, f.swingSkill = 0, "", ""
+		f.dashTicks = 0
+		f.attackPending = false
+		f.attackHeld = false
+	}
 	if c.growth != nil {
 		c.growth.syncMax(target, f)
 	}
@@ -1155,7 +1399,11 @@ func (c *combat) autoSkillFor(p *player, f *fighter, targetDist float64) string 
 			if c.skillLevel(p, id) < 1 {
 				return false
 			}
-			if skill.Effect == characterEffectBuff && skill.SelfBuff != "" && f.buffs[skill.SelfBuff] > 0 {
+			if skill.Effect == characterEffectToggle {
+				return false
+			}
+			if (skill.Effect == characterEffectBuff || skill.Effect == characterEffectImbue) &&
+				skill.SelfBuff != "" && f.buffs[skill.SelfBuff] > 0 {
 				return false
 			}
 		}

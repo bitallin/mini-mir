@@ -85,10 +85,10 @@ type itemCountRule struct {
 }
 
 type salvageRule struct {
-	Gold       int              `json:"gold"`
-	TierGold   int              `json:"tier_gold"`
-	Currencies map[string]int   `json:"currencies,omitempty"`
-	Items      []itemCountRule  `json:"items"`
+	Gold       int             `json:"gold"`
+	TierGold   int             `json:"tier_gold"`
+	Currencies map[string]int  `json:"currencies,omitempty"`
+	Items      []itemCountRule `json:"items"`
 }
 
 type enhanceCostRule struct {
@@ -244,6 +244,7 @@ type playerProgressState struct {
 	PKMode           string            `json:"pk_mode,omitempty"`
 	PKValue          int               `json:"pk_value,omitempty"`
 	Artifact         string            `json:"artifact,omitempty"`
+	Toggles          map[string]bool   `json:"toggles,omitempty"`
 }
 
 type dropState struct {
@@ -272,44 +273,45 @@ type ownedItemState struct {
 }
 
 type playerGrowthState struct {
-	Level             int                         `json:"level"`
-	XP                int                         `json:"xp"`
-	XPNext            int                         `json:"xp_next"`
-	Attack            int                         `json:"attack"`
-	Defense           int                         `json:"defense"`
-	MaxHP             int                         `json:"max_hp"`
-	MaxMP             int                         `json:"max_mp,omitempty"`
-	Equipped          string                      `json:"equipped"`
-	Equipment         map[string]string           `json:"equipment"`
-	Appearance        map[string]string           `json:"appearance,omitempty"`
-	Bag               []ownedItemState            `json:"bag"`
-	Currencies        map[string]int              `json:"currencies"`
-	BagCapacity       int                         `json:"bag_capacity"`
-	Stats             map[string]int              `json:"stats,omitempty"`
-	Breakdown         map[string]map[string]int   `json:"breakdown,omitempty"`
-	Skills            map[string]int              `json:"skills,omitempty"`
-	SkillPoints       int                         `json:"skill_points,omitempty"`
-	Quickbar          []string                    `json:"quickbar,omitempty"`
-	Titles            []string                    `json:"titles,omitempty"`
-	Title             string                      `json:"title,omitempty"`
-	Talents           map[string]int              `json:"talents,omitempty"`
-	TalentPoints      int                         `json:"talent_points,omitempty"`
-	TalentPointsTotal int                         `json:"talent_points_total,omitempty"`
-	Fashion           map[string]string           `json:"fashion,omitempty"`
-	FashionShow       bool                        `json:"fashion_show"`
-	Guild             string                      `json:"guild,omitempty"`
-	PKMode            string                      `json:"pk_mode,omitempty"`
-	PKValue           int                         `json:"pk_value,omitempty"`
-	Artifact          string                      `json:"artifact,omitempty"`
+	Level             int                       `json:"level"`
+	XP                int                       `json:"xp"`
+	XPNext            int                       `json:"xp_next"`
+	Attack            int                       `json:"attack"`
+	Defense           int                       `json:"defense"`
+	MaxHP             int                       `json:"max_hp"`
+	MaxMP             int                       `json:"max_mp,omitempty"`
+	Equipped          string                    `json:"equipped"`
+	Equipment         map[string]string         `json:"equipment"`
+	Appearance        map[string]string         `json:"appearance,omitempty"`
+	Bag               []ownedItemState          `json:"bag"`
+	Currencies        map[string]int            `json:"currencies"`
+	BagCapacity       int                       `json:"bag_capacity"`
+	Stats             map[string]int            `json:"stats,omitempty"`
+	Breakdown         map[string]map[string]int `json:"breakdown,omitempty"`
+	Skills            map[string]int            `json:"skills,omitempty"`
+	SkillPoints       int                       `json:"skill_points,omitempty"`
+	Quickbar          []string                  `json:"quickbar,omitempty"`
+	Titles            []string                  `json:"titles,omitempty"`
+	Title             string                    `json:"title,omitempty"`
+	Talents           map[string]int            `json:"talents,omitempty"`
+	TalentPoints      int                       `json:"talent_points,omitempty"`
+	TalentPointsTotal int                       `json:"talent_points_total,omitempty"`
+	Fashion           map[string]string         `json:"fashion,omitempty"`
+	FashionShow       bool                      `json:"fashion_show"`
+	Guild             string                    `json:"guild,omitempty"`
+	PKMode            string                    `json:"pk_mode,omitempty"`
+	PKValue           int                       `json:"pk_value,omitempty"`
+	Artifact          string                    `json:"artifact,omitempty"`
+	Toggles           map[string]bool           `json:"toggles,omitempty"`
 }
 
 type playerGrowthBrief struct {
-	Level   int               `json:"level"`
-	Item    string            `json:"item"`
-	Gear    map[string]string `json:"gear,omitempty"`
-	Title   string            `json:"title,omitempty"`
-	Guild   string            `json:"guild,omitempty"`
-	PKMode  string            `json:"pk_mode,omitempty"`
+	Level  int               `json:"level"`
+	Item   string            `json:"item"`
+	Gear   map[string]string `json:"gear,omitempty"`
+	Title  string            `json:"title,omitempty"`
+	Guild  string            `json:"guild,omitempty"`
+	PKMode string            `json:"pk_mode,omitempty"`
 }
 
 type dropView struct {
@@ -363,6 +365,7 @@ type progressState struct {
 	pkMode               string
 	pkValue              int
 	artifact             string
+	toggles              map[string]bool
 }
 
 type playerStats struct {
@@ -763,6 +766,7 @@ func (g *growth) playerSnapshot(p *player) *playerGrowthState {
 		state.PKMode = progress.pkMode
 		state.PKValue = progress.pkValue
 		state.Artifact = progress.artifact
+		state.Toggles = copyBoolMap(progress.toggles)
 	}
 	return state
 }
@@ -1779,7 +1783,7 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 		kind := itemKindOf(item)
 		switch kind {
 		case kindEquipment:
-			if owned.Count > 1  {
+			if owned.Count > 1 {
 				return fmt.Errorf("saved equipment %s has an invalid count", owned.ID)
 			}
 			if err := g.validateOwnedAffixes(item, owned.Affixes, owned.Perfect); err != nil {

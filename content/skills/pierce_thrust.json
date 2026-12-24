@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "skill.pierce_thrust",
+  "display_name": "刺杀剑术",
+  "description": "隔位突刺前方直线敌人，无视部分防御，距离越远伤害越高。",
+  "kind": "active",
+  "effect": "damage",
+  "icon": "skill_pierce_thrust",
+  "element": "physical",
+  "shape": "line",
+  "level_req": 2,
+  "max_level": 5,
+  "mana_cost": 9,
+  "learn_cost": {
+    "points": 0,
+    "gold": 15
+  },
+  "upgrade_costs": [
+    {
+      "points": 1,
+      "gold": 35
+    },
+    {
+      "points": 1,
+      "gold": 55
+    },
+    {
+      "points": 2,
+      "gold": 85
+    },
+    {
+      "points": 2,
+      "gold": 125
+    }
+  ],
+  "range_m": 3.2,
+  "half_angle_deg": 40.0,
+  "line_width_m": 0.9,
+  "cast_ticks": 14,
+  "impact_ticks": 9,
+  "cooldown_ticks": 45,
+  "damage_percent": 135,
+  "damage_per_level": 12,
+  "armor_pen_percent": 50,
+  "far_bonus_percent": 25,
+  "far_distance_m": 1.8
+}

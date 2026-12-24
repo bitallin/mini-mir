@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "skill.half_moon",
+  "display_name": "半月弯刀",
+  "description": "旋身挥出 230° 宽弧刀光，横扫身前与两侧的敌人。",
+  "kind": "active",
+  "effect": "damage",
+  "icon": "skill_half_moon",
+  "element": "physical",
+  "shape": "cone",
+  "level_req": 2,
+  "max_level": 5,
+  "mana_cost": 8,
+  "learn_cost": {
+    "points": 0,
+    "gold": 10
+  },
+  "upgrade_costs": [
+    {
+      "points": 1,
+      "gold": 30
+    },
+    {
+      "points": 1,
+      "gold": 50
+    },
+    {
+      "points": 2,
+      "gold": 80
+    },
+    {
+      "points": 2,
+      "gold": 120
+    }
+  ],
+  "range_m": 2.2,
+  "half_angle_deg": 115.0,
+  "cast_ticks": 18,
+  "impact_ticks": 13,
+  "cooldown_ticks": 40,
+  "damage_percent": 110,
+  "damage_per_level": 10
+}

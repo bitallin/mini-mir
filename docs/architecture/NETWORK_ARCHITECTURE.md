@@ -148,3 +148,18 @@ WebSocket 的 TCP 有序交付在丢包时会延迟后续状态。用同一套�
 - **事件**：`combat.events` 新增 `buff`（`buff`、`duration_ticks`、`reason`）、`heal`（`amount`、`source`、`target`）、`skill_learn`/`skill_upgrade`（`skill`、`level`、`reason`）、`skill_assign`（`skill`、`slot`、`reason`）、`title`（`title`、`reason`：`unlocked/selected`）、`talent`（`talent`、`rank`、`points`、`gold`、`reason`：`learned/reset`）、`fashion`（`slot`、`item`、`reason`：`applied/cleared`）、`fashion_show`（`enabled`）、`guild`（`guild`、`item` 旧盟约、`reason`：`joined/left`）、`pk`（`mode`、`pk_value`、`reason`）、`artifact`（`artifact`、`reason`：`equipped/unequipped`）；既有 `hit`/`skill_swing` 等沿用并按需携带 `crit`。全部事件继续沿用 `seq` 游标、观察者裁剪与客户端去重。
 - **拒绝与边界**：`denied.reason` 扩展 `dead/unknown_skill/already_learned/level_too_low/insufficient_points/insufficient_gold/not_learned/max_level/invalid_slot/passive_skill/casting/cooldown/not_enough_mana/unknown_title/title_locked/unknown_talent/prerequisite/no_talents/unknown_guild/not_in_safe_zone/unknown_artifact/not_owned/wrong_slot/unknown_action` 等；动作校验在实例单写入者 Tick 内原子执行，任何失败不改技能、点数、金币或装备状态。
 - **权威结算与持久化**：服务端 `character.go` 是唯一属性/公式来源：攻击/防御/生命/魔法/23 属性键、`damage_reduction = round(100×防御/(100+防御))`、暴击、元素抗性、PvE/PvP 增减伤、冷却缩减（最低 10 Tick）、攻速挥击 Tick、移速、吸血与经验加成均在 Tick 与伤害结算中生效；魔法每 20 Tick +2，Buff/Debuff 每 Tick 递减并按同名刷新/死亡清除。`progress_state` 保存技能/快捷栏/称号/天赋/时装/行会/PK/神器，`combat_state` 保存当前魔法、Buff 剩余 Tick、神器冷却与技能冷却；恢复时 `restoreCharacterState` 严格校验范围、引用、前置与解锁条件并静默归一化旧档缺失字段；在线升级/任务完成时和解称号并在新解锁时广播 `title` 事件。`WorldConnection` 对快照/事件严格校验并按动作类别维护本地队列（拒绝 pending 同签名重复提交），断线重连或进程重启后以服务端完整快照恢复面板与 HUD 状态。详见 [角色设计](../design/features/character/design.md)、[ADR-015](../decisions/README.md) 与 [角色面板验收](../reports/CHARACTER_PANEL.md)。
+
+## 战士职业技能体系协议扩展（协议 2 加法，2026-12-24）
+
+复用既有 WebSocket、协议版本 2、20 Hz 权威 Tick、10 Hz 快照与 `combat` 子视图；不新增动作类型与数据库表/迁移。所有新字段可选并经严格类型/范围/引用校验，畸形快照、事件或动作整包拒绝并关闭连接。
+
+- **动作**：主动/开关/增益/附刃/冲撞技能全部复用既有 `skill` 动作（`skill_id`），沿用服务端已学/冷却/魔法/安全区/眩晕/施放中拒绝；开关技能可在安全区切换，不消耗魔法、无冷却。
+- **成长快照（本人）**：`combat.players[].growth` 增加 `toggles`（对象，最多 16 项，键为已学习开关技能 ID 且长度 `1..64`，值为布尔，仅保留 `true` 项；旧快照缺省为空对象）；客户端 `WorldConnection._accept_growth` 对非 Dictionary、超 16 项、空/超长键、非 bool 值整包拒绝（`world_connection_smoke.gd` 覆盖 6 类畸形）。开关状态写入 `progress_state.toggles`，离线/重启/跨图保留；限时 Buff（含烈焰附刃/眩晕）继续随 `combat_state.buffs` 持久化，姿态与限时 Buff 在统一属性聚合中叠加。
+- **事件**：
+  - `skill_toggle`：`skill`、`enabled` 布尔、`reason` 为 `on/off`，`source` 为切换者。
+  - `skill_proc`：`skill`、`target`、`amount`、`crit`、`reason`（`proc`=攻杀剑术；`fire_blade`=烈火附刃引爆；既有来源保持）。
+  - `stun`：`target`、`skill`、`duration_ticks`（野蛮冲撞对存活怪物施加硬直时发出；对玩家以 `buff` 事件下发 `debuff.stunned`）。
+  - `buff`：扩展支持怪物目标（`target` 为怪物 ID，`buff` 为 `debuff.armor_break`/`debuff.sun_scorch`，`duration_ticks` 为 160/140），以及玩家附刃消耗 `reason:"consumed"`。
+  - `hit`：`reason` 增加 `splash`（烈火附刃 60% 溅射），`skill` 记录来源技能；事件字段闭包继续严格校验。
+- **权威结算与同步**：技能几何（cone/line/dash）、伤害修正（隔位/处决/破甲穿透）、冲刺位移、眩晕/打断、怪物硬直与减益、附刃引爆/溅射、攻杀触发全部在 Go 服务端 Tick 结算；客户端只提交 `skill` 动作并依据事件与快照表现。VFX 依据 `skill_swing` 事件与客户端技能表 `impact_ticks × 0.05 s` 延迟对齐命中，命中/触发/眩晕浮字与粒子由权威事件驱动；冲刺拖影按 `dash_distance_m` 与冲刺方向表现，范围与判定一致。怪物限时减益保存在战斗实例内存（`combatMonster.buffs`），不写入持久化，死亡/重生/服务重启后清空；玩家姿态与 Buff 仍按既有检查点持久化。
+- **边界与验证**：`world_connection_smoke.gd` 校验合法新事件/toggles 与畸形 toggles 拒绝；Go `warrior_test.go` 覆盖命中几何、修正、冲刺与打断、眩晕、怪物硬直/易伤、附刃引爆/溅射、攻杀触发、姿态与持久化；`tools/warrior/check.py` 以真实 PostgreSQL 16 + Go + Godot 校验事件、快照、JSONB 落库与重启恢复。

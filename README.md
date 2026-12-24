@@ -17,6 +17,8 @@ Phase 0 已验收，Phase 1 已验证双人联机移动和重连。Phase 2 工�
 
 **战斗 HUD 以[「夜幕」统一布局](docs/reports/PHASE_2_HUD.md)为基准。** 正式联机世界由 [combat_hud.gd](apps/client/combat/combat_hud.gd) 统一创建和排列常驻控件，[combat_stage.gd](apps/client/combat/combat_stage.gd) 负责世界表现与战斗反馈；Phase 4–7 的成长、任务、多地图、传送门、BOSS 与决斗扩展沿用同一色板与安全区布局，并由 `combat_hud_smoke.gd` 校验尺寸与遮挡。
 
+**战士职业技能体系（Warrior Class Combat Kit）规划内工程于 2026-12-24 完成**：在既有 Go 20 Hz 权威、协议 2、PostgreSQL Schema v8 与 Godot 4.7.2 上交付 13 技能/9 Buff-Debuff（含攻杀剑术、战意、半月弯刀、刺杀剑术、烈火剑法、野蛮冲撞、开天斩、逐日剑法 8 个新技能），独立 `skill_runtime.go` 数据驱动几何/冲刺/眩晕打断/破甲日灼/附刃引爆/保底触发，协议 2 加法 `skill_toggle`/`skill_proc`/`stun`/`growth.toggles`，角色面板双列 13 技能与开关/快捷栏，原创图标/VFX 着色器/程序化音效与真实 PostgreSQL/Go/Godot 端到端验收；详见[战士技能设计](docs/design/features/warrior/design.md)与[实现验收报告](docs/reports/WARRIOR_COMBAT_KIT.md)。
+
 [布局基准](docs/reports/phase-2/nightfall/hud.png) · [三职业实战](docs/reports/phase-2/unified/frost.png) · [美术规范](docs/design/ART_DIRECTION.md)
 
 ## 本地运行
@@ -75,6 +77,9 @@ make check
 | `make postgres-check` | 在临时数据库中复验幂等事务和逻辑备份恢复 |
 | `make world-load` | 启动内存模式 Go 世界进程，默认以 24 个回环 WebSocket 会话各 10 Hz 输入采 15 s 负载，输出 Tick、快照、下行与 RSS 到 `build/world-load/world-load.json`；`WORLD_LOAD_ARGS="-sessions 12 -duration 5s"` 可调参；`-instances N -map map.nightfall_ashroad -pattern rotate|route|loop -accounts` 支持多槽位/账号票据/环线移动压测 |
 | `make world-load-postgres` | 以一次性 PostgreSQL 16 容器运行同一 24 会话负载，记录检查点队列/保存/总耗时并核对角色与检查点行数，输出 `build/world-load/world-load-postgres-24.json`；`POSTGRES_IMAGE` 可指定镜像；`make worldload-build` 后可运行 `build/bin/worldload` 支持 64 会话、多槽位、`-accounts` 票据与 `-pattern loop` 环线移动（`make realm-check` 已自动覆盖） |
+| `make warrior-check` | 运行战士专项检查：内容管线（含 13 技能/保底/图标确定性）与 Go `TestWarrior*` 11 项技能运行时测试 |
+| `make warrior-e2e` | 运行战士端到端验收：一次性 PostgreSQL 16 + 真实 Go + Godot 客户端，从真实 UI 学习/装配/实战攻杀、战意、半月、刺杀、冲撞、烈火、开天、逐日，验证 Buff/Debuff/眩晕/破甲/日灼/姿态与重启恢复，输出 `build/warrior/result.json`、20 张标准 + 4 张低档 960×540 截图与帧时/内存指标；需先用 `make content`/`make server-build` 准备内容与二进制（或直接调用 `tools/warrior/check.py`） |
+| `make warrior-fx-preview` | 渲染 11 例战士技能特效接触表与单张 PNG 到 `build/warrior-fx/`；需 `xvfb-run` |
 | `make check` | 运行内容、Godot、Go、双客户端、PostgreSQL 故障恢复和弱网回归 |
 | `tools/development/ci-check.sh` | 与 CI 相同的全量回归及 PostgreSQL 备份恢复检查，日志保存在 `build/ci/` |
 
@@ -114,5 +119,6 @@ make android-debug GODOT_BIN=/path/to/godot \
 - [Phase 7 地图扩展与对抗计划](docs/production/PHASE_7_PLAN.md) · [评审与实测](docs/reports/PHASE_7_MAPS_CONFLICT.md) · [设备与人工验收清单](docs/reports/PHASE_7_DEVICE_CHECKLIST.md) · [实测回执](docs/reports/phase-7/result.json) · [门禁日志](docs/reports/phase-7/phase7-check.log) · [探索与对抗规则](docs/design/features/exploration/design.md)
 - [Phase 8 区服与活动计划](docs/production/PHASE_8_PLAN.md) · [评审与实测](docs/reports/PHASE_8_REALMS_OPS.md) · [设备与人工验收清单](docs/reports/PHASE_8_DEVICE_CHECKLIST.md) · [实测回执](docs/reports/phase-8/result.json) · [区服与活动规则](docs/design/features/events/design.md)
 - [夜幕场景与渲染复测](docs/reports/PHASE_2_NIGHTFALL.md) · [战斗 HUD 验收](docs/reports/PHASE_2_HUD.md) · [2.2 资产链评审](docs/reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md) · [2.3 资产样板评审](docs/reports/PHASE_2_3_ASSET_REVIEW.md) · [2.4 灰烬古道地图评审](docs/reports/PHASE_2_4_MAP_REVIEW.md)
+- [战士职业技能体系设计](docs/design/features/warrior/design.md) · [战士职业技能体系实现验收](docs/reports/WARRIOR_COMBAT_KIT.md) · [战士实测回执](docs/reports/warrior/result.json) · [特效接触表](docs/reports/warrior/fx-preview/contact.png)
 - [战士原型与传奇默认挥刀对齐评审](docs/reports/WARRIOR_PROTOTYPE.md) · [开源来源与授权](production/art/prototypes/warrior/SOURCES.md)
 - [第一大陆 · 烬月大陆评审与实测](docs/reports/FIRST_CONTINENT.md) · [第一大陆内容清单](docs/reports/first-continent/continent-manifest.json) · [实测回执](docs/reports/first-continent/result.json)

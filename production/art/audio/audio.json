@@ -319,6 +319,149 @@
         "bytes": 32768
       }
     },
+    "sfx.warrior_charge": {
+      "clip": "warrior_charge",
+      "path": "production/art/audio/sfx_warrior_charge.wav",
+      "kind": "sfx",
+      "duration_ms": 460,
+      "bytes": 20330,
+      "sha256": "4813fe8aafbebeb0668665535bff07dd5378b6e1e5ce45bfd9da61bf79d40398",
+      "budget": {
+        "bytes": 24576
+      }
+    },
+    "sfx.warrior_fire_burst": {
+      "clip": "warrior_fire_burst",
+      "path": "production/art/audio/sfx_warrior_fire_burst.wav",
+      "kind": "sfx",
+      "duration_ms": 620,
+      "bytes": 27386,
+      "sha256": "24302b0d41440e41f55f36189c7fedad2b9bd567acecd3870bac9bdee34d09b9",
+      "budget": {
+        "bytes": 28672
+      }
+    },
+    "sfx.warrior_fire_sword": {
+      "clip": "warrior_fire_sword",
+      "path": "production/art/audio/sfx_warrior_fire_sword.wav",
+      "kind": "sfx",
+      "duration_ms": 550,
+      "bytes": 24298,
+      "sha256": "c3c707688ea5db40dc8f378be87f483c02c678e08973daceadee18ffb5f7a4ed",
+      "budget": {
+        "bytes": 28672
+      }
+    },
+    "sfx.warrior_flame_wheel": {
+      "clip": "warrior_flame_wheel",
+      "path": "production/art/audio/sfx_warrior_flame_wheel.wav",
+      "kind": "sfx",
+      "duration_ms": 500,
+      "bytes": 22094,
+      "sha256": "d60f1c215c2552030917c49560fa7f8fe878fff1ea91ff234456f19f421dea78",
+      "budget": {
+        "bytes": 24576
+      }
+    },
+    "sfx.warrior_half_moon": {
+      "clip": "warrior_half_moon",
+      "path": "production/art/audio/sfx_warrior_half_moon.wav",
+      "kind": "sfx",
+      "duration_ms": 420,
+      "bytes": 18566,
+      "sha256": "f05c982f3f42f84b3377e13acee07c1308e64c962a65cb86dca474b337d6dbca",
+      "budget": {
+        "bytes": 20480
+      }
+    },
+    "sfx.warrior_iron_vow": {
+      "clip": "warrior_iron_vow",
+      "path": "production/art/audio/sfx_warrior_iron_vow.wav",
+      "kind": "sfx",
+      "duration_ms": 500,
+      "bytes": 22094,
+      "sha256": "aacd12c93d4806289f77a42c3d2d046afd34f7445a1902769e259dcf28dbd236",
+      "budget": {
+        "bytes": 24576
+      }
+    },
+    "sfx.warrior_moon_cleave": {
+      "clip": "warrior_moon_cleave",
+      "path": "production/art/audio/sfx_warrior_moon_cleave.wav",
+      "kind": "sfx",
+      "duration_ms": 360,
+      "bytes": 15920,
+      "sha256": "add9cad3831f16afa9ff195da282747124ac38074fad14d4e61473d8dba46ad1",
+      "budget": {
+        "bytes": 20480
+      }
+    },
+    "sfx.warrior_pierce": {
+      "clip": "warrior_pierce",
+      "path": "production/art/audio/sfx_warrior_pierce.wav",
+      "kind": "sfx",
+      "duration_ms": 340,
+      "bytes": 15038,
+      "sha256": "84304950e01dbe392b8edac7ea6542914aec9c27d962173226117c893bb93b66",
+      "budget": {
+        "bytes": 16384
+      }
+    },
+    "sfx.warrior_sky_cleave": {
+      "clip": "warrior_sky_cleave",
+      "path": "production/art/audio/sfx_warrior_sky_cleave.wav",
+      "kind": "sfx",
+      "duration_ms": 720,
+      "bytes": 31796,
+      "sha256": "27ae772564f509ea49ca4447fa18ebce38a5910d93fab320396b85339addbc35",
+      "budget": {
+        "bytes": 36864
+      }
+    },
+    "sfx.warrior_slaughter": {
+      "clip": "warrior_slaughter",
+      "path": "production/art/audio/sfx_warrior_slaughter.wav",
+      "kind": "sfx",
+      "duration_ms": 240,
+      "bytes": 10628,
+      "sha256": "1995074a08e97bcb18c9f40ff65c5fa1a5a1a64b538622eec3cd36713cdda618",
+      "budget": {
+        "bytes": 16384
+      }
+    },
+    "sfx.warrior_stun": {
+      "clip": "warrior_stun",
+      "path": "production/art/audio/sfx_warrior_stun.wav",
+      "kind": "sfx",
+      "duration_ms": 360,
+      "bytes": 15920,
+      "sha256": "065a22a12a28917802061ab7a3d20e77672e8e6260164d33b2c074399416b824",
+      "budget": {
+        "bytes": 20480
+      }
+    },
+    "sfx.warrior_sun_chase": {
+      "clip": "warrior_sun_chase",
+      "path": "production/art/audio/sfx_warrior_sun_chase.wav",
+      "kind": "sfx",
+      "duration_ms": 800,
+      "bytes": 35324,
+      "sha256": "9f3983db394558d79c8d35b0ea8c0eb482a63fcfd8c3a75a0fa88286df71d338",
+      "budget": {
+        "bytes": 36864
+      }
+    },
+    "sfx.warrior_trance": {
+      "clip": "warrior_trance",
+      "path": "production/art/audio/sfx_warrior_trance.wav",
+      "kind": "sfx",
+      "duration_ms": 620,
+      "bytes": 27386,
+      "sha256": "4194bf9a3d3eedd9cc50c8eec56be679d4d08e739121ef7661246537daa7331a",
+      "budget": {
+        "bytes": 28672
+      }
+    },
     "ui.cancel": {
       "clip": "cancel",
       "path": "production/art/audio/ui_cancel.wav",

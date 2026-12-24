@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "skill.battle_trance",
+  "display_name": "战意",
+  "description": "开关：进入战意姿态，提升攻击、攻速与移速，但降低防御与受怪减伤。",
+  "kind": "active",
+  "effect": "toggle",
+  "icon": "skill_battle_trance",
+  "element": "physical",
+  "level_req": 2,
+  "max_level": 1,
+  "mana_cost": 0,
+  "learn_cost": {"points": 1, "gold": 10},
+  "self_buff": "buff.battle_trance"
+}

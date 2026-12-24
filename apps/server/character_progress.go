@@ -22,6 +22,7 @@ func (g *growth) exportCharacterState(progress *progressState, state *playerProg
 	state.PKMode = progress.pkMode
 	state.PKValue = progress.pkValue
 	state.Artifact = progress.artifact
+	state.Toggles = copyBoolMap(progress.toggles)
 }
 
 func (g *growth) isLegacySavedProgress(saved *playerProgressState) bool {
@@ -179,6 +180,16 @@ func (g *growth) restoreCharacterState(progress *progressState, saved *playerPro
 			return fmt.Errorf("saved artifact %s is invalid", artifact)
 		}
 	}
+	toggles := make(map[string]bool)
+	for id, enabled := range saved.Toggles {
+		rule, ok := c.Skills[id]
+		if !ok || rule.Effect != characterEffectToggle || skills[id] < 1 {
+			return fmt.Errorf("saved toggle %s is invalid", id)
+		}
+		if enabled {
+			toggles[id] = true
+		}
+	}
 	progress.characterInitialized = true
 	progress.skills = skills
 	progress.skillPoints = saved.SkillPoints
@@ -192,5 +203,6 @@ func (g *growth) restoreCharacterState(progress *progressState, saved *playerPro
 	progress.pkMode = pkMode
 	progress.pkValue = saved.PKValue
 	progress.artifact = artifact
+	progress.toggles = toggles
 	return nil
 }

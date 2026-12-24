@@ -33,6 +33,19 @@ RUNTIME_AUDIO = (
     "ui.split",
     "ui.salvage",
     "ui.enhance",
+    "sfx.warrior_slaughter",
+    "sfx.warrior_trance",
+    "sfx.warrior_half_moon",
+    "sfx.warrior_pierce",
+    "sfx.warrior_fire_sword",
+    "sfx.warrior_fire_burst",
+    "sfx.warrior_charge",
+    "sfx.warrior_sky_cleave",
+    "sfx.warrior_sun_chase",
+    "sfx.warrior_stun",
+    "sfx.warrior_flame_wheel",
+    "sfx.warrior_moon_cleave",
+    "sfx.warrior_iron_vow",
 )
 
 

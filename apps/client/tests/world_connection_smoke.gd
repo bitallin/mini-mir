@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_check_phase7_protocol()
 	_check_phase8_bulletin()
 	_check_character_protocol()
+	_check_warrior_protocol()
 	if errors.is_empty():
 		print("PASS world connection validation")
 		quit(0)
@@ -746,3 +747,70 @@ func _check_character_protocol() -> void:
 			or bool(action_link.request_artifact("a".repeat(65))):
 		_fail("invalid character action request was accepted locally")
 	action_link.free()
+
+func _warrior_snapshot(tick: int) -> Dictionary:
+	var packet := _character_snapshot(tick)
+	packet["combat"]["events"] = [
+		{"seq": 1, "tick": 1, "kind": "skill_toggle", "source": "1", "x": 1.0, "z": 2.0,
+			"skill": "skill.battle_trance", "enabled": true, "reason": "on"},
+		{"seq": 2, "tick": 1, "kind": "skill_proc", "source": "1", "target": "monster.1",
+			"x": 1.0, "z": 2.0, "amount": 21, "crit": false,
+			"skill": "skill.slaughter_sword", "reason": "proc"},
+		{"seq": 3, "tick": 1, "kind": "stun", "source": "1", "target": "monster.1",
+			"x": 1.0, "z": 2.0, "skill": "skill.wild_charge", "duration_ticks": 20},
+	]
+	packet["combat"]["players"][0]["growth"]["toggles"] = {"skill.battle_trance": true}
+	return packet
+
+
+func _check_warrior_protocol() -> void:
+	var link = _new_link()
+	if not bool(link.call("_accept_snapshot", _warrior_snapshot(1), 0)):
+		_fail("valid warrior snapshot was rejected")
+		link.free()
+		return
+	var growth: Dictionary = link.combat_players["1"]["growth"]
+	if (growth.get("toggles", {}) as Dictionary) != {"skill.battle_trance": true}:
+		_fail("warrior toggles were not parsed: " + str(growth.get("toggles")))
+	var events: Array = link.events
+	if events.size() != 3:
+		_fail("warrior events count mismatch: %d" % events.size())
+	elif String((events[0] as Dictionary).get("kind", "")) != "skill_toggle" \
+			or not bool((events[0] as Dictionary).get("enabled", false)) \
+			or String((events[0] as Dictionary).get("skill", "")) != "skill.battle_trance" \
+			or String((events[1] as Dictionary).get("kind", "")) != "skill_proc" \
+			or int((events[1] as Dictionary).get("amount", 0)) != 21 \
+			or String((events[1] as Dictionary).get("reason", "")) != "proc" \
+			or String((events[2] as Dictionary).get("kind", "")) != "stun" \
+			or int((events[2] as Dictionary).get("duration_ticks", 0)) != 20:
+		_fail("warrior event fields were not parsed: " + str(events))
+	link.free()
+	var bad_cases: Array[Dictionary] = []
+	var add_case := func(label: String, mutate: Callable) -> void:
+		var packet := _warrior_snapshot(2)
+		mutate.call(packet)
+		bad_cases.append({"label": label, "packet": packet})
+	add_case.call("toggles not dictionary", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["toggles"] = [])
+	add_case.call("toggle value non-bool", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["toggles"] = {"skill.battle_trance": "on"})
+	add_case.call("toggle key non-string", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["toggles"] = {1: true})
+	add_case.call("toggle key empty", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["toggles"] = {"": true})
+	add_case.call("toggle key overlong", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["toggles"] = {"t".repeat(65): true})
+	add_case.call("too many toggles", func(p: Dictionary) -> void:
+		var toggles := {}
+		for index in 17:
+			toggles["skill.toggle_%d" % index] = true
+		p["combat"]["players"][0]["growth"]["toggles"] = toggles)
+	var reject_link = _new_link()
+	reject_link.call("_accept_snapshot", _warrior_snapshot(1), 0)
+	for entry in bad_cases:
+		if bool(reject_link.call("_accept_snapshot", entry["packet"], 0)):
+			_fail("malformed warrior snapshot accepted: " + String(entry["label"]))
+		elif reject_link.server_tick != 1:
+			_fail("malformed warrior snapshot mutated state: " + String(entry["label"]))
+	reject_link.free()
+

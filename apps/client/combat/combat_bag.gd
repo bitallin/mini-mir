@@ -21,6 +21,7 @@ signal seen_requested(item_id: String)
 signal learn_skill_requested(skill_id: String)
 signal upgrade_skill_requested(skill_id: String)
 signal assign_skill_requested(slot: String, skill_id: String)
+signal toggle_skill_requested(skill_id: String)
 signal select_title_requested(title_id: String)
 signal learn_talent_requested(talent_id: String)
 signal reset_talent_requested

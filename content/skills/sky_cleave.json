@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "skill.sky_cleave",
+  "display_name": "开天斩",
+  "description": "蓄势重斩，劈开前方直线敌群；对残血目标处决并破甲。",
+  "kind": "active",
+  "effect": "damage",
+  "icon": "skill_sky_cleave",
+  "element": "physical",
+  "shape": "line",
+  "level_req": 4,
+  "max_level": 5,
+  "mana_cost": 20,
+  "learn_cost": {
+    "points": 0,
+    "gold": 20
+  },
+  "upgrade_costs": [
+    {
+      "points": 1,
+      "gold": 70
+    },
+    {
+      "points": 2,
+      "gold": 100
+    },
+    {
+      "points": 2,
+      "gold": 140
+    },
+    {
+      "points": 3,
+      "gold": 180
+    }
+  ],
+  "range_m": 3.2,
+  "half_angle_deg": 40.0,
+  "line_width_m": 1.3,
+  "cast_ticks": 26,
+  "impact_ticks": 17,
+  "cooldown_ticks": 220,
+  "damage_percent": 220,
+  "damage_per_level": 18,
+  "execute_threshold_percent": 35,
+  "execute_bonus_percent": 35,
+  "target_buff": "debuff.armor_break"
+}

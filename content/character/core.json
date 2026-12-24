@@ -298,6 +298,62 @@
         "pve_reduction": 5
       }
     },
+    "buff.fire_blade": {
+      "display_name": "烈焰附刃",
+      "description": "烈焰缠绕兵刃：火焰伤害 +8%，下一次命中引爆烈火并溅射。",
+      "kind": "buff",
+      "duration_ticks": 100,
+      "icon": "fire_blade",
+      "effects": {
+        "fire_damage": 8
+      }
+    },
+    "buff.battle_trance": {
+      "display_name": "战意",
+      "description": "战意姿态：攻击 +10、攻速 +8%、移速 +4%，防御 -4、受怪减伤 -5%。",
+      "kind": "buff",
+      "duration_ticks": 600,
+      "icon": "battle_trance",
+      "effects": {
+        "attack": 10,
+        "attack_speed": 8,
+        "move_speed": 4,
+        "defense": -4,
+        "pve_reduction": -5
+      }
+    },
+    "debuff.armor_break": {
+      "display_name": "破甲",
+      "description": "护甲被劈开：防御 -10，持续 8 秒。",
+      "kind": "debuff",
+      "duration_ticks": 160,
+      "icon": "armor_break",
+      "effects": {
+        "defense": -10
+      }
+    },
+    "debuff.sun_scorch": {
+      "display_name": "日灼",
+      "description": "烈日灼身：防御 -4、火焰抗性 -15%，持续 7 秒。",
+      "kind": "debuff",
+      "duration_ticks": 140,
+      "icon": "sun_scorch",
+      "effects": {
+        "defense": -4,
+        "fire_resist": -15
+      }
+    },
+    "debuff.stunned": {
+      "display_name": "眩晕",
+      "description": "被冲撞震晕：无法移动、普攻与施放战技，持续 1 秒。",
+      "kind": "debuff",
+      "duration_ticks": 20,
+      "icon": "stunned",
+      "control": "stun",
+      "effects": {
+        "move_speed": -50
+      }
+    },
     "debuff.frostbite": {
       "display_name": "霜蚀",
       "description": "霜羽鸦的寒气侵蚀：防御 -6，移动速度 -10%。",

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "skill.fire_sword",
+  "display_name": "烈火剑法",
+  "description": "引火附刃，下次命中引爆烈火并灼伤周围敌人。",
+  "kind": "active",
+  "effect": "imbue",
+  "icon": "skill_fire_sword",
+  "element": "fire",
+  "level_req": 3,
+  "max_level": 5,
+  "mana_cost": 14,
+  "learn_cost": {
+    "points": 0,
+    "gold": 15
+  },
+  "upgrade_costs": [
+    {
+      "points": 1,
+      "gold": 45
+    },
+    {
+      "points": 1,
+      "gold": 65
+    },
+    {
+      "points": 2,
+      "gold": 95
+    },
+    {
+      "points": 2,
+      "gold": 135
+    }
+  ],
+  "cast_ticks": 14,
+  "impact_ticks": 8,
+  "cooldown_ticks": 160,
+  "imbue_bonus_percent": 90,
+  "imbue_bonus_per_level": 15,
+  "imbue_radius_m": 1.8,
+  "imbue_splash_percent": 60,
+  "self_buff": "buff.fire_blade"
+}

@@ -542,7 +542,9 @@ func extend_layout(bag, rects: Dictionary) -> void:
             var skill_rows: Array[Rect2] = []
             var ids := _skill_ids(bag)
             for index in ids.size():
-                skill_rows.append(local.call(18.0, 232.0 + index * 52.0, 444.0, 48.0))
+                var col := index % 2
+                var row_index := index / 2
+                skill_rows.append(local.call(18.0 + col * 224.0, 228.0 + row_index * 40.0, 220.0, 36.0))
             rects["skill_rows"] = skill_rows
             var assign_rects: Array[Rect2] = []
             for index in 4:
@@ -885,6 +887,9 @@ func handle_tap(bag, point: Vector2, rects: Dictionary) -> bool:
                 if level < 1:
                     _play(bag, "tap")
                     bag.learn_skill_requested.emit(skills_selected)
+                elif String(def.get("effect", "damage")) == "toggle":
+                    _play(bag, "tap")
+                    bag.toggle_skill_requested.emit(skills_selected)
                 elif level >= int(def.get("max_level", 1)):
                     _play(bag, "cancel")
                     bag.show_toast(UI.denial_text("max_level"), UI.WARN)
@@ -1417,6 +1422,151 @@ func _kind_label(kind: String) -> String:
     return "被动" if kind == "passive" else "主动"
 
 
+func _skill_kind_label(def: Dictionary) -> String:
+    if String(def.get("kind", "active")) != "active":
+        return "被动"
+    match String(def.get("effect", "damage")):
+        "toggle":
+            return "开关"
+        "buff":
+            return "增益"
+        "imbue":
+            return "附刃"
+        "dash":
+            return "冲撞"
+    return "主动"
+
+
+func _toggle_on(bag, skill_id: String) -> bool:
+    var raw: Variant = _growth(bag).get("toggles", {})
+    return raw is Dictionary and bool((raw as Dictionary).get(skill_id, false))
+
+
+func _skill_pct_text(base: int, per_level: int, level: int, max_level: int) -> String:
+    var current := base + maxi(0, level - 1) * per_level
+    var text := "伤害倍率 %d%%" % current
+    if level > 0 and level < max_level:
+        text += " → 下一级 %d%%" % (current + per_level)
+    elif level < 1 and max_level > 1:
+        text += "（每级 +%d%%）" % per_level
+    return text
+
+
+func _skill_info_lines(bag, def: Dictionary, level: int) -> Array[String]:
+    var lines: Array[String] = []
+    var kind := String(def.get("kind", "active"))
+    var max_level := maxi(1, int(def.get("max_level", 1)))
+    if kind != "active":
+        var bonuses: Variant = def.get("passive_bonus", {})
+        if bonuses is Dictionary and not (bonuses as Dictionary).is_empty():
+            lines.append("每级效果：" + _stat_change_text(bag, bonuses, "+"))
+            if level > 0:
+                var scaled := {}
+                for key: Variant in (bonuses as Dictionary).keys():
+                    scaled[key] = int((bonuses as Dictionary)[key]) * level
+                lines.append("当前生效：" + _stat_change_text(bag, scaled, "+"))
+            if level < max_level:
+                lines.append("下一级：每级效果再 +1 层")
+        var proc: Variant = def.get("proc", {})
+        if proc is Dictionary and not (proc as Dictionary).is_empty():
+            var chance_base := int(proc.get("chance_percent", 0))
+            var chance_step := int(proc.get("chance_per_level", 0))
+            var pct_base := int(proc.get("damage_percent", 0))
+            var pct_step := int(proc.get("damage_per_level", 0))
+            var chance := chance_base + maxi(0, level - 1) * chance_step
+            var chance_text := "普攻命中时 %d%% 概率触发攻杀" % chance
+            if level > 0 and level < max_level:
+                chance_text += " → 下一级 %d%%" % (chance + chance_step)
+            elif level < 1 and chance_step > 0:
+                chance_text += "（每级 +%d%%）" % chance_step
+            lines.append(chance_text)
+            var pity := int((proc as Dictionary).get("pity_misses", 0))
+            if pity > 0:
+                lines.append("保底：连续 %d 次普攻未触发后，下次必触发" % pity)
+            var pct := pct_base + maxi(0, level - 1) * pct_step
+            var damage_text := "攻杀伤害 %d%% 攻击力" % pct
+            if level > 0 and level < max_level:
+                damage_text += " → 下一级 %d%%" % (pct + pct_step)
+            elif level < 1 and pct_step > 0:
+                damage_text += "（每级 +%d%%）" % pct_step
+            lines.append(damage_text)
+        return lines
+    var effect := String(def.get("effect", "damage"))
+    var cast_text := "施放 %.1fs" % (float(def.get("cast_ticks", 0)) * 0.05)
+    var impact_text := "命中 %.1fs" % (float(def.get("impact_ticks", 0)) * 0.05)
+    if effect == "toggle":
+        lines.append("姿态开关 · 无消耗 · 随时可切换")
+    else:
+        lines.append("法力消耗 %d · 冷却 %.1fs · %s" % [
+            int(def.get("mana_cost", 0)), float(def.get("cooldown_ticks", 0)) * 0.05, cast_text])
+    match effect:
+        "toggle", "buff":
+            var self_buff := String(def.get("self_buff", ""))
+            var buff_def := _buff_def(bag, self_buff)
+            if not buff_def.is_empty():
+                var buff_fx: Variant = buff_def.get("effects", {})
+                if buff_fx is Dictionary and not (buff_fx as Dictionary).is_empty():
+                    lines.append("状态效果：" + _stat_change_text(bag, buff_fx))
+                lines.append("%s：%s" % [String(buff_def.get("display_name", self_buff)),
+                    String(buff_def.get("description", ""))])
+        "imbue":
+            var self_buff := String(def.get("self_buff", ""))
+            var buff_def := _buff_def(bag, self_buff)
+            lines.append("%s · 附刃持续 %.1fs" % [impact_text,
+                float(buff_def.get("duration_ticks", 0)) * 0.05 if not buff_def.is_empty() else 0.0])
+            var imbue_base := int(def.get("imbue_bonus_percent", 0))
+            var imbue_step := int(def.get("imbue_bonus_per_level", 0))
+            var imbue_pct := imbue_base + maxi(0, level - 1) * imbue_step
+            var imbue_text := "下次命中追加 %d%% 火焰伤害" % imbue_pct
+            if level > 0 and level < max_level:
+                imbue_text += " → 下一级 %d%%" % (imbue_pct + imbue_step)
+            elif level < 1 and imbue_step > 0:
+                imbue_text += "（每级 +%d%%）" % imbue_step
+            lines.append(imbue_text)
+            lines.append("溅射 %d%% 伤害 · 半径 %.1fm" % [
+                int(def.get("imbue_splash_percent", 0)), float(def.get("imbue_radius_m", 0.0))])
+        "dash":
+            lines.append("%s · 冲撞 %.1fm · 撞击半径 %.1fm" % [
+                impact_text, float(def.get("dash_distance_m", 0.0)), float(def.get("dash_hit_radius_m", 0.0))])
+            lines.append(_skill_pct_text(int(def.get("damage_percent", 0)),
+                int(def.get("damage_per_level", 0)), level, max_level))
+            var target_buff := String(def.get("target_buff", ""))
+            var target_def := _buff_def(bag, target_buff)
+            if not target_def.is_empty():
+                lines.append("命中附加%s（%.1fs）：%s" % [String(target_def.get("display_name", target_buff)),
+                    float(target_def.get("duration_ticks", 0)) * 0.05, String(target_def.get("description", ""))])
+        _:
+            var shape := String(def.get("shape", "cone"))
+            if shape == "line":
+                lines.append("直线 %.1fm · 宽 %.1fm · %s" % [
+                    float(def.get("range_m", 0.0)), float(def.get("line_width_m", 0.0)), impact_text])
+            else:
+                lines.append("扇形 %.1fm · %d° · %s" % [
+                    float(def.get("range_m", 0.0)), int(def.get("half_angle_deg", 0.0)), impact_text])
+            lines.append(_skill_pct_text(int(def.get("damage_percent", 0)),
+                int(def.get("damage_per_level", 0)), level, max_level))
+            if int(def.get("armor_pen_percent", 0)) > 0:
+                lines.append("无视目标护甲 %d%%" % int(def.get("armor_pen_percent", 0)))
+            if int(def.get("far_bonus_percent", 0)) > 0:
+                lines.append("距离 ≥%.1fm 时伤害 +%d%%" % [
+                    float(def.get("far_distance_m", 0.0)), int(def.get("far_bonus_percent", 0))])
+            if int(def.get("execute_bonus_percent", 0)) > 0:
+                lines.append("目标生命 ≤%d%% 时伤害 +%d%%" % [
+                    int(def.get("execute_threshold_percent", 0)), int(def.get("execute_bonus_percent", 0))])
+            var target_buff := String(def.get("target_buff", ""))
+            var target_def := _buff_def(bag, target_buff)
+            if not target_def.is_empty():
+                lines.append("命中附加%s（%.1fs）：%s" % [String(target_def.get("display_name", target_buff)),
+                    float(target_def.get("duration_ticks", 0)) * 0.05, String(target_def.get("description", ""))])
+            var self_buff := String(def.get("self_buff", ""))
+            var buff_def := _buff_def(bag, self_buff)
+            if not buff_def.is_empty():
+                lines.append("附加状态：%s（%.1fs）" % [String(buff_def.get("display_name", self_buff)),
+                    float(buff_def.get("duration_ticks", 0)) * 0.05])
+                lines.append(String(buff_def.get("description", "")))
+    return lines
+
+
 func _draw_skills(bag, rects: Dictionary, scale: float, now: int) -> void:
     var growth := _growth(bag)
     var points := int(growth.get("skill_points", 0))
@@ -1439,11 +1589,15 @@ func _draw_skills(bag, rects: Dictionary, scale: float, now: int) -> void:
         var sid := String(bar[index]) if index < bar.size() else ""
         var def := _skill_def(bag, sid) if not sid.is_empty() else {}
         var selected_slot := index == skills_slot
-        UI.plate(bag, rect, Color("#221d17") if selected_slot else Color("#15151b"),
-            UI.GOLD if selected_slot else Color("#3c353a"), 6, 1 if not selected_slot else 2, false)
+        var slot_toggle_on := not sid.is_empty() and _toggle_on(bag, sid)
+        UI.plate(bag, rect, Color("#221d17") if selected_slot else (Color("#15221f") if slot_toggle_on else Color("#15151b")),
+            UI.GOLD if selected_slot else (UI.TEAL if slot_toggle_on else Color("#3c353a")), 6, 1 if not selected_slot else 2, false)
         var key_label := "Q" if index == 0 else str(index)
         UI.text(bag, bag.call("_fs", 9), rect.position + Vector2(7.0, 15.0) * scale, key_label,
             UI.GOLD if selected_slot else UI.ASH, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+        if slot_toggle_on:
+            UI.text(bag, bag.call("_fs", 8), rect.position + Vector2(0.0, 15.0) * scale, "已开",
+                UI.TEAL, HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 6.0 * scale, true)
         if def.is_empty():
             UI.glyph(bag, "locked", Rect2(rect.position + Vector2(34.0, 16.0) * scale, Vector2(28.0, 28.0) * scale),
                 UI.alpha(UI.MUTED, 0.5))
@@ -1461,7 +1615,7 @@ func _draw_skills(bag, rects: Dictionary, scale: float, now: int) -> void:
                 UI.text(bag, bag.call("_fs", 9), rect.position + Vector2(0.0, 32.0) * scale,
                     "%.1fs" % (float(cd) * 0.05), UI.TEAL, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true)
 
-    # Skill list.
+    # Skill list: compact two-column grid so the full kit stays scannable.
     var list_panel := Rect2(bag.call("_pt", 12.0, 188.0), Vector2(456.0, 320.0) * scale)
     UI.plate(bag, list_panel, Color("#100f16"), Color("#55422f"), 6, 1, false)
     UI.text(bag, bag.call("_fs", 11), list_panel.position + Vector2(14.0, 22.0) * scale, "技 能 列 表",
@@ -1471,6 +1625,7 @@ func _draw_skills(bag, rects: Dictionary, scale: float, now: int) -> void:
         HORIZONTAL_ALIGNMENT_RIGHT, list_panel.size.x - 14.0 * scale)
     var ids := _skill_ids(bag)
     var row_rects: Array = rects["skill_rows"]
+    var char_level := int(growth.get("level", 1))
     for index in row_rects.size():
         if index >= ids.size():
             break
@@ -1482,28 +1637,32 @@ func _draw_skills(bag, rects: Dictionary, scale: float, now: int) -> void:
         var row: Rect2 = row_rects[index]
         UI.plate(bag, row, Color("#2c2a2f") if selected else Color("#16161c"),
             UI.PAPER if selected else Color("#343038"), 5, 1 if not selected else 2, false)
-        var icon_rect := Rect2(row.position + Vector2(8.0, 6.0) * scale, Vector2(36.0, 36.0) * scale)
+        var unlocked := level > 0 or char_level >= int(def.get("level_req", 1))
+        var icon_rect := Rect2(row.position + Vector2(5.0, 5.0) * scale, Vector2(28.0, 28.0) * scale)
         if not _draw_char_icon(bag, String(def.get("icon", "")), icon_rect,
-                Color.WHITE if level > 0 or int(growth.get("level", 1)) >= int(def.get("level_req", 1)) else Color(1, 1, 1, 0.55)):
+                Color.WHITE if unlocked else Color(1, 1, 1, 0.55)):
             UI.glyph(bag, "flare", icon_rect, UI.GOLD if selected else UI.ASH)
-        UI.text(bag, bag.call("_fs", 11), row.position + Vector2(52.0, 19.0) * scale,
-            String(def.get("display_name", sid)), UI.GOLD if selected else (UI.PAPER if level > 0 else UI.ASH),
-            HORIZONTAL_ALIGNMENT_LEFT, 200.0 * scale, true)
-        var kind := String(def.get("kind", "active"))
-        var kind_tint := UI.TEAL if kind == "active" else UI.EPIC
-        UI.text(bag, bag.call("_fs", 9), row.position + Vector2(254.0, 18.0) * scale,
-            _kind_label(kind), kind_tint)
-        UI.text(bag, bag.call("_fs", 8), row.position + Vector2(52.0, 35.0) * scale,
-            "%s · 需 Lv.%d · %s" % [String(ELEMENT_LABELS.get(String(def.get("element", "physical")), "物理")),
-                int(def.get("level_req", 1)), "已学习" if level > 0 else "未学习"],
-            UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, 240.0 * scale)
-        if level > 0:
-            UI.text(bag, bag.call("_fs", 11), row.position + Vector2(0.0, 27.0) * scale,
+        UI.text(bag, bag.call("_fs", 10), row.position + Vector2(38.0, 16.0) * scale,
+            _fit_units(String(def.get("display_name", sid)), 12), UI.GOLD if selected else (UI.PAPER if level > 0 else UI.ASH),
+            HORIZONTAL_ALIGNMENT_LEFT, 124.0 * scale, true)
+        var kind_text := _skill_kind_label(def)
+        UI.text(bag, bag.call("_fs", 8), row.position + Vector2(38.0, 30.0) * scale,
+            "%s · %s · Lv.%d" % [kind_text, String(ELEMENT_LABELS.get(String(def.get("element", "physical")), "物理")),
+                int(def.get("level_req", 1))],
+            UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, 130.0 * scale)
+        var is_toggle := String(def.get("effect", "damage")) == "toggle"
+        if is_toggle and level > 0 and _toggle_on(bag, sid):
+            UI.text(bag, bag.call("_fs", 9), row.position + Vector2(0.0, 16.0) * scale, "开启中",
+                UI.TEAL, HORIZONTAL_ALIGNMENT_RIGHT, row.size.x - 6.0 * scale, true)
+            UI.text(bag, bag.call("_fs", 8), row.position + Vector2(0.0, 30.0) * scale, "Lv.%d" % level,
+                UI.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, row.size.x - 6.0 * scale, true)
+        elif level > 0:
+            UI.text(bag, bag.call("_fs", 9), row.position + Vector2(0.0, 16.0) * scale,
                 "Lv.%d/%d" % [level, max_level], UI.GOLD,
-                HORIZONTAL_ALIGNMENT_RIGHT, row.size.x - 10.0 * scale, true)
+                HORIZONTAL_ALIGNMENT_RIGHT, row.size.x - 6.0 * scale, true)
         else:
-            UI.text(bag, bag.call("_fs", 9), row.position + Vector2(0.0, 27.0) * scale,
-                "未学习", UI.WARN, HORIZONTAL_ALIGNMENT_RIGHT, row.size.x - 10.0 * scale)
+            UI.text(bag, bag.call("_fs", 9), row.position + Vector2(0.0, 16.0) * scale,
+                "未学习", UI.WARN, HORIZONTAL_ALIGNMENT_RIGHT, row.size.x - 6.0 * scale)
 
     # Detail panel.
     var detail := Rect2(bag.call("_pt", 480.0, 48.0), Vector2(444.0, 460.0) * scale)
@@ -1515,6 +1674,9 @@ func _draw_skills(bag, rects: Dictionary, scale: float, now: int) -> void:
         return
     var level := int(learned.get(skills_selected, 0))
     var max_level := maxi(1, int(def.get("max_level", 1)))
+    var effect := String(def.get("effect", "damage"))
+    var is_toggle := effect == "toggle"
+    var toggle_active := is_toggle and _toggle_on(bag, skills_selected)
     var dx := detail.position.x + 16.0 * scale
     var dw := detail.size.x - 32.0 * scale
     var icon_rect := Rect2(dx, detail.position.y + 14.0 * scale, 46.0 * scale, 46.0 * scale)
@@ -1525,10 +1687,12 @@ func _draw_skills(bag, rects: Dictionary, scale: float, now: int) -> void:
         String(def.get("display_name", skills_selected)), UI.PAPER,
         HORIZONTAL_ALIGNMENT_LEFT, 220.0 * scale, true)
     var kind := String(def.get("kind", "active"))
+    var subtitle := "%s · %s · Lv.%d/%d" % [_skill_kind_label(def),
+        String(ELEMENT_LABELS.get(String(def.get("element", "physical")), "物理")), level, max_level]
+    if toggle_active:
+        subtitle += " · 已开启"
     UI.text(bag, bag.call("_fs", 10), Vector2(dx + 56.0 * scale, detail.position.y + 50.0 * scale),
-        "%s · %s · Lv.%d/%d" % [_kind_label(kind),
-            String(ELEMENT_LABELS.get(String(def.get("element", "physical")), "物理")), level, max_level],
-        UI.TEAL if kind == "active" else UI.EPIC)
+        subtitle, UI.TEAL if (kind == "active" or toggle_active) else UI.EPIC)
     UI.text(bag, bag.call("_fs", 11), Vector2(detail.end.x - 16.0 * scale - 110.0 * scale, detail.position.y + 32.0 * scale),
         "技能点 %d" % points, UI.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 110.0 * scale, true)
     var lines_y := detail.position.y + 80.0 * scale
@@ -1536,50 +1700,24 @@ func _draw_skills(bag, rects: Dictionary, scale: float, now: int) -> void:
         UI.text(bag, bag.call("_fs", 10), Vector2(dx, lines_y), line, UI.ASH)
         lines_y += 16.0 * scale
     lines_y += 6.0 * scale
-    var info_lines: Array[String] = []
-    if kind == "active":
-        info_lines.append("法力消耗 %d · 冷却 %.1fs · 施放 %.1fs" % [
-            int(def.get("mana_cost", 0)), float(def.get("cooldown_ticks", 0)) * 0.05,
-            float(def.get("cast_ticks", 0)) * 0.05])
-        info_lines.append("范围 %.1fm · 扇形 %d° · 命中 %.1fs" % [
-            float(def.get("range_m", 0.0)), int(def.get("half_angle_deg", 0.0)),
-            float(def.get("impact_ticks", 0)) * 0.05])
-        if String(def.get("effect", "damage")) == "damage":
-            var current_pct := int(def.get("damage_percent", 0)) + maxi(0, level - 1) * int(def.get("damage_per_level", 0))
-            var next_pct := current_pct + int(def.get("damage_per_level", 0))
-            var pct_text := "伤害倍率 %d%%" % current_pct
-            if level < max_level:
-                pct_text += " → 下一级 %d%%" % next_pct
-            info_lines.append(pct_text)
-        var self_buff := String(def.get("self_buff", ""))
-        if not self_buff.is_empty():
-            var buff_def := _buff_def(bag, self_buff)
-            if not buff_def.is_empty():
-                info_lines.append("附加状态：%s（%.1fs）" % [String(buff_def.get("display_name", self_buff)),
-                    float(buff_def.get("duration_ticks", 0)) * 0.05])
-                info_lines.append(_fit_units(String(buff_def.get("description", "")), 52))
-    else:
-        var bonuses: Variant = def.get("passive_bonus", {})
-        if bonuses is Dictionary:
-            info_lines.append("每级效果：" + _stat_change_text(bag, bonuses, "+"))
-            if level > 0:
-                var scaled := {}
-                for key: Variant in (bonuses as Dictionary).keys():
-                    scaled[key] = int((bonuses as Dictionary)[key]) * level
-                info_lines.append("当前生效：" + _stat_change_text(bag, scaled, "+"))
-            if level < max_level:
-                info_lines.append("下一级：每级效果再 +1 层")
+    var info_lines := _skill_info_lines(bag, def, level)
+    var shown := 0
     for line in info_lines:
-        UI.text(bag, bag.call("_fs", 10), Vector2(dx, lines_y), line, UI.PAPER if not line.contains("当前生效") else UI.GREEN)
+        if shown >= 9 or lines_y > detail.position.y + 300.0 * scale:
+            break
+        UI.text(bag, bag.call("_fs", 10), Vector2(dx, lines_y), _fit_units(line, 56),
+            UI.GREEN if line.begins_with("当前生效") or line.begins_with("状态效果") else UI.PAPER)
         lines_y += 17.0 * scale
+        shown += 1
     # Cost / state block.
     lines_y += 6.0 * scale
     var cost_text := ""
     var hint_text := ""
-    if level < 1:
+    if is_toggle and level >= 1:
+        cost_text = "姿态开关：%s · 点击下方按钮切换" % ("已开启" if toggle_active else "已关闭")
+    elif level < 1:
         var cost: Dictionary = def.get("learn_cost", {}) if def.get("learn_cost") is Dictionary else {}
         var req := maxi(1, int(def.get("level_req", 1)))
-        var char_level := int(growth.get("level", 1))
         cost_text = "学习消耗：%d 技能点 · %d 金币（持有 %d 点 · %d 金）" % [
             int(cost.get("points", 0)), int(cost.get("gold", 0)), points, gold]
         if char_level < req:
@@ -1603,7 +1741,7 @@ func _draw_skills(bag, rects: Dictionary, scale: float, now: int) -> void:
         cost_text = "技能已满级"
     UI.plate(bag, Rect2(dx, lines_y - 12.0 * scale, dw, 32.0 * scale), Color("#17171e"), Color("#343038"), 4, 1, false)
     UI.text(bag, bag.call("_fs", 9), Vector2(dx + 8.0 * scale, lines_y + 8.0 * scale),
-        _fit_units(cost_text, 56), UI.GOLD if hint_text.is_empty() else UI.WARN)
+        _fit_units(cost_text, 56), UI.TEAL if (is_toggle and level >= 1 and hint_text.is_empty()) else (UI.GOLD if hint_text.is_empty() else UI.WARN))
     if not hint_text.is_empty():
         UI.text(bag, bag.call("_fs", 9), Vector2(dx + 8.0 * scale, lines_y + 32.0 * scale), hint_text, UI.WARN)
     # Quickbar assignment row.
@@ -1629,6 +1767,9 @@ func _draw_skills(bag, rects: Dictionary, scale: float, now: int) -> void:
     var learn_rect: Rect2 = rects["skill_learn"]
     var primary_label := "学 习 技 能" if level < 1 else ("升 级 技 能" if level < max_level else "已 满 级")
     var primary_enabled := level < max_level and hint_text.is_empty() and (level > 0 or int(growth.get("level", 1)) >= int(def.get("level_req", 1)))
+    if is_toggle and level >= 1:
+        primary_label = "关 闭 姿 态" if toggle_active else "开 启 姿 态"
+        primary_enabled = true
     UI.plate(bag, learn_rect, Color("#73362c") if primary_enabled else Color("#1b1b21"),
         UI.GOLD if primary_enabled else Color("#3c3a40"), 6, 1, false)
     UI.text(bag, bag.call("_fs", 11), learn_rect.position + Vector2(0.0, 21.0) * scale,
