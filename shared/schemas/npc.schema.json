@@ -85,7 +85,8 @@
       "enum": [
         "heal",
         "supply",
-        "trade"
+        "trade",
+        "travel"
       ]
     }
   }

@@ -5,6 +5,7 @@ signal state_changed
 signal snapshot_received
 signal bulletin_received
 signal ticket_required
+signal nav_path_received
 
 enum State {STOPPED, CONNECTING, JOINING, ONLINE, RETRYING, REJECTED, WAITING_TICKET}
 
@@ -17,7 +18,8 @@ const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "do
 	"xp", "loot", "pickup", "equip", "unequip", "discard", "levelup", "skill_swing", "talk", "auto", "enrage", "duel",
 	"use", "lock", "seen", "split", "sort", "salvage", "expand", "enhance", "buff", "heal",
 	"skill_learn", "skill_upgrade", "skill_assign", "skill_toggle", "skill_proc", "stun",
-	"title", "talent", "fashion", "fashion_show", "guild", "pk", "artifact"]
+	"title", "talent", "fashion", "fashion_show", "guild", "pk", "artifact",
+	"navigate", "travel", "waypoint"]
 const CHARACTER_STAT_KEYS := ["attack", "defense", "max_hp", "max_mp", "crit_rate", "crit_damage",
 	"attack_speed", "skill_damage", "life_steal", "damage_reduction", "move_speed", "mana_regen",
 	"cooldown_reduction", "xp_bonus", "fire_damage", "frost_damage", "shadow_damage",
@@ -70,6 +72,16 @@ var self_buffs: Array = []
 var self_artifact_cd: int = 0
 var quest: Dictionary = {}
 var bulletin: Dictionary = {"announcements": [], "events": []}
+var self_nav: Dictionary = {}
+var self_travel_cd: int = 0
+var waypoints: Array[String] = []
+var town_bind: String = ""
+var nav_path: Dictionary = {}
+var nav_path_seq: int = 0
+var nav_goal: Dictionary = {}
+var transfer_notice: Dictionary = {}
+var transfer_arrival_pending: bool = false
+var pending_travel: Dictionary = {}
 
 var _socket: WebSocketPeer
 var _url: String
@@ -114,6 +126,7 @@ var _pending_auto_enabled := false
 var _pending_portal := ""
 var _pending_duel := ""
 var _duel_pending := false
+var _pending_nav: Array[Dictionary] = []
 
 
 func start(url: String, content_version: String) -> void:
@@ -317,8 +330,14 @@ func _handle_message(message: Dictionary, now: int) -> void:
 		realm_id = str(message.get("realm_id", ""))
 		instance_slot = int(message.get("instance_slot", 0))
 		bounds = Vector2(float(extent[0]), float(extent[1]))
+		if transfer_pending:
+			transfer_arrival_pending = true
 		transfer_pending = false
 		transfer_map_id = ""
+		self_nav = {}
+		self_travel_cd = 0
+		nav_path = {}
+		nav_path_seq = 0
 		if not ticket_mode:
 			_resume_token = token
 		map_id = str(message.get("map_id", ""))
@@ -370,15 +389,33 @@ func _handle_message(message: Dictionary, now: int) -> void:
 		if _accept_snapshot(message, now):
 			snapshot_received.emit()
 		return
+	if state == State.ONLINE and kind == "nav_path":
+		var parsed_nav := _parse_nav_path(message)
+		if parsed_nav.is_empty():
+			_reject("invalid_nav_path")
+			return
+		if int(parsed_nav.get("seq", 0)) > nav_path_seq:
+			nav_path = parsed_nav
+			nav_path_seq = int(parsed_nav.get("seq", 0))
+			nav_path_received.emit()
+		return
 	if state == State.ONLINE and kind == "transfer":
 		var target_map: Variant = message.get("map_id", "")
 		var portal: Variant = message.get("portal", "")
+		var transfer_mode: Variant = message.get("mode", "")
+		var transfer_waypoint: Variant = message.get("waypoint", "")
 		if not target_map is String or not portal is String or String(target_map).is_empty() \
-				or String(target_map).length() > 64 or String(portal).length() > 64:
+				or String(target_map).length() > 64 or String(portal).length() > 64 \
+				or not transfer_mode is String or String(transfer_mode).length() > 16 \
+				or not transfer_waypoint is String or String(transfer_waypoint).length() > 64:
 			_reject("invalid_transfer")
 			return
 		transfer_pending = true
 		transfer_map_id = String(target_map)
+		transfer_notice = {
+			"map_id": String(target_map), "portal": String(portal),
+			"mode": String(transfer_mode), "waypoint": String(transfer_waypoint),
+		}
 		_pending_portal = ""
 		_pending_duel = ""
 		_duel_pending = false
@@ -640,6 +677,95 @@ func request_artifact(artifact_id: String) -> bool:
 	return _queue_character_action({"action": "artifact", "artifact_id": artifact_id})
 
 
+func request_navigate(target_map: String, x: float, z: float) -> bool:
+	if state != State.ONLINE or not is_finite(x) or not is_finite(z) or absf(x) > 1000.0 or absf(z) > 1000.0:
+		return false
+	if target_map.length() > 64 or (not target_map.is_empty() and not _valid_identifier(target_map)):
+		return false
+	if _pending_nav.size() >= 8:
+		_pending_nav.pop_front()
+	var action := {"action": "navigate", "x": x, "z": z}
+	var goal_map := target_map if not target_map.is_empty() else map_id
+	if not target_map.is_empty():
+		action["target_map"] = target_map
+	nav_goal = {"target_map": goal_map, "x": x, "z": z}
+	pending_travel = {}
+	_pending_nav.append(action)
+	return true
+
+
+func request_nav_cancel() -> bool:
+	if state != State.ONLINE:
+		return false
+	nav_goal = {}
+	if _pending_nav.size() >= 8:
+		_pending_nav.pop_front()
+	_pending_nav.append({"action": "nav_cancel"})
+	return true
+
+
+func request_travel(mode: String, waypoint_id: String = "") -> bool:
+	if state != State.ONLINE or not (mode in ["waypoint", "town", "random"]):
+		return false
+	if mode == "waypoint":
+		if waypoint_id.is_empty() or waypoint_id.length() > 64 or not _valid_identifier(waypoint_id):
+			return false
+	elif not waypoint_id.is_empty():
+		return false
+	nav_goal = {}
+	pending_travel = {"mode": mode, "waypoint_id": waypoint_id}
+	if _pending_nav.size() >= 8:
+		_pending_nav.pop_front()
+	var action := {"action": "travel", "mode": mode}
+	if mode == "waypoint":
+		action["waypoint_id"] = waypoint_id
+	_pending_nav.append(action)
+	return true
+
+
+func clear_nav_goal() -> void:
+	nav_goal = {}
+
+
+func clear_nav_path() -> void:
+	nav_path = {}
+
+
+func take_transfer_notice() -> Dictionary:
+	var notice := transfer_notice.duplicate(true)
+	transfer_notice = {}
+	return notice
+
+
+func take_transfer_arrival() -> bool:
+	if not transfer_arrival_pending:
+		return false
+	transfer_arrival_pending = false
+	return true
+
+
+func take_pending_travel() -> Dictionary:
+	var pending := pending_travel.duplicate(true)
+	pending_travel = {}
+	return pending
+
+
+func clear_pending_travel() -> void:
+	pending_travel = {}
+
+
+func _valid_identifier(value: String) -> bool:
+	if value.is_empty() or value.length() > 64:
+		return false
+	for index in value.length():
+		var code := value.unicode_at(index)
+		var allowed := (code >= 97 and code <= 122) or (code >= 65 and code <= 90) \
+			or (code >= 48 and code <= 57) or code == 46 or code == 95 or code == 45 or code == 58
+		if not allowed:
+			return false
+	return true
+
+
 func _new_request_id() -> String:
 	return Crypto.new().generate_random_bytes(16).hex_encode()
 
@@ -716,6 +842,14 @@ func _send_duel(target_id: String, now: int) -> bool:
 
 
 func _pump_action(now: int) -> void:
+	while not _pending_nav.is_empty():
+		var nav_action: Dictionary = _pending_nav[0]
+		_action_seq += 1
+		nav_action["type"] = "action"
+		nav_action["action_seq"] = _action_seq
+		if not _send(nav_action, now):
+			return
+		_pending_nav.remove_at(0)
 	if _pending_auto_set:
 		if not _send_auto(_pending_auto_enabled, now):
 			return
@@ -900,6 +1034,20 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 	self_artifact_cd = int(self_state.get("artifact_cd", 0))
 	var raw_quest: Variant = self_state.get("quest", {})
 	quest = raw_quest if raw_quest is Dictionary else {}
+	self_travel_cd = int(self_state.get("travel_cd", 0))
+	var raw_self_nav: Variant = self_state.get("nav", {})
+	self_nav = (raw_self_nav as Dictionary).duplicate(true) if raw_self_nav is Dictionary else {}
+	var raw_self_growth: Variant = self_state.get("growth", {})
+	if raw_self_growth is Dictionary:
+		var raw_waypoints: Variant = (raw_self_growth as Dictionary).get("waypoints", [])
+		waypoints.clear()
+		if raw_waypoints is Array:
+			for value: Variant in raw_waypoints:
+				waypoints.append(String(value))
+		town_bind = String((raw_self_growth as Dictionary).get("town_bind", ""))
+	else:
+		waypoints.clear()
+		town_bind = ""
 	_deadline = now + SNAPSHOT_LIMIT_MS
 	return true
 
@@ -1009,6 +1157,36 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 		var duel_value: Variant = record.get("duel", "")
 		if not duel_value is String or String(duel_value).length() > 64:
 			return -1
+		var travel_cd := 0
+		if record.has("travel_cd"):
+			var raw_travel_cd: Variant = record.get("travel_cd")
+			if not raw_travel_cd is int and not raw_travel_cd is float:
+				return -1
+			travel_cd = int(raw_travel_cd)
+			if travel_cd < 0 or travel_cd > 12000:
+				return -1
+		var nav_view: Dictionary = {}
+		if record.has("nav"):
+			var raw_nav: Variant = record.get("nav")
+			if not raw_nav is Dictionary:
+				return -1
+			var nav_record: Dictionary = raw_nav
+			var nav_target_value: Variant = nav_record.get("target_map", "")
+			if not nav_target_value is String or String(nav_target_value).length() > 64:
+				return -1
+			var nav_x_value: Variant = nav_record.get("x", NAN)
+			var nav_z_value: Variant = nav_record.get("z", NAN)
+			if not nav_x_value is int and not nav_x_value is float:
+				return -1
+			if not nav_z_value is int and not nav_z_value is float:
+				return -1
+			var nav_x := float(nav_x_value)
+			var nav_z := float(nav_z_value)
+			if not is_finite(nav_x) or not is_finite(nav_z) or absf(nav_x) > 1000.0 or absf(nav_z) > 1000.0:
+				return -1
+			if not String(nav_target_value).is_empty() and not _valid_identifier(String(nav_target_value)):
+				return -1
+			nav_view = {"target_map": String(nav_target_value), "x": nav_x, "z": nav_z}
 		var player_state := {
 			"id": id, "hp": hp, "max_hp": maximum, "mp": mp, "max_mp": max_mp,
 			"alive": bool(alive_value),
@@ -1020,6 +1198,10 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			"buffs": buffs, "artifact_cd": artifact_cd, "auto": bool(auto_value),
 			"duel": String(duel_value),
 		}
+		if travel_cd > 0:
+			player_state["travel_cd"] = travel_cd
+		if not nav_view.is_empty():
+			player_state["nav"] = nav_view
 		if record.has("quest"):
 			var parsed_quest := _accept_quest(record.get("quest"))
 			if parsed_quest.is_empty():
@@ -1124,7 +1306,7 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			"enhance": maxi(0, int(record.get("enhance", 0))),
 			"crit": false, "title": "", "talent": "", "rank": 0, "buff": "",
 			"duration_ticks": 0, "points": 0, "guild": "", "artifact": "", "mode": "",
-			"pk_value": 0, "enabled": false,
+			"waypoint": "", "pk_value": 0, "enabled": false,
 		}
 		for key in ["item", "drop", "request", "reason", "skill", "quest", "slot"]:
 			if String(parsed[key]).length() > 64:
@@ -1138,7 +1320,7 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 				return -1
 			parsed["enabled"] = bool(record.get("enabled"))
 		for field_spec: Variant in [["title", 64], ["talent", 64], ["buff", 70], ["guild", 64],
-				["artifact", 64], ["mode", 16]]:
+				["artifact", 64], ["mode", 16], ["waypoint", 64]]:
 			var spec: Array = field_spec
 			var field_name := String(spec[0])
 			if record.has(field_name):
@@ -1545,6 +1727,23 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		if not raw_body is String or not (String(raw_body) in ["male", "female"]):
 			return {}
 		body = String(raw_body)
+	var growth_waypoints: Array = []
+	if growth.has("waypoints"):
+		var parsed_waypoints: Variant = _parse_string_array_strict(growth.get("waypoints"), 32, 64, false)
+		if not parsed_waypoints is Array:
+			return {}
+		for waypoint_id: Variant in parsed_waypoints:
+			if not String(waypoint_id).begins_with("waypoint."):
+				return {}
+			growth_waypoints.append(String(waypoint_id))
+	var town_bind := ""
+	if growth.has("town_bind"):
+		var raw_town_bind: Variant = growth.get("town_bind")
+		if not raw_town_bind is String or String(raw_town_bind).length() > 64:
+			return {}
+		if not String(raw_town_bind).is_empty() and not String(raw_town_bind).begins_with("map."):
+			return {}
+		town_bind = String(raw_town_bind)
 	return {
 		"level": level, "xp": xp, "xp_next": xp_next, "attack": attack,
 		"defense": defense, "max_hp": max_hp, "max_mp": max_mp, "equipped": equipped,
@@ -1555,7 +1754,7 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		"talent_points": talent_points, "talent_points_total": talent_points_total,
 		"fashion": fashion, "fashion_show": fashion_show, "guild": guild,
 		"pk_mode": pk_mode, "pk_value": pk_value, "artifact": artifact, "toggles": toggles,
-		"body": body,
+		"body": body, "waypoints": growth_waypoints, "town_bind": town_bind,
 	}
 
 
@@ -1639,6 +1838,11 @@ func _reject(code: String) -> void:
 	_pending_duel = ""
 	_duel_pending = false
 	_pending_auto_set = false
+	_pending_nav.clear()
+	nav_goal = {}
+	transfer_notice = {}
+	transfer_arrival_pending = false
+	pending_travel = {}
 	transfer_pending = false
 	transfer_map_id = ""
 	rejection_code = code
@@ -1664,6 +1868,13 @@ func _clear_state() -> void:
 	self_artifact_cd = 0
 	quest = {}
 	bulletin = {"announcements": [], "events": []}
+	self_nav = {}
+	self_travel_cd = 0
+	waypoints.clear()
+	town_bind = ""
+	nav_path = {}
+	nav_path_seq = 0
+	_pending_nav.clear()
 	ack_action_seq = 0
 	_attack_sent_held = false
 	_attack_tap = false
@@ -1683,6 +1894,79 @@ func _set_state(next: State) -> void:
 	if state != next:
 		state = next
 		state_changed.emit()
+
+
+func _parse_nav_path(raw: Variant) -> Dictionary:
+	if not raw is Dictionary:
+		return {}
+	var packet: Dictionary = raw
+	if String(packet.get("type", "")) != "nav_path":
+		return {}
+	var seq_value: Variant = packet.get("seq", 0)
+	if not seq_value is int and not seq_value is float:
+		return {}
+	var seq := int(seq_value)
+	if seq < 1:
+		return {}
+	var map_value: Variant = packet.get("map_id", "")
+	var target_value: Variant = packet.get("target_map", "")
+	if not map_value is String or String(map_value).is_empty() or String(map_value).length() > 64:
+		return {}
+	if not target_value is String or String(target_value).length() > 64:
+		return {}
+	if not String(target_value).is_empty() and not _valid_identifier(String(target_value)):
+		return {}
+	var x_value: Variant = packet.get("x", NAN)
+	var z_value: Variant = packet.get("z", NAN)
+	if (not x_value is int and not x_value is float) or (not z_value is int and not z_value is float):
+		return {}
+	var x := float(x_value)
+	var z := float(z_value)
+	if not is_finite(x) or not is_finite(z) or absf(x) > 1000.0 or absf(z) > 1000.0:
+		return {}
+	var raw_path: Variant = packet.get("path", [])
+	if not raw_path is Array or (raw_path as Array).size() > 512:
+		return {}
+	var path: Array[Vector2] = []
+	for entry: Variant in raw_path:
+		if not entry is Array or (entry as Array).size() != 2:
+			return {}
+		var point_x: Variant = (entry as Array)[0]
+		var point_z: Variant = (entry as Array)[1]
+		if (not point_x is int and not point_x is float) or (not point_z is int and not point_z is float):
+			return {}
+		var px := float(point_x)
+		var pz := float(point_z)
+		if not is_finite(px) or not is_finite(pz) or absf(px) > 1000.0 or absf(pz) > 1000.0:
+			return {}
+		path.append(Vector2(px, pz))
+	var raw_route: Variant = packet.get("route", [])
+	if not raw_route is Array or (raw_route as Array).size() > 16:
+		return {}
+	var route: Array[Dictionary] = []
+	for entry: Variant in raw_route:
+		if not entry is Dictionary:
+			return {}
+		var hop: Dictionary = entry
+		var hop_map: Variant = hop.get("map", "")
+		var hop_portal: Variant = hop.get("portal", "")
+		var hop_target: Variant = hop.get("target_map", "")
+		if not hop_map is String or not hop_portal is String or not hop_target is String:
+			return {}
+		if String(hop_map).is_empty() or String(hop_map).length() > 64 or not _valid_identifier(String(hop_map)):
+			return {}
+		if String(hop_portal).is_empty() or String(hop_portal).length() > 64 or not _valid_identifier(String(hop_portal)):
+			return {}
+		if String(hop_target).is_empty() or String(hop_target).length() > 64 or not _valid_identifier(String(hop_target)):
+			return {}
+		route.append({"map": String(hop_map), "portal": String(hop_portal), "target_map": String(hop_target)})
+	var reason_value: Variant = packet.get("reason", "")
+	if not reason_value is String or String(reason_value).length() > 16:
+		return {}
+	return {
+		"seq": seq, "map_id": String(map_value), "target_map": String(target_value),
+		"x": x, "z": z, "path": path, "route": route, "reason": String(reason_value),
+	}
 
 
 func _parse_int_map_strict(raw: Variant, allowed: Array, max_size: int, min_value: int, max_value: int) -> Variant:

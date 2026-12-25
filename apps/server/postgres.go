@@ -90,6 +90,8 @@ type portalTransfer struct {
 	TargetMapID  string
 	X            float64
 	Z            float64
+	Mode         string
+	WaypointID   string
 }
 
 type checkpoint struct {

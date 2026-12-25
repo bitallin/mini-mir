@@ -1,0 +1,1592 @@
+{
+  "result": "pass",
+  "shots": {
+    "standard": [
+      "/data/nlp/ligen/mini-legend/build/travel/shots/00_city_minimap_peer.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/01_map_city.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/02_map_city_teammate.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/03_map_city_npc_details.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/04_map_continent_embermoon.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/05_map_world.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/06_map_outpost_preview.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/07_map_outpost_waypoint_locked.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/08_map_keypad_invalid.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/09_map_cursor_keypad.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/10_map_pin.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/11_minimap_nav_route.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/12_wayfinder_kit_dialogue.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/13_map_waypoint_selected.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/14_city_waypoint_arrived.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/15_map_cooldown_denial.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/16_map_portal_details.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/17_minimap_crossmap_arrow.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/18_map_crossmap_route.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/19_wilds_waypoint_unlocked.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/20_map_nav_route_stop.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/21_wilds_unreachable_feedback.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/22_map_level_gate_toast.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/23_wilds_initial_final.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/20_resumed_wilds_minimap.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/21_map_wilds_monster_selected.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/22_map_combat_lock_toast.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/23_wilds_safezone_denial.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/24_wilds_outside_camp.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/25_bag_random_scroll_selected.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/26_wilds_random_landed.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/27_map_wilds_after_random.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/28_wilds_random_safe_wait.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/29_city_town_return_arrived.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/30_minimap_multihop_arrow.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/31_bonecrypt2_arrived.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/32_map_boss_arena_no_teleport.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/33_map_outpost_waypoint.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/34_outpost_arrived.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/35_map_outpost_current.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/36_map_outpost_portal_details.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/37_city_via_outpost_portal.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots/38_outpost_final.png"
+    ],
+    "low": [
+      "/data/nlp/ligen/mini-legend/build/travel/shots-low/40_low_outpost_map.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots-low/41_low_continent.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots-low/42_low_world.png",
+      "/data/nlp/ligen/mini-legend/build/travel/shots-low/43_low_outpost_world.png"
+    ],
+    "peer": [
+      "/data/nlp/ligen/mini-legend/build/travel/peer/shots/peer_hold.png"
+    ]
+  },
+  "peer": {
+    "arrived": true,
+    "character": "同行b386",
+    "pos": [
+      4.84138679504395,
+      12.1268911361694
+    ],
+    "self_id": "3c21db29-bb12-471b-881f-44701770a967"
+  },
+  "initial": {
+    "fresh": {
+      "gold": 0,
+      "level": 1,
+      "map_id": "map.embermoon_city",
+      "pos": [
+        0.899999976158142,
+        16.0
+      ],
+      "random_scrolls": 0,
+      "remotes": 1,
+      "return_scrolls": 0,
+      "town_bind": "map.embermoon_city",
+      "travel_cd": 0,
+      "waypoints": [
+        "waypoint.embermoon_city"
+      ]
+    },
+    "kit": {
+      "done_talk": true,
+      "random_scrolls": 2,
+      "return_scrolls": 2
+    },
+    "salvage": {
+      "bag_after": 9,
+      "count": 9,
+      "gold": 144
+    },
+    "waypoint_travel": {
+      "cooldown_ticks": 198,
+      "event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 27427,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 20,
+        "guild": "",
+        "instance": "L7ZHIVXB4FSSGIDV4FNPWAFDJC",
+        "item": "",
+        "items": [],
+        "kind": "travel",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "waypoint",
+        "request": "",
+        "seq": 13,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 662,
+        "title": "",
+        "waypoint": "waypoint.embermoon_city",
+        "x": -14.0,
+        "z": 14.0
+      },
+      "gold_after": 124,
+      "gold_before": 144,
+      "pos": [
+        -14.0,
+        14.0
+      ]
+    },
+    "denials": {
+      "city_random_toast": "此处无法使用该传送",
+      "cooldown_event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 28352,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "L7ZHIVXB4FSSGIDV4FNPWAFDJC",
+        "item": "",
+        "items": [],
+        "kind": "denied",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "travel_cooldown",
+        "request": "",
+        "seq": 14,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 680,
+        "title": "",
+        "waypoint": "",
+        "x": -14.0,
+        "z": 14.0
+      },
+      "cooldown_toast": "传送冷却中",
+      "level_denial_event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 45953,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "DASWXGJTWOKJ3YPTMXR47OLZOY",
+        "item": "",
+        "items": [],
+        "kind": "denied",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "level_too_low",
+        "request": "",
+        "seq": 9,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 1033,
+        "title": "",
+        "waypoint": "",
+        "x": -55.9098072949326,
+        "z": 1.659396466414
+      },
+      "level_disabled_text": "等级不足",
+      "level_panel_toast": "等级不足",
+      "locked_waypoint_toast": "抵达传送阵并达到 Lv.3 后点亮",
+      "unreachable_event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 44833,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "DASWXGJTWOKJ3YPTMXR47OLZOY",
+        "item": "",
+        "items": [],
+        "kind": "denied",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "unreachable",
+        "request": "",
+        "seq": 8,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 1010,
+        "title": "",
+        "waypoint": "",
+        "x": -55.9098072949326,
+        "z": 1.659396466414
+      },
+      "unreachable_float": true
+    },
+    "cross_map": {
+      "arrived": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 40404,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "DASWXGJTWOKJ3YPTMXR47OLZOY",
+        "item": "",
+        "items": [],
+        "kind": "navigate",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "arrived",
+        "request": "",
+        "seq": 3,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 921,
+        "title": "",
+        "waypoint": "",
+        "x": -52.0,
+        "z": 5.0
+      },
+      "banners": [
+        "抵达 · 余烬边关"
+      ],
+      "gold": 124,
+      "map_id": "map.embermoon_wilds",
+      "nav_path": {
+        "map_id": "map.embermoon_city",
+        "path": [
+          "(0.0, -19.6)"
+        ],
+        "reason": "start",
+        "route": [
+          {
+            "map": "map.embermoon_city",
+            "portal": "portal.city_to_wild",
+            "target_map": "map.embermoon_wilds"
+          }
+        ],
+        "seq": 4,
+        "target_map": "map.embermoon_wilds",
+        "x": -52.0,
+        "z": 5.0
+      },
+      "pos": [
+        -52.0687675476074,
+        4.82807874679565
+      ],
+      "random_scrolls": 2,
+      "return_scrolls": 2,
+      "started": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 29743,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "L7ZHIVXB4FSSGIDV4FNPWAFDJC",
+        "item": "",
+        "items": [],
+        "kind": "navigate",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "started",
+        "request": "",
+        "seq": 15,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 708,
+        "title": "",
+        "waypoint": "",
+        "x": -52.0,
+        "z": 5.0
+      },
+      "town_bind": "map.embermoon_city",
+      "waypoint_event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 39848,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "DASWXGJTWOKJ3YPTMXR47OLZOY",
+        "item": "",
+        "items": [],
+        "kind": "waypoint",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "unlocked",
+        "request": "",
+        "seq": 2,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 911,
+        "title": "",
+        "waypoint": "waypoint.embermoon_wilds",
+        "x": -52.0,
+        "z": 5.0
+      },
+      "waypoints": [
+        "waypoint.embermoon_city",
+        "waypoint.embermoon_wilds"
+      ]
+    },
+    "manual_interrupt": {
+      "cleared": true,
+      "event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 41829,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "DASWXGJTWOKJ3YPTMXR47OLZOY",
+        "item": "",
+        "items": [],
+        "kind": "navigate",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "manual",
+        "request": "",
+        "seq": 5,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 950,
+        "title": "",
+        "waypoint": "",
+        "x": -58.0,
+        "z": 2.0
+      },
+      "started": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 41435,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "DASWXGJTWOKJ3YPTMXR47OLZOY",
+        "item": "",
+        "items": [],
+        "kind": "navigate",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "started",
+        "request": "",
+        "seq": 4,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 943,
+        "title": "",
+        "waypoint": "",
+        "x": -58.0,
+        "z": 2.0
+      }
+    },
+    "stop_nav": {
+      "cleared": true,
+      "event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 43736,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "DASWXGJTWOKJ3YPTMXR47OLZOY",
+        "item": "",
+        "items": [],
+        "kind": "navigate",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "cancelled",
+        "request": "",
+        "seq": 7,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 988,
+        "title": "",
+        "waypoint": "",
+        "x": -60.0,
+        "z": -4.0
+      },
+      "started": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 42653,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "DASWXGJTWOKJ3YPTMXR47OLZOY",
+        "item": "",
+        "items": [],
+        "kind": "navigate",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "started",
+        "request": "",
+        "seq": 6,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 966,
+        "title": "",
+        "waypoint": "",
+        "x": -60.0,
+        "z": -4.0
+      }
+    },
+    "audio": {
+      "map_close": true,
+      "map_open": true,
+      "map_pin": true,
+      "map_tab": true,
+      "nav_arrive": true,
+      "nav_cancel": true,
+      "nav_start": true,
+      "travel_arrive": true,
+      "travel_cast": true,
+      "waypoint_unlock": true
+    },
+    "frames": {
+      "avg_fps": 19.0,
+      "avg_ms": 52.76,
+      "count": 861,
+      "max_ms": 146.01,
+      "p50_ms": 50.0,
+      "p95_ms": 77.16,
+      "p99_ms": 125.27,
+      "peak_draw_calls": 659,
+      "peak_objects": 1564,
+      "peak_primitives": 126863,
+      "peak_static_memory_bytes": 219584280,
+      "static_memory_bytes": 176420721,
+      "texture_memory_bytes": 33896350,
+      "video_memory_bytes": 43023822
+    },
+    "draw_calls_by_shot": {
+      "00_city_minimap_peer": {
+        "draw_calls": 161,
+        "objects": 871,
+        "primitives": 70469
+      },
+      "01_map_city": {
+        "draw_calls": 235,
+        "objects": 634,
+        "primitives": 83931
+      },
+      "02_map_city_teammate": {
+        "draw_calls": 240,
+        "objects": 660,
+        "primitives": 84767
+      },
+      "03_map_city_npc_details": {
+        "draw_calls": 263,
+        "objects": 724,
+        "primitives": 85051
+      },
+      "04_map_continent_embermoon": {
+        "draw_calls": 398,
+        "objects": 1094,
+        "primitives": 94075
+      },
+      "05_map_world": {
+        "draw_calls": 217,
+        "objects": 1523,
+        "primitives": 83293
+      },
+      "06_map_outpost_preview": {
+        "draw_calls": 218,
+        "objects": 578,
+        "primitives": 83699
+      },
+      "07_map_outpost_waypoint_locked": {
+        "draw_calls": 246,
+        "objects": 694,
+        "primitives": 85263
+      },
+      "08_map_keypad_invalid": {
+        "draw_calls": 294,
+        "objects": 756,
+        "primitives": 92407
+      },
+      "09_map_cursor_keypad": {
+        "draw_calls": 267,
+        "objects": 811,
+        "primitives": 86021
+      },
+      "10_map_pin": {
+        "draw_calls": 268,
+        "objects": 807,
+        "primitives": 86013
+      },
+      "11_minimap_nav_route": {
+        "draw_calls": 161,
+        "objects": 868,
+        "primitives": 70339
+      },
+      "12_wayfinder_kit_dialogue": {
+        "draw_calls": 149,
+        "objects": 1004,
+        "primitives": 68905
+      },
+      "13_map_waypoint_selected": {
+        "draw_calls": 246,
+        "objects": 711,
+        "primitives": 83501
+      },
+      "14_city_waypoint_arrived": {
+        "draw_calls": 137,
+        "objects": 829,
+        "primitives": 65997
+      },
+      "15_map_cooldown_denial": {
+        "draw_calls": 214,
+        "objects": 609,
+        "primitives": 79831
+      },
+      "16_map_portal_details": {
+        "draw_calls": 226,
+        "objects": 677,
+        "primitives": 80643
+      },
+      "17_minimap_crossmap_arrow": {
+        "draw_calls": 139,
+        "objects": 868,
+        "primitives": 65957
+      },
+      "18_map_crossmap_route": {
+        "draw_calls": 219,
+        "objects": 654,
+        "primitives": 81835
+      },
+      "19_wilds_waypoint_unlocked": {
+        "draw_calls": 118,
+        "objects": 751,
+        "primitives": 101777
+      },
+      "20_map_nav_route_stop": {
+        "draw_calls": 239,
+        "objects": 701,
+        "primitives": 114941
+      },
+      "21_wilds_unreachable_feedback": {
+        "draw_calls": 116,
+        "objects": 679,
+        "primitives": 100335
+      },
+      "22_map_level_gate_toast": {
+        "draw_calls": 395,
+        "objects": 1156,
+        "primitives": 126863
+      },
+      "23_wilds_initial_final": {
+        "draw_calls": 116,
+        "objects": 679,
+        "primitives": 101633
+      }
+    },
+    "renderer": {
+      "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+      "method": "gl_compatibility"
+    }
+  },
+  "resume": {
+    "restored": {
+      "gold": 124,
+      "level": 26,
+      "map_id": "map.embermoon_wilds",
+      "pos": [
+        -52.1084060668945,
+        4.90737438201904
+      ],
+      "random_scrolls": 2,
+      "return_scrolls": 2,
+      "town_bind": "map.embermoon_city",
+      "travel_cd": 0,
+      "waypoints": [
+        "waypoint.embermoon_city",
+        "waypoint.embermoon_wilds",
+        "waypoint.frostfall_outpost"
+      ]
+    },
+    "combat_lock": {
+      "escaped": true,
+      "hurt_received": true,
+      "panel_toast": "战斗中无法传送",
+      "server_denial": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 14600,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "3FO7GZ74OYA2KAPUIQ3LHUR65Z",
+        "item": "",
+        "items": [],
+        "kind": "denied",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "in_combat",
+        "request": "",
+        "seq": 10,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 295,
+        "title": "",
+        "waypoint": "",
+        "x": -27.1008429408326,
+        "z": -8.09878383291391
+      }
+    },
+    "random": {
+      "cooldown_ticks": 594,
+      "gold": 124,
+      "moved_m": 26.4743232727051,
+      "pos_after": [
+        -65.75,
+        4.25
+      ],
+      "pos_before": [
+        -40.1289215087891,
+        -2.41709876060486
+      ],
+      "random_scrolls": 1,
+      "safe_wait_hurt": 0,
+      "travel_event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 29463,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "3FO7GZ74OYA2KAPUIQ3LHUR65Z",
+        "item": "",
+        "items": [],
+        "kind": "travel",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "random",
+        "request": "",
+        "seq": 20,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 592,
+        "title": "",
+        "waypoint": "",
+        "x": -65.75,
+        "z": 4.25
+      },
+      "use_event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 29463,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 1,
+        "crit": false,
+        "drop": "bag.2",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "3FO7GZ74OYA2KAPUIQ3LHUR65Z",
+        "item": "item.random_scroll",
+        "items": [],
+        "kind": "use",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "",
+        "request": "421cc665d0524917545007a7d17da1db",
+        "seq": 19,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 592,
+        "title": "",
+        "waypoint": "",
+        "x": -40.1289204393861,
+        "z": -2.41709868240093
+      }
+    },
+    "safe_zone_denial": {
+      "event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 23151,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "3FO7GZ74OYA2KAPUIQ3LHUR65Z",
+        "item": "",
+        "items": [],
+        "kind": "denied",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "forbid_safe_zone",
+        "request": "",
+        "seq": 15,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 467,
+        "title": "",
+        "waypoint": "",
+        "x": -51.7362048079498,
+        "z": 5.04687811199597
+      },
+      "float_shown": true
+    },
+    "town_return": {
+      "banners": [
+        "传送 · 回城",
+        "抵达 · 余烬月城"
+      ],
+      "gold": 124,
+      "pos": [
+        0.0,
+        16.0
+      ],
+      "return_scrolls": 1
+    },
+    "multihop": {
+      "event": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 94393,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "4HTQBVFFWS4RNIPSXSCTWSX2QR",
+        "item": "",
+        "items": [],
+        "kind": "navigate",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "arrived",
+        "request": "",
+        "seq": 2,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 1891,
+        "title": "",
+        "waypoint": "",
+        "x": -34.0,
+        "z": 0.0
+      },
+      "hops": [
+        {
+          "map": "map.embermoon_city",
+          "portal": "portal.city_to_bonecrypt",
+          "target_map": "map.bonecrypt_1"
+        },
+        {
+          "map": "map.bonecrypt_1",
+          "portal": "portal.bonecrypt_1_next",
+          "target_map": "map.bonecrypt_2"
+        }
+      ],
+      "nav_path": {
+        "map_id": "map.embermoon_city",
+        "path": [
+          "(-3.25, -6.25)",
+          "(-3.81, -21.8)"
+        ],
+        "reason": "start",
+        "route": [
+          {
+            "map": "map.embermoon_city",
+            "portal": "portal.city_to_bonecrypt",
+            "target_map": "map.bonecrypt_1"
+          },
+          {
+            "map": "map.bonecrypt_1",
+            "portal": "portal.bonecrypt_1_next",
+            "target_map": "map.bonecrypt_2"
+          }
+        ],
+        "seq": 1,
+        "target_map": "map.bonecrypt_2",
+        "x": -34.0,
+        "z": 0.0
+      },
+      "pos": [
+        -33.7888526916504,
+        0.105572812259197
+      ]
+    },
+    "no_teleport": {
+      "panel_toast": "禁传区域无法传送",
+      "server_denial": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 114362,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "4HTQBVFFWS4RNIPSXSCTWSX2QR",
+        "item": "",
+        "items": [],
+        "kind": "denied",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "no_teleport_zone",
+        "request": "",
+        "seq": 23,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 2291,
+        "title": "",
+        "waypoint": "",
+        "x": 17.737881149012,
+        "z": 5.94065312088821
+      }
+    },
+    "outpost_travel": {
+      "banners": [
+        "传送 · 定点传送 · 凛风界阵",
+        "抵达 · 凛风哨站"
+      ],
+      "gold_after": 79,
+      "gold_before": 124,
+      "lines": "状态：已点亮|传送消耗：金币 ×45|跨大陆传送阵|凛风哨站 · (-10, 4)|",
+      "town_bind": "map.frostfall_outpost"
+    },
+    "outpost_portal_return": {
+      "arrived": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 146796,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "AHPO3AS5GJYLZVKSML53T6DBJN",
+        "item": "",
+        "items": [],
+        "kind": "navigate",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "arrived",
+        "request": "",
+        "seq": 3,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 2938,
+        "title": "",
+        "waypoint": "",
+        "x": -14.0,
+        "z": 14.0
+      },
+      "pos": [
+        -13.8918905258179,
+        14.0617771148682
+      ],
+      "started": {
+        "aim_x": 0.0,
+        "aim_z": 0.0,
+        "amount": 0,
+        "arrival_ms": 137112,
+        "artifact": "",
+        "buff": "",
+        "capacity": 0,
+        "count": 0,
+        "crit": false,
+        "drop": "",
+        "duration_ticks": 0,
+        "enabled": false,
+        "enhance": 0,
+        "gold": 0,
+        "guild": "",
+        "instance": "CN2QZ6SVHWXSPUVQY6W2BSNBYG",
+        "item": "",
+        "items": [],
+        "kind": "navigate",
+        "level": 0,
+        "mode": "",
+        "moon_essence": 0,
+        "pk_value": 0,
+        "points": 0,
+        "quest": "",
+        "rank": 0,
+        "reason": "started",
+        "request": "",
+        "seq": 1,
+        "skill": "",
+        "slot": "",
+        "source": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+        "talent": "",
+        "target": "",
+        "tick": 2745,
+        "title": "",
+        "waypoint": "",
+        "x": -14.0,
+        "z": 14.0
+      }
+    },
+    "final": {
+      "gold": 34,
+      "map_id": "map.frostfall_outpost",
+      "pos": [
+        -10.0,
+        4.0
+      ],
+      "random_scrolls": 1,
+      "return_scrolls": 1,
+      "town_bind": "map.frostfall_outpost",
+      "travel_cd": 184,
+      "waypoints": [
+        "waypoint.bonecrypt",
+        "waypoint.embermoon_city",
+        "waypoint.embermoon_wilds",
+        "waypoint.frostfall_outpost"
+      ]
+    },
+    "audio": {
+      "map_close": true,
+      "map_open": true,
+      "map_tab": true,
+      "nav_arrive": true,
+      "nav_start": true,
+      "travel_arrive": true,
+      "travel_cast": true,
+      "waypoint_unlock": true
+    },
+    "frames": {
+      "avg_fps": 17.3,
+      "avg_ms": 57.65,
+      "count": 2508,
+      "max_ms": 149.52,
+      "p50_ms": 55.56,
+      "p95_ms": 78.43,
+      "p99_ms": 127.45,
+      "peak_draw_calls": 1028,
+      "peak_objects": 1208,
+      "peak_primitives": 158180,
+      "peak_static_memory_bytes": 219487738,
+      "static_memory_bytes": 175754871,
+      "texture_memory_bytes": 27890539,
+      "video_memory_bytes": 35614371
+    },
+    "draw_calls_by_shot": {
+      "20_resumed_wilds_minimap": {
+        "draw_calls": 118,
+        "objects": 718,
+        "primitives": 101591
+      },
+      "21_map_wilds_monster_selected": {
+        "draw_calls": 253,
+        "objects": 773,
+        "primitives": 116791
+      },
+      "22_map_combat_lock_toast": {
+        "draw_calls": 267,
+        "objects": 747,
+        "primitives": 144487
+      },
+      "23_wilds_safezone_denial": {
+        "draw_calls": 119,
+        "objects": 694,
+        "primitives": 102745
+      },
+      "24_wilds_outside_camp": {
+        "draw_calls": 123,
+        "objects": 679,
+        "primitives": 120959
+      },
+      "25_bag_random_scroll_selected": {
+        "draw_calls": 297,
+        "objects": 731,
+        "primitives": 158080
+      },
+      "26_wilds_random_landed": {
+        "draw_calls": 104,
+        "objects": 681,
+        "primitives": 96235
+      },
+      "27_map_wilds_after_random": {
+        "draw_calls": 215,
+        "objects": 656,
+        "primitives": 110353
+      },
+      "28_wilds_random_safe_wait": {
+        "draw_calls": 102,
+        "objects": 647,
+        "primitives": 96167
+      },
+      "29_city_town_return_arrived": {
+        "draw_calls": 142,
+        "objects": 877,
+        "primitives": 67347
+      },
+      "30_minimap_multihop_arrow": {
+        "draw_calls": 139,
+        "objects": 869,
+        "primitives": 66225
+      },
+      "31_bonecrypt2_arrived": {
+        "draw_calls": 105,
+        "objects": 757,
+        "primitives": 30847
+      },
+      "32_map_boss_arena_no_teleport": {
+        "draw_calls": 200,
+        "objects": 571,
+        "primitives": 46729
+      },
+      "33_map_outpost_waypoint": {
+        "draw_calls": 224,
+        "objects": 646,
+        "primitives": 45751
+      },
+      "34_outpost_arrived": {
+        "draw_calls": 116,
+        "objects": 758,
+        "primitives": 38343
+      },
+      "35_map_outpost_current": {
+        "draw_calls": 203,
+        "objects": 554,
+        "primitives": 52057
+      },
+      "36_map_outpost_portal_details": {
+        "draw_calls": 228,
+        "objects": 647,
+        "primitives": 53575
+      },
+      "37_city_via_outpost_portal": {
+        "draw_calls": 136,
+        "objects": 807,
+        "primitives": 65953
+      },
+      "38_outpost_final": {
+        "draw_calls": 116,
+        "objects": 758,
+        "primitives": 38343
+      }
+    },
+    "renderer": {
+      "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+      "method": "gl_compatibility"
+    }
+  },
+  "low": {
+    "restored": {
+      "gold": 34,
+      "level": 26,
+      "map_id": "map.frostfall_outpost",
+      "pos": [
+        -10.0,
+        4.0
+      ],
+      "random_scrolls": 1,
+      "return_scrolls": 1,
+      "town_bind": "map.frostfall_outpost",
+      "waypoints": [
+        "waypoint.bonecrypt",
+        "waypoint.embermoon_city",
+        "waypoint.embermoon_wilds",
+        "waypoint.frostfall_outpost"
+      ]
+    },
+    "frames": {
+      "avg_fps": 31.7,
+      "avg_ms": 31.52,
+      "count": 95,
+      "max_ms": 148.41,
+      "p50_ms": 19.33,
+      "p95_ms": 118.26,
+      "p99_ms": 146.37,
+      "peak_draw_calls": 542,
+      "peak_objects": 1466,
+      "peak_primitives": 38569,
+      "peak_static_memory_bytes": 176194261,
+      "static_memory_bytes": 173825400,
+      "texture_memory_bytes": 23361479,
+      "video_memory_bytes": 31114203
+    },
+    "renderer": {
+      "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+      "method": "gl_compatibility"
+    }
+  },
+  "persisted": {
+    "character_id": "71c15d54-88d0-4b4f-9de4-532eb8c66cd7",
+    "initial": {
+      "map_id": "map.embermoon_wilds",
+      "x": -52.10840780389151,
+      "z": 4.9073745928046995,
+      "level": 1,
+      "xp": 0,
+      "gold": 124,
+      "waypoints": [
+        "waypoint.embermoon_city",
+        "waypoint.embermoon_wilds"
+      ],
+      "town_bind": "map.embermoon_city",
+      "travel_kit_claimed": true,
+      "travel_ready_at_ms": 1798174713578,
+      "audits": [
+        {
+          "kind": "travel",
+          "target_id": "map.embermoon_city",
+          "detail": {
+            "x": -14,
+            "z": 14,
+            "map": "map.embermoon_city",
+            "gold": 20,
+            "item": "",
+            "mode": "waypoint",
+            "tick": 662,
+            "from_map": "map.embermoon_city",
+            "waypoint": "waypoint.embermoon_city",
+            "item_count": 0
+          }
+        },
+        {
+          "kind": "transfer",
+          "target_id": "map.embermoon_wilds",
+          "detail": {
+            "x": -54,
+            "z": 0,
+            "tick": 884,
+            "portal": "portal.city_to_wild",
+            "to_map": "map.embermoon_wilds",
+            "from_map": "map.embermoon_city"
+          }
+        }
+      ]
+    },
+    "final": {
+      "map_id": "map.frostfall_outpost",
+      "x": -10,
+      "z": 4,
+      "level": 26,
+      "xp": 0,
+      "gold": 34,
+      "waypoints": [
+        "waypoint.bonecrypt",
+        "waypoint.embermoon_city",
+        "waypoint.embermoon_wilds",
+        "waypoint.frostfall_outpost"
+      ],
+      "town_bind": "map.frostfall_outpost",
+      "travel_kit_claimed": true,
+      "travel_ready_at_ms": 1798174886445,
+      "audits": [
+        {
+          "kind": "travel",
+          "target_id": "map.embermoon_city",
+          "detail": {
+            "x": -14,
+            "z": 14,
+            "map": "map.embermoon_city",
+            "gold": 20,
+            "item": "",
+            "mode": "waypoint",
+            "tick": 662,
+            "from_map": "map.embermoon_city",
+            "waypoint": "waypoint.embermoon_city",
+            "item_count": 0
+          }
+        },
+        {
+          "kind": "transfer",
+          "target_id": "map.embermoon_wilds",
+          "detail": {
+            "x": -54,
+            "z": 0,
+            "tick": 884,
+            "portal": "portal.city_to_wild",
+            "to_map": "map.embermoon_wilds",
+            "from_map": "map.embermoon_city"
+          }
+        },
+        {
+          "kind": "travel",
+          "target_id": "map.embermoon_wilds",
+          "detail": {
+            "x": -65.75,
+            "z": 4.25,
+            "map": "map.embermoon_wilds",
+            "gold": 0,
+            "item": "",
+            "mode": "random",
+            "tick": 592,
+            "from_map": "map.embermoon_wilds",
+            "waypoint": "",
+            "item_count": 0
+          }
+        },
+        {
+          "kind": "transfer",
+          "target_id": "map.embermoon_city",
+          "detail": {
+            "x": 0,
+            "z": 16,
+            "mode": "town",
+            "tick": 1209,
+            "portal": "travel.town",
+            "to_map": "map.embermoon_city",
+            "from_map": "map.embermoon_wilds"
+          }
+        },
+        {
+          "kind": "transfer",
+          "target_id": "map.bonecrypt_1",
+          "detail": {
+            "x": -32,
+            "z": 1,
+            "tick": 1431,
+            "portal": "portal.city_to_bonecrypt",
+            "to_map": "map.bonecrypt_1",
+            "from_map": "map.embermoon_city"
+          }
+        },
+        {
+          "kind": "transfer",
+          "target_id": "map.bonecrypt_2",
+          "detail": {
+            "x": -32,
+            "z": 1,
+            "tick": 1872,
+            "portal": "portal.bonecrypt_1_next",
+            "to_map": "map.bonecrypt_2",
+            "from_map": "map.bonecrypt_1"
+          }
+        },
+        {
+          "kind": "transfer",
+          "target_id": "map.frostfall_outpost",
+          "detail": {
+            "x": -10,
+            "z": 4,
+            "mode": "waypoint",
+            "tick": 2701,
+            "portal": "waypoint.frostfall_outpost",
+            "to_map": "map.frostfall_outpost",
+            "from_map": "map.bonecrypt_2",
+            "waypoint": "waypoint.frostfall_outpost"
+          }
+        },
+        {
+          "kind": "transfer",
+          "target_id": "map.embermoon_city",
+          "detail": {
+            "x": 0,
+            "z": 22,
+            "tick": 2846,
+            "portal": "portal.outpost_to_city",
+            "to_map": "map.embermoon_city",
+            "from_map": "map.frostfall_outpost"
+          }
+        },
+        {
+          "kind": "transfer",
+          "target_id": "map.frostfall_outpost",
+          "detail": {
+            "x": -10,
+            "z": 4,
+            "mode": "waypoint",
+            "tick": 2967,
+            "portal": "waypoint.frostfall_outpost",
+            "to_map": "map.frostfall_outpost",
+            "from_map": "map.embermoon_city",
+            "waypoint": "waypoint.frostfall_outpost"
+          }
+        }
+      ]
+    },
+    "checkpoint_maps": "map.bonecrypt_1,map.bonecrypt_2,map.embermoon_city,map.embermoon_wilds,map.frostfall_outpost"
+  },
+  "environment": {
+    "timestamp_utc": "2026-12-25T05:01:25+00:00",
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "server": "build/bin/mini-legend-server",
+    "content": "/data/nlp/ligen/mini-legend/build/server-content/maps.json",
+    "python": "3.11.15",
+    "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+    "kernel": "3.10.0-1160.95.1.el7.x86_64",
+    "cpu_count": 128,
+    "display": ":99",
+    "renderer": "Godot gl_compatibility under Xvfb (Mesa llvmpipe software rasterizer)",
+    "server_peak_rss_kb": 33280
+  }
+}

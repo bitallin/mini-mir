@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.return_scroll",
+  "display_name": "回城卷轴",
+  "kind": "consumable",
+  "rarity": "common",
+  "stack_max": 20,
+  "use": {
+    "travel": "town"
+  }
+}

@@ -1,0 +1,685 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World atlas, waypoint and travel rule source definition v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "world",
+    "maps",
+    "waypoints",
+    "travel"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "world": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "display_name",
+        "summary",
+        "art",
+        "continents",
+        "links"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^world\\.[a-z][a-z0-9_]{0,63}$"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "\\S"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "art": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+\\.png$"
+        },
+        "continents": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "display_name",
+              "summary",
+              "accent",
+              "rect",
+              "art",
+              "order",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^continent\\.[a-z][a-z0-9_]{0,63}$"
+              },
+              "display_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16,
+                "pattern": "\\S"
+              },
+              "summary": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "\\S"
+              },
+              "accent": {
+                "type": "string",
+                "pattern": "^#[0-9a-f]{6}$"
+              },
+              "rect": {
+                "$ref": "#/$defs/rect_norm"
+              },
+              "art": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+\\.png$"
+              },
+              "order": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              },
+              "status": {
+                "enum": [
+                  "open",
+                  "locked"
+                ]
+              }
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to",
+              "label"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "pattern": "^continent\\.[a-z][a-z0-9_]{0,63}$"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^continent\\.[a-z][a-z0-9_]{0,63}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24,
+                "pattern": "\\S"
+              }
+            }
+          }
+        }
+      }
+    },
+    "maps": {
+      "type": "object",
+      "minProperties": 1,
+      "patternProperties": {
+        "^map\\.[a-z][a-z0-9_]{0,63}$": {
+          "$ref": "#/$defs/map_atlas"
+        }
+      },
+      "additionalProperties": false
+    },
+    "waypoints": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/waypoint"
+      }
+    },
+    "travel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "combat_lock_ticks",
+        "modes"
+      ],
+      "properties": {
+        "combat_lock_ticks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600
+        },
+        "modes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "waypoint",
+            "town",
+            "random"
+          ],
+          "properties": {
+            "waypoint": {
+              "$ref": "#/$defs/mode_waypoint"
+            },
+            "town": {
+              "$ref": "#/$defs/mode_cost"
+            },
+            "random": {
+              "$ref": "#/$defs/mode_random"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "point_xz": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "polygon_xz": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/point_xz"
+      }
+    },
+    "rect_norm": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "forbid": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 3,
+      "items": {
+        "enum": [
+          "town",
+          "random",
+          "waypoint"
+        ]
+      }
+    },
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "display_name",
+        "polygon_xz"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^region\\.[a-z][a-z0-9_]{0,63}$"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "\\S"
+        },
+        "polygon_xz": {
+          "$ref": "#/$defs/polygon_xz"
+        },
+        "forbid": {
+          "$ref": "#/$defs/forbid"
+        }
+      }
+    },
+    "map_atlas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "continent",
+        "category",
+        "group",
+        "layer",
+        "layers",
+        "short_name",
+        "summary",
+        "recommended_level",
+        "rect",
+        "regions"
+      ],
+      "properties": {
+        "continent": {
+          "type": "string",
+          "pattern": "^continent\\.[a-z][a-z0-9_]{0,63}$"
+        },
+        "category": {
+          "enum": [
+            "city",
+            "wild",
+            "dungeon",
+            "outpost",
+            "test"
+          ]
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "group": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        },
+        "layer": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "layers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "short_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "pattern": "\\S"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "recommended_level": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "rect": {
+          "$ref": "#/$defs/rect_norm"
+        },
+        "forbid": {
+          "$ref": "#/$defs/forbid"
+        },
+        "regions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "$ref": "#/$defs/region"
+          }
+        }
+      }
+    },
+    "waypoint_unlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "initial",
+        "visit",
+        "level"
+      ],
+      "properties": {
+        "initial": {
+          "type": "boolean"
+        },
+        "visit": {
+          "type": "boolean"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      }
+    },
+    "waypoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "map",
+        "display_name",
+        "summary",
+        "position_xz",
+        "radius_m",
+        "unlock",
+        "order"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^waypoint\\.[a-z][a-z0-9_]{0,63}$"
+        },
+        "map": {
+          "type": "string",
+          "pattern": "^map\\.[a-z][a-z0-9_]{0,63}$"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "\\S"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "position_xz": {
+          "$ref": "#/$defs/point_xz"
+        },
+        "radius_m": {
+          "type": "number",
+          "minimum": 1.2,
+          "maximum": 3.2
+        },
+        "unlock": {
+          "$ref": "#/$defs/waypoint_unlock"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        }
+      }
+    },
+    "mode_common": {
+      "type": "object",
+      "required": [
+        "display_name",
+        "summary",
+        "icon",
+        "gold",
+        "item",
+        "item_count",
+        "cooldown_ticks",
+        "forbid_in_no_teleport"
+      ],
+      "properties": {
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "pattern": "\\S"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "icon": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "gold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "item": {
+          "type": "string",
+          "pattern": "^(|item\\.[a-z][a-z0-9_]{0,63})$"
+        },
+        "item_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "cooldown_ticks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12000
+        },
+        "forbid_in_no_teleport": {
+          "type": "boolean"
+        }
+      }
+    },
+    "mode_waypoint": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/mode_common"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "display_name",
+            "summary",
+            "icon",
+            "gold",
+            "cross_continent_gold",
+            "item",
+            "item_count",
+            "cooldown_ticks",
+            "forbid_in_no_teleport"
+          ],
+          "properties": {
+            "display_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "pattern": "\\S"
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "\\S"
+            },
+            "icon": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "gold": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "cross_continent_gold": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "item": {
+              "type": "string",
+              "pattern": "^(|item\\.[a-z][a-z0-9_]{0,63})$"
+            },
+            "item_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            },
+            "cooldown_ticks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 12000
+            },
+            "forbid_in_no_teleport": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "mode_cost": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/mode_common"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "display_name",
+            "summary",
+            "icon",
+            "gold",
+            "item",
+            "item_count",
+            "cooldown_ticks",
+            "forbid_in_no_teleport"
+          ],
+          "properties": {
+            "display_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "pattern": "\\S"
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "\\S"
+            },
+            "icon": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "gold": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "item": {
+              "type": "string",
+              "pattern": "^(|item\\.[a-z][a-z0-9_]{0,63})$"
+            },
+            "item_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            },
+            "cooldown_ticks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 12000
+            },
+            "forbid_in_no_teleport": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "mode_random": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/mode_common"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "display_name",
+            "summary",
+            "icon",
+            "gold",
+            "item",
+            "item_count",
+            "cooldown_ticks",
+            "forbid_in_no_teleport",
+            "allow_categories",
+            "forbid_safe_zone",
+            "min_distance_m"
+          ],
+          "properties": {
+            "display_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "pattern": "\\S"
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "\\S"
+            },
+            "icon": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "gold": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "item": {
+              "type": "string",
+              "pattern": "^(|item\\.[a-z][a-z0-9_]{0,63})$"
+            },
+            "item_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            },
+            "cooldown_ticks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 12000
+            },
+            "forbid_in_no_teleport": {
+              "type": "boolean"
+            },
+            "allow_categories": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "city",
+                  "wild",
+                  "dungeon",
+                  "outpost"
+                ]
+              }
+            },
+            "forbid_safe_zone": {
+              "type": "boolean"
+            },
+            "min_distance_m": {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 80
+            }
+          }
+        }
+      ]
+    }
+  }
+}

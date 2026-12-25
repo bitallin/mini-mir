@@ -210,6 +210,34 @@ static func denial_text(reason: String) -> String:
 			return "未知神器"
 		"unknown_action":
 			return "无法执行"
+		"unreachable":
+			return "无法抵达该处"
+		"no_teleport_zone":
+			return "禁传区域无法传送"
+		"in_combat":
+			return "战斗中无法传送"
+		"travel_cooldown":
+			return "传送冷却中"
+		"travel_cost":
+			return "金币不足"
+		"missing_item":
+			return "缺少传送卷轴"
+		"waypoint_locked":
+			return "传送阵尚未点亮"
+		"unknown_waypoint":
+			return "未知传送阵"
+		"unknown_travel_mode":
+			return "未知传送方式"
+		"travel_unavailable":
+			return "传送暂不可用"
+		"mode_forbidden":
+			return "此处无法使用该传送"
+		"forbid_safe_zone":
+			return "安全区内无法随机传送"
+		"no_landing":
+			return "附近没有安全落点"
+		"stunned":
+			return "受控中无法行动"
 		_:
 			return "无法执行"
 

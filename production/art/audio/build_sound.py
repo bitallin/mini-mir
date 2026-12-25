@@ -615,6 +615,92 @@ def _nightfall_music(count, rng):
     return [math.tanh(value * 1.12) for value in samples]
 
 
+def _ui_map_open(t, duration, rng):
+    # Unfurling parchment followed by a low, warm cartographer's bell.
+    noise = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.055) * 0.22
+    fold = math.sin(TAU * (170.0 + 120.0 * t) * t) * math.exp(-t / 0.07) * 0.3
+    bell = math.sin(TAU * 392.0 * t) * math.exp(-t / 0.10) * 0.50
+    overtone = math.sin(TAU * 587.33 * t) * math.exp(-t / 0.07) * 0.24
+    return _envelope(t, duration, 0.004, 0.10) * (noise + fold + bell + overtone)
+
+
+def _ui_map_close(t, duration, rng):
+    # Paper fold with a soft closing latch.
+    noise = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.03) * 0.3
+    fold = math.sin(TAU * (360.0 - 160.0 * t) * t) * math.exp(-t / 0.04) * 0.55
+    latch = math.sin(TAU * 880.0 * t) * math.exp(-t / 0.012) * 0.2
+    return _envelope(t, duration, 0.002, 0.06) * (noise + fold + latch)
+
+
+def _ui_map_tab(t, duration, rng):
+    # Wooden tab tap with a short paper swish.
+    tap = math.sin(TAU * 640.0 * t) * math.exp(-t / 0.014) * 0.7
+    swish = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.025) * 0.22
+    return _envelope(t, duration, 0.001, 0.035) * (tap + swish)
+
+
+def _ui_map_pin(t, duration, rng):
+    # Dagger pin pressed into parchment.
+    point = math.sin(TAU * 1320.0 * t) * math.exp(-t / 0.009) * 0.8
+    body = math.sin(TAU * 480.0 * t) * math.exp(-t / 0.03) * 0.45
+    return _envelope(t, duration, 0.001, 0.045) * (point + body)
+
+
+def _ui_travel_cast(t, duration, rng):
+    # Rising月脉 rune sweep that lifts into a bright chime.
+    phase = t / duration
+    sweep = math.sin(TAU * (220.0 + 520.0 * phase * phase) * t) * (0.35 + 0.45 * phase)
+    shimmer = math.sin(TAU * 1318.5 * t) * math.exp(-t / 0.14) * 0.22 * phase
+    air = rng.uniform(-1.0, 1.0) * 0.10 * phase
+    return _envelope(t, duration, 0.03, 0.18) * (sweep * 0.6 + shimmer + air)
+
+
+def _ui_travel_arrive(t, duration, rng):
+    # Soft landing: reversed two-note chime with a low stone settle.
+    total = 0.0
+    for offset, frequency, level in ((0.0, 587.33, 0.7), (0.07, 440.0, 0.6)):
+        local = t - offset
+        if local >= 0:
+            total += math.sin(TAU * frequency * local) * math.exp(-local / 0.09) * level
+    settle = math.sin(TAU * 110.0 * t) * math.exp(-t / 0.06) * 0.5
+    return _envelope(t, duration, 0.004, 0.14) * (total + settle)
+
+
+def _ui_waypoint_unlock(t, duration, rng):
+    # Rune activation: three ascending bells plus a breath of air.
+    total = 0.0
+    for offset, frequency, level in ((0.0, 523.25, 0.7), (0.09, 659.25, 0.7), (0.18, 783.99, 0.85)):
+        local = t - offset
+        if local >= 0:
+            total += math.sin(TAU * frequency * local) * math.exp(-local / 0.16) * level
+    air = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.18) * 0.10
+    return _envelope(t, duration, 0.008, 0.20) * (total * 0.6 + air)
+
+
+def _ui_nav_start(t, duration, rng):
+    # Compass tick and an upward cue for auto-pathing.
+    tick = math.sin(TAU * 1040.0 * t) * math.exp(-t / 0.008) * 0.55
+    cue = math.sin(TAU * (360.0 + 380.0 * t) * t) * math.exp(-t / 0.05) * 0.45
+    return _envelope(t, duration, 0.002, 0.06) * (tick + cue)
+
+
+def _ui_nav_arrive(t, duration, rng):
+    # Two-step arrival confirm.
+    total = 0.0
+    for offset, frequency, level in ((0.0, 659.25, 0.7), (0.075, 880.0, 0.65)):
+        local = t - offset
+        if local >= 0:
+            total += math.sin(TAU * frequency * local) * math.exp(-local / 0.07) * level
+    return _envelope(t, duration, 0.004, 0.09) * total
+
+
+def _ui_nav_cancel(t, duration, rng):
+    # Muted falling tick that ends pathing.
+    tone = math.sin(TAU * (520.0 - 220.0 * t) * t) * math.exp(-t / 0.035)
+    click = math.sin(TAU * 1100.0 * t) * math.exp(-t / 0.006) * 0.3
+    return _envelope(t, duration, 0.001, 0.045) * (tone * 0.7 + click)
+
+
 LOOP_KINDS = {"ambience", "music"}
 
 CLIPS = {
@@ -674,6 +760,16 @@ CLIPS = {
         "split": (0.14, _ui_split),
         "salvage": (0.34, _ui_salvage),
         "enhance": (0.36, _ui_enhance),
+        "map_open": (0.30, _ui_map_open),
+        "map_close": (0.14, _ui_map_close),
+        "map_tab": (0.08, _ui_map_tab),
+        "map_pin": (0.11, _ui_map_pin),
+        "travel_cast": (0.50, _ui_travel_cast),
+        "travel_arrive": (0.42, _ui_travel_arrive),
+        "waypoint_unlock": (0.62, _ui_waypoint_unlock),
+        "nav_start": (0.16, _ui_nav_start),
+        "nav_arrive": (0.24, _ui_nav_arrive),
+        "nav_cancel": (0.12, _ui_nav_cancel),
     },
 }
 

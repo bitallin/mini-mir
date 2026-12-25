@@ -39,6 +39,7 @@ type mapLayout struct {
 	WorldMonsters   map[string]bool       `json:"-"`
 	Portals         []portalRules         `json:"-"`
 	Events          map[string]eventRules `json:"-"`
+	Atlas           *atlasRules           `json:"-"`
 }
 
 func (l mapLayout) kind() string {
@@ -80,6 +81,7 @@ func loadWorldConfigs(path string, mapIDs []string) (map[string]worldConfig, err
 		Portals        map[string][]portalRules  `json:"portals,omitempty"`
 		Events         map[string]eventRules     `json:"events,omitempty"`
 		Character      *characterRules           `json:"character,omitempty"`
+		Atlas          *atlasRules               `json:"atlas,omitempty"`
 	}
 	if err := json.Unmarshal(raw, &bundle); err != nil {
 		return nil, err
@@ -97,6 +99,9 @@ func loadWorldConfigs(path string, mapIDs []string) (map[string]worldConfig, err
 		if err := validateEventRules(id, rules); err != nil {
 			return nil, err
 		}
+	}
+	if err := validateAtlasRules(bundle.Atlas, bundle.Maps, bundle.Combat); err != nil {
+		return nil, err
 	}
 	allQuests := make(map[string]questRules)
 	for _, mapQuests := range bundle.Quests {
@@ -173,6 +178,7 @@ func loadWorldConfigs(path string, mapIDs []string) (map[string]worldConfig, err
 			return nil, err
 		}
 		layout.Events = bundle.Events
+		layout.Atlas = bundle.Atlas
 		configs[mapID] = worldConfig{bundle.ContentVersion, layout}
 	}
 	return configs, nil
@@ -231,6 +237,7 @@ type peer struct {
 	cancel     context.CancelFunc
 	state      chan snapshot
 	notice     chan any
+	route      chan any
 	bulletin   chan bulletinMessage
 	combatView map[string]string
 }
@@ -263,6 +270,8 @@ type player struct {
 	autoWantSkill      string
 	ticketMode         bool
 	transferring       *portalTransfer
+	nav                *navState
+	lastCombatAt       time.Time
 }
 
 type instance struct {
@@ -293,6 +302,11 @@ type instance struct {
 	savedDropVersion  uint64
 	nextMapSaveTick   uint64
 	pendingPickup     *activePickup
+	now               time.Time
+	navSeq            uint64
+	landings          []navPoint
+	landingBuilt      bool
+	landingForbidSafe bool
 }
 
 func (w *instance) notePlayerAdded(p *player) {
@@ -381,6 +395,8 @@ func (w *instance) attachStored(p *peer, token string, record storedPlayer, now 
 	current.dx, current.dz, current.inputSeq = 0, 0, 0
 	current.lastInputAt, current.expiresAt = time.Time{}, time.Time{}
 	w.clearAuto(current)
+	w.clearNavSilent(current)
+	current.lastCombatAt = time.Time{}
 	if w.combat != nil {
 		w.combat.resetFighterForConnection(current)
 	}
@@ -445,6 +461,8 @@ func (w *instance) attachTicket(p *peer, key string, info ticketInfo, record sto
 	current.dx, current.dz, current.inputSeq = 0, 0, 0
 	current.lastInputAt, current.expiresAt = time.Time{}, time.Time{}
 	w.clearAuto(current)
+	w.clearNavSilent(current)
+	current.lastCombatAt = time.Time{}
 	if w.combat != nil {
 		w.combat.resetFighterForConnection(current)
 	}
@@ -513,6 +531,8 @@ func (w *instance) attachWithCreation(p *peer, token string, createIfMissing boo
 	current.dx, current.dz, current.inputSeq = 0, 0, 0
 	current.lastInputAt, current.expiresAt = time.Time{}, time.Time{}
 	w.clearAuto(current)
+	w.clearNavSilent(current)
+	current.lastCombatAt = time.Time{}
 	if w.combat != nil {
 		w.combat.resetFighterForConnection(current)
 	}
@@ -531,6 +551,9 @@ func (w *instance) applyInput(token string, source *peer, seq uint64, dx, dz flo
 	if p.autoHunt && math.Hypot(dx, dz) > 1e-6 {
 		w.stopAuto(p, "manual")
 	}
+	if p.nav != nil && math.Hypot(dx, dz) > 1e-6 {
+		w.stopNav(p, "manual")
+	}
 	p.inputSeq, p.dx, p.dz, p.lastInputAt = seq, dx, dz, now
 }
 
@@ -545,6 +568,7 @@ func (w *instance) prune(now time.Time) {
 			}
 			p.pickupRequest = nil
 			w.clearAuto(p)
+			w.clearNavSilent(p)
 			if w.duels != nil {
 				w.duels.disconnect(w, p.ID)
 			}
@@ -561,11 +585,13 @@ func (w *instance) prune(now time.Time) {
 
 func (w *instance) step(now time.Time) {
 	w.tick++
+	w.now = now
 	w.pruneFeed(now)
 	w.prune(now)
 	if w.automation != nil {
 		w.automation.drive(w)
 	}
+	w.driveNav()
 	if w.duels != nil {
 		w.duels.step(w)
 	}
@@ -575,7 +601,7 @@ func (w *instance) step(now time.Time) {
 		if w.combat != nil {
 			stepDistance *= w.combat.moveSpeedFor(p)
 		}
-		if w.combat != nil && p.autoHunt {
+		if w.combat != nil && (p.autoHunt || p.nav != nil) {
 			if p.connection == nil || p.connection.ctx.Err() != nil {
 				continue
 			}
@@ -602,6 +628,7 @@ func (w *instance) step(now time.Time) {
 		w.combat.step(w)
 		if w.growth != nil {
 			w.growth.step(w)
+			w.syncTravelState(now)
 		}
 	}
 	w.scheduleCheckpoints(now, false)
@@ -802,11 +829,17 @@ func (w *instance) scheduleCheckpoints(now time.Time, flush bool) {
 		if p.transferring != nil {
 			transfer := *p.transferring
 			point.transfer = &transfer
+			detail := map[string]any{"portal": transfer.PortalID, "from_map": w.mapID, "to_map": transfer.TargetMapID,
+				"x": transfer.X, "z": transfer.Z, "tick": w.tick}
+			if transfer.Mode != "" {
+				detail["mode"] = transfer.Mode
+			}
+			if transfer.WaypointID != "" {
+				detail["waypoint"] = transfer.WaypointID
+			}
 			point.audits = append(point.audits, settlementAudit{
 				SettlementID: transfer.SettlementID, Kind: "transfer", SubjectID: p.ID,
-				TargetID: transfer.TargetMapID,
-				Detail: map[string]any{"portal": transfer.PortalID, "from_map": w.mapID, "to_map": transfer.TargetMapID,
-					"x": transfer.X, "z": transfer.Z, "tick": w.tick},
+				TargetID: transfer.TargetMapID, Detail: detail,
 			})
 		}
 		if w.combat != nil {
@@ -939,8 +972,15 @@ func (w *instance) completeTransfer(token string, p *player, transfer *portalTra
 	}
 	delete(w.players, token)
 	if conn != nil {
+		notice := map[string]any{"type": "transfer", "map_id": transfer.TargetMapID, "portal": transfer.PortalID}
+		if transfer.Mode != "" {
+			notice["mode"] = transfer.Mode
+		}
+		if transfer.WaypointID != "" {
+			notice["waypoint"] = transfer.WaypointID
+		}
 		select {
-		case conn.notice <- map[string]any{"type": "transfer", "map_id": transfer.TargetMapID, "portal": transfer.PortalID}:
+		case conn.notice <- notice:
 		default:
 			conn.cancel()
 		}

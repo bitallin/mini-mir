@@ -55,6 +55,7 @@ MAP_IDS = [
     "map.abyssal_moonwell_2",
     "map.abyssal_moonwell_3",
     "map.abyssal_moonwell_4",
+    "map.frostfall_outpost",
 ]
 WARRIOR_SKILLS = [
     "skill.slaughter_sword", "skill.battle_trance", "skill.half_moon", "skill.pierce_thrust",

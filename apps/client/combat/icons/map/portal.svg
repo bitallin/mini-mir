@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2420"/><stop offset="1" stop-color="#1b1716"/></linearGradient><radialGradient id="g" cx="0.5" cy="0.42" r="0.62"><stop offset="0" stop-color="#7fd4b4" stop-opacity="0.30"/><stop offset="1" stop-color="#7fd4b4" stop-opacity="0"/></radialGradient></defs>
+<rect x="12" y="12" width="104" height="104" rx="22" fill="url(#p)" stroke="#140f12" stroke-width="6"/>
+<rect x="18" y="18" width="92" height="92" rx="17" fill="url(#g)" stroke="#7fd4b4" stroke-width="3" opacity="0.92"/>
+<path d="M32,104 L32,62 C32,38 46,24 64,24 C82,24 96,38 96,62 L96,104 Z" fill="none" stroke="#d8b26a" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M44,104 L44,64 C44,48 52,38 64,38 C76,38 84,48 84,64 L84,104 Z" fill="none" stroke="#7fd4b4" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64" cy="70" r="10" fill="#7fd4b4" stroke="#140f12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="28.0" y1="104.0" x2="100.0" y2="104.0" stroke="#f3e3bd" stroke-width="5" stroke-linecap="round"/>
+</svg>

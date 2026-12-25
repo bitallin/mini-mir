@@ -45,7 +45,7 @@ make check
 | `make phase6-e2e` | 运行 Phase 6 任务/自动化端到端：一次性 PostgreSQL 16 + 真实 Go + Godot 客户端经 `RealmEntry` 注册建角进入、接取/推进/完成守夜契约、自动战斗/战技/拾取/手动接管、服务 SIGKILL 重启后任务与成长/行囊恢复且自动关闭；另以 `worldload -pattern auto` 采 64 会话 3 槽位密集自动负载与快照字节分解；输出 `build/phase6/result.json` 与七张 960×540 截图 |
 | `make phase7-e2e` | 运行 Phase 7 地图扩展与对抗端到端：一次性 PostgreSQL 16 + 真实 Go 两地图进程 + Godot `journey`（正常 UI 注册建角进入、Lv1 传送门等级门、守夜契约/自动升级、行锁阻塞检查点 SIGKILL 中断恢复、正常传送/重启恢复/回程/重进、Crown Lord 呈现与 7 张 960×540 截图）与 `phase7probe` `arena` 双人探针（决斗死亡/认输、合作击杀 Crown Lord、狂怒/竞夺史诗拾取、`settlement_audit` 落库）；输出 `build/phase7/result.json`、摘要、日志与截图；`PHASE7_ARGS=--scenarios journey` 可裁剪场景 |
 | `make phase8-e2e` | 运行 Phase 8 区服与活动端到端：一次性 PostgreSQL 16 + 真实 Go 区服/运营进程 + Godot 探针，五场景 `realms`（目录/心跳离线/维护/跨区角色与票据）、`ops`（opsadmin/RBAC/幂等/响应丢失重试/表锁回滚/审计/结算）、`live`（多区服入口/公告/活动条/击杀经验 +50%→基础/紧急公告推送/SIGKILL 重启重连与 9 张 960×540 截图/帧时）、`release`（v7 种子→v8 迁移/备份恢复/重启幂等/schema v9 拒绝）与 `capacity`（两区服并发 25+25 会话、2 槽位、目录在线 50、隔离与 Tick/下行/RSS）；输出 `build/phase8/result.json`、各场景摘要/回执/日志/截图；`PHASE8_ARGS=--scenarios ops` 可裁剪 |
-| `make continent-e2e` | 运行第一大陆端到端验收：一次性 PostgreSQL 16 + 真实 Go 17 图区服 + `continentprobe` 与 Godot 客户端，依次验证 `fresh`（新号注册/四 NPC 服务/等级门/首次掉落归属/自动战斗/交易换装/任务/重连与重启持久化）、`portals`（37 条传送边逐一提交与落点）、`smoke`（真实触屏 UI 进城出城任务闭环与 10 张截图/帧时/内存）、`tour`（17 张地图楼层与 10 个 BOSS 预警实拍共 24 张）与 `bosses`（10 个 BOSS 六人队实战、预警/狂怒/竞夺/拒绝/游荡重生与审计落库）；输出 `build/first-continent/result.json`、回执、日志与截图；`CONTINENT_ARGS=--scenarios tour` 可裁剪场景；[第一大陆评审](docs/reports/FIRST_CONTINENT.md) |
+| `make continent-e2e` | 运行第一大陆端到端验收：一次性 PostgreSQL 16 + 真实 Go 17 图区服 + `continentprobe` 与 Godot 客户端，依次验证 `fresh`（新号注册/四 NPC 服务/等级门/首次掉落归属/自动战斗/交易换装/任务/重连与重启持久化）、`portals`（38 条传送边逐一提交与落点，含 `portal.outpost_to_city`）、`smoke`（真实触屏 UI 进城出城任务闭环与 10 张截图/帧时/内存）、`tour`（17 张地图楼层与 10 个 BOSS 预警实拍共 24 张）与 `bosses`（10 个 BOSS 六人队实战、预警/狂怒/竞夺/拒绝/游荡重生与审计落库）；输出 `build/first-continent/result.json`、回执、日志与截图；`CONTINENT_ARGS=--scenarios tour` 可裁剪场景；[第一大陆评审](docs/reports/FIRST_CONTINENT.md) |
 | `make continent-check` | 运行第一大陆本地无设备门禁：`client-check`、`content-test`、`server-check` 与 `continent-e2e`，日志写入 `build/ci/continent-check.log`；需 `rg`、`xvfb-run`、Docker PostgreSQL 16、Godot 4.7.2 与 Blender 4.5.17；[评审与证据](docs/reports/FIRST_CONTINENT.md) |
 | `make phase6-check` | 运行 Phase 0–6 无设备本地门禁：`client-check`、48 项内容/音频测试、Go 竞态+vet、旧双客户端回归、`combat-check`、`growth-check`、`persistence-check`、`realm-check` 与 `phase6-e2e`，日志写入 `build/ci/phase6-check.log`；[评审与证据](docs/reports/PHASE_6_AUTOMATION.md) |
 | `make phase7-check` | 运行 Phase 0–7 无设备本地门禁：`client-check`、48 项内容/音频测试、Go 竞态+vet、旧双客户端回归、`combat-check`、`growth-check`、`persistence-check`、`realm-check`、`phase6-e2e` 与 `phase7-e2e`，日志写入 `build/ci/phase7-check.log`；[评审与证据](docs/reports/PHASE_7_MAPS_CONFLICT.md) |
@@ -55,7 +55,7 @@ make check
 | `make phase4-check` | 运行 Phase 4 无设备本地门禁：`client-check`、48 项内容/音频测试、Go 竞态+vet、旧双客户端回归、`combat-check`、`growth-check` 与 `persistence-check`，日志写入 `build/ci/phase4-check.log`；[评审与证据](docs/reports/PHASE_4_GROWTH.md) |
 | `make combat-check` | 运行 Phase 3 正式世界战斗回归：9 组 HUD 布局/触控/选敌、单人完整循环、双人共享怪物、手动锁定目标、TCP 切断续接、Xvfb 两档 960×540 截图与帧时采样；输出 `build/combat/result.json` 与 `build/combat/visual-*/shots/`；`COMBAT_ARGS=--no-visual` 可跳过窗口截图 |
 | `make phase3-check` | 运行 Phase 3 无设备本地门禁：`client-check`、48 项内容/音频测试、Go 竞态+vet、旧双客户端回归、`combat-check`（含 `target` 场景与锁定截图断言），日志写入 `build/ci/phase3-check.log`；[评审与证据](docs/reports/PHASE_3_COMBAT.md) |
-| `make content` | 由 `content/assets`、`content/maps` 与 `production/art` 参数重建全部已注册资产（当前 73 件）与地图 GLB（当前 19 张，含第一大陆 17 张）、小地图/样式，校验并编译客户端及服务端内容视图，并同步运行时音频 |
+| `make content` | 由 `content/assets`、`content/maps` 与 `production/art` 参数重建全部已注册资产（当前 73 件）与地图 GLB（当前 20 张，含第一大陆 17 张与凛风哨站）、小地图/样式、地图目录 atlas、大陆/世界底图与图标，校验并编译客户端及服务端内容视图，并同步运行时音频 |
 | `make phase2-assets` | 重新生成 9 件夜幕正式感资产（GLB、显式 LOD1、256² 程序化贴图、清单）并暂存发布；[2.2 资产链](docs/reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md) |
 | `make phase2-asset-test` | 运行资产管线 37 项测试（清单/失败路径、程序化纹理、Blender 生成器、战士原型来源/契约/确定性） |
 | `make warrior-prototype` | 构建独立战士原型（CC0 Quaternius 基础体/动作库 + 原创铠甲弯刀），运行 Godot 契约检查、非法参数失败路径并实拍 16 张 960×540 截图/三张拼图；需 `xvfb-run`；[原型评审](docs/reports/WARRIOR_PROTOTYPE.md) |
@@ -87,6 +87,8 @@ make check
 | `make warrior-fx-preview` | 渲染 11 例战士技能地面特效接触表与单张 PNG 到 `build/warrior-fx/`；需 `xvfb-run` |
 | `make warrior-animation-preview` | 用真实 `waywatcher.glb` 与 `waywatcher_female.glb` 分别渲染 20 个采样动作片段 × 3 关键帧到 `build/anim-preview/male` 与 `build/anim-preview/female`（locomotion 新增 5 片段、三连击/受击/眩晕与 10 主动技能）；需 `xvfb-run` |
 | `make warrior-feel-preview` | 渲染 3D 武器拖尾（弧/线）、命中闪光与骨骼姿势残影 4 张 PNG 到 `build/feel-preview/`；需 `xvfb-run` |
+| `make travel-check` | 运行地图、导航与传送专项检查：`test_atlas_content.py` 7 项、Go `TestTravel|TestNavigate|TestCrossMap|TestWaypoint|TestRandom|TestWayfinder|TestValidAction|TestValidateAtlas|TestRealAtlas` 与无头 `map_smoke.gd` |
+| `make travel-e2e` | 运行地图、导航与传送端到端验收：一次性 PostgreSQL 16 + 真实 Go 18 图区服 + 双渲染 Godot 客户端（同行者 + 主客户端），经真实触摸 UI 验证小地图/三层大地图/键盘/标记/筛选/先行补给、定点传送（20/跨大陆 45 金币与冷却）、跨图寻路自动进传送门与到访解锁、手动/停止打断、不可达/等级门/战斗锁/安全区/禁传区拒绝、随机卷轴安全落点（30 s 零受伤）、回城卷轴、主城→墓窟1→墓窟2 多跳、跨大陆哨站传送与入口寻路、审计/检查点/重启恢复与低档画质，输出 `build/travel/result.json`、43 张标准 + 4 张低档 + 1 张同行者 960×540 截图与帧时/内存；[实现验收](docs/reports/MAP_TRAVEL_SYSTEM.md) |
 | `make check` | 运行内容、Godot、Go、双客户端、PostgreSQL 故障恢复和弱网回归 |
 | `tools/development/ci-check.sh` | 与 CI 相同的全量回归及 PostgreSQL 备份恢复检查，日志保存在 `build/ci/` |
 
@@ -131,3 +133,4 @@ make android-debug GODOT_BIN=/path/to/godot \
 - [战士双体型、动作状态机与 Boss/PvP 实战验收](docs/reports/WARRIOR_RIGS_AND_VERSUS.md) · [主流程实测回执](docs/reports/warrior-battlefield/e2e/result.json) · [Boss/PvP 实测回执](docs/reports/warrior-battlefield/versus/result.json) · [男女动作对比](docs/reports/warrior-battlefield/animation/rig_compare.png) · [PvP 复活截图](docs/reports/warrior-battlefield/versus/shots/pvp_b_pvp_respawn.png)
 - [战士原型与传奇默认挥刀对齐评审](docs/reports/WARRIOR_PROTOTYPE.md) · [开源来源与授权](production/art/prototypes/warrior/SOURCES.md)
 - [第一大陆 · 烬月大陆评审与实测](docs/reports/FIRST_CONTINENT.md) · [第一大陆内容清单](docs/reports/first-continent/continent-manifest.json) · [实测回执](docs/reports/first-continent/result.json)
+- [地图、导航与传送系统设计](docs/design/features/travel/design.md) · [地图、导航与传送实现验收](docs/reports/MAP_TRAVEL_SYSTEM.md) · [实测回执](docs/reports/travel/result.json) · [新地图接入规范](docs/design/features/travel/design.md#10-新地图接入规范onboarding-guide)

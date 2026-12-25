@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "npc.frost_warden",
+  "display_name": "守界人·芙蕾",
+  "title": "凛风哨站守望者",
+  "map": "map.frostfall_outpost",
+  "asset": "asset.waywatcher",
+  "position_xz": [
+    16,
+    6
+  ],
+  "facing_xz": [
+    -1,
+    0
+  ],
+  "interaction_radius_m": 2.8,
+  "quests": [],
+  "service": "heal"
+}

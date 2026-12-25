@@ -97,7 +97,7 @@ func validateQuestContent(layout mapLayout, npcs []npcRules, quests []questRules
 		if npc.InteractionRadiusM < 0.8 || npc.InteractionRadiusM > 6 || math.IsNaN(npc.InteractionRadiusM) {
 			return fmt.Errorf("npc %s interaction radius is out of range", npc.ID)
 		}
-		if npc.Service != "" && npc.Service != "heal" && npc.Service != "supply" && npc.Service != "trade" {
+		if npc.Service != "" && npc.Service != "heal" && npc.Service != "supply" && npc.Service != "trade" && npc.Service != "travel" {
 			return fmt.Errorf("npc %s has an unknown service %q", npc.ID, npc.Service)
 		}
 		if len(npc.Quests) > 0 && npc.Service != "" {
@@ -403,6 +403,10 @@ func (q *questSystem) serve(w *instance, p *player, f *fighter, npc npcRules) {
 	}
 	if npc.Service == "trade" && w.growth != nil {
 		w.growth.trade(w, p, f, npc.ID)
+		return
+	}
+	if npc.Service == "travel" && w.growth != nil {
+		w.serveWayfinder(p, f, npc)
 		return
 	}
 	w.combat.emitDenied(p, "unknown_npc")

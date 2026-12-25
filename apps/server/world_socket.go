@@ -290,6 +290,11 @@ type actionMessage struct {
 	Locked    *bool   `json:"locked,omitempty"`
 	IncludePerfect *bool    `json:"include_perfect,omitempty"`
 	Items     []string `json:"items,omitempty"`
+	Mode      *string  `json:"mode,omitempty"`
+	TargetMap *string  `json:"target_map,omitempty"`
+	WaypointID *string `json:"waypoint_id,omitempty"`
+	X         *float64 `json:"x,omitempty"`
+	Z         *float64 `json:"z,omitempty"`
 }
 
 type joinResult struct {
@@ -316,7 +321,7 @@ func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(h.ctx)
 	defer cancel()
 	p := &peer{ctx: ctx, cancel: cancel, state: make(chan snapshot, 1), notice: make(chan any, 1),
-		bulletin: make(chan bulletinMessage, 1)}
+		route: make(chan any, 8), bulletin: make(chan bulletinMessage, 1)}
 	reply, code, sessionKey := h.join(conn, p)
 	if code != "" {
 		if writeMessage(ctx, conn, map[string]string{"type": "rejected", "code": code}) == nil {
@@ -338,9 +343,20 @@ func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		case notice := <-p.notice:
 			if writeMessage(ctx, conn, notice) == nil {
+				// Give the client one poll interval to read the transfer metadata
+				// before the close frame; a WebSocketPeer that observes the close
+				// and the text frame in the same poll can drop the text frame.
+				select {
+				case <-time.After(35 * time.Millisecond):
+				case <-ctx.Done():
+				}
 				_ = conn.Close(websocket.StatusNormalClosure, "transfer")
 			}
 			return
+		case route := <-p.route:
+			if writeMessage(ctx, conn, route) != nil {
+				return
+			}
 		case bulletin := <-p.bulletin:
 			if writeMessage(ctx, conn, bulletin) != nil {
 				return
@@ -586,6 +602,21 @@ func (h *worldEndpoint) readInputs(conn *websocket.Conn, p *peer, token string) 
 				input.IncludePerfect = *request.IncludePerfect
 				input.HasIncludePerfect = true
 			}
+			if request.Mode != nil {
+				input.Mode = *request.Mode
+			}
+			if request.TargetMap != nil {
+				input.TargetMap = *request.TargetMap
+			}
+			if request.WaypointID != nil {
+				input.WaypointID = *request.WaypointID
+			}
+			if request.X != nil {
+				input.NavX = *request.X
+			}
+			if request.Z != nil {
+				input.NavZ = *request.Z
+			}
 			input.Items = append([]string(nil), request.Items...)
 			select {
 			case <-p.ctx.Done():
@@ -610,6 +641,10 @@ func validAction(a actionMessage) bool {
 	if !validLegacyActionFields(a) {
 		return false
 	}
+	navFieldsClear := a.Mode == nil && a.TargetMap == nil && a.WaypointID == nil && a.X == nil && a.Z == nil
+	if a.Action != "navigate" && a.Action != "travel" && !navFieldsClear {
+		return false
+	}
 	noCharacterFields := a.TitleID == nil && a.TalentID == nil && a.GuildID == nil && a.ArtifactID == nil
 	onlyBase := func(allowSkill, allowSlot, allowItem, allowEnabled bool) bool {
 		if a.Held != nil || a.Target != nil || a.DropID != nil || a.RequestID != nil || a.NPCID != nil ||
@@ -621,6 +656,34 @@ func validAction(a actionMessage) bool {
 		return true
 	}
 	switch a.Action {
+	case "navigate":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.TitleID == nil && a.TalentID == nil &&
+			a.GuildID == nil && a.ArtifactID == nil && a.Enabled == nil && a.Slot == nil && a.Count == nil &&
+			a.Locked == nil && a.IncludePerfect == nil && noItems && a.Mode == nil && a.WaypointID == nil &&
+			a.X != nil && a.Z != nil && validCoord(*a.X) && validCoord(*a.Z) &&
+			(a.TargetMap == nil || validActionID(*a.TargetMap))
+	case "nav_cancel":
+		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
+			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.TitleID == nil && a.TalentID == nil &&
+			a.GuildID == nil && a.ArtifactID == nil && a.Enabled == nil && a.Slot == nil && a.Count == nil &&
+			a.Locked == nil && a.IncludePerfect == nil && noItems && navFieldsClear
+	case "travel":
+		if a.Held != nil || a.Target != nil || a.ItemID != nil || a.DropID != nil || a.RequestID != nil ||
+			a.SkillID != nil || a.NPCID != nil || a.PortalID != nil || a.TitleID != nil || a.TalentID != nil ||
+			a.GuildID != nil || a.ArtifactID != nil || a.Enabled != nil || a.Slot != nil || a.Count != nil ||
+			a.Locked != nil || a.IncludePerfect != nil || !noItems || a.X != nil || a.Z != nil ||
+			a.TargetMap != nil || a.Mode == nil {
+			return false
+		}
+		mode := *a.Mode
+		if mode != travelModeWaypoint && mode != travelModeTown && mode != travelModeRandom {
+			return false
+		}
+		if mode == travelModeWaypoint {
+			return a.WaypointID != nil && validActionID(*a.WaypointID)
+		}
+		return a.WaypointID == nil
 	case "learn_skill", "upgrade_skill":
 		return onlyBase(true, false, false, false) && a.SkillID != nil && validActionID(*a.SkillID)
 	case "assign_skill":
@@ -783,6 +846,10 @@ func validActionID(value string) bool {
 		return false
 	}
 	return true
+}
+
+func validCoord(value float64) bool {
+	return !math.IsNaN(value) && !math.IsInf(value, 0) && value >= -1000 && value <= 1000
 }
 
 func validMove(m move) bool {

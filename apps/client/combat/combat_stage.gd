@@ -17,6 +17,8 @@ const FEEL = preload("res://combat/combat_feel.gd")
 const TRAIL_SHADER = preload("res://combat/combat_weapon_trail.gdshader")
 const IMPACT_SHADER = preload("res://combat/combat_impact.gdshader")
 const UI = preload("res://combat/combat_ui.gd")
+const MAP_DATA = preload("res://map/map_data.gd")
+const MAP_MARKERS = preload("res://map/map_markers.gd")
 const LEGACY_STYLE_PATH := "res://generated/map_style.json"
 const LEGACY_MINIMAP_PATH := "res://generated/minimap_nightfall_ashroad.png"
 
@@ -47,6 +49,9 @@ var _npc_nodes: Dictionary = {}
 var _portal_defs: Dictionary = {}
 var _portal_nodes: Dictionary = {}
 var _portal_rings: Array[Dictionary] = []
+var _waypoint_nodes: Array[Dictionary] = []
+var map_data: RefCounted
+var _last_combat_ms := -100000
 var style: Dictionary = {}
 var palette: Dictionary = {}
 var _lighting: Dictionary = {}
@@ -126,7 +131,7 @@ var _debug_events: Array[Dictionary] = []
 func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary,
 		combat: Dictionary, catalog: Dictionary, growth: Dictionary = {},
 		npc_defs: Array = [], quest_defs: Array = [], portal_defs: Array = [],
-		character_data: Dictionary = {}, all_quest_defs: Array = []) -> void:
+		character_data: Dictionary = {}, all_quest_defs: Array = [], bundle: Dictionary = {}) -> void:
 	world = owner_world
 	connection = link
 	map_id = target_map
@@ -152,6 +157,14 @@ func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary
 			_portal_defs[String(portal.get("id", ""))] = portal
 	layout = record.get("layout", {})
 	entries = catalog.get("assets", {})
+	map_data = MAP_DATA.new()
+	var bundle_source: Dictionary = bundle
+	if bundle_source.is_empty():
+		var parsed_bundle: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://generated/maps.json"))
+		if parsed_bundle is Dictionary:
+			bundle_source = parsed_bundle
+	if not bundle_source.is_empty():
+		map_data.load_bundle(bundle_source)
 	_load_style()
 	_resolve_quality()
 	self_id = String(connection.self_id)
@@ -159,6 +172,7 @@ func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary
 	_build_world()
 	_build_fx()
 	_spawn_portal_nodes()
+	_spawn_waypoint_nodes()
 	_build_audio_and_hud()
 	connection.snapshot_received.connect(_on_snapshot)
 	connection.bulletin_received.connect(_on_bulletin)
@@ -168,6 +182,9 @@ func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary
 		_apply_snapshot(true)
 		_apply_bulletin(true)
 	_configured = true
+	if online:
+		_handle_transfer_arrival()
+		_resume_pending_nav()
 
 
 func _map_slug() -> String:
@@ -478,6 +495,72 @@ func _spawn_portal_nodes() -> void:
 		_portal_nodes[id] = root
 
 
+func _spawn_waypoint_nodes() -> void:
+	for entry in _waypoint_nodes:
+		var existing: Node3D = entry.get("node")
+		if existing != null and is_instance_valid(existing):
+			existing.queue_free()
+	_waypoint_nodes.clear()
+	if map_data == null or not map_data.available():
+		return
+	for wp: Dictionary in map_data.waypoints:
+		if String(wp.get("map", "")) != map_id:
+			continue
+		var pos: Array = wp.get("position_xz", [0.0, 0.0])
+		var radius := clampf(float(wp.get("radius_m", 2.0)), 1.2, 3.2)
+		var root := Node3D.new()
+		root.name = "Waypoint_" + String(wp.get("id", ""))
+		root.position = Vector3(float(pos[0]), 0.0, float(pos[1]))
+		add_child(root)
+		var quad := QuadMesh.new()
+		quad.size = Vector2(2.0, 2.0)
+		var mats: Array = []
+		for layer in 2:
+			var material := ShaderMaterial.new()
+			material.shader = RING_SHADER
+			material.set_shader_parameter("tint", Color("#7fd4b4") if layer == 0 else Color("#f3e3bd"))
+			material.set_shader_parameter("radius", 0.86 if layer == 0 else 0.58)
+			material.set_shader_parameter("width", 0.026 if layer == 0 else 0.014)
+			material.set_shader_parameter("pulse", 0.0)
+			material.set_shader_parameter("fill", 0.10 if layer == 0 else 0.03)
+			material.set_shader_parameter("opacity", 0.75 if layer == 0 else 0.58)
+			var ring := MeshInstance3D.new()
+			ring.mesh = quad
+			ring.material_override = material
+			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			ring.position = Vector3(0.0, 0.07 + layer * 0.004, 0.0)
+			ring.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
+			var ring_scale := radius / 0.86 * (0.96 if layer == 0 else 0.68)
+			ring.scale = Vector3(ring_scale, ring_scale, ring_scale)
+			root.add_child(ring)
+			mats.append(material)
+		_waypoint_nodes.append({
+			"node": root, "mats": mats, "waypoint_id": String(wp.get("id", "")),
+			"phase": float(_waypoint_nodes.size()) * 0.37,
+		})
+
+
+func _animate_waypoints() -> void:
+	var unlocked_ids: Array = []
+	if connection != null:
+		var raw: Variant = connection.get("waypoints")
+		if raw is Array:
+			unlocked_ids = raw
+	for entry in _waypoint_nodes:
+		var wp_id := String(entry.get("waypoint_id", ""))
+		var unlocked := unlocked_ids.has(wp_id)
+		var phase := float(entry.get("phase", 0.0))
+		var mats: Array = entry.get("mats", [])
+		for index in mats.size():
+			var material: ShaderMaterial = mats[index]
+			var tint := (Color("#7fd4b4") if index == 0 else Color("#f3e3bd")) if unlocked else (
+				Color("#7a7468") if index == 0 else Color("#a39a88"))
+			material.set_shader_parameter("tint", tint)
+			material.set_shader_parameter("pulse", fmod(_elapsed * (0.42 if unlocked else 0.16) + phase, 1.0))
+			material.set_shader_parameter("opacity",
+				(0.74 if unlocked else 0.4) + (0.16 if unlocked else 0.06) * sin(_elapsed * (2.6 if unlocked else 1.2) + phase))
+
+
 func _animate_portals() -> void:
 	for entry in _portal_rings:
 		var material: ShaderMaterial = entry["mat"]
@@ -551,6 +634,7 @@ func _build_audio_and_hud() -> void:
 	if not all_character_quests.is_empty():
 		hud.configure_quest_labels(all_character_quests)
 	hud.configure_portals(portals)
+	hud.configure_map(map_data)
 	hud.set_self_name(str(connection.player_names.get(self_id, "守夜人")))
 	hud.ui_audio = audio
 	hud.select_range_m = float(combat_def.get("player", {}).get("target_select_range_m", 7.5))
@@ -585,6 +669,9 @@ func _build_audio_and_hud() -> void:
 	hud.guild_requested.connect(_on_guild_requested)
 	hud.pk_requested.connect(_on_pk_requested)
 	hud.artifact_requested.connect(_on_artifact_requested)
+	hud.navigate_requested.connect(_on_navigate_requested)
+	hud.nav_cancel_requested.connect(_on_nav_cancel_requested)
+	hud.travel_requested.connect(_on_travel_requested)
 	hud.set_online(online, "正在连接世界…" if not online else "")
 
 
@@ -748,6 +835,95 @@ func _on_artifact_requested(artifact_id: String) -> void:
 		connection.request_artifact(artifact_id)
 
 
+func _on_navigate_requested(target_map: String, x: float, z: float) -> void:
+	if not online or connection == null:
+		return
+	var goal_map := target_map if not target_map.is_empty() else map_id
+	var request_map := target_map if not target_map.is_empty() and target_map != map_id else ""
+	if not connection.request_navigate(request_map, x, z):
+		_character_notice("无法发起寻路", Color("#ffb45c"))
+		return
+	if goal_map == map_id:
+		# request_navigate resolves an empty target map to the current instance.
+		pass
+
+
+func _on_nav_cancel_requested() -> void:
+	if online and connection != null:
+		connection.request_nav_cancel()
+
+
+func _on_travel_requested(mode: String, waypoint_id: String) -> void:
+	if not online or connection == null:
+		return
+	if not connection.request_travel(mode, waypoint_id):
+		_character_notice("传送请求无效", Color("#ffb45c"))
+
+
+func _handle_transfer_arrival() -> void:
+	if connection == null or not connection.has_method("take_transfer_notice"):
+		return
+	if not connection.take_transfer_arrival():
+		return
+	var notice: Dictionary = connection.take_transfer_notice()
+	var mode := String(notice.get("mode", ""))
+	var waypoint_id := String(notice.get("waypoint", ""))
+	if not notice.is_empty():
+		connection.clear_pending_travel()
+	elif connection.has_method("take_pending_travel"):
+		# The transfer notice frame can be lost with the closing socket; fall
+		# back to the locally requested travel mode for cost feedback.
+		var pending: Dictionary = connection.take_pending_travel()
+		mode = String(pending.get("mode", ""))
+		waypoint_id = String(pending.get("waypoint_id", ""))
+	var place := map_id
+	if map_data != null and map_data.available():
+		place = map_data.map_name(map_id)
+	if mode == "waypoint" or mode == "town":
+		var detail := "定点传送" if mode == "waypoint" else "回城"
+		if mode == "waypoint" and map_data != null and map_data.available():
+			var waypoint: Dictionary = map_data.waypoint(waypoint_id)
+			if not waypoint.is_empty() and not String(waypoint.get("display_name", "")).is_empty():
+				detail += " · " + String(waypoint.get("display_name", ""))
+		hud.add_banner("传送 · " + detail, Color("#8ee6d1"), 1.9)
+		audio.play("travel_cast", -2.0)
+	hud.add_banner("抵达 · " + place, Color("#8ee6d1"), 1.8)
+	var self_display := _actor_world(self_id)
+	if self_display != Vector3.INF:
+		hud.add_float(self_display + Vector3.UP * 2.25, "抵达 · " + place, Color("#8ee6d1"))
+	audio.play("travel_arrive", -2.0)
+
+
+func _town_bind_safe() -> String:
+	if connection == null:
+		return ""
+	return String(connection.town_bind)
+
+
+func _resume_pending_nav() -> void:
+	if not online or connection == null or connection.nav_goal.is_empty():
+		return
+	var goal: Dictionary = connection.nav_goal
+	var goal_map := String(goal.get("target_map", ""))
+	var gx := float(goal.get("x", 0.0))
+	var gz := float(goal.get("z", 0.0))
+	if goal_map.is_empty():
+		connection.clear_nav_goal()
+		return
+	if goal_map == map_id:
+		var self_display := _actor_world(self_id)
+		if self_display != Vector3.INF and Vector2(self_display.x - gx, self_display.z - gz).length() <= 0.45:
+			connection.clear_nav_goal()
+			return
+		if not connection.self_nav.is_empty():
+			return
+		connection.request_navigate("", gx, gz)
+	else:
+		if not connection.self_nav.is_empty():
+			return
+		connection.request_navigate(goal_map, gx, gz)
+
+
 func _character_skill(skill_id: String) -> Dictionary:
 	var raw_map: Variant = character_def.get("skills", {})
 	if raw_map is Dictionary and (raw_map as Dictionary).get(skill_id) is Dictionary:
@@ -798,7 +974,9 @@ func _character_artifact_name(artifact_id: String) -> String:
 func _character_notice(text: String, tint: Color, banner := false) -> void:
 	if hud == null or text.is_empty():
 		return
-	if hud.bag_open():
+	if hud.map_open():
+		hud.notify_map(text, tint)
+	elif hud.bag_open():
 		hud.notify_bag(text, tint)
 	elif banner:
 		hud.add_banner(text, tint, 2.0)
@@ -1865,6 +2043,8 @@ func _handle_events() -> void:
 		var amount := int(event.get("amount", 0))
 		var point := Vector3(float(event.get("x", 0.0)), 0.0, float(event.get("z", 0.0)))
 		var aim := Vector2(float(event.get("aim_x", 0.0)), float(event.get("aim_z", 0.0)))
+		if kind in ["hit", "hurt", "skill_proc"] and (source == self_id or target == self_id):
+			_last_combat_ms = Time.get_ticks_msec()
 		match kind:
 			"swing":
 				_on_swing(source, target, point, aim)
@@ -1879,8 +2059,20 @@ func _handle_events() -> void:
 				if source == self_id:
 					var self_display := _actor_world(self_id)
 					var reason := String(event.get("reason", ""))
+					if connection != null and reason in [
+							"travel_cooldown", "in_combat", "travel_cost", "missing_item",
+							"forbid_safe_zone", "no_teleport_zone", "mode_forbidden", "no_landing",
+							"waypoint_locked", "unknown_waypoint", "unknown_travel_mode", "travel_unavailable"]:
+						connection.clear_pending_travel()
+					if connection != null and connection.self_nav.is_empty() and reason in [
+							"unreachable", "level_too_low", "portal_unavailable", "travel_unavailable",
+							"dead", "busy", "casting", "stunned", "duel_active"]:
+						connection.clear_nav_goal()
+						connection.clear_nav_path()
 					var denial := UI.denial_text(reason)
-					if hud.bag_open():
+					if hud.map_open():
+						hud.notify_map(denial, Color("#ffb45c"))
+					elif hud.bag_open():
 						hud.notify_bag(denial, Color("#ffb45c"))
 					else:
 						hud.add_float(self_display + Vector3.UP * 2.25, denial, Color("#f3cd7c"))
@@ -2072,6 +2264,12 @@ func _handle_events() -> void:
 					_character_notice("PK 模式 · %s" % ("纷争" if mode == "free" else "和平"),
 						Color("#f06a55") if mode == "free" else Color("#82cdff"))
 					audio.play("tap", -4.0)
+			"navigate":
+				_on_navigate_event(source, String(event.get("reason", "")), point)
+			"travel":
+				_on_travel_event(event, source, point)
+			"waypoint":
+				_on_waypoint_event(source, String(event.get("waypoint", "")), point)
 			"artifact":
 				if source == self_id:
 					var artifact_reason := String(event.get("reason", ""))
@@ -2091,6 +2289,181 @@ func _handle_events() -> void:
 					elif artifact_reason == "unlocked":
 						_character_notice("神器解锁 · %s" % artifact_name, Color("#d7a1ff"), true)
 						audio.play("ready", -3.0)
+
+
+func _on_navigate_event(source: String, reason: String, point: Vector3) -> void:
+	if source != self_id:
+		return
+	var self_display := _actor_world(self_id)
+	match reason:
+		"started":
+			if self_display != Vector3.INF:
+				hud.add_float(self_display + Vector3.UP * 2.25, "开始寻路", Color("#8ee6d1"))
+			audio.play("nav_start", -2.0)
+		"arrived":
+			if connection != null:
+				connection.clear_nav_goal()
+				connection.clear_nav_path()
+			if self_display != Vector3.INF:
+				hud.add_float(self_display + Vector3.UP * 2.25, "已抵达目的地", Color("#8ee6d1"))
+			audio.play("nav_arrive", -2.0)
+		"cancelled":
+			if connection != null:
+				connection.clear_nav_goal()
+				connection.clear_nav_path()
+			if self_display != Vector3.INF:
+				hud.add_float(self_display + Vector3.UP * 2.25, "已停止寻路", Color("#c8b79b"))
+			audio.play("nav_cancel", -2.0)
+		"manual":
+			if connection != null:
+				connection.clear_nav_goal()
+				connection.clear_nav_path()
+			if self_display != Vector3.INF:
+				hud.add_float(self_display + Vector3.UP * 2.25, "手动接管", Color("#c8b79b"))
+			audio.play("nav_cancel", -4.0)
+		"dead", "stunned":
+			if connection != null:
+				connection.clear_nav_goal()
+				connection.clear_nav_path()
+			audio.play("cancel", -5.0)
+		"unreachable":
+			if connection != null:
+				connection.clear_nav_goal()
+				connection.clear_nav_path()
+
+
+func _on_travel_event(event: Dictionary, source: String, point: Vector3) -> void:
+	if source != self_id:
+		return
+	if connection != null:
+		connection.clear_nav_goal()
+		connection.clear_nav_path()
+	var mode := String(event.get("reason", ""))
+	if connection != null and mode in ["waypoint", "town", "random"]:
+		var same_map := mode == "random"
+		if mode == "waypoint" and map_data != null and map_data.available():
+			var wp: Dictionary = map_data.waypoint(String(event.get("waypoint", "")))
+			same_map = wp.is_empty() or String(wp.get("map", "")) == map_id
+		elif mode == "town":
+			same_map = _town_bind_safe() == map_id
+		if same_map:
+			connection.clear_pending_travel()
+	var item_id := String(event.get("item", ""))
+	var gold := int(event.get("gold", 0))
+	var count := int(event.get("count", 0))
+	var label := "回城"
+	if mode == "random":
+		label = "随机传送"
+	elif mode == "waypoint":
+		label = "定点传送"
+	var detail := label
+	if not item_id.is_empty():
+		var item_name: String = map_data.item_name(item_id) if map_data != null and map_data.available() else item_id
+		detail += " · " + item_name + ("×%d" % count if count > 0 else "")
+	elif gold > 0:
+		detail += " · %d 金币" % gold
+	hud.add_banner("传送 · " + detail, Color("#8ee6d1"), 1.9)
+	var self_display := _actor_world(self_id)
+	if self_display != Vector3.INF:
+		hud.add_float(self_display + Vector3.UP * 2.25, label, Color("#8ee6d1"), true)
+	audio.play("travel_cast", -1.0)
+	_spawn_ring(point, Color("#7fd4b4"), 0.8, 3.4, 0.6, true, 0.12)
+	_spawn_sparks(point + Vector3.UP * 0.6)
+
+
+func _on_waypoint_event(source: String, waypoint_id: String, point: Vector3) -> void:
+	if source != self_id:
+		return
+	var waypoint_name := "传送阵"
+	var waypoint_map := ""
+	if map_data != null and map_data.available():
+		var waypoint: Dictionary = map_data.waypoint(waypoint_id)
+		if not waypoint.is_empty():
+			waypoint_name = String(waypoint.get("display_name", waypoint_name))
+			waypoint_map = String(waypoint.get("map", ""))
+	hud.add_banner("传送阵点亮 · " + waypoint_name, Color("#f3cd7c"), 2.2)
+	var self_display := _actor_world(self_id)
+	if self_display != Vector3.INF:
+		hud.add_float(self_display + Vector3.UP * 2.45, "传送阵点亮", Color("#f3cd7c"), true)
+	audio.play("waypoint_unlock", -1.0)
+	if waypoint_map.is_empty() or waypoint_map == map_id:
+		_spawn_ring(point, Color("#f3cd7c"), 0.8, 4.0, 0.75, true, 0.14)
+		_spawn_sparks(point + Vector3.UP * 0.6)
+
+
+func _compute_quest_targets() -> Array[Dictionary]:
+	var targets: Array[Dictionary] = []
+	if not online or connection == null or map_data == null or not map_data.available():
+		return targets
+	var quest_view: Dictionary = connection.quest
+	if quest_view.is_empty():
+		return targets
+	var quest_id := String(quest_view.get("id", ""))
+	var definition: Dictionary = _quest_defs.get(quest_id, {})
+	if definition.is_empty():
+		return targets
+	var status := String(quest_view.get("status", ""))
+	var giver := String(definition.get("giver_npc", ""))
+	var title := String(definition.get("title", "契约"))
+	if status == "available" or status == "completed":
+		if _npc_defs.has(giver):
+			var giver_def: Dictionary = _npc_defs[giver]
+			var pos: Array = giver_def.get("position_xz", [0.0, 0.0])
+			targets.append({
+				"id": "quest:%s:giver" % quest_id,
+				"label": ("接取契约" if status == "available" else "交付契约") + " · " + title,
+				"x": float(pos[0]), "z": float(pos[1]),
+				"summary": String(definition.get("summary", "")),
+			})
+		return targets
+	if status != "active":
+		return targets
+	var objectives: Array = definition.get("objectives", [])
+	var progress: Array = quest_view.get("progress", [])
+	var ready := true
+	var self_pos := _actor_world(self_id)
+	for index in objectives.size():
+		var objective: Dictionary = objectives[index]
+		var have := int(progress[index]) if index < progress.size() else 0
+		var need := maxi(1, int(objective.get("count", 1)))
+		if have >= need:
+			continue
+		ready = false
+		if String(objective.get("kind", "")) != "kill":
+			continue
+		var template := String(objective.get("monster", ""))
+		if template.is_empty():
+			continue
+		var best_pos := Vector3.INF
+		var best_dist := INF
+		for monster_id: String in monsters:
+			var entry: Dictionary = monsters[monster_id]
+			if int(entry["state"].get("hp", 0)) <= 0:
+				continue
+			if String(entry.get("template", "")) != template:
+				continue
+			var display: Vector3 = entry["display"]
+			var distance := display.distance_to(self_pos) if self_pos != Vector3.INF else 0.0
+			if distance < best_dist:
+				best_dist = distance
+				best_pos = display
+		if best_pos != Vector3.INF:
+			targets.append({
+				"id": "quest:%s:%d" % [quest_id, index],
+				"label": String(objective.get("label", "任务目标")),
+				"x": best_pos.x, "z": best_pos.z,
+				"summary": "%s · %d/%d" % [title, have, need],
+			})
+	if ready and _npc_defs.has(giver):
+		var giver_def: Dictionary = _npc_defs[giver]
+		var pos: Array = giver_def.get("position_xz", [0.0, 0.0])
+		targets.append({
+			"id": "quest:%s:giver" % quest_id,
+			"label": "交付契约 · " + title,
+			"x": float(pos[0]), "z": float(pos[1]),
+			"summary": String(definition.get("summary", "")),
+		})
+	return targets
 
 
 func _player_display_name(player_id: String) -> String:
@@ -2170,7 +2543,7 @@ func _on_talk_event(npc_id: String, quest_id: String, reason: String, item_id: S
 		items: Variant = []) -> void:
 	var raw_service_npc: Variant = _npc_defs.get(npc_id, {})
 	var service_npc: Dictionary = raw_service_npc if raw_service_npc is Dictionary else {}
-	if quest_id.is_empty() or reason in ["healed", "supplied", "traded", "trade_unavailable"]:
+	if quest_id.is_empty() or reason in ["healed", "supplied", "traded", "trade_unavailable", "wayfarer", "wayfarer_done"]:
 		var service_speaker := String(service_npc.get("display_name", "城中居民"))
 		var service_title := String(service_npc.get("title", ""))
 		var service_heading := service_speaker if service_title.is_empty() else "%s · %s" % [service_speaker, service_title]
@@ -2221,6 +2594,15 @@ func _on_talk_event(npc_id: String, quest_id: String, reason: String, item_id: S
 				hud.show_dialogue(service_heading, "行囊里没有未穿戴、可置换的同域稀有武器。")
 				hud.add_float(self_display + Vector3.UP * 2.25, "暂无可置换武器", Color("#c8b79b"))
 				audio.play("cancel", -4.0)
+			"wayfarer":
+				hud.show_dialogue(service_heading,
+					"行路辛苦。收下这份行囊：回城卷轴与随机传送卷轴各两张。点开右上角舆图即可寻路、定点传送或查看传送阵；带着卷轴时传送会优先消耗卷轴。")
+				hud.add_banner("引路人赠礼 · 传送卷轴", Color("#f3cd7c"), 2.0)
+				hud.add_float(self_display + Vector3.UP * 2.25, "获得 · 传送卷轴 ×4", Color("#8ee6d1"), true)
+				audio.play("pickup", -3.0)
+			"wayfarer_done":
+				hud.show_dialogue(service_heading, "传送阵已与你结契。前路迢迢，愿月脉照你往返。")
+				audio.play("tap", -4.0)
 		return
 	var definition := _quest_definition(quest_id)
 	var raw_dialogue: Variant = definition.get("dialogue", {})
@@ -3070,6 +3452,7 @@ func _process(delta: float) -> void:
 	_animate_entities(motion_delta)
 	_animate_drops(motion_delta)
 	_animate_portals()
+	_animate_waypoints()
 	_animate_fx(motion_delta)
 	_animate_feel_fx(delta, motion_delta)
 	_update_camera(delta)
@@ -3423,7 +3806,8 @@ func _update_hud(_delta: float) -> void:
 	elif not views.is_empty() and players.has(self_id):
 		# Prefer the nearest visible monster even before the HUD focus range.
 		pass
-	hud.set_entities(views, _remote_views())
+	var remote_views := _remote_views()
+	hud.set_entities(views, remote_views)
 	hud.set_target(target_view, focus_id)
 	hud.set_quest_state(connection.quest if online else {})
 	var npc_views: Array[Dictionary] = []
@@ -3482,6 +3866,47 @@ func _update_hud(_delta: float) -> void:
 		})
 	hud.set_drops(drop_views)
 	hud.set_pickup_pending(bool(connection.pickup_pending), String(connection.pending_drop_id()))
+	var self_growth_raw: Variant = self_state.get("growth", {})
+	var self_growth_map: Dictionary = self_growth_raw if self_growth_raw is Dictionary else {}
+	var bag_raw: Variant = self_growth_map.get("bag", [])
+	var waypoints_raw: Variant = self_growth_map.get("waypoints", [])
+	var currencies_raw: Variant = self_growth_map.get("currencies", {})
+	var nav_active := false
+	var nav_info: Dictionary = {}
+	var nav_path_info: Dictionary = {}
+	if online and connection != null:
+		nav_active = not connection.self_nav.is_empty() or not connection.nav_goal.is_empty() \
+			or not connection.nav_path.is_empty()
+		if not connection.self_nav.is_empty():
+			nav_info = connection.self_nav.duplicate(true)
+		elif not connection.nav_path.is_empty():
+			nav_info = {
+				"target_map": String(connection.nav_path.get("target_map", "")),
+				"x": float(connection.nav_path.get("x", 0.0)), "z": float(connection.nav_path.get("z", 0.0)),
+			}
+		if not connection.nav_path.is_empty():
+			nav_path_info = connection.nav_path
+	var combat_lock_ms := 0
+	if map_data != null and map_data.available():
+		combat_lock_ms = int(map_data.combat_lock_seconds() * 1000.0)
+	hud.set_map_state({
+		"map_id": map_id,
+		"x": self_xz.x, "z": self_xz.y, "facing": facing,
+		"alive": bool(self_state.get("alive", true)) if not self_state.is_empty() else false,
+		"level": int(self_growth_map.get("level", 1)),
+		"waypoints": waypoints_raw if waypoints_raw is Array else [],
+		"town_bind": String(self_growth_map.get("town_bind", "")),
+		"travel_cd": int(self_state.get("travel_cd", 0)),
+		"in_combat_lock": combat_lock_ms > 0 and (Time.get_ticks_msec() - _last_combat_ms) < combat_lock_ms,
+		"bag": bag_raw if bag_raw is Array else [],
+		"currencies": currencies_raw if currencies_raw is Dictionary else {},
+		"nav": nav_info,
+		"nav_path": nav_path_info,
+		"nav_active": nav_active,
+		"quest_targets": _compute_quest_targets(),
+		"monsters": views,
+		"remotes": remote_views,
+	})
 
 
 func _remote_views() -> Array[Dictionary]:

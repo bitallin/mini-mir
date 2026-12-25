@@ -155,7 +155,7 @@ func _activate_formal_stage() -> bool:
 			if quest_group is Array:
 				all_quest_defs.append_array(quest_group)
 	_stage.setup(self, connection, map_id, record, combat_profiles[map_id], _assets_catalog,
-		growth_profiles.get(map_id, {}), npc_defs, quest_defs, portal_defs, character_profiles, all_quest_defs)
+		growth_profiles.get(map_id, {}), npc_defs, quest_defs, portal_defs, character_profiles, all_quest_defs, _bundle)
 	_stage.hud.change_server_available = OS.has_feature("mobile") or _account_mode
 	_stage.hud.change_server_label = "返回角色" if _account_mode else "更换线路"
 	_stage.change_server_requested.connect(_return_to_server)

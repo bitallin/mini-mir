@@ -56,6 +56,7 @@ MAP_IDS = [
     "map.abyssal_moonwell_2",
     "map.abyssal_moonwell_3",
     "map.abyssal_moonwell_4",
+    "map.frostfall_outpost",
 ]
 INITIAL_SHOTS = [
     "00_city_start",

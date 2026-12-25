@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.outpost_to_city",
+  "map": "map.frostfall_outpost",
+  "display_name": "界门 · 返回余烬月城",
+  "position_xz": [
+    10,
+    12
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.embermoon_city",
+  "target_spawn_xz": [
+    0,
+    22
+  ],
+  "min_level": 5
+}

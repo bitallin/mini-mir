@@ -28,3 +28,10 @@ Godot 采用 +Y 向上，XZ 为水平面，单位为米。角色身高初值 1.5
 ## Phase 7 第二张地图：烬冠圣所（2026-12-21）
 
 `map.crown_sanctum` 延续同一暗黑魔幻边境语言，尺寸收紧为 72 × 56 m：从安全区营地/前哨沿主路进入守夜空地与回廊侧路，再进入 24 × 24 m 的圣所 BOSS 场地（两条入口锚点与南/东退路）。场景复用既有断门/营地/废墟组合与 `asset.crown_lord`，由 `map_scene.py` 从 `layout` 与 `production/art/maps/crown_sanctum.json` 风格参数生成单一 GLB；小地图/样式从同一布局导出（`minimap_crown_sanctum.png`、`map_style_crown_sanctum.json`）。安全区内的金色传送门与目的地牌承担两图往返，传送后目标位置固定在对方安全区入口；守夜空地与回廊各设一组遭遇槽，Crown Lord 位于场地中心，半血狂怒与竞夺史诗掉落构成终局节奏。真实设备上的场景可读性、传送门/狂怒/史诗光柱层级与动线需按 [Phase 7 设备与人工验收清单](../reports/PHASE_7_DEVICE_CHECKLIST.md) 人工复核。
+
+## 世界地图层与跨大陆接入（2026-12-25）
+
+世界「月陨之境」由 `content/atlas/atlas.json` 统一描述：烬月大陆（open，17 图）、霜陨北境（open，当前 `frostfall_outpost` 哨站样板）、沉星海（locked，仅世界图展示）。大陆在世界画布按归一化 `rect` 摆放，地图在大陆画布以 `rect` 定位并带命名区域；世界层链接标注航路（烬月↔霜陨「界门航路」，烬月→沉星「沉星航路（未启）」）。
+
+- **凛风哨站 `map.frostfall_outpost`**：72×56 m 安全营地（`kind=city`/`category=outpost`，Lv5–12），布局含安全区、可行走院落、阻挡、出生点 [0,8]、同源小地图/样式与场景 GLB；返回月城界门 `portal.outpost_to_city`（位置 [10,12]，Lv5，落点主城 [0,22]）构成第 38 条第一大陆传送边；守界人·芙蕾（治疗）与传送阵 `waypoint.frostfall_outpost`（[-10,4]，Lv5 自动结契）使其成为跨大陆定点传送与城镇绑定目标。
+- **探索表达**：小地图/大地图使用同一布局坐标与 `meters_per_px`，区域由 BOSS 场地/安全区/地标自动生成（带 `forbid` 的 BOSS 场地禁传）；寻路与阻挡复用 0.5 m 导航网格，跨图沿已编译传送门链规划并校验等级门。新地图只需在 `content/maps|combat|growth|npcs|portals` 提供内容、在 atlas 登记层级/区域/传送阵并产出场景/小地图资产，不写逐图代码；详见 [地图设计 10](features/travel/design.md) 与 [实现验收](../reports/MAP_TRAVEL_SYSTEM.md)。

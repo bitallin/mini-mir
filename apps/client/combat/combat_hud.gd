@@ -30,12 +30,18 @@ signal fashion_show_requested(enabled: bool)
 signal guild_requested(guild_id: String)
 signal pk_requested(enabled: bool)
 signal artifact_requested(artifact_id: String)
+signal navigate_requested(target_map: String, x: float, z: float)
+signal nav_cancel_requested
+signal travel_requested(mode: String, waypoint_id: String)
 
 const TOUCH_MOVE = preload("res://world/touch_move.gd")
 const FEEDBACK = preload("res://combat/feedback_settings.gd")
 const VIGNETTE_SHADER = preload("res://combat/combat_vignette.gdshader")
 const UI = preload("res://combat/combat_ui.gd")
 const BAG = preload("res://combat/combat_bag.gd")
+const MAP_DATA = preload("res://map/map_data.gd")
+const MAP_MARKERS = preload("res://map/map_markers.gd")
+const MAP_PANEL = preload("res://combat/map_panel.gd")
 const ATLAS_PAINTER = preload("res://combat/combat_hud_painter.gd")
 
 static var _atlas_building := false
@@ -86,7 +92,7 @@ const ATTACK_SIZE := 93.0
 const ATTACK_RADIUS := 46.5
 const EDGE_BANDS := 10
 const EDGE_DEPTH := 42.0
-const MINIMAP_PX_PER_M := 8.3
+const MINIMAP_RANGE_M := 16.0
 const TOP_ENTRIES := [
 	["gift", "活动"], ["badge", "赛季"], ["banner", "行会"], ["helm", "角色"],
 	["shop", "商城"], ["bag", "背包"], ["grid", "菜单"],
@@ -199,6 +205,9 @@ var _change_server_rect := Rect2()
 var _bag_button_rect := Rect2()
 var _pickup_rect := Rect2()
 var _bag: Control
+var _map_panel: Control
+var map_data: RefCounted
+var minimap_state: Dictionary = {}
 var _attack_finger := -1
 var _stick_finger := -1
 var _mouse_attack := false
@@ -219,6 +228,7 @@ func _ready() -> void:
 	_setup_fonts()
 	_build_vignette()
 	_build_bag()
+	_build_map_panel()
 	var feedback: Dictionary = FEEDBACK.load_values()
 	reduce_flash = bool(feedback.get("reduce_flash", false))
 	screen_shake = bool(feedback.get("screen_shake", true))
@@ -276,6 +286,43 @@ func _build_vignette() -> void:
 	_vignette.offset_right = 0.0
 	_vignette.offset_bottom = 0.0
 	_update_vignette()
+
+
+func _build_map_panel() -> void:
+	_map_panel = MAP_PANEL.new()
+	_map_panel.name = "MapPanel"
+	add_child(_map_panel)
+	_map_panel.closed.connect(func() -> void: queue_redraw())
+	_map_panel.sound_requested.connect(func(clip: String) -> void: _play_ui(clip))
+	_map_panel.navigate_requested.connect(func(target_map: String, x: float, z: float) -> void:
+		_close_map(false)
+		navigate_requested.emit(target_map, x, z))
+	_map_panel.travel_requested.connect(func(mode: String, waypoint_id: String) -> void:
+		_close_map(false)
+		travel_requested.emit(mode, waypoint_id))
+	_map_panel.nav_cancel_requested.connect(func() -> void: nav_cancel_requested.emit())
+
+
+func configure_map(data: RefCounted) -> void:
+	map_data = data
+	if _map_panel != null:
+		_map_panel.configure(data)
+	queue_redraw()
+
+
+func set_map_state(new_state: Dictionary) -> void:
+	minimap_state = new_state
+	if _map_panel != null and _map_panel.is_open():
+		_map_panel.set_state(new_state)
+
+
+func map_open() -> bool:
+	return _map_panel != null and _map_panel.is_open()
+
+
+func notify_map(text: String, tint := PAPER) -> void:
+	if _map_panel != null and _map_panel.is_open():
+		_map_panel.show_toast(text, tint)
 
 
 func _build_bag() -> void:
@@ -606,6 +653,9 @@ func set_online(value: bool, text := "") -> void:
 		_reset_inputs()
 		if _bag != null:
 			_bag.close_panel(false)
+		if _map_panel != null:
+			_map_panel.close_panel(false)
+		minimap_state = {}
 		has_self = false
 		self_alive = true
 		monster_views.clear()
@@ -652,6 +702,8 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 		duel_opponent_id = ""
 		if _bag != null:
 			_bag.close_panel(false)
+		if _map_panel != null:
+			_map_panel.close_panel(false)
 		_reset_inputs()
 		queue_redraw()
 		return
@@ -661,8 +713,11 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 	self_max_hp = maxi(1, int(state.get("max_hp", 1)))
 	var was_alive := self_alive
 	self_alive = bool(state.get("alive", self_hp > 0))
-	if not self_alive and _bag != null and _bag.is_open():
-		_bag.close_panel(false)
+	if not self_alive:
+		if _bag != null and _bag.is_open():
+			_bag.close_panel(false)
+		if _map_panel != null and _map_panel.is_open():
+			_map_panel.close_panel(false)
 	self_swing = int(state.get("swing", 0))
 	self_respawn = int(state.get("respawn", 0))
 	self_skill = String(state.get("skill", ""))
@@ -754,11 +809,65 @@ func set_pickup_pending(pending: bool, drop_id := "") -> void:
 
 
 func input_blocked() -> bool:
-	return _bag != null and _bag.is_open()
+	return (_bag != null and _bag.is_open()) or (_map_panel != null and _map_panel.is_open())
 
 
 func bag_open() -> bool:
 	return _bag != null and _bag.is_open()
+
+
+func _toggle_map() -> void:
+	if not online or not has_self or _map_panel == null or map_data == null:
+		_play_ui("cancel")
+		return
+	if _map_panel.is_open():
+		_close_map()
+		return
+	if _bag != null and _bag.is_open():
+		_bag.close_panel(false)
+	_reset_inputs()
+	_map_panel.set_safe_area(_safe_area())
+	_map_panel.configure(map_data)
+	_map_panel.open_panel(_map_panel_state())
+	_play_ui("map_open")
+	queue_redraw()
+
+
+func _close_map(play_sound := true) -> void:
+	if _map_panel != null and _map_panel.is_open():
+		_map_panel.close_panel(play_sound)
+	queue_redraw()
+
+
+func _map_panel_state() -> Dictionary:
+	var state := minimap_state.duplicate(true)
+	state["map_id"] = String(state.get("map_id", current_map_id()))
+	if not state.has("x"):
+		state["x"] = self_world_xz.x
+		state["z"] = self_world_xz.y
+	if not state.has("facing"):
+		state["facing"] = self_facing
+	if not state.has("alive"):
+		state["alive"] = self_alive
+	if not state.has("level"):
+		state["level"] = self_level
+	if not state.has("waypoints"):
+		var growth_waypoints: Variant = self_growth.get("waypoints", [])
+		state["waypoints"] = growth_waypoints if growth_waypoints is Array else []
+	if not state.has("bag"):
+		var bag: Variant = self_growth.get("bag", [])
+		state["bag"] = bag if bag is Array else []
+	if not state.has("currencies"):
+		state["currencies"] = self_currencies
+	if not state.has("monsters"):
+		state["monsters"] = monster_views
+	if not state.has("remotes"):
+		state["remotes"] = remote_views
+	return state
+
+
+func current_map_id() -> String:
+	return String(minimap_state.get("map_id", ""))
 
 
 func set_entities(monsters: Array[Dictionary], remotes: Array[Dictionary]) -> void:
@@ -1003,6 +1112,8 @@ func _process(delta: float) -> void:
 		hurt = maxf(0.0, hurt - delta * 2.6)
 	if _bag != null and _bag.is_open():
 		_bag.set_safe_area(_safe_area())
+	if _map_panel != null and _map_panel.is_open():
+		_map_panel.set_safe_area(_safe_area())
 	_update_vignette()
 	var keep: Array[Dictionary] = []
 	for entry in floaters:
@@ -1193,7 +1304,15 @@ func _input(event: InputEvent) -> void:
 		var key_code := key.keycode if key.keycode != KEY_NONE else key.physical_keycode
 		if key_code == KEY_ESCAPE or key.physical_keycode == KEY_ESCAPE:
 			if key.pressed and not key.echo and input_blocked():
-				_close_bag()
+				if _map_panel != null and _map_panel.is_open():
+					_close_map()
+				else:
+					_close_bag()
+				get_viewport().set_input_as_handled()
+			return
+		if key_code == KEY_M or key.physical_keycode == KEY_M:
+			if key.pressed and not key.echo:
+				_toggle_map()
 				get_viewport().set_input_as_handled()
 			return
 		if key_code == KEY_B or key.physical_keycode == KEY_B:
@@ -1263,19 +1382,30 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.canceled:
-			_release_pointer(touch.index)
+			if _map_panel != null and _map_panel.is_open():
+				_map_panel.cancel_pointer(touch.index)
+			else:
+				_release_pointer(touch.index)
 			get_viewport().set_input_as_handled()
 			return
 		if touch.pressed:
 			if _pointer_press(touch.position, touch.index, true):
 				get_viewport().set_input_as_handled()
 		else:
+			if _map_panel != null and _map_panel.is_open():
+				_map_panel.handle_release(touch.position, touch.index)
+				get_viewport().set_input_as_handled()
+				return
 			_release_pointer(touch.index)
 			if _attack_finger == -1 and _stick_finger == -1 and not input_blocked():
 				return
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
+		if _map_panel != null and _map_panel.is_open():
+			_map_panel.handle_drag(drag.position, drag.index)
+			get_viewport().set_input_as_handled()
+			return
 		if input_blocked():
 			get_viewport().set_input_as_handled()
 			return
@@ -1288,6 +1418,20 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
+		if _map_panel != null and _map_panel.is_open():
+			if button.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+				if button.pressed:
+					_map_panel.handle_wheel(button.position, button.button_index)
+				get_viewport().set_input_as_handled()
+				return
+			if button.button_index != MOUSE_BUTTON_LEFT:
+				return
+			if button.pressed:
+				_map_panel.handle_press(button.position, -1)
+			else:
+				_map_panel.handle_release(button.position, -1)
+			get_viewport().set_input_as_handled()
+			return
 		if button.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if button.pressed:
@@ -1307,14 +1451,22 @@ func _input(event: InputEvent) -> void:
 				_stick_finger = -1
 				_reset_stick()
 				get_viewport().set_input_as_handled()
-	elif event is InputEventMouseMotion and _mouse_stick and not input_blocked():
+	elif event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
-		_update_stick(motion.position)
+		if _map_panel != null and _map_panel.is_open():
+			_map_panel.handle_drag(motion.position, -1)
+			get_viewport().set_input_as_handled()
+			return
+		if _mouse_stick and not input_blocked():
+			_update_stick(motion.position)
 
 
 func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 	if dialogue_visible:
 		close_dialogue()
+		return true
+	if _map_panel != null and _map_panel.is_open():
+		_map_panel.handle_press(point, index)
 		return true
 	if input_blocked():
 		_bag.handle_tap(point)
@@ -1325,6 +1477,10 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 	if change_server_available and _change_server_rect.has_point(point):
 		_play_ui("tap")
 		change_server_requested.emit()
+		return true
+	var minimap_rect: Rect2 = layout_rects()["minimap"]
+	if online and has_self and minimap_rect.has_point(point):
+		_toggle_map()
 		return true
 	var rects := layout_rects()
 	if (rects["quest_heading"] as Rect2).has_point(point):
@@ -1409,6 +1565,8 @@ func _toggle_bag() -> void:
 		if ui_audio != null:
 			ui_audio.play("cancel")
 		return
+	if _map_panel != null and _map_panel.is_open():
+		_close_map(false)
 	if _bag.is_open():
 		_close_bag()
 		return
@@ -1871,6 +2029,8 @@ func _draw_world_badges(area: Rect2) -> void:
 					prompt = "E 补给"
 				"trade":
 					prompt = "E 交易"
+				"travel":
+					prompt = "E 传送"
 			_text(9, npc_pos + Vector2(-60, 30.0), prompt, TEAL, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
 	for view in portal_views:
 		var portal_pos := _project(view["world_pos"] + Vector3.UP * float(view.get("height_m", 2.4)))
@@ -2345,6 +2505,8 @@ func _draw_minimap(rect: Rect2) -> void:
 	var center := radar.get_center()
 	UI.skin(self, "map_base", radar)
 	var inner_r := 43.0
+	var scale_px := inner_r / MINIMAP_RANGE_M
+	var map_id := String(minimap_state.get("map_id", ""))
 	if minimap != null and has_self and not layout.is_empty():
 		var mm: Dictionary = layout.get("minimap", {})
 		var origin: Array = mm.get("origin_px", [384.0, 288.0])
@@ -2352,76 +2514,301 @@ func _draw_minimap(rect: Rect2) -> void:
 		var texture_size := Vector2(minimap.get_size())
 		var source_center := Vector2(float(origin[0]) + self_world_xz.x / meters_per_px,
 			float(origin[1]) + self_world_xz.y / meters_per_px)
-		var source_half := inner_r / MINIMAP_PX_PER_M / meters_per_px
+		var source_half := MINIMAP_RANGE_M / meters_per_px
+		if source_half * 2.0 <= texture_size.x:
+			source_center.x = clampf(source_center.x, source_half, texture_size.x - source_half)
+		else:
+			source_center.x = texture_size.x * 0.5
+		if source_half * 2.0 <= texture_size.y:
+			source_center.y = clampf(source_center.y, source_half, texture_size.y - source_half)
+		else:
+			source_center.y = texture_size.y * 0.5
 		var points := PackedVector2Array()
 		var uvs := PackedVector2Array()
 		var colors := PackedColorArray()
 		var segments := 44
 		points.append(center)
 		uvs.append(source_center / texture_size)
-		colors.append(Color(0.94, 0.96, 0.95, 0.95))
+		colors.append(Color(0.96, 0.97, 0.96, 0.98))
 		for index in segments + 1:
 			var angle := TAU * float(index % segments) / float(segments)
 			var dir := Vector2(cos(angle), sin(angle))
 			points.append(center + dir * inner_r)
 			uvs.append((source_center + dir * source_half) / texture_size)
-			colors.append(Color(0.94, 0.96, 0.95, 0.95))
+			colors.append(Color(0.96, 0.97, 0.96, 0.98))
 		draw_polygon(points, colors, uvs, minimap)
-		# Atlas markers (same texture as the map ring) batch together.
-		for view in monster_views:
-			var pos_xz: Vector3 = view["world_pos"]
-			if int(view.get("hp", 0)) <= 0:
-				continue
-			var offset := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * MINIMAP_PX_PER_M
-			if offset.length() > inner_r - 3.0:
-				continue
-			var focused := String(view.get("id", "")) == target_id
-			var dot_size := 7.0 if focused else 5.6
-			var tint := GOLD if focused else Color("#ff5b46")
-			UI.skin(self, "dot", Rect2(center + offset - Vector2(dot_size, dot_size) * 0.5,
-				Vector2(dot_size, dot_size)), tint)
-		for view in portal_views:
-			var pos_xz: Vector3 = view.get("world_pos", Vector3.ZERO)
-			var offset := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * MINIMAP_PX_PER_M
-			if offset.length() > inner_r - 4.0:
-				continue
-			var tint := GOLD if bool(view.get("in_range", false)) else TEAL
-			UI.skin(self, "marker", Rect2(center + offset - Vector2(4.4, 4.4), Vector2(8.8, 8.8)), tint)
-		for view in drop_views:
-			var pos_xz: Vector3 = view.get("world_pos", Vector3.ZERO)
-			var offset := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * MINIMAP_PX_PER_M
-			if offset.length() > inner_r - 4.0:
-				continue
-			UI.quality_seal(self, center + offset, 5.0, String(view.get("rarity", "common")))
-		var dir := self_facing.normalized()
-		if dir.length_squared() < 0.5:
-			dir = Vector2(0, -1)
-		var side := Vector2(-dir.y, dir.x)
-		var arrow := PackedVector2Array([
-			center + dir * 6.2, center - dir * 3.6 + side * 3.6,
-			center - dir * 1.4, center - dir * 3.6 - side * 3.6,
-		])
-		draw_colored_polygon(arrow, Color("#0a1114"))
-		draw_colored_polygon(PackedVector2Array([
-			center + dir * 5.0, center - dir * 2.6 + side * 2.6,
-			center - dir * 0.8, center - dir * 2.6 - side * 2.6,
-		]), TEAL)
+		draw_circle(center, inner_r, Color(0.02, 0.04, 0.06, 0.14))
+		_draw_minimap_overlay(center, inner_r, scale_px, map_id)
+		draw_arc(center, inner_r, 0.0, TAU, 48, _src_color(Color("#c89653"), 0.55), 1.4, true)
 	var n_rect := Rect2(rect.position + Vector2(45, -1), Vector2(13, 13))
 	_plate(n_rect, DARK, BRASS, 7, 1, false)
 	var bar := Rect2(rect.position + Vector2(0, 94), Vector2(103, 18))
 	_plate(bar, Color("#141a1de6"), _src_color(BRASS, 0.9), 6, 1, false)
-	UI.glyph(self, "chevron", Rect2(bar.position + Vector2(86, 3), Vector2(14, 14)), GOLD)
-	var label := map_name
-	if change_server_available and not change_server_label.is_empty():
-		label = change_server_label
+	UI.glyph(self, "chevron", Rect2(bar.position + Vector2(87, 3), Vector2(13, 13)), GOLD)
 	_text(10, Vector2(n_rect.position.x, n_rect.position.y + 10.0), "N", PAPER,
 		HORIZONTAL_ALIGNMENT_CENTER, 13.0, true)
 	if minimap == null or not has_self or layout.is_empty():
 		_text(10, Vector2(radar.position.x, center.y + 4.0), map_name, MUTED,
 			HORIZONTAL_ALIGNMENT_CENTER, radar.size.x)
-	_text(10, Vector2(bar.position.x + 4.0, bar.position.y + 13.0), label, PAPER,
-		HORIZONTAL_ALIGNMENT_LEFT, 80.0)
+	else:
+		_text(9, Vector2(bar.position.x + 4.0, bar.position.y + 13.0), _minimap_fit(map_name, 8), PAPER,
+			HORIZONTAL_ALIGNMENT_LEFT, 44.0, true)
+		_text(8, Vector2(bar.position.x + 47.0, bar.position.y + 13.0),
+			"%d,%d" % [roundi(self_world_xz.x), roundi(self_world_xz.y)], GOLD,
+			HORIZONTAL_ALIGNMENT_RIGHT, 37.0, true)
 
+
+func _minimap_text_units(text: String) -> int:
+	var units := 0
+	for index in text.length():
+		units += 2 if text.substr(index, 1).unicode_at(0) > 0x2e7f else 1
+	return units
+
+
+func _minimap_fit(text: String, max_units: int) -> String:
+	var units := 0
+	for index in text.length():
+		var ch := text.substr(index, 1)
+		var cost := 2 if ch.unicode_at(0) > 0x2e7f else 1
+		if units + cost > max_units:
+			return text.substr(0, maxi(0, index - 1)) + "…"
+		units += cost
+	return text
+
+
+func _draw_minimap_diamond(center: Vector2, radius: float, fill: Color, edge: Color, width := 1.2) -> void:
+	var pts := PackedVector2Array([
+		center + Vector2(0, -radius), center + Vector2(radius, 0),
+		center + Vector2(0, radius), center + Vector2(-radius, 0),
+	])
+	draw_colored_polygon(pts, fill)
+	var closed := PackedVector2Array(pts)
+	closed.append(pts[0])
+	draw_polyline(closed, edge, width, true)
+
+
+func _draw_minimap_overlay(center: Vector2, inner_r: float, scale_px: float, map_id: String) -> void:
+	var now_s := float(Time.get_ticks_msec()) * 0.001
+	var pulse := 0.5 + 0.5 * sin(now_s * 6.0)
+	_draw_minimap_route(center, inner_r, scale_px, map_id, pulse)
+	for view in drop_views:
+		var pos_xz: Vector3 = view.get("world_pos", Vector3.ZERO)
+		var offset := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * scale_px
+		if offset.length() > inner_r - 4.0:
+			continue
+		UI.quality_seal(self, center + offset, 4.6, String(view.get("rarity", "common")))
+	for view in portal_views:
+		var pos_xz: Vector3 = view.get("world_pos", Vector3.ZERO)
+		var offset := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * scale_px
+		if offset.length() > inner_r - 5.0:
+			continue
+		var tint := GOLD if bool(view.get("in_range", false)) else TEAL
+		UI.skin(self, "marker", Rect2(center + offset - Vector2(4.2, 4.2), Vector2(8.4, 8.4)), tint)
+	for view in npc_views:
+		var pos_xz: Vector3 = view.get("world_pos", Vector3.ZERO)
+		var offset := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * scale_px
+		if offset.length() > inner_r - 5.0:
+			continue
+		var point := center + offset
+		draw_circle(point, 3.6, Color("#0b0c0d"))
+		draw_circle(point, 2.5, GOLD if bool(view.get("in_range", false)) else Color("#d8b26a"))
+		var marker := String(view.get("marker", ""))
+		if marker in ["available", "ready", "active"]:
+			draw_arc(point, 4.6 + pulse * 2.4, 0.0, TAU, 14, Color(1.0, 0.83, 0.48, 0.85 - 0.55 * pulse), 1.2, true)
+	if map_data != null and map_data.available() and not map_id.is_empty():
+		var waypoint: Dictionary = map_data.waypoint_for_map(map_id)
+		if not waypoint.is_empty():
+			var wp_pos: Array = waypoint.get("position_xz", [0.0, 0.0])
+			var offset := Vector2(float(wp_pos[0]) - self_world_xz.x, float(wp_pos[1]) - self_world_xz.y) * scale_px
+			if offset.length() <= inner_r - 6.0:
+				var unlocked: bool = map_data.waypoint_is_unlocked(String(waypoint.get("id", "")),
+					minimap_state.get("waypoints", []))
+				_draw_minimap_diamond(center + offset, 4.4, Color("#7fd4b4") if unlocked else Color("#6a7078"),
+					Color("#0b0c0d"), 1.3)
+	for view in monster_views:
+		var pos_xz: Vector3 = view["world_pos"]
+		if int(view.get("hp", 0)) <= 0:
+			continue
+		var offset := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * scale_px
+		if offset.length() > inner_r - 5.0:
+			continue
+		var point := center + offset
+		var focused := String(view.get("id", "")) == target_id
+		var is_boss := bool(view.get("boss", false))
+		var dot_size := 4.8 if focused or is_boss else 3.1
+		draw_circle(point, dot_size + 1.2, Color("#0b0c0d"))
+		draw_circle(point, dot_size, GOLD if focused else Color("#ff5b46"))
+		if is_boss:
+			draw_arc(point, dot_size + 2.4, 0.0, TAU, 14, Color(0.95, 0.42, 0.3, 0.85), 1.1, true)
+	for view in remote_views:
+		var pos_xz: Vector3 = view.get("world_pos", Vector3.ZERO)
+		var offset := Vector2(pos_xz.x - self_world_xz.x, pos_xz.z - self_world_xz.y) * scale_px
+		if offset.length() > inner_r - 5.0:
+			continue
+		var point := center + offset
+		draw_circle(point, 4.1, Color("#0b0c0d"))
+		draw_circle(point, 2.9, Color("#82cdff"))
+		draw_arc(point, 4.8, 0.0, TAU, 12, Color(0.51, 0.8, 1.0, 0.55), 1.0, true)
+	var raw_targets: Variant = minimap_state.get("quest_targets", [])
+	if raw_targets is Array:
+		for entry: Variant in raw_targets:
+			if not entry is Dictionary:
+				continue
+			var target: Dictionary = entry
+			var offset := Vector2(float(target.get("x", 0.0)) - self_world_xz.x,
+				float(target.get("z", 0.0)) - self_world_xz.y) * scale_px
+			if offset.length() > inner_r - 7.0:
+				continue
+			var point := center + offset
+			draw_circle(point, 5.6, Color("#0b0c0d"))
+			_draw_minimap_diamond(point, 4.0 + pulse * 0.8, Color("#ffd36e"), Color("#0b0c0d"), 1.0)
+	for target: Dictionary in _minimap_tracked_targets():
+		var offset := Vector2(float(target.get("x", 0.0)) - self_world_xz.x,
+			float(target.get("z", 0.0)) - self_world_xz.y) * scale_px
+		if offset.length() <= inner_r - 5.0:
+			continue
+		var dir := offset.normalized()
+		var side := Vector2(-dir.y, dir.x)
+		var tint: Color = target.get("tint", TEAL)
+		var outer := PackedVector2Array([
+			center + dir * (inner_r - 0.5), center + dir * (inner_r - 9.5) + side * 4.8,
+			center + dir * (inner_r - 9.5) - side * 4.8,
+		])
+		_draw_mm_triangle(outer, Color("#0b0c0d"))
+		var inner := PackedVector2Array([
+			center + dir * (inner_r - 3.0), center + dir * (inner_r - 8.6) + side * 3.2,
+			center + dir * (inner_r - 8.6) - side * 3.2,
+		])
+		_draw_mm_triangle(inner, tint)
+	var region_text := ""
+	if map_data != null and map_data.available() and not map_id.is_empty():
+		region_text = map_data.region_name(map_id, self_world_xz.x, self_world_xz.y)
+	if not region_text.is_empty():
+		var label := _minimap_fit(region_text, 7)
+		var pill_width := minf(46.0, 12.0 + float(_minimap_text_units(label)) * 4.4)
+		var pill := Rect2(center.x - pill_width * 0.5, center.y + 23.0, pill_width, 13.0)
+		_plate(pill, Color("#0c1014dc"), _src_color(BRASS, 0.68), 4, 1, false)
+		_text(8, Vector2(pill.position.x, pill.position.y + 9.5), label, PAPER,
+			HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, true, 2)
+	var dir_self := self_facing.normalized()
+	if dir_self.length_squared() < 0.5:
+		dir_self = Vector2(0, -1)
+	var side_self := Vector2(-dir_self.y, dir_self.x)
+	var arrow := PackedVector2Array([
+		center + dir_self * 6.2, center - dir_self * 3.6 + side_self * 3.6,
+		center - dir_self * 1.4, center - dir_self * 3.6 - side_self * 3.6,
+	])
+	_draw_mm_triangle(arrow, Color("#0a1114"))
+	var arrow_inner := PackedVector2Array([
+		center + dir_self * 5.0, center - dir_self * 2.6 + side_self * 2.6,
+		center - dir_self * 0.8, center - dir_self * 2.6 - side_self * 2.6,
+	])
+	_draw_mm_triangle(arrow_inner, TEAL)
+
+
+func _draw_mm_triangle(points: PackedVector2Array, color: Color) -> void:
+	if points.size() < 3:
+		return
+	draw_colored_polygon(points, color)
+
+
+func _minimap_clip_segment(a: Vector2, b: Vector2, radius: float) -> Array:
+	var d := b - a
+	var aa := d.dot(d)
+	if aa < 1e-6:
+		return [a, b] if a.length() <= radius else []
+	var bb := 2.0 * a.dot(d)
+	var cc := a.dot(a) - radius * radius
+	var disc := bb * bb - 4.0 * aa * cc
+	if disc < 0.0:
+		return []
+	var sq := sqrt(disc)
+	var t0 := maxf((-bb - sq) / (2.0 * aa), 0.0)
+	var t1 := minf((-bb + sq) / (2.0 * aa), 1.0)
+	if t0 >= t1:
+		return []
+	return [a + d * t0, a + d * t1]
+
+
+func _draw_minimap_route(center: Vector2, inner_r: float, scale_px: float, map_id: String, pulse: float) -> void:
+	if not bool(minimap_state.get("nav_active", false)):
+		return
+	var raw_info: Variant = minimap_state.get("nav_path", {})
+	if not raw_info is Dictionary:
+		return
+	var path_info: Dictionary = raw_info
+	if path_info.is_empty() or String(path_info.get("map_id", "")) != map_id:
+		return
+	var raw_path: Variant = path_info.get("path", [])
+	if not raw_path is Array:
+		return
+	var points: Array[Vector2] = [Vector2.ZERO]
+	for entry: Variant in raw_path:
+		if entry is Vector2:
+			points.append(((entry as Vector2) - self_world_xz) * scale_px)
+	if points.size() < 2:
+		return
+	var radius := inner_r - 3.0
+	var segments: Array = []
+	for index in range(points.size() - 1):
+		var clipped := _minimap_clip_segment(points[index], points[index + 1], radius)
+		if clipped.size() == 2:
+			segments.append(clipped)
+	for seg: Array in segments:
+		draw_line(center + seg[0], center + seg[1], Color("#071013cc"), 3.8, true)
+	for seg: Array in segments:
+		draw_line(center + seg[0], center + seg[1], Color("#7fe7d4"), 1.8, true)
+	if String(path_info.get("target_map", "")) == map_id:
+		var target_offset := Vector2(float(path_info.get("x", 0.0)) - self_world_xz.x,
+			float(path_info.get("z", 0.0)) - self_world_xz.y) * scale_px
+		if target_offset.length() <= inner_r - 5.0:
+			var point := center + target_offset
+			draw_arc(point, 5.0 + pulse * 2.5, 0.0, TAU, 16, Color(1.0, 0.83, 0.48, 0.85 - 0.5 * pulse), 1.4, true)
+			draw_arc(point, 4.0, 0.0, TAU, 16, GOLD, 1.4, true)
+
+
+func _minimap_tracked_targets() -> Array[Dictionary]:
+	var targets: Array[Dictionary] = []
+	if map_data == null or not map_data.available():
+		return targets
+	var map_id := String(minimap_state.get("map_id", ""))
+	var raw_path: Variant = minimap_state.get("nav_path", {})
+	var path_info: Dictionary = raw_path if raw_path is Dictionary else {}
+	var raw_nav: Variant = minimap_state.get("nav", {})
+	var nav_info: Dictionary = raw_nav if raw_nav is Dictionary else {}
+	var target_map := String(path_info.get("target_map", nav_info.get("target_map", "")))
+	if not target_map.is_empty():
+		if target_map == map_id:
+			targets.append({
+				"x": float(path_info.get("x", nav_info.get("x", 0.0))),
+				"z": float(path_info.get("z", nav_info.get("z", 0.0))),
+				"tint": TEAL,
+			})
+		else:
+			var route: Variant = path_info.get("route", [])
+			if route is Array and not (route as Array).is_empty():
+				var hop: Dictionary = (route as Array)[0]
+				if String(hop.get("map", "")) == map_id:
+					var portal: Dictionary = map_data.portal(String(hop.get("portal", "")))
+					if not portal.is_empty():
+						var pos: Array = portal.get("position_xz", [0.0, 0.0])
+						targets.append({"x": float(pos[0]), "z": float(pos[1]), "tint": TEAL})
+			else:
+				for portal: Dictionary in map_data.portals_for_map(map_id):
+					if String(portal.get("target_map", "")) == target_map:
+						var pos: Array = portal.get("position_xz", [0.0, 0.0])
+						targets.append({"x": float(pos[0]), "z": float(pos[1]), "tint": TEAL})
+						break
+	var raw_quests: Variant = minimap_state.get("quest_targets", [])
+	if raw_quests is Array:
+		for entry: Variant in raw_quests:
+			if entry is Dictionary:
+				targets.append({
+					"x": float((entry as Dictionary).get("x", 0.0)),
+					"z": float((entry as Dictionary).get("z", 0.0)),
+					"tint": Color("#ffd36e"),
+				})
+	return targets
 
 func _hint_text() -> String:
 	if not online:

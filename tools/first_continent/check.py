@@ -7,7 +7,7 @@ Scenarios (all default):
              ownership, auto-hunt quest, trade/equip swap and reconnect;
              then a graceful server restart, account/character resume and
              PostgreSQL persistence assertions.
-* portals    every compiled First Continent portal (37 edges) transfers
+* portals    every compiled continent portal (38 edges) transfers
              through committed checkpoints and verifies destination map/spawn.
 * smoke      the shipped Godot client registers a fresh account through
              RealmEntry, walks the city with touch controls, uses all four
@@ -65,6 +65,7 @@ MAP_IDS = [
     "map.abyssal_moonwell_2",
     "map.abyssal_moonwell_3",
     "map.abyssal_moonwell_4",
+    "map.frostfall_outpost",
 ]
 DUNGEON_BOSS_MAPS = {
     "map.bonecrypt_2",
@@ -487,10 +488,10 @@ async def scenario_portals(args, server: ServerProcess, database_url: str, outpu
     base_url = f"http://127.0.0.1:{server.port}"
     receipt, _ = await run_probe(args, base_url, database_url, "portals", probe_dir / "portals.json", 220)
     portals = receipt.get("portals", [])
-    require(receipt.get("count") == 37 and len(portals) == 37,
-            f"expected 37 continent portals, got {receipt.get('count')}/{len(portals)}")
+    require(receipt.get("count") == 38 and len(portals) == 38,
+            f"expected 38 continent portals, got {receipt.get('count')}/{len(portals)}")
     ids = [entry.get("portal") for entry in portals]
-    require(len(set(ids)) == 37, "portal ids are not unique")
+    require(len(set(ids)) == 38, "portal ids are not unique")
     for entry in portals:
         require(entry.get("notice") == entry.get("to"), f"portal notice mismatch: {entry}")
         arrival = entry.get("arrival", [])

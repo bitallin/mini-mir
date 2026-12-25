@@ -16,7 +16,7 @@ func newTestPeer(t *testing.T) *peer {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	return &peer{ctx: ctx, cancel: cancel, state: make(chan snapshot, 1)}
+	return &peer{ctx: ctx, cancel: cancel, state: make(chan snapshot, 1), route: make(chan any, 8)}
 }
 
 func TestInstanceMovementAndInputExpiry(t *testing.T) {

@@ -45,6 +45,7 @@ MAP_IDS = [
     "map.cinder_forge_2", "map.cinder_forge_3", "map.frostcrow_keep_1", "map.frostcrow_keep_2",
     "map.frostcrow_keep_3", "map.abyssal_moonwell_1", "map.abyssal_moonwell_2",
     "map.abyssal_moonwell_3", "map.abyssal_moonwell_4",
+    "map.frostfall_outpost",
 ]
 ASH_FIXTURES = {
     "-18,-24": (-15.47, -20.4),

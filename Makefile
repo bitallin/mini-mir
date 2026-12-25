@@ -33,11 +33,11 @@ ASSET_DIR := $(CLIENT)/assets/generated
 ASSET := $(ASSET_DIR)/phase0_beacon.glb
 ASSET_REPORT := $(OUT)/assets/phase0_beacon.json
 MAP_SCHEMA := shared/schemas/map.schema.json
-MAPS ?= nightfall_ashroad crown_sanctum embermoon_city embermoon_wilds bonecrypt_1 bonecrypt_2 drowned_mire_1 drowned_mire_2 drowned_mire_3 cinder_forge_1 cinder_forge_2 cinder_forge_3 frostcrow_keep_1 frostcrow_keep_2 frostcrow_keep_3 abyssal_moonwell_1 abyssal_moonwell_2 abyssal_moonwell_3 abyssal_moonwell_4
+MAPS ?= nightfall_ashroad crown_sanctum embermoon_city embermoon_wilds bonecrypt_1 bonecrypt_2 drowned_mire_1 drowned_mire_2 drowned_mire_3 cinder_forge_1 cinder_forge_2 cinder_forge_3 frostcrow_keep_1 frostcrow_keep_2 frostcrow_keep_3 abyssal_moonwell_1 abyssal_moonwell_2 abyssal_moonwell_3 abyssal_moonwell_4 frostfall_outpost
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset map-scene phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle warrior-prototype warrior-prototype-test content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check phase7-e2e phase7-check phase7probe-build worldload-build opsadmin-build phase8-e2e phase8-check continentprobe-build continent-e2e continent-check equipment-e2e equipment-check inventory-e2e inventory-visual inventory-check character-e2e character-check warrior-e2e warrior-versus-e2e warrior-check warrior-fx-preview warrior-animation-preview warrior-feel-preview
+.PHONY: check doctor asset map-scene phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle warrior-prototype warrior-prototype-test content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check phase7-e2e phase7-check phase7probe-build worldload-build opsadmin-build phase8-e2e phase8-check continentprobe-build continent-e2e continent-check equipment-e2e equipment-check inventory-e2e inventory-visual inventory-check character-e2e character-check warrior-e2e warrior-versus-e2e warrior-check warrior-fx-preview warrior-animation-preview warrior-feel-preview travel-e2e travel-check
 check: doctor content-test phase2-asset-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -95,13 +95,15 @@ content: asset phase2-assets map-scene
 		--combat content/combat --monsters content/monsters \
 		--items content/items --growth content/growth --affixes content/affixes \
 		--skills content/skills --npcs content/npcs --quests content/quests --portals content/portals \
-			--events content/events --character content/character
+			--events content/events --character content/character --atlas content/atlas
 	for map in $(MAPS); do \
 		"$(PYTHON_BIN)" tools/content_pipeline/minimap.py "$(CLIENT)/generated/maps.json" "map.$$map" \
 			"$(CLIENT)/generated/minimap_$$map.png" || exit 1; \
 		cp "production/art/maps/$$map.json" "$(CLIENT)/generated/map_style_$$map.json"; \
 	done
 	cp production/art/maps/nightfall_ashroad.json "$(CLIENT)/generated/map_style.json"
+	"$(PYTHON_BIN)" tools/content_pipeline/atlas_icons.py --repo-root .
+	"$(PYTHON_BIN)" tools/content_pipeline/atlas_art.py --repo-root .
 	"$(PYTHON_BIN)" tools/content_pipeline/sync_runtime.py --repo-root . \
 		--target "$(CLIENT)/assets/combat/audio" --manifest "$(CLIENT)/generated/combat_audio.json"
 
@@ -117,6 +119,8 @@ client-check: client-import
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/character_panel_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/warrior_panel_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/combat_feel_smoke.gd
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/combat_hud_smoke.gd
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/map_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/assets_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/maps_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/touch_move_smoke.gd
@@ -323,6 +327,22 @@ character-e2e: client-import server-build
 character-check:
 	"$(PYTHON_BIN)" -m unittest discover -s tools/content_pipeline -p 'test_character_content.py'
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test ./... -run 'TestCharacter' -count=1
+
+# Map, navigation and travel system: minimap, atlas big map, auto-pathing,
+# waypoints, town return, random scrolls, cross-map/cross-continent travel and
+# real Go + PostgreSQL + Godot end-to-end acceptance.
+TRAVEL_ARGS ?=
+travel-e2e: client-import server-build
+	mkdir -p "$(abspath $(OUT))/travel"
+	xvfb-run -a -s '-screen 0 1280x720x24' "$(PYTHON_BIN)" tools/travel/check.py \
+		--godot "$(GODOT_BIN)" --project "$(CLIENT)" --server "$(SERVER)" --content "$(SERVER_CONTENT)" \
+		--output "$(abspath $(OUT))/travel" $(TRAVEL_ARGS)
+
+travel-check:
+	"$(PYTHON_BIN)" -m unittest discover -s tools/content_pipeline -p 'test_atlas_content.py'
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test ./... -run 'TestTravel|TestNavigate|TestCrossMap|TestWaypoint|TestRandom|TestWayfinder|TestValidAction|TestValidateAtlas|TestRealAtlas' -count=1
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/map_smoke.gd
+
 
 # Warrior class combat kit: 13 skills, data-driven runtime, authoritative
 # damage/status, distinct icon/VFX/SFX and persistence/regression e2e.

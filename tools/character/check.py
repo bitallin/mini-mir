@@ -55,6 +55,7 @@ MAP_IDS = [
     "map.abyssal_moonwell_2",
     "map.abyssal_moonwell_3",
     "map.abyssal_moonwell_4",
+    "map.frostfall_outpost",
 ]
 class ScenarioError(RuntimeError):
     pass

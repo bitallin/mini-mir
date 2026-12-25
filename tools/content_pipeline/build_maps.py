@@ -1735,9 +1735,267 @@ def load_character_content(schema_dir, character_dir, skills, quests):
     return client_character, server_character
 
 
+LANDMARK_KIND_LABELS = {
+    "altar": "祭坛", "anvil": "铁砧", "banner": "战旗", "bone_pile": "骸骨堆",
+    "crypt": "地宫", "crystal": "晶簇", "fountain": "月泉", "furnace": "熔炉",
+    "gate": "界门", "hearth": "炉火", "ice_spire": "冰柱", "keep": "主堡",
+    "lava_vent": "熔岩裂口", "market": "集市", "mausoleum": "陵寝", "moongate": "月门",
+    "obelisk": "方尖碑", "orchard": "果园", "portal_court": "传送庭", "shipwreck": "沉船",
+    "shrine": "神龛", "signpost": "路牌", "terrace": "露台", "tree_giant": "巨树",
+    "watchtower": "哨塔",
+}
+
+
+def poi_suffix(value, prefix):
+    return value[len(prefix):] if value.startswith(prefix) else value.replace(".", "_")
+
+
+def load_atlas_content(schema_dir, atlas_dir, source_records, client_maps, npc_client, portals_client,
+                       portals_server, combat_client, growth_client):
+    """Validate the world atlas/travel source and build client/server projections."""
+    path = Path(atlas_dir)
+    if path.is_dir():
+        files = sorted(path.glob("*.json"))
+        if len(files) != 1:
+            raise ValueError(f"{path}: atlas directory needs exactly one atlas.json")
+        path = files[0]
+    schema = read_json(Path(schema_dir) / "atlas.schema.json")
+    Draft202012Validator.check_schema(schema)
+    try:
+        Draft202012Validator(schema).validate(read_json(path))
+    except ValidationError as exc:
+        raise ValueError(f"{path}:{exc.json_path}: {exc.message}") from exc
+    atlas = read_json(path)
+
+    if set(atlas["maps"]) != set(client_maps):
+        missing = sorted(set(client_maps) - set(atlas["maps"]))
+        extra = sorted(set(atlas["maps"]) - set(client_maps))
+        raise ValueError(f"{path}: atlas map coverage mismatch missing={missing} extra={extra}")
+
+    world = atlas["world"]
+    continent_ids = [continent["id"] for continent in world["continents"]]
+    if len(set(continent_ids)) != len(continent_ids):
+        raise ValueError(f"{path}: duplicate continent id")
+    for link in world["links"]:
+        if link["from"] not in continent_ids or link["to"] not in continent_ids or link["from"] == link["to"]:
+            raise ValueError(f"{path}: continent link {link['from']}->{link['to']} is invalid")
+
+    known_items = set()
+    for profile in growth_client.values():
+        if isinstance(profile, dict) and isinstance(profile.get("items"), dict):
+            known_items.update(profile["items"].keys())
+
+    groups = {}
+    region_ids = set()
+    for map_id in sorted(atlas["maps"]):
+        meta = atlas["maps"][map_id]
+        record = source_records[map_id]
+        layout = record.get("layout")
+        kind = layout.get("kind", "legacy") if layout else "legacy"
+        category = meta["category"]
+        if kind == "legacy":
+            if category not in ("wild", "dungeon", "test"):
+                raise ValueError(f"{path}: {map_id} legacy layout cannot use category {category}")
+            if category == "test" and not meta.get("hidden", False):
+                raise ValueError(f"{path}: {map_id} test category must be hidden")
+        elif kind == "city":
+            if category not in ("city", "outpost"):
+                raise ValueError(f"{path}: {map_id} city layout cannot use category {category}")
+        elif kind != category:
+            raise ValueError(f"{path}: {map_id} layout kind {kind} does not match category {category}")
+        if meta["continent"] not in continent_ids:
+            raise ValueError(f"{path}: {map_id} references unknown continent {meta['continent']}")
+        if meta["layer"] > meta["layers"]:
+            raise ValueError(f"{path}: {map_id} layer exceeds its layer count")
+        group = groups.setdefault(meta["group"], {"layers": meta["layers"], "members": {}})
+        if group["layers"] != meta["layers"]:
+            raise ValueError(f"{path}: map group {meta['group']} disagrees on layer count")
+        if meta["layer"] in group["members"]:
+            raise ValueError(f"{path}: map group {meta['group']} repeats layer {meta['layer']}")
+        group["members"][meta["layer"]] = map_id
+        if meta["recommended_level"][0] > meta["recommended_level"][1]:
+            raise ValueError(f"{path}: {map_id} recommended level range is reversed")
+        if layout is not None and not meta.get("hidden", False):
+            rect = meta["rect"]
+            if rect[2] <= 0 or rect[3] <= 0 or rect[0] + rect[2] > 1.0001 or rect[1] + rect[3] > 1.0001:
+                raise ValueError(f"{path}: {map_id} atlas rect is empty or outside the continent canvas")
+        for region in meta["regions"]:
+            if region["id"] in region_ids:
+                raise ValueError(f"{path}: duplicate region id {region['id']}")
+            region_ids.add(region["id"])
+            for x, z in region["polygon_xz"]:
+                if not in_bounds(record, x, z, 0.01):
+                    raise ValueError(f"{path}: region {region['id']} lies outside {map_id} bounds")
+    for name, group in groups.items():
+        if sorted(group["members"]) != list(range(1, group["layers"] + 1)):
+            raise ValueError(f"{path}: map group {name} layers are not contiguous from 1")
+
+    waypoint_ids = set()
+    for waypoint in atlas["waypoints"]:
+        if waypoint["id"] in waypoint_ids:
+            raise ValueError(f"{path}: duplicate waypoint id {waypoint['id']}")
+        waypoint_ids.add(waypoint["id"])
+        map_id = waypoint["map"]
+        if map_id not in source_records or "layout" not in source_records[map_id]:
+            raise ValueError(f"{path}: {waypoint['id']} references map without layout {map_id}")
+        record = source_records[map_id]
+        layout = record["layout"]
+        x, z = waypoint["position_xz"]
+        if not in_bounds(record, x, z, -0.25) or not walkable_contains(layout, x, z, 0.02):
+            raise ValueError(f"{path}: {waypoint['id']} is not on walkable ground")
+        radius = layout.get("character_radius_m", 0.4)
+        for blocker in layout["blockers"]:
+            if blocker_distance(x, z, blocker) <= radius + 0.05:
+                raise ValueError(f"{path}: {waypoint['id']} overlaps blocker {blocker['id']}")
+        if not point_in_polygon(x, z, layout["safe_zone"]["polygon_xz"]):
+            raise ValueError(f"{path}: {waypoint['id']} must sit inside the safe zone")
+        if math.hypot(x - record["spawn_xz_m"][0], z - record["spawn_xz_m"][1]) < 1.5:
+            raise ValueError(f"{path}: {waypoint['id']} crowds the map spawn point")
+        for portal in portals_server.get(map_id, []):
+            if math.hypot(x - portal["position_xz"][0], z - portal["position_xz"][1]) < portal["radius_m"] + 1.0:
+                raise ValueError(f"{path}: {waypoint['id']} overlaps portal {portal['id']}")
+        for npc in npc_client.get(map_id, []):
+            if math.hypot(x - npc["position_xz"][0], z - npc["position_xz"][1]) < npc.get("interaction_radius_m", 2.8) + 0.5:
+                raise ValueError(f"{path}: {waypoint['id']} crowds NPC {npc['id']}")
+
+    modes = atlas["travel"]["modes"]
+    for mode_name, mode in modes.items():
+        if mode["item"] != "":
+            if mode["item"] not in known_items:
+                raise ValueError(f"{path}: travel mode {mode_name} references unknown item {mode['item']}")
+            if mode["item_count"] < 1:
+                raise ValueError(f"{path}: travel mode {mode_name} needs a positive item_count")
+        elif mode["item_count"] != 0:
+            raise ValueError(f"{path}: travel mode {mode_name} declares item_count without an item")
+        if mode["gold"] <= 0 and mode["item"] == "":
+            raise ValueError(f"{path}: travel mode {mode_name} has no cost")
+    waypoint_mode = modes["waypoint"]
+    if waypoint_mode["cross_continent_gold"] < waypoint_mode["gold"]:
+        raise ValueError(f"{path}: cross-continent waypoint travel cannot be cheaper than local travel")
+    random_mode = modes["random"]
+    if random_mode["min_distance_m"] <= 0:
+        raise ValueError(f"{path}: random travel needs a positive minimum distance")
+
+    pois = {}
+    for map_id in sorted(client_maps):
+        record = source_records[map_id]
+        layout = record.get("layout")
+        if not layout:
+            continue
+        entries = []
+        map_meta = atlas["maps"][map_id]
+        for npc in npc_client.get(map_id, []):
+            entries.append({
+                "id": "poi.npc." + poi_suffix(npc["id"], "npc."), "kind": "npc", "map": map_id,
+                "display_name": npc["display_name"], "subtitle": npc.get("title", ""),
+                "position_xz": npc["position_xz"],
+                "details": {"npc_id": npc["id"], "title": npc.get("title", ""),
+                            "service": npc.get("service", ""), "quests": list(npc.get("quests", [])),
+                            "interaction_radius_m": npc.get("interaction_radius_m", 2.8)},
+            })
+        server_portals = {portal["id"]: portal for portal in portals_server.get(map_id, [])}
+        for portal in portals_client.get(map_id, []):
+            rules = server_portals.get(portal["id"], {})
+            target_map = rules.get("target_map", "")
+            target_name = atlas["maps"].get(target_map, {}).get("short_name", "")
+            entries.append({
+                "id": "poi.portal." + poi_suffix(portal["id"], "portal."), "kind": "portal", "map": map_id,
+                "display_name": portal["display_name"], "subtitle": ("通往 " + target_name) if target_name else "",
+                "position_xz": portal["position_xz"],
+                "details": {"portal_id": portal["id"], "target_map": target_map, "target_name": target_name,
+                            "min_level": rules.get("min_level", 1), "radius_m": portal["radius_m"]},
+            })
+        for waypoint in atlas["waypoints"]:
+            if waypoint["map"] != map_id:
+                continue
+            entries.append({
+                "id": "poi.waypoint." + poi_suffix(waypoint["id"], "waypoint."), "kind": "waypoint", "map": map_id,
+                "display_name": waypoint["display_name"], "subtitle": "地图传送阵",
+                "position_xz": waypoint["position_xz"],
+                "details": {"waypoint_id": waypoint["id"], "unlock": waypoint["unlock"],
+                            "order": waypoint["order"], "continent": map_meta["continent"]},
+            })
+        monster_by_asset = {}
+        profile = combat_client.get(map_id, {})
+        for monster_id, monster in sorted(profile.get("monsters", {}).items()):
+            monster_by_asset.setdefault(monster.get("asset"), (monster_id, monster.get("display_name", monster_id),
+                                                               bool(monster.get("boss", False))))
+        for slot in layout.get("slots", []):
+            roster = []
+            unmapped = False
+            for entry in slot["roster"]:
+                found = monster_by_asset.get(entry["asset"])
+                if found is None:
+                    # The combat compiler skips boss slots whose roster has no mapped monster.
+                    unmapped = True
+                    break
+                roster.append({"monster": found[0], "name": found[1], "count": entry["count"]})
+            if unmapped:
+                continue
+            suffix = poi_suffix(slot["id"], "slot.")
+            if slot["kind"] == "boss":
+                name = roster[0]["name"]
+                entries.append({
+                    "id": "poi.boss." + suffix, "kind": "boss", "map": map_id,
+                    "display_name": name, "subtitle": "游荡领主" if slot.get("roam_points_xz") else "秘境领主",
+                    "position_xz": slot["position_xz"],
+                    "details": {"slot_id": slot["id"], "monster": roster[0]["monster"],
+                                "monsters": roster, "group_radius_m": slot["group_radius_m"],
+                                "roam_points_xz": slot.get("roam_points_xz", [])},
+                })
+            else:
+                label = "、".join(f"{item['name']}×{item['count']}" for item in roster)
+                entries.append({
+                    "id": "poi.monster." + suffix, "kind": "monster", "map": map_id,
+                    "display_name": label[:40], "subtitle": "怪物据点", "position_xz": slot["position_xz"],
+                    "details": {"slot_id": slot["id"], "monster": roster[0]["monster"], "monsters": roster,
+                                "group_radius_m": slot["group_radius_m"]},
+                })
+        for landmark in layout.get("landmarks", []):
+            entries.append({
+                "id": "poi.landmark." + poi_suffix(landmark["id"], "landmark."), "kind": "landmark",
+                "map": map_id, "display_name": landmark["display_name"],
+                "subtitle": LANDMARK_KIND_LABELS.get(landmark["kind"], landmark["kind"]),
+                "position_xz": landmark["position_xz"],
+                "details": {"landmark_id": landmark["id"], "kind": landmark["kind"]},
+            })
+        order = {"waypoint": 0, "npc": 1, "portal": 2, "boss": 3, "monster": 4, "landmark": 5}
+        entries.sort(key=lambda entry: (order[entry["kind"]], entry["id"]))
+        pois[map_id] = entries
+
+    client_atlas = {
+        "schema_version": 1,
+        "world": world,
+        "maps": atlas["maps"],
+        "waypoints": atlas["waypoints"],
+        "travel": atlas["travel"],
+        "pois": pois,
+    }
+    server_atlas = {
+        "schema_version": 1,
+        "continents": [{"id": c["id"], "display_name": c["display_name"], "status": c["status"]}
+                       for c in world["continents"]],
+        "maps": {},
+        "waypoints": atlas["waypoints"],
+        "travel": atlas["travel"],
+    }
+    for map_id in sorted(atlas["maps"]):
+        meta = atlas["maps"][map_id]
+        server_meta = {
+            "continent": meta["continent"], "category": meta["category"], "group": meta["group"],
+            "layer": meta["layer"], "layers": meta["layers"], "regions": meta["regions"],
+        }
+        if meta.get("forbid"):
+            server_meta["forbid"] = meta["forbid"]
+        if meta.get("hidden"):
+            server_meta["hidden"] = True
+        server_atlas["maps"][map_id] = server_meta
+    return client_atlas, server_atlas
+
+
 def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None, monster_dir=None,
                  item_dir=None, growth_dir=None, skill_dir=None, npc_dir=None, quest_dir=None,
-                 portal_dir=None, event_dir=None, affix_dir=None, character_dir=None):
+                 portal_dir=None, event_dir=None, affix_dir=None, character_dir=None, atlas_dir=None):
     schema = read_json(schema_path)
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
@@ -1849,6 +2107,15 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
                 if buff_id and buff_id not in known_buffs:
                     raise ValueError(f"{map_id}: monster {monster_id} references unknown buff {buff_id}")
 
+    atlas_client = None
+    atlas_server = None
+    if atlas_dir is not None:
+        if not npc_client or not portals_client or not combat_client:
+            raise ValueError("atlas sources require npcs, portals and combat sources")
+        atlas_client, atlas_server = load_atlas_content(
+            Path(schema_path).parent, atlas_dir, source_records, client_maps, npc_client,
+            portals_client, portals_server, combat_client, growth_client)
+
     fingerprint = {
         "schema_version": 1,
         "client": client_maps,
@@ -1876,6 +2143,9 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if character_client or character_server:
         fingerprint["character_client"] = character_client
         fingerprint["character_server"] = character_server
+    if atlas_client or atlas_server:
+        fingerprint["atlas_client"] = atlas_client
+        fingerprint["atlas_server"] = atlas_server
     version = hashlib.sha256(json_bytes(fingerprint)).hexdigest()
     client = {"schema_version": 1, "content_version": version, "maps": client_maps}
     server = {"schema_version": 1, "content_version": version, "maps": server_maps}
@@ -1900,6 +2170,9 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
     if character_client:
         client["character"] = character_client
         server["character"] = character_server
+    if atlas_client:
+        client["atlas"] = atlas_client
+        server["atlas"] = atlas_server
     return client, server
 
 
@@ -1922,6 +2195,7 @@ def main():
     parser.add_argument("--portals", type=Path, help="portal definition directory")
     parser.add_argument("--events", type=Path, help="scheduled event definition directory")
     parser.add_argument("--character", type=Path, help="character core content directory")
+    parser.add_argument("--atlas", type=Path, help="world atlas and travel rule directory")
     args = parser.parse_args()
 
     try:
@@ -1930,7 +2204,8 @@ def main():
                                       item_dir=args.items, growth_dir=args.growth,
                                       skill_dir=args.skills, npc_dir=args.npcs, quest_dir=args.quests,
                                       portal_dir=args.portals, event_dir=args.events,
-                                      affix_dir=args.affixes, character_dir=args.character)
+                                      affix_dir=args.affixes, character_dir=args.character,
+                                      atlas_dir=args.atlas)
         write_bundle(args.client_output, client)
         write_bundle(args.server_output, server)
     except (KeyError, OSError, ValueError, SchemaError) as exc:

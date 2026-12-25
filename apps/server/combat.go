@@ -7,6 +7,7 @@ import (
 	"math"
 	"math/rand"
 	"sort"
+	"time"
 )
 
 const (
@@ -142,6 +143,8 @@ type combatPlayerState struct {
 	Auto       bool               `json:"auto,omitempty"`
 	Quest      *questView         `json:"quest,omitempty"`
 	Duel       string             `json:"duel,omitempty"`
+	Nav        *navView           `json:"nav,omitempty"`
+	TravelCD   int                `json:"travel_cd,omitempty"`
 	Growth     *playerGrowthState `json:"-"`
 	Brief      *playerGrowthBrief `json:"-"`
 }
@@ -166,6 +169,8 @@ type combatPlayerWire struct {
 	Auto       bool            `json:"auto,omitempty"`
 	Quest      *questView      `json:"quest,omitempty"`
 	Duel       string          `json:"duel,omitempty"`
+	Nav        *navView        `json:"nav,omitempty"`
+	TravelCD   int             `json:"travel_cd,omitempty"`
 	Growth     json.RawMessage `json:"growth,omitempty"`
 }
 
@@ -176,7 +181,7 @@ func (s combatPlayerState) MarshalJSON() ([]byte, error) {
 		ID: s.ID, HP: s.HP, MaxHP: s.MaxHP, MP: s.MP, MaxMP: s.MaxMP, Alive: s.Alive, Target: s.Target,
 		Swing: s.Swing, AimX: s.AimX, AimZ: s.AimZ, Respawn: s.Respawn,
 		Skill: s.Skill, SkillCD: s.SkillCD, SkillCDs: s.SkillCDs, Buffs: s.Buffs, ArtifactCD: s.ArtifactCD,
-		Auto: s.Auto, Quest: s.Quest, Duel: s.Duel,
+		Auto: s.Auto, Quest: s.Quest, Duel: s.Duel, Nav: s.Nav, TravelCD: s.TravelCD,
 	}
 	switch {
 	case s.Growth != nil:
@@ -204,6 +209,7 @@ func (s *combatPlayerState) UnmarshalJSON(data []byte) error {
 	s.Target, s.Swing, s.AimX, s.AimZ, s.Respawn = wire.Target, wire.Swing, wire.AimX, wire.AimZ, wire.Respawn
 	s.Skill, s.SkillCD, s.SkillCDs, s.Buffs, s.ArtifactCD = wire.Skill, wire.SkillCD, wire.SkillCDs, wire.Buffs, wire.ArtifactCD
 	s.Auto, s.Quest, s.Duel = wire.Auto, wire.Quest, wire.Duel
+	s.Nav, s.TravelCD = wire.Nav, wire.TravelCD
 	s.Growth, s.Brief = nil, nil
 	raw := bytes.TrimSpace(wire.Growth)
 	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
@@ -301,6 +307,7 @@ type combatEvent struct {
 	Mode     string   `json:"mode,omitempty"`
 	PKValue  int      `json:"pk_value,omitempty"`
 	Enabled  bool     `json:"enabled,omitempty"`
+	Waypoint string   `json:"waypoint,omitempty"`
 }
 
 type combatSnapshot struct {
@@ -677,6 +684,10 @@ type actionInput struct {
 	IncludePerfect    bool
 	HasIncludePerfect bool
 	Items             []string
+	Mode              string
+	TargetMap         string
+	WaypointID        string
+	NavX, NavZ        float64
 }
 
 func manualTakeoverAction(input actionInput) bool {
@@ -685,7 +696,7 @@ func manualTakeoverAction(input actionInput) bool {
 		return input.Held
 	case "target":
 		return input.Target != ""
-	case "pickup", "equip", "unequip", "discard", "skill", "portal", "duel":
+	case "pickup", "equip", "unequip", "discard", "skill", "portal", "duel", "navigate", "travel":
 		return true
 	default:
 		return false
@@ -705,6 +716,10 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 	f.ackActionSeq = input.Seq
 	if p.autoHunt && input.Action != "auto" && manualTakeoverAction(input) {
 		w.stopAuto(p, "manual")
+	}
+	if p.nav != nil && input.Action != "navigate" && input.Action != "nav_cancel" &&
+		input.Action != "target" && navTakeoverAction(input.Action) {
+		w.stopNav(p, "manual")
 	}
 	switch input.Action {
 	case "target":
@@ -757,6 +772,22 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 		}
 	case "auto":
 		w.setAutoEnabled(p, input.Enabled)
+	case "navigate":
+		if !f.alive {
+			c.emitDenied(p, "dead")
+			return
+		}
+		w.applyNavigate(p, f, input.TargetMap, input.NavX, input.NavZ)
+	case "nav_cancel":
+		if p.nav != nil {
+			w.stopNav(p, "cancelled")
+		}
+	case "travel":
+		if !f.alive {
+			c.emitDenied(p, "dead")
+			return
+		}
+		w.applyTravel(p, f, input.Mode, input.WaypointID)
 	case "pickup":
 		if w.growth != nil {
 			w.growth.queuePickup(w, p, f, input.RequestID, input.DropID)
@@ -829,6 +860,14 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 		w.setArtifact(p, f, input.ArtifactID)
 	default:
 		f.attackHeld = false
+	}
+}
+
+// noteCombat records the last time a player dealt or took damage so fast
+// travel can enforce its out-of-combat lock.
+func (c *combat) noteCombat(p *player) {
+	if p != nil {
+		p.lastCombatAt = time.Now()
 	}
 }
 
@@ -1431,6 +1470,7 @@ func (c *combat) applyMonsterDamageEvent(w *instance, p *player, f *fighter, m *
 	if m == nil || m.hp <= 0 || damage <= 0 {
 		return false
 	}
+	c.noteCombat(p)
 	element := ""
 	if skillID != "" {
 		if skill, ok := c.skills[skillID]; ok {
@@ -1498,6 +1538,7 @@ func (c *combat) hurtPlayerPen(w *instance, target *player, amount int, source s
 	if f == nil || !f.alive || amount <= 0 {
 		return
 	}
+	c.noteCombat(target)
 	sourcePlayer := false
 	sourceElement := ""
 	var killer *player
@@ -1913,6 +1954,8 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 			state.Buffs = c.buffViews(pf)
 			state.ArtifactCD = pf.artifactCD
 			state.Auto = p.autoHunt
+			state.Nav = w.navViewFor(p)
+			state.TravelCD = w.travelCooldownTicks(p, w.currentTime())
 			if w.quests != nil {
 				state.Quest = w.quests.view(p)
 			}

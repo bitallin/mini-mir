@@ -38,6 +38,12 @@ func validUseRules(use itemUseRules) bool {
 		use.XP < 0 || use.XP > 100000 {
 		return false
 	}
+	if use.Travel != "" {
+		if use.Travel != travelModeTown && use.Travel != travelModeRandom {
+			return false
+		}
+		return use.HealHP == 0 && use.HealPct == 0 && use.XP == 0
+	}
 	return use.HealHP > 0 || use.HealPct > 0 || use.XP > 0
 }
 
@@ -667,6 +673,31 @@ func (g *growth) useItem(w *instance, p *player, f *fighter, itemID, requestID s
 		return
 	}
 	use := item.Use
+	if use.Travel != "" {
+		plan, reason := w.checkTravel(p, f, use.Travel, "", true)
+		if reason != "" {
+			g.deny(p, reason, itemID, requestID)
+			return
+		}
+		remaining := ownedCountOf(owned) - 1
+		if remaining <= 0 {
+			progress.bag = append(progress.bag[:index], progress.bag[index+1:]...)
+		} else {
+			progress.bag[index].Count = remaining
+		}
+		entry := inventoryOp{
+			RequestID: requestID, Op: eventUse, Payload: inventoryPayload(itemID), Item: item.ID,
+			Drop: itemID, Count: remaining,
+		}
+		g.recordInventoryOp(progress, entry)
+		f.version++
+		g.combat.emitEvent(combatEvent{
+			Kind: eventUse, Source: p.ID, Item: item.ID, Drop: itemID, Count: remaining,
+			Request: requestID, X: p.X, Z: p.Z,
+		})
+		w.executeTravelPlan(p, f, plan, true)
+		return
+	}
 	amount := 0
 	if use.HealHP > 0 || use.HealPct > 0 {
 		if f.hp >= f.maxHP {

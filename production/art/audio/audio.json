@@ -495,6 +495,83 @@
         "bytes": 32768
       }
     },
+    "ui.map_close": {
+      "clip": "map_close",
+      "path": "production/art/audio/ui_map_close.wav",
+      "kind": "ui",
+      "duration_ms": 140,
+      "bytes": 6218,
+      "sha256": "0ae1e5930f94c1e6c2332870ad522f94d813890d5eb9183a7f9c68b83fa93e82",
+      "budget": {
+        "bytes": 10240
+      }
+    },
+    "ui.map_open": {
+      "clip": "map_open",
+      "path": "production/art/audio/ui_map_open.wav",
+      "kind": "ui",
+      "duration_ms": 300,
+      "bytes": 13274,
+      "sha256": "de8a3122048aa98407b5f6bde58fc07492feb48742b261f42c05993b6cce2fbf",
+      "budget": {
+        "bytes": 20480
+      }
+    },
+    "ui.map_pin": {
+      "clip": "map_pin",
+      "path": "production/art/audio/ui_map_pin.wav",
+      "kind": "ui",
+      "duration_ms": 110,
+      "bytes": 4894,
+      "sha256": "8f2347b57fb6699b515ea29b59d61ca7252c29f01d8dd48b4ea62e3213d94e52",
+      "budget": {
+        "bytes": 8192
+      }
+    },
+    "ui.map_tab": {
+      "clip": "map_tab",
+      "path": "production/art/audio/ui_map_tab.wav",
+      "kind": "ui",
+      "duration_ms": 80,
+      "bytes": 3572,
+      "sha256": "c9cf9d92f7520c5a43112198acc577168a655429ad9023c5117a8ec896531ea7",
+      "budget": {
+        "bytes": 6144
+      }
+    },
+    "ui.nav_arrive": {
+      "clip": "nav_arrive",
+      "path": "production/art/audio/ui_nav_arrive.wav",
+      "kind": "ui",
+      "duration_ms": 240,
+      "bytes": 10628,
+      "sha256": "110e4f4be0efee27b0579f1b2a7d7e0edf2c767a345b5905b214a628455c599f",
+      "budget": {
+        "bytes": 16384
+      }
+    },
+    "ui.nav_cancel": {
+      "clip": "nav_cancel",
+      "path": "production/art/audio/ui_nav_cancel.wav",
+      "kind": "ui",
+      "duration_ms": 120,
+      "bytes": 5336,
+      "sha256": "5e6ba10bc3b6568d7ce0d03ec31a227ea64a96097aa47a9cbed0f65f765ae1e4",
+      "budget": {
+        "bytes": 8192
+      }
+    },
+    "ui.nav_start": {
+      "clip": "nav_start",
+      "path": "production/art/audio/ui_nav_start.wav",
+      "kind": "ui",
+      "duration_ms": 160,
+      "bytes": 7100,
+      "sha256": "9ff6d92e0ad9e153555b1cd2bc1ba29c90209251173cf2e0658150350a030e0d",
+      "budget": {
+        "bytes": 11264
+      }
+    },
     "ui.ready": {
       "clip": "ready",
       "path": "production/art/audio/ui_ready.wav",
@@ -539,6 +616,28 @@
         "bytes": 32768
       }
     },
+    "ui.travel_arrive": {
+      "clip": "travel_arrive",
+      "path": "production/art/audio/ui_travel_arrive.wav",
+      "kind": "ui",
+      "duration_ms": 420,
+      "bytes": 18566,
+      "sha256": "4552fe1b3c55e0535d8b6385f2d3f64bc026bca70960edee5b8cbeaced845d91",
+      "budget": {
+        "bytes": 28672
+      }
+    },
+    "ui.travel_cast": {
+      "clip": "travel_cast",
+      "path": "production/art/audio/ui_travel_cast.wav",
+      "kind": "ui",
+      "duration_ms": 500,
+      "bytes": 22094,
+      "sha256": "d9d3136230e30ede9d9cc6934ad2811a2929e44aa735ee9855d6af806bbc1c5f",
+      "budget": {
+        "bytes": 33792
+      }
+    },
     "ui.use": {
       "clip": "use",
       "path": "production/art/audio/ui_use.wav",
@@ -548,6 +647,17 @@
       "sha256": "f6035f77f39ada49ca85fc4d9c32886ccd5607d7a848dc05f722305e5bf1aff6",
       "budget": {
         "bytes": 32768
+      }
+    },
+    "ui.waypoint_unlock": {
+      "clip": "waypoint_unlock",
+      "path": "production/art/audio/ui_waypoint_unlock.wav",
+      "kind": "ui",
+      "duration_ms": 620,
+      "bytes": 27386,
+      "sha256": "c86b633be941d9a9838aa63bbe41d89ad16b1ae57040de9bc7eeae2d99893590",
+      "budget": {
+        "bytes": 41984
       }
     }
   }

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "item.random_scroll",
+  "display_name": "随机传送卷轴",
+  "kind": "consumable",
+  "rarity": "common",
+  "stack_max": 20,
+  "use": {
+    "travel": "random"
+  }
+}

@@ -1,0 +1,684 @@
+package main
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"slices"
+	"testing"
+	"time"
+)
+
+const testTravelBundle = "../../build/server-content/maps.json"
+
+func travelDefaultMaps() []string {
+	return []string{
+		"map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2",
+		"map.crown_sanctum", "map.frostfall_outpost",
+	}
+}
+
+func travelAllMaps() []string {
+	return []string{
+		"map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2",
+		"map.drowned_mire_1", "map.drowned_mire_2", "map.drowned_mire_3", "map.cinder_forge_1",
+		"map.cinder_forge_2", "map.cinder_forge_3", "map.frostcrow_keep_1", "map.frostcrow_keep_2",
+		"map.frostcrow_keep_3", "map.abyssal_moonwell_1", "map.abyssal_moonwell_2", "map.abyssal_moonwell_3",
+		"map.abyssal_moonwell_4", "map.crown_sanctum", "map.nightfall_ashroad", "map.frostfall_outpost",
+		"map.phase0_fixture",
+	}
+}
+
+func travelLoadConfigs(t *testing.T, mapIDs ...string) map[string]worldConfig {
+	t.Helper()
+	if _, err := os.Stat(testTravelBundle); err != nil {
+		t.Skipf("compiled server content unavailable: %v", err)
+	}
+	if len(mapIDs) == 0 {
+		mapIDs = travelDefaultMaps()
+	}
+	configs, err := loadWorldConfigs(testTravelBundle, mapIDs)
+	if err != nil {
+		t.Fatalf("load travel content: %v", err)
+	}
+	return configs
+}
+
+type travelHarness struct {
+	t       *testing.T
+	w       *instance
+	peer    *peer
+	token   string
+	now     time.Time
+	configs map[string]worldConfig
+}
+
+func newTravelHarness(t *testing.T, configs map[string]worldConfig, mapID string) *travelHarness {
+	t.Helper()
+	config, ok := configs[mapID]
+	if !ok {
+		t.Fatalf("missing config for %s", mapID)
+	}
+	w := newInstance(config.Layout)
+	peer := newTestPeer(t)
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	joined, code := w.attachWithCreation(peer, "tok", true, now)
+	if code != "" {
+		t.Fatalf("attach failed: %s", code)
+	}
+	h := &travelHarness{t: t, w: w, peer: peer, token: joined.ResumeToken, now: now, configs: configs}
+	// Starter supplies for travel tests.
+	w.growth.ensureProgress(h.player())
+	return h
+}
+
+func (h *travelHarness) player() *player {
+	h.t.Helper()
+	p := h.w.players[h.token]
+	if p == nil {
+		h.t.Fatal("missing player")
+	}
+	return p
+}
+
+func (h *travelHarness) fighter() *fighter {
+	return h.w.combat.ensureFighter(h.player())
+}
+
+func (h *travelHarness) step(ticks int) {
+	for i := 0; i < ticks; i++ {
+		h.now = h.now.Add(tickPeriod)
+		h.w.step(h.now)
+	}
+}
+
+func (h *travelHarness) drainSnapshot() snapshot {
+	var latest snapshot
+	for {
+		select {
+		case next := <-h.peer.state:
+			latest = next
+		default:
+			return latest
+		}
+	}
+}
+
+func (h *travelHarness) giveGold(amount int) {
+	progress := h.w.growth.ensureProgress(h.player())
+	h.w.growth.adjustCurrency(progress, "gold", amount)
+}
+
+func (h *travelHarness) travelHub(mapIDs ...string) (*realmHub, *worldEndpoint) {
+	h.t.Helper()
+	endpoints := make([]*worldEndpoint, 0, len(mapIDs))
+	for slot, mapID := range mapIDs {
+		endpoints = append(endpoints, &worldEndpoint{slot: slot, mapID: mapID, layout: h.configs[mapID].Layout})
+	}
+	hub := newRealmHub(endpoints)
+	h.w.hub = hub
+	h.w.writes = make(chan checkpoint, 16)
+	p := h.player()
+	p.ticketMode = true
+	if p.hubKey == "" {
+		p.hubKey = p.ID
+	}
+	var source *worldEndpoint
+	for _, endpoint := range endpoints {
+		if endpoint.mapID == h.w.mapID {
+			source = endpoint
+			break
+		}
+	}
+	if source == nil {
+		h.t.Fatalf("hub lacks current map %s", h.w.mapID)
+	}
+	h.w.endpoint = source
+	hub.playerAdded(source.index, p.hubKey)
+	return hub, source
+}
+
+func travelEventReason(events []combatEvent, kind string) string {
+	for i := len(events) - 1; i >= 0; i-- {
+		if events[i].Kind == kind {
+			return events[i].Reason
+		}
+	}
+	return ""
+}
+
+func travelEvent(events []combatEvent, kind string) (combatEvent, bool) {
+	for i := len(events) - 1; i >= 0; i-- {
+		if events[i].Kind == kind {
+			return events[i], true
+		}
+	}
+	return combatEvent{}, false
+}
+
+func TestRealAtlasContentLoadsForAllHostedMaps(t *testing.T) {
+	if _, err := os.Stat(testTravelBundle); err != nil {
+		t.Skipf("compiled server content unavailable: %v", err)
+	}
+	all := []string{
+		"map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2",
+		"map.drowned_mire_1", "map.drowned_mire_2", "map.drowned_mire_3", "map.cinder_forge_1",
+		"map.cinder_forge_2", "map.cinder_forge_3", "map.frostcrow_keep_1", "map.frostcrow_keep_2",
+		"map.frostcrow_keep_3", "map.abyssal_moonwell_1", "map.abyssal_moonwell_2", "map.abyssal_moonwell_3",
+		"map.abyssal_moonwell_4", "map.crown_sanctum", "map.nightfall_ashroad", "map.frostfall_outpost",
+	}
+	configs, err := loadWorldConfigs(testTravelBundle, all)
+	if err != nil {
+		t.Fatalf("real atlas content failed validation: %v", err)
+	}
+	for _, mapID := range all {
+		layout := configs[mapID].Layout
+		if layout.Atlas == nil || len(layout.Atlas.Waypoints) != 8 {
+			t.Fatalf("%s did not receive the compiled atlas", mapID)
+		}
+	}
+	atlas := configs["map.embermoon_city"].Layout.Atlas
+	if atlas.Maps["map.frostfall_outpost"].Category != "outpost" ||
+		atlas.Maps["map.embermoon_city"].Category != "city" ||
+		atlas.Maps["map.crown_sanctum"].Regions[0].Forbid == nil {
+		t.Fatalf("unexpected atlas metadata: %+v", atlas.Maps)
+	}
+}
+
+func TestValidateAtlasRulesRejectsBadContent(t *testing.T) {
+	configs := travelLoadConfigs(t, travelAllMaps()...)
+	base := configs["map.embermoon_city"].Layout.Atlas
+	layouts := map[string]mapLayout{}
+	for _, mapID := range travelAllMaps() {
+		layouts[mapID] = configs[mapID].Layout
+	}
+	clone := func() *atlasRules {
+		copied := *base
+		copied.Maps = make(map[string]mapAtlasRules, len(base.Maps))
+		for id, meta := range base.Maps {
+			copied.Maps[id] = meta
+		}
+		copied.Waypoints = append([]waypointRules(nil), base.Waypoints...)
+		return &copied
+	}
+	if err := validateAtlasRules(base, layouts, nil); err != nil {
+		t.Fatalf("baseline atlas rejected: %v", err)
+	}
+	cases := map[string]func(*atlasRules){
+		"unknown continent": func(a *atlasRules) {
+			meta := a.Maps["map.embermoon_city"]
+			meta.Continent = "continent.ghost"
+			a.Maps["map.embermoon_city"] = meta
+		},
+		"bad category": func(a *atlasRules) {
+			meta := a.Maps["map.embermoon_wilds"]
+			meta.Category = "city"
+			a.Maps["map.embermoon_wilds"] = meta
+		},
+		"missing region": func(a *atlasRules) {
+			meta := a.Maps["map.embermoon_wilds"]
+			meta.Regions = nil
+			a.Maps["map.embermoon_wilds"] = meta
+		},
+		"region out of bounds": func(a *atlasRules) {
+			meta := a.Maps["map.embermoon_city"]
+			regions := append([]regionRules(nil), meta.Regions...)
+			regions[0].PolygonXZ = [][2]float64{{-200, -200}, {0, 0}, {10, 10}}
+			meta.Regions = regions
+			a.Maps["map.embermoon_city"] = meta
+		},
+		"waypoint off ground": func(a *atlasRules) {
+			a.Waypoints[0].PositionXZ = [2]float64{90, 0}
+		},
+		"waypoint bad level": func(a *atlasRules) {
+			a.Waypoints[0].Unlock.Level = 0
+		},
+		"duplicate waypoint": func(a *atlasRules) {
+			a.Waypoints[1].ID = a.Waypoints[0].ID
+		},
+		"travel no cost": func(a *atlasRules) {
+			a.Travel.Modes.Town.Gold = 0
+			a.Travel.Modes.Town.Item = ""
+		},
+		"travel item count without item": func(a *atlasRules) {
+			a.Travel.Modes.Random.Item = ""
+		},
+		"random category": func(a *atlasRules) {
+			a.Travel.Modes.Random.AllowCategories = []string{"nowhere"}
+		},
+		"cross continent cheaper": func(a *atlasRules) {
+			a.Travel.Modes.Waypoint.CrossContinentGold = 5
+		},
+		"forbid mode": func(a *atlasRules) {
+			meta := a.Maps["map.crown_sanctum"]
+			meta.Forbid = []string{"fly"}
+			a.Maps["map.crown_sanctum"] = meta
+		},
+	}
+	for label, mutate := range cases {
+		t.Run(label, func(t *testing.T) {
+			atlas := clone()
+			mutate(atlas)
+			if err := validateAtlasRules(atlas, layouts, nil); err == nil {
+				t.Fatalf("invalid atlas was accepted for %s", label)
+			}
+		})
+	}
+}
+
+func TestWaypointUnlockTownBindAndSnapshotFields(t *testing.T) {
+	configs := travelLoadConfigs(t)
+	city := newTravelHarness(t, configs, "map.embermoon_city")
+	start := len(city.w.combat.events)
+	city.step(2)
+	progress := city.w.growth.ensureProgress(city.player())
+	if !progress.waypoints["waypoint.embermoon_city"] {
+		t.Fatalf("initial city waypoint did not unlock: %v", progress.waypoints)
+	}
+	if progress.townBind != "map.embermoon_city" {
+		t.Fatalf("town bind not recorded: %q", progress.townBind)
+	}
+	unlock, ok := travelEvent(city.w.combat.events[start:], eventWaypoint)
+	if !ok || unlock.Reason != "unlocked" || unlock.Waypoint != "waypoint.embermoon_city" {
+		t.Fatalf("missing waypoint unlock event: %+v", unlock)
+	}
+	snap := city.drainSnapshot()
+	if snap.Combat == nil || len(snap.Combat.Players) != 1 {
+		t.Fatalf("snapshot lacks self combat state: %+v", snap.Combat)
+	}
+	growth := snap.Combat.Players[0].Growth
+	if growth == nil || !slices.Contains(growth.Waypoints, "waypoint.embermoon_city") || growth.TownBind != "map.embermoon_city" {
+		t.Fatalf("snapshot growth lacks waypoint fields: %+v", growth)
+	}
+
+	wilds := newTravelHarness(t, configs, "map.embermoon_wilds")
+	wilds.step(2)
+	wildProgress := wilds.w.growth.ensureProgress(wilds.player())
+	if wildProgress.waypoints["waypoint.embermoon_wilds"] {
+		t.Fatal("wilds waypoint unlocked before being visited")
+	}
+	if wildProgress.townBind != "" {
+		t.Fatalf("wild map should not bind town: %q", wildProgress.townBind)
+	}
+	wilds.player().X, wilds.player().Z = -52, 5
+	before := len(wilds.w.combat.events)
+	wilds.step(2)
+	if !wildProgress.waypoints["waypoint.embermoon_wilds"] {
+		t.Fatal("wilds waypoint did not unlock when visited")
+	}
+	ev, ok := travelEvent(wilds.w.combat.events[before:], eventWaypoint)
+	if !ok || ev.Waypoint != "waypoint.embermoon_wilds" {
+		t.Fatalf("missing visit unlock event: %+v", ev)
+	}
+	// Level-gated waypoints unlock automatically once the character qualifies.
+	outpost := newTravelHarness(t, configs, "map.frostfall_outpost")
+	outpost.w.growth.ensureProgress(outpost.player()).level = 5
+	outpost.step(2)
+	if !outpost.w.growth.ensureProgress(outpost.player()).waypoints["waypoint.frostfall_outpost"] {
+		t.Fatal("level-gated outpost waypoint did not unlock at level 5")
+	}
+}
+
+func TestTravelCostsItemsAndCooldown(t *testing.T) {
+	configs := travelLoadConfigs(t)
+	city := newTravelHarness(t, configs, "map.embermoon_city")
+	city.step(1)
+	p := city.player()
+	f := city.fighter()
+	city.giveGold(100)
+
+	city.w.applyTravel(p, f, travelModeTown, "")
+	progress := city.w.growth.ensureProgress(p)
+	if got := city.w.growth.currency(progress, "gold"); got != 75 {
+		t.Fatalf("town return gold cost mismatch: %d", got)
+	}
+	if progress.travelReadyAt <= city.now.UnixMilli() {
+		t.Fatal("travel cooldown was not set")
+	}
+	if math.Hypot(p.X-configs["map.embermoon_city"].Layout.Spawn[0], p.Z-configs["map.embermoon_city"].Layout.Spawn[1]) > 0.01 {
+		t.Fatalf("town return did not land on the city spawn: %v %v", p.X, p.Z)
+	}
+	// Immediate repeat is rejected by the shared cooldown.
+	start := len(city.w.combat.events)
+	city.w.applyTravel(p, f, travelModeTown, "")
+	if reason := lastDeniedReason(city.w.combat.events[start:]); reason != "travel_cooldown" {
+		t.Fatalf("expected travel_cooldown, got %q", reason)
+	}
+	snapReady := city.w.travelCooldownTicks(p, city.now)
+	if snapReady <= 0 || snapReady > 600 {
+		t.Fatalf("snapshot cooldown ticks out of range: %d", snapReady)
+	}
+	// After the cooldown expires a scroll is consumed before gold.
+	city.step(600)
+	if cd := city.w.travelCooldownTicks(p, city.now); cd != 0 {
+		t.Fatalf("cooldown did not expire: %d", cd)
+	}
+	if !city.w.growth.addToBag(progress, "item.return_scroll", "", 1, false) {
+		t.Fatal("could not add return scroll")
+	}
+	beforeGold := city.w.growth.currency(progress, "gold")
+	start = len(city.w.combat.events)
+	city.w.applyTravel(p, f, travelModeTown, "")
+	if got := city.w.growth.currency(progress, "gold"); got != beforeGold {
+		t.Fatalf("scroll travel charged gold: %d -> %d", beforeGold, got)
+	}
+	if stock := city.w.growth.itemStock(progress, "item.return_scroll"); stock != 0 {
+		t.Fatalf("return scroll was not consumed: %d", stock)
+	}
+	ev, ok := travelEvent(city.w.combat.events[start:], eventTravel)
+	if !ok || ev.Reason != travelModeTown || ev.Item != "item.return_scroll" || ev.Count != 1 {
+		t.Fatalf("unexpected travel event: %+v", ev)
+	}
+	// Insufficient gold is rejected without moving or cooling down.
+	city.step(600)
+	city.w.growth.adjustCurrency(progress, "gold", -city.w.growth.currency(progress, "gold"))
+	start = len(city.w.combat.events)
+	city.w.applyTravel(p, f, travelModeTown, "")
+	if reason := lastDeniedReason(city.w.combat.events[start:]); reason != "travel_cost" {
+		t.Fatalf("expected travel_cost, got %q", reason)
+	}
+	if progress.travelReadyAt > city.now.UnixMilli() {
+		t.Fatal("denied travel still started a cooldown")
+	}
+}
+
+func TestRandomTravelRulesLandingAndScrollItem(t *testing.T) {
+	configs := travelLoadConfigs(t)
+	wilds := newTravelHarness(t, configs, "map.embermoon_wilds")
+	wilds.step(2)
+	p := wilds.player()
+	f := wilds.fighter()
+	progress := wilds.w.growth.ensureProgress(p)
+
+	// Safe zone camp rejects random teleport.
+	start := len(wilds.w.combat.events)
+	wilds.w.applyTravel(p, f, travelModeRandom, "")
+	if reason := lastDeniedReason(wilds.w.combat.events[start:]); reason != "forbid_safe_zone" {
+		t.Fatalf("expected forbid_safe_zone in camp, got %q", reason)
+	}
+	// Move into the wild and use a random scroll item from the bag.
+	p.X, p.Z = -24, -8
+	wilds.step(1)
+	if !wilds.w.combat.ensureFighter(p).alive || !wilds.w.combat.nav.canStand(p.X, p.Z, nil) {
+		t.Fatal("wild test position is not valid")
+	}
+	if !wilds.w.growth.addToBag(progress, "item.random_scroll", "", 1, false) {
+		t.Fatal("could not add random scroll")
+	}
+	var instanceID string
+	for _, owned := range progress.bag {
+		if owned.Item == "item.random_scroll" {
+			instanceID = owned.ID
+		}
+	}
+	start = len(wilds.w.combat.events)
+	fromX, fromZ := p.X, p.Z
+	wilds.w.growth.useItem(wilds.w, p, f, instanceID, "travelreq00000001")
+	if progress.travelKitClaimed {
+		t.Fatal("unexpected travel kit state")
+	}
+	if stock := wilds.w.growth.itemStock(progress, "item.random_scroll"); stock != 0 {
+		t.Fatalf("random scroll was not consumed: %d", stock)
+	}
+	if _, ok := travelEvent(wilds.w.combat.events[start:], eventUse); !ok {
+		t.Fatal("item use event missing")
+	}
+	travel, ok := travelEvent(wilds.w.combat.events[start:], eventTravel)
+	if !ok || travel.Reason != travelModeRandom {
+		t.Fatalf("random travel event missing: %+v", travel)
+	}
+	landingX, landingZ := p.X, p.Z
+	if math.Hypot(landingX-fromX, landingZ-fromZ) < 18.0 {
+		t.Fatalf("random landing too close to origin: %v,%v -> %v,%v", fromX, fromZ, landingX, landingZ)
+	}
+	if !wilds.w.combat.nav.canStand(landingX, landingZ, nil) || wilds.w.combat.nav.inSafeZone(landingX, landingZ) {
+		t.Fatalf("random landing is not valid wild ground: %v,%v", landingX, landingZ)
+	}
+	if inNoTele := wilds.w.inNoTeleportZone(landingX, landingZ, travelModeRandom); inNoTele {
+		t.Fatal("random landing fell inside a no-teleport region")
+	}
+	// Random landings must stay clear of monster packs and roaming bosses so
+	// the player never appears inside aggro range of an ambush.
+	profile := wilds.w.combat.profile
+	checkSafeLanding := func(x, z float64) {
+		for _, spawn := range profile.Spawns {
+			rules := profile.Monsters[spawn.Monster]
+			radius := rules.Stats.AggroRadiusM + 3.0
+			if rules.Boss != nil {
+				radius = 11.0
+			}
+			points := [][2]float64{{spawn.X, spawn.Z}}
+			points = append(points, spawn.RoamPoints...)
+			for _, point := range points {
+				if math.Hypot(x-point[0], z-point[1]) < radius {
+					t.Fatalf("random landing %v,%v too close to %s %v,%v (%.1f < %.1f)",
+						x, z, spawn.ID, point[0], point[1], math.Hypot(x-point[0], z-point[1]), radius)
+				}
+			}
+		}
+	}
+	checkSafeLanding(landingX, landingZ)
+	// Replaying the same request only replays the confirmation.
+	start = len(wilds.w.combat.events)
+	wilds.w.growth.useItem(wilds.w, p, f, instanceID, "travelreq00000001")
+	if p.X != landingX || p.Z != landingZ {
+		t.Fatal("replayed use request teleported again")
+	}
+	ev, ok := travelEvent(wilds.w.combat.events[start:], eventUse)
+	if !ok || ev.Reason != "duplicate" {
+		t.Fatalf("expected duplicate replay, got %+v", ev)
+	}
+
+	for attempt := 0; attempt < 8; attempt++ {
+		progress.travelReadyAt = 0
+		p.X, p.Z = fromX, fromZ
+		if !wilds.w.growth.addToBag(progress, "item.random_scroll", "", 1, false) {
+			t.Fatal("could not restock random scroll")
+		}
+		stockInstance := ""
+		for _, owned := range progress.bag {
+			if owned.Item == "item.random_scroll" {
+				stockInstance = owned.ID
+			}
+		}
+		wilds.w.growth.useItem(wilds.w, p, f, stockInstance, fmt.Sprintf("travelreqr%08d", attempt+2))
+		if math.Hypot(p.X-fromX, p.Z-fromZ) < 18.0 {
+			t.Fatalf("repeat random landing too close: %v,%v -> %v,%v", fromX, fromZ, p.X, p.Z)
+		}
+		checkSafeLanding(p.X, p.Z)
+	}
+
+	// City maps forbid random teleport entirely.
+	city := newTravelHarness(t, configs, "map.embermoon_city")
+	city.step(1)
+	start = len(city.w.combat.events)
+	city.w.applyTravel(city.player(), city.fighter(), travelModeRandom, "")
+	if reason := lastDeniedReason(city.w.combat.events[start:]); reason != "mode_forbidden" {
+		t.Fatalf("expected mode_forbidden in city, got %q", reason)
+	}
+
+	// Boss arenas are no-teleport zones for every mode.
+	sanctum := newTravelHarness(t, configs, "map.crown_sanctum")
+	sanctum.step(1)
+	sp := sanctum.player()
+	sp.X, sp.Z = 18, -10
+	sp.lastCombatAt = time.Time{}
+	if !sanctum.w.inNoTeleportZone(18, -10, travelModeTown) {
+		t.Fatal("boss arena is not a no-teleport zone")
+	}
+	start = len(sanctum.w.combat.events)
+	sanctum.w.applyTravel(sp, sanctum.fighter(), travelModeTown, "")
+	if reason := lastDeniedReason(sanctum.w.combat.events[start:]); reason != "no_teleport_zone" {
+		t.Fatalf("expected no_teleport_zone in arena, got %q", reason)
+	}
+}
+
+func TestTravelCombatLockAndWaypointGates(t *testing.T) {
+	configs := travelLoadConfigs(t)
+	wilds := newTravelHarness(t, configs, "map.embermoon_wilds")
+	wilds.step(2)
+	p := wilds.player()
+	f := wilds.fighter()
+	progress := wilds.w.growth.ensureProgress(p)
+	wilds.giveGold(200)
+
+	// Locked waypoint denies before any cost.
+	start := len(wilds.w.combat.events)
+	wilds.w.applyTravel(p, f, travelModeWaypoint, "waypoint.bonecrypt")
+	if reason := lastDeniedReason(wilds.w.combat.events[start:]); reason != "waypoint_locked" {
+		t.Fatalf("expected waypoint_locked, got %q", reason)
+	}
+	// Unknown waypoint.
+	start = len(wilds.w.combat.events)
+	wilds.w.applyTravel(p, f, travelModeWaypoint, "waypoint.ghost")
+	if reason := lastDeniedReason(wilds.w.combat.events[start:]); reason != "unknown_waypoint" {
+		t.Fatalf("expected unknown_waypoint, got %q", reason)
+	}
+	// Unlock wilds waypoint by visiting it, then combat lock blocks travel.
+	p.X, p.Z = -52, 5
+	wilds.step(1)
+	p.lastCombatAt = wilds.now
+	start = len(wilds.w.combat.events)
+	wilds.w.applyTravel(p, f, travelModeWaypoint, "waypoint.embermoon_city")
+	if reason := lastDeniedReason(wilds.w.combat.events[start:]); reason != "in_combat" {
+		t.Fatalf("expected in_combat, got %q", reason)
+	}
+	p.lastCombatAt = wilds.now.Add(-101 * tickPeriod)
+	// Cross-map travel needs ticket mode and a hosted target map.
+	wilds.w.hub = nil
+	start = len(wilds.w.combat.events)
+	wilds.w.applyTravel(p, f, travelModeWaypoint, "waypoint.embermoon_city")
+	if reason := lastDeniedReason(wilds.w.combat.events[start:]); reason != "portal_unavailable" {
+		t.Fatalf("expected portal_unavailable without hub, got %q", reason)
+	}
+	wilds.travelHub("map.embermoon_wilds", "map.embermoon_city")
+	beforeGold := wilds.w.growth.currency(progress, "gold")
+	start = len(wilds.w.combat.events)
+	wilds.w.applyTravel(p, f, travelModeWaypoint, "waypoint.embermoon_city")
+	if p.transferring == nil || p.transferring.TargetMapID != "map.embermoon_city" || p.transferring.Mode != travelModeWaypoint {
+		t.Fatalf("waypoint travel did not start a transfer: %+v", p.transferring)
+	}
+	if got := wilds.w.growth.currency(progress, "gold"); got != beforeGold-20 {
+		t.Fatalf("local waypoint cost mismatch: %d -> %d", beforeGold, got)
+	}
+	if ev, ok := travelEvent(wilds.w.combat.events[start:], eventTravel); !ok || ev.Waypoint != "waypoint.embermoon_city" {
+		t.Fatalf("waypoint travel event missing: %+v", ev)
+	}
+	// The next checkpoint carries the transfer and its audit row.
+	wilds.w.step(wilds.now.Add(tickPeriod))
+	select {
+	case point := <-wilds.w.writes:
+		if point.transfer == nil || point.transfer.Mode != travelModeWaypoint || point.transfer.WaypointID != "waypoint.embermoon_city" {
+			t.Fatalf("checkpoint transfer lacks travel metadata: %+v", point.transfer)
+		}
+		foundAudit := false
+		for _, audit := range point.audits {
+			if audit.Kind == "transfer" && audit.TargetID == "map.embermoon_city" {
+				if audit.Detail["mode"] != travelModeWaypoint || audit.Detail["waypoint"] != "waypoint.embermoon_city" {
+					t.Fatalf("transfer audit lacks travel detail: %+v", audit.Detail)
+				}
+				foundAudit = true
+			}
+		}
+		if !foundAudit {
+			t.Fatalf("checkpoint lacks transfer audit: %+v", point.audits)
+		}
+	default:
+		t.Fatal("transfer checkpoint was not queued")
+	}
+}
+
+func TestWayfinderKitAndScrollUse(t *testing.T) {
+	configs := travelLoadConfigs(t)
+	city := newTravelHarness(t, configs, "map.embermoon_city")
+	city.step(1)
+	p := city.player()
+	p.X, p.Z = 8, 20
+	start := len(city.w.combat.events)
+	city.w.quests.interact(city.w, p, "npc.wayfinder")
+	progress := city.w.growth.ensureProgress(p)
+	if !progress.travelKitClaimed {
+		t.Fatal("wayfinder did not record the claimed kit")
+	}
+	if got := city.w.growth.itemStock(progress, "item.return_scroll"); got != wayfarerKitReturn {
+		t.Fatalf("return scroll kit count mismatch: %d", got)
+	}
+	if got := city.w.growth.itemStock(progress, "item.random_scroll"); got != wayfarerKitRandom {
+		t.Fatalf("random scroll kit count mismatch: %d", got)
+	}
+	ev, ok := travelEvent(city.w.combat.events[start:], eventTalk)
+	if !ok || ev.Reason != "wayfarer" || len(ev.Items) != 4 {
+		t.Fatalf("unexpected wayfinder talk event: %+v", ev)
+	}
+	start = len(city.w.combat.events)
+	city.w.quests.interact(city.w, p, "npc.wayfinder")
+	if ev, ok = travelEvent(city.w.combat.events[start:], eventTalk); !ok || ev.Reason != "wayfarer_done" {
+		t.Fatalf("second wayfinder interaction should be done: %+v", ev)
+	}
+	if got := city.w.growth.itemStock(progress, "item.return_scroll"); got != wayfarerKitReturn {
+		t.Fatalf("second interaction granted more scrolls: %d", got)
+	}
+	// Using a return scroll while its cooldown is active fails without consuming it.
+	progress.travelReadyAt = city.now.UnixMilli() + 5000
+	var instanceID string
+	for _, owned := range progress.bag {
+		if owned.Item == "item.return_scroll" {
+			instanceID = owned.ID
+			break
+		}
+	}
+	city.w.growth.useItem(city.w, p, city.fighter(), instanceID, "returnreq0000001")
+	if got := city.w.growth.itemStock(progress, "item.return_scroll"); got != wayfarerKitReturn {
+		t.Fatalf("denied scroll use consumed an item: %d", got)
+	}
+	if reason := lastDeniedReason(city.w.combat.events); reason != "travel_cooldown" {
+		t.Fatalf("expected travel_cooldown for scroll use, got %q", reason)
+	}
+	progress.travelReadyAt = 0
+	city.w.growth.useItem(city.w, p, city.fighter(), instanceID, "returnreq0000002")
+	if got := city.w.growth.itemStock(progress, "item.return_scroll"); got != wayfarerKitReturn-1 {
+		t.Fatalf("accepted scroll use did not consume one: %d", got)
+	}
+}
+
+func TestTravelStatePersistsAndRestoresStrictly(t *testing.T) {
+	configs := travelLoadConfigs(t)
+	city := newTravelHarness(t, configs, "map.embermoon_city")
+	city.step(2)
+	p := city.player()
+	progress := city.w.growth.ensureProgress(p)
+	progress.waypoints["waypoint.embermoon_wilds"] = true
+	progress.townBind = "map.frostfall_outpost"
+	progress.travelReadyAt = city.now.UnixMilli() + 12345
+	progress.travelKitClaimed = true
+	saved := city.w.growth.exportProgress(p)
+	if len(saved.Waypoints) != 2 || saved.TownBind != "map.frostfall_outpost" ||
+		saved.TravelReadyAtMs != progress.travelReadyAt || !saved.TravelKitClaimed {
+		t.Fatalf("exported travel state mismatch: %+v", saved)
+	}
+	restored := newTravelHarness(t, configs, "map.embermoon_city")
+	target := restored.player()
+	if err := restored.w.growth.restoreProgress(target, saved); err != nil {
+		t.Fatalf("restore progress failed: %v", err)
+	}
+	back := restored.w.growth.ensureProgress(target)
+	if !back.waypoints["waypoint.embermoon_city"] || !back.waypoints["waypoint.embermoon_wilds"] ||
+		back.townBind != "map.frostfall_outpost" || back.travelReadyAt != progress.travelReadyAt || !back.travelKitClaimed {
+		t.Fatalf("restored travel state mismatch: %+v", back)
+	}
+	bad := []func(*playerProgressState){
+		func(s *playerProgressState) { s.Waypoints = []string{"waypoint.bad id"} },
+		func(s *playerProgressState) { s.Waypoints = []string{"quest.notawaypoint"} },
+		func(s *playerProgressState) { s.Waypoints = []string{"waypoint.same", "waypoint.same"} },
+		func(s *playerProgressState) { s.TownBind = "nowhere" },
+		func(s *playerProgressState) { s.TravelReadyAtMs = -1 },
+	}
+	for index, mutate := range bad {
+		copyState := *saved
+		copyState.Waypoints = append([]string(nil), saved.Waypoints...)
+		mutate(&copyState)
+		if err := restoreTravelState(&progressState{}, &copyState); err == nil {
+			t.Fatalf("invalid saved travel state %d was accepted", index)
+		}
+	}
+}
