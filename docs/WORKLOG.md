@@ -1043,3 +1043,17 @@
   - 回归：内容 69 tests OK（311.44 s）、音频 7 tests OK、Go `go test ./... -count=1` / `-race` / `go vet` 全部 ok、客户端 13 项无头冒烟全 PASS（含 `camera_smoke` 与新增名字保留断言）；`camera_smoke` 输入/紧凑 HUD/双指测试与 `combat_hud_smoke.gd` 布局/命中/触控热区测试均在 960×540/1170×540/1200×540 三比例 PASS、`make server-build worldload-build` 通过。
 - **文档与证据**：更新 `docs/design/CAMERA_SYSTEM.md`、`docs/decisions/README.md`（ADR-020）、`docs/design/GAME_DESIGN.md`（D-014/0.16）、`docs/design/UI_UX_DESIGN.md`、`docs/architecture/NETWORK_ARCHITECTURE.md`、`docs/standards/PERFORMANCE_BUDGET.md`、`docs/ROADMAP.md`、`docs/PROJECT_STATUS.md`、`docs/WORKLOG.md`、`Makefile`；新增 `docs/reports/CAMERA_SYSTEM.md`、`docs/reports/camera/bench/`（20 场景结果、日志与 28 张截图）与 `docs/reports/camera/real_server/`（8 张真实双客户端截图与 result.json）。
 - **缺口与下一步**：真机（Android/iOS）触控/帧时/发热/PSS、真实 WSS/移动网络延迟丢包、人工美术/可读性/遮挡窗口观感/首次体验者评审未进行；100 单位是真实舞台/资产/预览快照渲染压测而非 100 真实网络客户端；Xvfb+llvmpipe 的 7.5–20.8 FPS 与 457–696 draw calls 只作相对对照且高于性能预算 160 calls 初始阈值，需后续材质合批/LOD 减面与真机测量；消隐为合并网格的窗口式抖动而非逐地标淡出；最终完整 `make check` / `go test -race ./...` 与仓库外设备清单仍需在外部验收环境执行。
+
+
+## 2026-12-25 · 内网试玩部署更新（镜头系统）
+
+- **改动原因**：将镜头系统与群战视图更新部署到内网试玩入口（80–89 → `10.30.0.25:8580–8589`），让 Mac 客户端直接下载新版体验正交 35°/56°、12.6/14.0 m 跨度、缩放、遮挡消隐、世界标签与紧凑 HUD。
+- **部署与构建**：
+  - 重新编译 `build/bin/mini-legend-server`（`make server-build`）；服务端使用已编译 21 图 `build/server-content/maps.json`（内容版本 `103ac72055917a04d3810defead15244c7781ebe79a5a1b5380d737cb421c86f`），保留 `mini-legend-pg` PostgreSQL 数据与 `realm.embermoon` 18 图实例。
+  - 重新打包 `apps/client`（排除 `.godot`/`android`/`tests`，1,278 文件，含 `combat/combat_camera.gd`、`combat/map_cutaway.gdshader` 与对应 `.uid`）为 `mini-legend-client-mac.zip`/`-windows.zip`（48,699,418 字节，46.4 MB，SHA-256 `29d465885c8099a0be44beb19f7cc19df0c92073ccc7457aad43565d1bc589be`），更新 `/root/mini-legend-deploy/www/index.html` 与 `README.txt`（新镜头/操作/缩放与 H 紧凑 HUD 说明、新包哈希与内容版本）。
+  - 执行 `bash /root/mini-legend-deploy/start.sh` 重启 `0.0.0.0:81`（游戏 API/WebSocket，映射 `10.30.0.25:8581`）与 `0.0.0.0:82`（下载页，映射 `10.30.0.25:8582`）。
+- **验证**：
+  - `curl http://10.30.0.25:8581/healthz` 返回 `{"status":"ok"}`；`/api/v1/realms` 中 `realm.embermoon` 为 `open`、`api_base=http://10.30.0.25:8581`、`content_version=103ac720…421c86f`；`server.log` 记录 `PostgreSQL character persistence enabled (18 map instances across 18 map(s))` 与 `listening on 0.0.0.0:81`。
+  - `http://10.30.0.25:8582/` 返回 200（10,926 字节新页面）；`mini-legend-client-mac.zip` 返回 200、48,699,418 字节，SHA-256 与发布值一致。
+  - 新 zip 解压到隔离目录后包含新镜头脚本/着色器与 `generated/maps.json` 内容版本 `103ac720…`，`Godot_v4.7.2-stable --headless --import` 退出 0 且无 `SCRIPT ERROR`/`Parse Error`/`ERROR:`。
+- **边界**：属于开发环境内网试玩部署，不替代 Mac 实体机/真机触控/真实网络/人工评审；用户需删除旧客户端目录并重新下载解压（首次 `--import`）才能使用新镜头，原账号/角色数据保留。
