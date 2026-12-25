@@ -165,6 +165,25 @@ layout_mode = 2
 layout_mode = 2
 text = "选择角色"
 
+[node name="BodyRow" type="HBoxContainer" parent="Center/Card/Margin/Stack/CharacterPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BodyMale" type="Button" parent="Center/Card/Margin/Stack/CharacterPanel/BodyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "男 · 守门人"
+
+[node name="BodyFemale" type="Button" parent="Center/Card/Margin/Stack/CharacterPanel/BodyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "女 · 守月人"
+
 [node name="CharacterList" type="VBoxContainer" parent="Center/Card/Margin/Stack/CharacterPanel"]
 unique_name_in_owner = true
 layout_mode = 2

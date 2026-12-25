@@ -39,24 +39,100 @@
       "frames": 30,
       "loop": true
     },
+    "combat_idle": {
+      "frames": 30,
+      "loop": true
+    },
     "move": {
       "frames": 24,
       "loop": true
     },
+    "run": {
+      "frames": 18,
+      "loop": true
+    },
+    "turn": {
+      "frames": 12,
+      "loop": false
+    },
     "attack": {
       "frames": 24,
+      "loop": false
+    },
+    "attack_combo_a": {
+      "frames": 27,
+      "loop": false
+    },
+    "attack_combo_b": {
+      "frames": 27,
+      "loop": false
+    },
+    "attack_combo_c": {
+      "frames": 27,
       "loop": false
     },
     "hit": {
       "frames": 12,
       "loop": false
     },
+    "knockback": {
+      "frames": 14,
+      "loop": false
+    },
+    "stun": {
+      "frames": 18,
+      "loop": false
+    },
     "death": {
+      "frames": 30,
+      "loop": false
+    },
+    "revive": {
       "frames": 30,
       "loop": false
     },
     "interact": {
       "frames": 24,
+      "loop": false
+    },
+    "skill_flame_wheel": {
+      "frames": 33,
+      "loop": false
+    },
+    "skill_moon_cleave": {
+      "frames": 24,
+      "loop": false
+    },
+    "skill_iron_vow": {
+      "frames": 15,
+      "loop": false
+    },
+    "skill_battle_trance": {
+      "frames": 15,
+      "loop": false
+    },
+    "skill_half_moon": {
+      "frames": 27,
+      "loop": false
+    },
+    "skill_pierce_thrust": {
+      "frames": 21,
+      "loop": false
+    },
+    "skill_fire_sword": {
+      "frames": 21,
+      "loop": false
+    },
+    "skill_wild_charge": {
+      "frames": 21,
+      "loop": false
+    },
+    "skill_sky_cleave": {
+      "frames": 39,
+      "loop": false
+    },
+    "skill_sun_chase": {
+      "frames": 42,
       "loop": false
     }
   },

@@ -189,13 +189,18 @@ func TestAccountRealmAPITicketsAndReconnect(t *testing.T) {
 	if unauthorized := callAPI(t, client, "GET", server.URL+"/api/v1/characters", "", nil); unauthorized.Status != http.StatusUnauthorized {
 		t.Fatalf("character list without a session succeeded: %d", unauthorized.Status)
 	}
+	badBody := callAPI(t, client, "POST", server.URL+"/api/v1/characters", token,
+		map[string]string{"name": "错体角色", "body": "robot"})
+	if badBody.Status != http.StatusBadRequest || errorCode(badBody) != "invalid_body" {
+		t.Fatalf("invalid body accepted: %d %s", badBody.Status, badBody.Raw)
+	}
 	created := callAPI(t, client, "POST", server.URL+"/api/v1/characters", token, map[string]string{"name": "守夜人甲"})
 	if created.Status != http.StatusCreated {
 		t.Fatalf("character creation failed: %d %s", created.Status, created.Raw)
 	}
 	character := created.Body["character"].(map[string]any)
 	characterID := character["id"].(string)
-	if len(characterID) != 36 || character["name"] != "守夜人甲" || character["level"].(float64) != 1 || character["map_id"] != mapID {
+	if len(characterID) != 36 || character["name"] != "守夜人甲" || character["body"] != "male" || character["level"].(float64) != 1 || character["map_id"] != mapID {
 		t.Fatalf("unexpected character record: %+v", character)
 	}
 	duplicateName := callAPI(t, client, "POST", server.URL+"/api/v1/characters", token, map[string]string{"name": "守夜人甲"})
@@ -203,7 +208,11 @@ func TestAccountRealmAPITicketsAndReconnect(t *testing.T) {
 		t.Fatalf("duplicate character name not rejected: %d %s", duplicateName.Status, duplicateName.Raw)
 	}
 	for index, name := range []string{"角色乙", "角色丙", "角色丁"} {
-		reply := callAPI(t, client, "POST", server.URL+"/api/v1/characters", token, map[string]string{"name": name})
+		payload := map[string]string{"name": name}
+		if index == 0 {
+			payload["body"] = "female"
+		}
+		reply := callAPI(t, client, "POST", server.URL+"/api/v1/characters", token, payload)
 		if reply.Status != http.StatusCreated {
 			t.Fatalf("character %d creation failed: %d %s", index, reply.Status, reply.Raw)
 		}
@@ -219,6 +228,9 @@ func TestAccountRealmAPITicketsAndReconnect(t *testing.T) {
 	characters := listed.Body["characters"].([]any)
 	if len(characters) != maxCharactersPerAccount || listed.Body["realm_id"] != testRealm {
 		t.Fatalf("unexpected character list: %s", listed.Raw)
+	}
+	if characters[0].(map[string]any)["body"] != "male" || characters[1].(map[string]any)["body"] != "female" {
+		t.Fatalf("character list body mismatch: %s", listed.Raw)
 	}
 
 	// Another account cannot enter someone else's character.
@@ -239,7 +251,8 @@ func TestAccountRealmAPITicketsAndReconnect(t *testing.T) {
 	}
 	ticket := issued.Body["ticket"].(string)
 	wsPath := issued.Body["ws_path"].(string)
-	if len(ticket) != 64 || wsPath != "/world?slot=0" || issued.Body["instance_slot"].(float64) != 0 {
+	if len(ticket) != 64 || wsPath != "/world?slot=0" || issued.Body["instance_slot"].(float64) != 0 ||
+		issued.Body["character"].(map[string]any)["body"] != "male" {
 		t.Fatalf("unexpected ticket response: %s", issued.Raw)
 	}
 
@@ -283,7 +296,7 @@ func TestAccountRealmAPITicketsAndReconnect(t *testing.T) {
 		t.Fatalf("ticket join failed: %+v", firstReply)
 	}
 	if joined.Protocol != protocolVersion || joined.RealmID != testRealm || joined.MapID != mapID ||
-		joined.SelfID != characterID || joined.CharacterName != "守夜人甲" || joined.ResumeToken != "" ||
+		joined.SelfID != characterID || joined.CharacterName != "守夜人甲" || joined.Body != bodyMale || joined.ResumeToken != "" ||
 		joined.Generation != 1 || len(joined.Baseline.Players) != 1 || joined.Baseline.Players[0].Name != "守夜人甲" {
 		t.Fatalf("unexpected ticket welcome: %+v", joined)
 	}
@@ -392,7 +405,7 @@ func TestAccountCharacterSurvivesWorldStoreRestart(t *testing.T) {
 	}
 	characterID := newUUID()
 	spawn := position{X: 6.4, Z: 0}
-	if _, err := store.createCharacter(ctx, account.ID, testRealm, mapID, "重启行者", characterNameKey("重启行者"), characterID, spawn); err != nil {
+	if _, err := store.createCharacter(ctx, account.ID, testRealm, mapID, "重启行者", characterNameKey("重启行者"), characterID, bodyMale, spawn); err != nil {
 		t.Fatal(err)
 	}
 	// Seed durable account-owned progression so the ticket load path is checked

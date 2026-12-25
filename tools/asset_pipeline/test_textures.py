@@ -50,7 +50,7 @@ class TextureTests(unittest.TestCase):
                      for path in (REPO / "content/assets").glob("*.json")}
         self.assertEqual(set(specs), asset_ids)
         self.assertTrue({
-            "asset.waywatcher", "asset.moss_iron_spear", "asset.lost_moonspine", "asset.crown_moonspine",
+            "asset.waywatcher", "asset.waywatcher_female", "asset.moss_iron_spear", "asset.lost_moonspine", "asset.crown_moonspine",
             "asset.waygate_arch", "asset.feedback_pickup", "asset.ash_hound",
             "asset.barkkin", "asset.crown_lord",
         }.issubset(set(specs)))

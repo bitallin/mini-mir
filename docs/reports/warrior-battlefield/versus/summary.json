@@ -1,0 +1,562 @@
+{
+  "result": "pass",
+  "boss_home": "-18,-24",
+  "boss_checkpoint": {
+    "state": {
+      "x": -18,
+      "z": -24,
+      "hp": 1900,
+      "id": "actor.boss_ash_alpha.0",
+      "state": "idle",
+      "max_hp": 1900,
+      "template": "monster.ash_hound_alpha"
+    },
+    "home": [
+      -18,
+      -24
+    ]
+  },
+  "boss": {
+    "a": {
+      "approach": {
+        "closed": true,
+        "from": [
+          -15.47,
+          -20.4
+        ],
+        "to": [
+          -15.81,
+          -20.89
+        ]
+      },
+      "boss": {
+        "id": "actor.boss_ash_alpha.0",
+        "initial_hp": 1900,
+        "max_hp": 1900,
+        "start_position": [
+          -17.9648105669105,
+          -23.787899307406
+        ],
+        "template": "monster.ash_hound_alpha"
+      },
+      "feel": {
+        "afterimages": 14,
+        "combo_actions": [],
+        "hitstop": 11,
+        "impacts": 12,
+        "skill_actions": [
+          "skill_wild_charge",
+          "skill_fire_sword",
+          "skill_sun_chase",
+          "skill_wild_charge",
+          "skill_fire_sword",
+          "skill_sky_cleave",
+          "skill_sun_chase",
+          "skill_half_moon",
+          "skill_sky_cleave",
+          "skill_pierce_thrust",
+          "skill_flame_wheel",
+          "skill_half_moon"
+        ],
+        "spatial_audio": 18,
+        "trail_delays": [
+          0.04,
+          0.0,
+          0.67,
+          0.04,
+          0.0,
+          0.61,
+          0.67,
+          0.47,
+          0.61,
+          0.34,
+          0.23,
+          0.47
+        ],
+        "trails": 12
+      },
+      "fight": {
+        "cast_order": [
+          "skill.fire_sword",
+          "skill.sun_chase",
+          "skill.sky_cleave",
+          "skill.half_moon",
+          "skill.pierce_thrust",
+          "skill.flame_wheel"
+        ],
+        "contributors": [
+          "战bossac10e",
+          "战bossb0720"
+        ],
+        "death": {
+          "kind": "death",
+          "source": "actor.boss_ash_alpha.0",
+          "target": "32b9927e-a248-4c27-b9fd-7dd82c20f4a4",
+          "tick": 397
+        },
+        "enrage": {
+          "kind": "enrage",
+          "source": "actor.boss_ash_alpha.0",
+          "tick": 343
+        },
+        "own_hits": 5,
+        "own_skill_hits": 5,
+        "seconds": 7.18
+      },
+      "flank_bearing": [
+        0.59,
+        0.81
+      ],
+      "frames": {
+        "avg_fps": 14.0,
+        "avg_ms": 71.63,
+        "count": 123,
+        "max_ms": 144.58,
+        "p50_ms": 67.55,
+        "p95_ms": 103.5,
+        "p99_ms": 141.67,
+        "peak_draw_calls": 557,
+        "peak_objects": 1085,
+        "peak_primitives": 142054
+      },
+      "interrupt": {
+        "stun": {
+          "duration_ticks": 20,
+          "skill": "skill.wild_charge",
+          "target": "actor.boss_ash_alpha.0",
+          "tick": 258
+        },
+        "swing": {
+          "amount": 73,
+          "skill": "skill.wild_charge",
+          "target": "actor.boss_ash_alpha.0",
+          "tick": 250
+        }
+      },
+      "interrupt_requested": true,
+      "peer_actor": {
+        "asset_id": "asset.waywatcher_female",
+        "body": "female",
+        "current_action": "",
+        "has_combat_idle": true,
+        "has_revive": true,
+        "has_run": true,
+        "height_m": 1.66
+      },
+      "peer_id": "32b9927e-a248-4c27-b9fd-7dd82c20f4a4",
+      "self_actor": {
+        "asset_id": "asset.waywatcher",
+        "body": "male",
+        "current_action": "",
+        "has_combat_idle": true,
+        "has_revive": true,
+        "has_run": true,
+        "height_m": 1.66
+      },
+      "shots": [
+        "boss_a_boss_start",
+        "boss_a_boss_telegraph",
+        "boss_a_boss_interrupt",
+        "boss_a_boss_enrage",
+        "boss_a_boss_death"
+      ],
+      "telegraph": {
+        "attack_count": 0,
+        "radius_m": 2.8,
+        "shape": "cone",
+        "warning": 1,
+        "warning_total": 20
+      }
+    },
+    "b": {
+      "approach": {
+        "closed": true,
+        "from": [
+          -17.27,
+          -19.6
+        ],
+        "to": [
+          -17.06,
+          -20.58
+        ]
+      },
+      "boss": {
+        "id": "actor.boss_ash_alpha.0",
+        "initial_hp": 1900,
+        "max_hp": 1900,
+        "start_position": [
+          -16.944915311594,
+          -22.4029033983208
+        ],
+        "template": "monster.ash_hound_alpha"
+      },
+      "feel": {
+        "afterimages": 12,
+        "combo_actions": [],
+        "hitstop": 9,
+        "impacts": 12,
+        "skill_actions": [
+          "skill_wild_charge",
+          "skill_fire_sword",
+          "skill_sun_chase",
+          "skill_wild_charge",
+          "skill_fire_sword",
+          "skill_sky_cleave",
+          "skill_sun_chase",
+          "skill_half_moon",
+          "skill_sky_cleave",
+          "skill_pierce_thrust",
+          "skill_flame_wheel",
+          "skill_half_moon"
+        ],
+        "spatial_audio": 24,
+        "trail_delays": [
+          0.04,
+          0.0,
+          0.67,
+          0.04,
+          0.0,
+          0.61,
+          0.67,
+          0.47,
+          0.61,
+          0.34,
+          0.23,
+          0.47
+        ],
+        "trails": 12
+      },
+      "fight": {
+        "cast_order": [
+          "skill.fire_sword",
+          "skill.sun_chase",
+          "skill.sky_cleave",
+          "skill.half_moon"
+        ],
+        "contributors": [
+          "战bossac10e",
+          "战bossb0720"
+        ],
+        "death": {
+          "kind": "death",
+          "source": "actor.boss_ash_alpha.0",
+          "target": "32b9927e-a248-4c27-b9fd-7dd82c20f4a4",
+          "tick": 397
+        },
+        "enrage": {
+          "kind": "enrage",
+          "source": "actor.boss_ash_alpha.0",
+          "tick": 343
+        },
+        "own_hits": 3,
+        "own_skill_hits": 3,
+        "seconds": 4.97
+      },
+      "flank_bearing": [
+        -0.12,
+        0.99
+      ],
+      "frames": {
+        "avg_fps": 15.3,
+        "avg_ms": 65.15,
+        "count": 132,
+        "max_ms": 142.99,
+        "p50_ms": 60.41,
+        "p95_ms": 94.13,
+        "p99_ms": 141.49,
+        "peak_draw_calls": 555,
+        "peak_objects": 1069,
+        "peak_primitives": 140752
+      },
+      "interrupt": {
+        "stun": {
+          "duration_ticks": 20,
+          "skill": "skill.wild_charge",
+          "target": "actor.boss_ash_alpha.0",
+          "tick": 299
+        },
+        "swing": {
+          "amount": 73,
+          "skill": "skill.wild_charge",
+          "target": "actor.boss_ash_alpha.0",
+          "tick": 291
+        }
+      },
+      "interrupt_requested": true,
+      "peer_actor": {
+        "asset_id": "asset.waywatcher",
+        "body": "male",
+        "current_action": "idle",
+        "has_combat_idle": true,
+        "has_revive": true,
+        "has_run": true,
+        "height_m": 1.66
+      },
+      "peer_id": "2c44729d-f24d-442a-806f-51949695b1cd",
+      "self_actor": {
+        "asset_id": "asset.waywatcher_female",
+        "body": "female",
+        "current_action": "idle",
+        "has_combat_idle": true,
+        "has_revive": true,
+        "has_run": true,
+        "height_m": 1.66
+      },
+      "shots": [
+        "boss_b_boss_start",
+        "boss_b_boss_telegraph",
+        "boss_b_boss_interrupt",
+        "boss_b_boss_enrage",
+        "boss_b_boss_death"
+      ],
+      "telegraph": {
+        "attack_count": 0,
+        "radius_m": 2.8,
+        "shape": "cone",
+        "warning": 20,
+        "warning_total": 20
+      }
+    }
+  },
+  "pvp": {
+    "a": {
+      "duel": {
+        "death": {
+          "source": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+          "target": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+          "tick": 597
+        },
+        "finished": {
+          "reason": "finished",
+          "source": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+          "target": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+          "tick": 597
+        },
+        "hits": 1
+      },
+      "feel": {
+        "afterimages": 0,
+        "combo_actions": [
+          "attack_combo_a",
+          "attack_combo_a"
+        ],
+        "hitstop": 2,
+        "impacts": 3,
+        "skill_actions": [],
+        "spatial_audio": 4,
+        "trail_delays": [
+          0.04,
+          0.04
+        ],
+        "trails": 2
+      },
+      "frames": {
+        "avg_fps": 14.6,
+        "avg_ms": 68.53,
+        "count": 64,
+        "max_ms": 150.0,
+        "p50_ms": 57.77,
+        "p95_ms": 140.93,
+        "p99_ms": 146.13,
+        "peak_draw_calls": 545,
+        "peak_objects": 829,
+        "peak_primitives": 130220
+      },
+      "free_hit": {
+        "hit": {
+          "amount": 92,
+          "crit": false,
+          "source": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+          "target": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+          "tick": 555
+        },
+        "peer_hp_after": 90,
+        "peer_hp_before": 214
+      },
+      "peer_actor": {
+        "asset_id": "asset.waywatcher_female",
+        "body": "female",
+        "current_action": "idle",
+        "has_combat_idle": true,
+        "has_revive": true,
+        "has_run": true,
+        "height_m": 1.66
+      },
+      "peer_id": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+      "self_actor": {
+        "asset_id": "asset.waywatcher",
+        "body": "male",
+        "current_action": "idle",
+        "has_combat_idle": true,
+        "has_revive": true,
+        "has_run": true,
+        "height_m": 1.66
+      },
+      "shots": [
+        "pvp_a_pvp_start",
+        "pvp_a_pvp_pk",
+        "pvp_a_pvp_free_hit",
+        "pvp_a_pvp_duel_start",
+        "pvp_a_pvp_hit",
+        "pvp_a_pvp_duel_finished"
+      ]
+    },
+    "b": {
+      "feel": {
+        "afterimages": 0,
+        "combo_actions": [
+          "attack_combo_a",
+          "attack_combo_a"
+        ],
+        "hitstop": 3,
+        "impacts": 3,
+        "skill_actions": [],
+        "spatial_audio": 5,
+        "trail_delays": [
+          0.04,
+          0.04
+        ],
+        "trails": 2
+      },
+      "frames": {
+        "avg_fps": 16.7,
+        "avg_ms": 60.0,
+        "count": 115,
+        "max_ms": 149.07,
+        "p50_ms": 51.75,
+        "p95_ms": 128.83,
+        "p99_ms": 143.61,
+        "peak_draw_calls": 548,
+        "peak_objects": 880,
+        "peak_primitives": 130896
+      },
+      "free_hit_received": {
+        "amount": 92,
+        "crit": false,
+        "source": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+        "target": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+        "tick": 555
+      },
+      "peer_actor": {
+        "asset_id": "asset.waywatcher",
+        "body": "male",
+        "current_action": "",
+        "has_combat_idle": true,
+        "has_revive": true,
+        "has_run": true,
+        "height_m": 1.66
+      },
+      "peer_id": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+      "respawn": {
+        "actor": {
+          "asset_id": "asset.waywatcher_female",
+          "body": "female",
+          "current_action": "revive",
+          "has_combat_idle": true,
+          "has_revive": true,
+          "has_run": true,
+          "height_m": 1.66
+        },
+        "respawn": {
+          "source": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+          "tick": 656
+        },
+        "ticks_dead": 59
+      },
+      "self_actor": {
+        "asset_id": "asset.waywatcher_female",
+        "body": "female",
+        "current_action": "",
+        "has_combat_idle": true,
+        "has_revive": true,
+        "has_run": true,
+        "height_m": 1.66
+      },
+      "shots": [
+        "pvp_b_pvp_start",
+        "pvp_b_pvp_pk",
+        "pvp_b_pvp_free_hit",
+        "pvp_b_pvp_duel_start",
+        "pvp_b_pvp_death",
+        "pvp_b_pvp_respawn"
+      ]
+    }
+  },
+  "free_hit": {
+    "hit": {
+      "amount": 92,
+      "crit": false,
+      "source": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+      "target": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+      "tick": 555
+    },
+    "peer_hp_after": 90,
+    "peer_hp_before": 214
+  },
+  "duel": {
+    "death": {
+      "source": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+      "target": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+      "tick": 597
+    },
+    "finished": {
+      "reason": "finished",
+      "source": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+      "target": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+      "tick": 597
+    },
+    "hits": 1
+  },
+  "respawn": {
+    "actor": {
+      "asset_id": "asset.waywatcher_female",
+      "body": "female",
+      "current_action": "revive",
+      "has_combat_idle": true,
+      "has_revive": true,
+      "has_run": true,
+      "height_m": 1.66
+    },
+    "respawn": {
+      "source": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+      "tick": 656
+    },
+    "ticks_dead": 59
+  },
+  "shots": [
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/boss_a_boss_start.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/boss_a_boss_telegraph.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/boss_a_boss_interrupt.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/boss_a_boss_enrage.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/boss_a_boss_death.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/boss_b_boss_start.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/boss_b_boss_telegraph.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/boss_b_boss_interrupt.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/boss_b_boss_enrage.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/boss_b_boss_death.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/pvp_a_pvp_start.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/pvp_a_pvp_pk.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/pvp_a_pvp_free_hit.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/pvp_a_pvp_duel_start.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/pvp_a_pvp_hit.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/pvp_a_pvp_duel_finished.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/pvp_b_pvp_start.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/pvp_b_pvp_pk.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/pvp_b_pvp_free_hit.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/pvp_b_pvp_duel_start.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/pvp_b_pvp_death.png",
+    "/data/nlp/ligen/mini-legend/build/warrior-versus-run/shots/pvp_b_pvp_respawn.png"
+  ],
+  "environment": {
+    "timestamp_utc": "2026-12-24T13:39:17+00:00",
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "server": "build/bin/mini-legend-server",
+    "content": "/data/nlp/ligen/mini-legend/build/server-content/maps.json",
+    "python": "3.11.15",
+    "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+    "kernel": "3.10.0-1160.95.1.el7.x86_64",
+    "cpu_count": 128,
+    "display": ":99",
+    "renderer": "Godot gl_compatibility under Xvfb (Mesa llvmpipe software rasterizer); two clients share one Xvfb display"
+  }
+}

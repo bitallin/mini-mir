@@ -64,7 +64,8 @@ INITIAL_SHOTS = [
     "00_city_start", "01_skills_initial", "02_skill_toggle_detail", "03_skill_fire_sword_locked",
     "04_skills_learned_quickbar", "05_trance_on", "06_half_moon_vfx", "07_pierce_vfx",
     "08_wild_charge_dash", "09_wild_charge_impact", "10_fire_blade_aura", "11_fire_blade_burst",
-    "12_sky_cleave_vfx", "13_sun_chase_vfx", "14_city_skills_final", "15_city_final",
+    "12_sky_cleave_vfx", "13_sun_chase_vfx", "13b_combo_finisher", "14_city_skills_final",
+    "15_city_final",
 ]
 RESUME_SHOTS = [
     "30_resumed_world", "31_resumed_skills", "32_resumed_toggle_off", "33_resumed_toggle_on",
@@ -286,6 +287,33 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
     pierce = initial.get("pierce", {})
     require(int(pierce.get("swing", {}).get("amount", 0)) > 0 and pierce.get("hit", {}).get("skill") == "skill.pierce_thrust",
             f"pierce evidence mismatch: {pierce}")
+    combo = initial.get("combo", {})
+    require(len(combo.get("swings", [])) == 3, f"basic combo swings missing: {combo}")
+    combo_actions = combo.get("actions", [])
+    for action in ["attack_combo_a", "attack_combo_b", "attack_combo_c"]:
+        require(action in combo_actions, f"basic combo animation {action} missing: {combo_actions}")
+    buffered = initial.get("buffer_follow_up", {})
+    require(buffered.get("second", {}).get("skill") == "skill.pierce_thrust",
+            f"buffered follow-up swing missing: {buffered}")
+    require(int(buffered.get("hit", {}).get("tick", 0)) > 0, f"buffered setup impact missing: {buffered}")
+    require(int(buffered.get("saved_ticks", 0)) >= 1, f"buffered follow-up did not cut recovery: {buffered}")
+    for action in ["skill_half_moon", "skill_pierce_thrust"]:
+        require(action in buffered.get("actions", []), f"buffered follow-up animation {action} missing: {buffered.get('actions')}")
+    feel = initial.get("feel", {})
+    require(int(feel.get("hitstop", 0)) > 0, f"hit-stop never requested: {feel}")
+    require(int(feel.get("trails", 0)) > 0, f"3D weapon trails never spawned: {feel}")
+    require(int(feel.get("impacts", 0)) > 0, f"impact flashes never spawned: {feel}")
+    require(int(feel.get("afterimages", 0)) > 0, f"afterimages never spawned: {feel}")
+    require(len(feel.get("trail_delays", [])) > 0, f"trail timing samples missing: {feel}")
+    for action in ["attack_combo_a", "attack_combo_b", "attack_combo_c"]:
+        require(action in feel.get("combo_actions", []), f"feel log missing {action}: {feel.get('combo_actions')}")
+    skill_actions = set(feel.get("skill_actions", []))
+    required_skill_actions = {
+        "skill_flame_wheel", "skill_half_moon", "skill_pierce_thrust", "skill_fire_sword",
+        "skill_wild_charge", "skill_sky_cleave", "skill_sun_chase",
+    }
+    missing_actions = sorted(required_skill_actions - skill_actions)
+    require(not missing_actions, f"feel log missing skill clips: {missing_actions} (seen {sorted(skill_actions)})")
     proc = initial.get("slaughter_proc", {})
     require(proc.get("skill") == "skill.slaughter_sword" and proc.get("reason") == "proc" and int(proc.get("amount", 0)) > 0,
             f"slaughter proc evidence mismatch: {proc}")

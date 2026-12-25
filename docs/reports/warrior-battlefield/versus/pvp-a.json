@@ -1,0 +1,95 @@
+{
+  "errors": [],
+  "notes": {
+    "duel": {
+      "death": {
+        "source": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+        "target": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+        "tick": 597
+      },
+      "finished": {
+        "reason": "finished",
+        "source": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+        "target": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+        "tick": 597
+      },
+      "hits": 1
+    },
+    "feel": {
+      "afterimages": 0,
+      "combo_actions": [
+        "attack_combo_a",
+        "attack_combo_a"
+      ],
+      "hitstop": 2,
+      "impacts": 3,
+      "skill_actions": [],
+      "spatial_audio": 4,
+      "trail_delays": [
+        0.04,
+        0.04
+      ],
+      "trails": 2
+    },
+    "frames": {
+      "avg_fps": 14.6,
+      "avg_ms": 68.53,
+      "count": 64,
+      "max_ms": 150.0,
+      "p50_ms": 57.77,
+      "p95_ms": 140.93,
+      "p99_ms": 146.13,
+      "peak_draw_calls": 545,
+      "peak_objects": 829,
+      "peak_primitives": 130220
+    },
+    "free_hit": {
+      "hit": {
+        "amount": 92,
+        "crit": false,
+        "source": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+        "target": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+        "tick": 555
+      },
+      "peer_hp_after": 90,
+      "peer_hp_before": 214
+    },
+    "peer_actor": {
+      "asset_id": "asset.waywatcher_female",
+      "body": "female",
+      "current_action": "idle",
+      "has_combat_idle": true,
+      "has_revive": true,
+      "has_run": true,
+      "height_m": 1.66
+    },
+    "peer_id": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+    "self_actor": {
+      "asset_id": "asset.waywatcher",
+      "body": "male",
+      "current_action": "idle",
+      "has_combat_idle": true,
+      "has_revive": true,
+      "has_run": true,
+      "height_m": 1.66
+    },
+    "shots": [
+      "pvp_a_pvp_start",
+      "pvp_a_pvp_pk",
+      "pvp_a_pvp_free_hit",
+      "pvp_a_pvp_duel_start",
+      "pvp_a_pvp_hit",
+      "pvp_a_pvp_duel_finished"
+    ]
+  },
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass"
+}

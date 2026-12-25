@@ -218,6 +218,7 @@ type welcome struct {
 	Bounds        [2]float64   `json:"bounds_m"`
 	SelfID        string       `json:"self_id"`
 	CharacterName string       `json:"character_name,omitempty"`
+	Body          string       `json:"body,omitempty"`
 	InstanceSlot  int          `json:"instance_slot"`
 	Generation    uint64       `json:"generation"`
 	ResumeToken   string       `json:"resume_token,omitempty"`
@@ -236,6 +237,7 @@ type peer struct {
 
 type player struct {
 	position
+	body               string
 	hubKey             string
 	connection         *peer
 	generation         uint64
@@ -331,7 +333,7 @@ func (w *instance) attachWelcome(current *player, token string, now time.Time) w
 	return welcome{
 		Type: "welcome", Protocol: protocolVersion, RealmID: w.realmLabel(), MapID: w.mapID,
 		Bounds: w.layout.Bounds, SelfID: current.ID, CharacterName: current.Name,
-		InstanceSlot: w.slot, Generation: current.generation, ResumeToken: token,
+		Body: normalizeBody(current.body), InstanceSlot: w.slot, Generation: current.generation, ResumeToken: token,
 		Baseline: w.snapshotFor(current), Bulletin: w.bulletinAt(now),
 	}
 }
@@ -343,7 +345,8 @@ func (w *instance) attachStored(p *peer, token string, record storedPlayer, now 
 		if len(w.players) >= maxWorldSessions {
 			return welcome{}, "world_full"
 		}
-		current = &player{position: record.position, saved: record.position, revision: record.revision, hubKey: "legacy:" + record.ID}
+		current = &player{position: record.position, body: normalizeBody(record.Body), saved: record.position,
+			revision: record.revision, hubKey: "legacy:" + record.ID}
 		if current.Name == "" {
 			current.Name = record.Name
 		}
@@ -398,7 +401,8 @@ func (w *instance) attachTicket(p *peer, key string, info ticketInfo, record sto
 		if record.Name == "" {
 			record.Name = info.CharacterName
 		}
-		current = &player{position: record.position, saved: record.position, revision: record.revision, hubKey: info.CharacterID}
+		current = &player{position: record.position, body: normalizeBody(record.Body), saved: record.position,
+			revision: record.revision, hubKey: info.CharacterID}
 		current.Name = record.Name
 		if w.growth != nil {
 			if err := w.growth.restoreProgress(current, record.Progress); err != nil {
@@ -418,10 +422,15 @@ func (w *instance) attachTicket(p *peer, key string, info ticketInfo, record sto
 		}
 		w.players[key] = current
 		w.notePlayerAdded(current)
-	} else if current.Name == "" {
-		current.Name = record.Name
+	} else {
 		if current.Name == "" {
-			current.Name = info.CharacterName
+			current.Name = record.Name
+			if current.Name == "" {
+				current.Name = info.CharacterName
+			}
+		}
+		if current.body == "" {
+			current.body = normalizeBody(record.Body)
 		}
 	}
 	if current.saveFailed {
@@ -488,7 +497,7 @@ func (w *instance) attachWithCreation(p *peer, token string, createIfMissing boo
 		w.nextID++
 		// Spread neighboring test clients around the content-defined spawn.
 		offset := float64((w.nextID-1)%5) * 0.9
-		current = &player{position: position{
+		current = &player{body: bodyMale, position: position{
 			ID: strconv.FormatUint(w.nextID, 10),
 			X:  clamp(w.layout.Spawn[0]+offset, w.layout.Bounds[0]/2),
 			Z:  w.layout.Spawn[1],

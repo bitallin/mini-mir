@@ -1539,6 +1539,12 @@ func _accept_growth(raw: Variant) -> Dictionary:
 				return {}
 			if bool(toggle_value):
 				toggles[toggle_id] = true
+	var body := "male"
+	if growth.has("body"):
+		var raw_body: Variant = growth.get("body")
+		if not raw_body is String or not (String(raw_body) in ["male", "female"]):
+			return {}
+		body = String(raw_body)
 	return {
 		"level": level, "xp": xp, "xp_next": xp_next, "attack": attack,
 		"defense": defense, "max_hp": max_hp, "max_mp": max_mp, "equipped": equipped,
@@ -1549,6 +1555,7 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		"talent_points": talent_points, "talent_points_total": talent_points_total,
 		"fashion": fashion, "fashion_show": fashion_show, "guild": guild,
 		"pk_mode": pk_mode, "pk_value": pk_value, "artifact": artifact, "toggles": toggles,
+		"body": body,
 	}
 
 
@@ -1594,7 +1601,13 @@ func _accept_growth_brief(raw: Variant) -> Dictionary:
 		if not raw_pk_mode is String or not (String(raw_pk_mode) in ["peace", "free"]):
 			return {}
 		pk_mode = String(raw_pk_mode)
-	return {"level": level, "item": item, "gear": gear, "title": title, "guild": guild, "pk_mode": pk_mode}
+	var body := "male"
+	if growth.has("body"):
+		var raw_body: Variant = growth.get("body")
+		if not raw_body is String or not (String(raw_body) in ["male", "female"]):
+			return {}
+		body = String(raw_body)
+	return {"level": level, "item": item, "gear": gear, "title": title, "guild": guild, "pk_mode": pk_mode, "body": body}
 
 func _retry(now: int) -> void:
 	_socket = null

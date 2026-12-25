@@ -21,7 +21,7 @@
     "status": "pending",
     "reviewer": null,
     "date": null,
-    "notes": "Phase 2.3 守门人样板：24 骨骼、六动作、三档武器挂点与 256² 贴图/LOD 链；美术评审待签收"
+    "notes": "2026-12-24 守门人：24 骨骼、三档武器挂点、256² 贴图/LOD 链；25 条动作（基础/战斗待机/走跑/转向/受击/击退/眩晕/死亡/复活/交互/三连击/10 主动技能）；男性基准骨架，美术评审待签收"
   },
   "preview": "docs/reports/phase-2/assets/weapon-tiers.png",
   "import": {

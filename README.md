@@ -19,6 +19,10 @@ Phase 0 已验收，Phase 1 已验证双人联机移动和重连。Phase 2 工�
 
 **战士职业技能体系（Warrior Class Combat Kit）规划内工程于 2026-12-24 完成**：在既有 Go 20 Hz 权威、协议 2、PostgreSQL Schema v8 与 Godot 4.7.2 上交付 13 技能/9 Buff-Debuff（含攻杀剑术、战意、半月弯刀、刺杀剑术、烈火剑法、野蛮冲撞、开天斩、逐日剑法 8 个新技能），独立 `skill_runtime.go` 数据驱动几何/冲刺/眩晕打断/破甲日灼/附刃引爆/保底触发，协议 2 加法 `skill_toggle`/`skill_proc`/`stun`/`growth.toggles`，角色面板双列 13 技能与开关/快捷栏，原创图标/VFX 着色器/程序化音效与真实 PostgreSQL/Go/Godot 端到端验收；详见[战士技能设计](docs/design/features/warrior/design.md)与[实现验收报告](docs/reports/WARRIOR_COMBAT_KIT.md)。
 
+**战士动作战斗与打击感于 2026-12-24 完成（规划内工程）**：正式角色 `asset.waywatcher` 扩展至 20 条原创程序化动作片段（三连击 a/b/c、受击/眩晕与 10 个主动技能，30 fps，片段时长=服务端施放窗口，GLB 792,360 B < 1 MiB）；服务端权威实现 6 Tick 最后窗口输入缓冲 + 命中后 2 Tick 后摇取消（无协议/数据库迁移，死亡/眩晕/断线/复活/恢复清空，提前按键仍 `casting` 拒绝）；客户端新增 `combat_feel.gd` 参数表、3D 武器拖尾/命中闪光/残影着色器、10 声部 `AudioStreamPlayer3D` 空间音频、hit-stop、镜头轻推、暴击浮字、三连击与链式施放动画切换，低档关闭残影并降级粒子/噪声/闪光。真实 PostgreSQL 16 + Go + Godot 端到端 PASS 134.96 s（21 标准 + 4 低档 960×540 截图，初始 P50/P95/P99 52.52/78.30/113.90 ms、峰值 615 draw calls/138,761 图元，llvmpipe 基线）；无头 `combat_feel_smoke.gd`、动作/特效预览与 Go/内容/资产/角色 e2e 回归通过。详见[战士设计](docs/design/features/warrior/design.md)与[动作战斗验收报告](docs/reports/WARRIOR_ACTION_COMBAT.md)。
+
+**战士双体型、动作状态机与 Boss/PvP 实战于 2026-12-24 完成（规划内工程）**：新增同拓扑 24 骨骼女性正式资产 `asset.waywatcher_female`（守月人，青黛披风/发辫/独立色板与全武器挂点），由规范源骨架按 Blender 姿态矩阵增量重定向并逐片段回检（男女各 25 条 30 fps 动作，新增 `combat_idle/run/turn/knockback/revive`）；客户端接入移动→奔跑、战斗待机、原地转向、重击/普通受击、复活与怪物受击表现；角色创建新增体型选择并随迁移 009 `characters.body`（Schema v9，默认男性）持久化与全链路严格同步；新增 `make warrior-versus-e2e`（`tools/warrior/versus_check.py`）以真实 PostgreSQL 16 + Go + 双渲染客户端验证 Boss 预警/冲撞打断/六技能轮转/狂怒/贡献/击杀与 PvP 开放 PK/决斗/复活，PASS 34.81 s / 22 张截图；主流程 `tools/warrior/check.py` PASS 136.2 s（初始 121.8 s、恢复 7.2 s、低档 pass；初始 P50/P95 51.52/72.22 ms、峰值 615 calls）。详见[战士设计](docs/design/features/warrior/design.md)与[双体型/Boss/PvP 验收报告](docs/reports/WARRIOR_RIGS_AND_VERSUS.md)。
+
 [布局基准](docs/reports/phase-2/nightfall/hud.png) · [三职业实战](docs/reports/phase-2/unified/frost.png) · [美术规范](docs/design/ART_DIRECTION.md)
 
 ## 本地运行
@@ -51,7 +55,7 @@ make check
 | `make phase4-check` | 运行 Phase 4 无设备本地门禁：`client-check`、48 项内容/音频测试、Go 竞态+vet、旧双客户端回归、`combat-check`、`growth-check` 与 `persistence-check`，日志写入 `build/ci/phase4-check.log`；[评审与证据](docs/reports/PHASE_4_GROWTH.md) |
 | `make combat-check` | 运行 Phase 3 正式世界战斗回归：9 组 HUD 布局/触控/选敌、单人完整循环、双人共享怪物、手动锁定目标、TCP 切断续接、Xvfb 两档 960×540 截图与帧时采样；输出 `build/combat/result.json` 与 `build/combat/visual-*/shots/`；`COMBAT_ARGS=--no-visual` 可跳过窗口截图 |
 | `make phase3-check` | 运行 Phase 3 无设备本地门禁：`client-check`、48 项内容/音频测试、Go 竞态+vet、旧双客户端回归、`combat-check`（含 `target` 场景与锁定截图断言），日志写入 `build/ci/phase3-check.log`；[评审与证据](docs/reports/PHASE_3_COMBAT.md) |
-| `make content` | 由 `content/assets`、`content/maps` 与 `production/art` 参数重建全部已注册资产（当前 57 件）与地图 GLB（当前 19 张，含第一大陆 17 张）、小地图/样式，校验并编译客户端及服务端内容视图，并同步运行时音频 |
+| `make content` | 由 `content/assets`、`content/maps` 与 `production/art` 参数重建全部已注册资产（当前 73 件）与地图 GLB（当前 19 张，含第一大陆 17 张）、小地图/样式，校验并编译客户端及服务端内容视图，并同步运行时音频 |
 | `make phase2-assets` | 重新生成 9 件夜幕正式感资产（GLB、显式 LOD1、256² 程序化贴图、清单）并暂存发布；[2.2 资产链](docs/reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md) |
 | `make phase2-asset-test` | 运行资产管线 37 项测试（清单/失败路径、程序化纹理、Blender 生成器、战士原型来源/契约/确定性） |
 | `make warrior-prototype` | 构建独立战士原型（CC0 Quaternius 基础体/动作库 + 原创铠甲弯刀），运行 Godot 契约检查、非法参数失败路径并实拍 16 张 960×540 截图/三张拼图；需 `xvfb-run`；[原型评审](docs/reports/WARRIOR_PROTOTYPE.md) |
@@ -64,7 +68,7 @@ make check
 | `make client-run` | 导入资源并打开桌面技术预览 |
 | `xvfb-run -a make preview` | 输出固定相机 PNG 到 `build/preview/gl_compatibility/` |
 | `xvfb-run -a make preview RENDERER=mobile` | 使用支持 Vulkan 的环境生成 Mobile 对照图 |
-| `make server-run` | 启动 Go 区服/地图实例，默认监听 `127.0.0.1:8080`，默认地图 `MAP_ID=map.nightfall_ashroad`（可用 `MAP_ID=map.crown_sanctum` 启动第二张地图；`MAP_ID=map.phase0_fixture` 可切回旧测试图）。可追加 `SERVER_ARGS` 或直接运行二进制参数 `-instances N`（1–8 地图槽位）、`-maps`、`-realm-id`、`-realm-name`、`-realm-status open|maintenance`；默认拒绝非回环监听，内网/容器试玩时显式加 `-allow-remote` 并配合 `-api-base http://<主机>:<端口>` 声明客户端可达地址。设置 `DATABASE_URL` 后启用 PostgreSQL 持久化（自动迁移至 Schema v8），检查点同步保存玩家位置/战斗/成长进度/任务状态、地面掉落与领取记录、地图检查点与转图/BOSS/决斗结算审计，账号/会话/票据/角色归属/区服目录/公告/活动窗口/运营账号与审计一并持久化，进程重启后恢复；`-api-base` 可声明目录中公网接入地址 |
+| `make server-run` | 启动 Go 区服/地图实例，默认监听 `127.0.0.1:8080`，默认地图 `MAP_ID=map.nightfall_ashroad`（可用 `MAP_ID=map.crown_sanctum` 启动第二张地图；`MAP_ID=map.phase0_fixture` 可切回旧测试图）。可追加 `SERVER_ARGS` 或直接运行二进制参数 `-instances N`（1–8 地图槽位）、`-maps`、`-realm-id`、`-realm-name`、`-realm-status open|maintenance`；默认拒绝非回环监听，内网/容器试玩时显式加 `-allow-remote` 并配合 `-api-base http://<主机>:<端口>` 声明客户端可达地址。设置 `DATABASE_URL` 后启用 PostgreSQL 持久化（自动迁移至 Schema v9），检查点同步保存玩家位置/战斗/成长进度/任务状态、地面掉落与领取记录、地图检查点与转图/BOSS/决斗结算审计，账号/会话/票据/角色归属/区服目录/公告/活动窗口/运营账号与审计一并持久化，进程重启后恢复；`-api-base` 可声明目录中公网接入地址 |
 | `make client-online` | 打开同一地图的正式联机窗口（legacy 匿名/续接令牌入口，用于双人共享怪物/掉落归属/断线回归）。左下摇杆或 WASD/方向键移动，右下普攻或空格攻击（点按单次、按住连击、松开停止）；点选怪物、按 Tab 或点目标卡锁定/解除 7.5 m 内目标（再次点已锁定怪物也解除）；靠近掉落后按 F、点拾取按钮或点掉落标记拾取，按 B 打开行囊选择槽位并穿戴或两步确认丢弃 |
 | `make client-realm` | 打开账号/角色入口（`RealmEntry`），先运行 `make server-run`（可设 `DATABASE_URL` 启用 PostgreSQL 账号/存档）；目录有多个区服时显示区服选择行与公告提示，切换区服按 `api_base` 重载角色/公告；注册/登录后创建或选择角色进入世界，支持断线/服务重启自动票据续接与“返回角色”；世界内公告/活动通过 `bulletin` 推送与 HUD 活动条/公告横幅呈现。`REALM_SERVER_URL` 可修改默认 `http://127.0.0.1:8080` |
 | `curl --fail http://127.0.0.1:8080/healthz` | 读取进程健康状态 |
@@ -77,9 +81,12 @@ make check
 | `make postgres-check` | 在临时数据库中复验幂等事务和逻辑备份恢复 |
 | `make world-load` | 启动内存模式 Go 世界进程，默认以 24 个回环 WebSocket 会话各 10 Hz 输入采 15 s 负载，输出 Tick、快照、下行与 RSS 到 `build/world-load/world-load.json`；`WORLD_LOAD_ARGS="-sessions 12 -duration 5s"` 可调参；`-instances N -map map.nightfall_ashroad -pattern rotate|route|loop -accounts` 支持多槽位/账号票据/环线移动压测 |
 | `make world-load-postgres` | 以一次性 PostgreSQL 16 容器运行同一 24 会话负载，记录检查点队列/保存/总耗时并核对角色与检查点行数，输出 `build/world-load/world-load-postgres-24.json`；`POSTGRES_IMAGE` 可指定镜像；`make worldload-build` 后可运行 `build/bin/worldload` 支持 64 会话、多槽位、`-accounts` 票据与 `-pattern loop` 环线移动（`make realm-check` 已自动覆盖） |
-| `make warrior-check` | 运行战士专项检查：内容管线（含 13 技能/保底/图标确定性）与 Go `TestWarrior*` 11 项技能运行时测试 |
-| `make warrior-e2e` | 运行战士端到端验收：一次性 PostgreSQL 16 + 真实 Go + Godot 客户端，从真实 UI 学习/装配/实战攻杀、战意、半月、刺杀、冲撞、烈火、开天、逐日，验证 Buff/Debuff/眩晕/破甲/日灼/姿态与重启恢复，输出 `build/warrior/result.json`、20 张标准 + 4 张低档 960×540 截图与帧时/内存指标；需先用 `make content`/`make server-build` 准备内容与二进制（或直接调用 `tools/warrior/check.py`） |
-| `make warrior-fx-preview` | 渲染 11 例战士技能特效接触表与单张 PNG 到 `build/warrior-fx/`；需 `xvfb-run` |
+| `make warrior-check` | 运行战士专项检查：内容管线（含 13 技能/保底/图标确定性）、Go `TestWarrior*` 13 项（含动作缓冲/取消/中断 2 项）与无头 `combat_feel_smoke.gd` |
+| `make warrior-e2e` | 运行战士端到端验收：一次性 PostgreSQL 16 + 真实 Go + Godot 客户端，从真实 UI 学习/装配/实战攻杀、战意、半月、刺杀、冲撞、烈火、开天、逐日，验证 Buff/Debuff/眩晕/破甲/日灼/姿态、三连击、真实输入缓冲后摇取消、`feel` 计数与重启恢复，输出 `build/warrior/result.json`、21 张标准 + 4 张低档 960×540 截图与帧时/内存指标；需先用 `make content`/`make server-build` 准备内容与二进制（或直接调用 `tools/warrior/check.py`） |
+| `make warrior-versus-e2e` | 运行战士双客户端 Boss/PvP 端到端验收：一次性 PostgreSQL 16 + 真实 Go 全区服 + 两个渲染 Godot 客户端经 `RealmEntry` 建角（男/女）进入灰烬野外，侦察触发地图检查点定位随机 Boss 巢，验证侧翼/预警/`wild_charge` 打断眩晕 20 Tick/六技能轮转/半血狂怒/合作贡献/击杀，以及营地外自由 PK 命中、决斗邀请接受、决斗击杀、60 Tick 复活与 `revive` 片段；输出 `build/warrior-versus/result.json`、22 张 960×540 截图与帧时；需先 `make content`/`make server-build`（或直接调用 `tools/warrior/versus_check.py`） |
+| `make warrior-fx-preview` | 渲染 11 例战士技能地面特效接触表与单张 PNG 到 `build/warrior-fx/`；需 `xvfb-run` |
+| `make warrior-animation-preview` | 用真实 `waywatcher.glb` 与 `waywatcher_female.glb` 分别渲染 20 个采样动作片段 × 3 关键帧到 `build/anim-preview/male` 与 `build/anim-preview/female`（locomotion 新增 5 片段、三连击/受击/眩晕与 10 主动技能）；需 `xvfb-run` |
+| `make warrior-feel-preview` | 渲染 3D 武器拖尾（弧/线）、命中闪光与骨骼姿势残影 4 张 PNG 到 `build/feel-preview/`；需 `xvfb-run` |
 | `make check` | 运行内容、Godot、Go、双客户端、PostgreSQL 故障恢复和弱网回归 |
 | `tools/development/ci-check.sh` | 与 CI 相同的全量回归及 PostgreSQL 备份恢复检查，日志保存在 `build/ci/` |
 
@@ -120,5 +127,7 @@ make android-debug GODOT_BIN=/path/to/godot \
 - [Phase 8 区服与活动计划](docs/production/PHASE_8_PLAN.md) · [评审与实测](docs/reports/PHASE_8_REALMS_OPS.md) · [设备与人工验收清单](docs/reports/PHASE_8_DEVICE_CHECKLIST.md) · [实测回执](docs/reports/phase-8/result.json) · [区服与活动规则](docs/design/features/events/design.md)
 - [夜幕场景与渲染复测](docs/reports/PHASE_2_NIGHTFALL.md) · [战斗 HUD 验收](docs/reports/PHASE_2_HUD.md) · [2.2 资产链评审](docs/reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md) · [2.3 资产样板评审](docs/reports/PHASE_2_3_ASSET_REVIEW.md) · [2.4 灰烬古道地图评审](docs/reports/PHASE_2_4_MAP_REVIEW.md)
 - [战士职业技能体系设计](docs/design/features/warrior/design.md) · [战士职业技能体系实现验收](docs/reports/WARRIOR_COMBAT_KIT.md) · [战士实测回执](docs/reports/warrior/result.json) · [特效接触表](docs/reports/warrior/fx-preview/contact.png)
+- [战士动作战斗与打击感实现验收](docs/reports/WARRIOR_ACTION_COMBAT.md) · [动作战斗实测回执](docs/reports/warrior-action/result.json) · [动作接触表](docs/reports/warrior-action/animation-preview/sheet_basic.png) · [动作战斗截图](docs/reports/warrior-action/screenshots/13b_combo_finisher.png)
+- [战士双体型、动作状态机与 Boss/PvP 实战验收](docs/reports/WARRIOR_RIGS_AND_VERSUS.md) · [主流程实测回执](docs/reports/warrior-battlefield/e2e/result.json) · [Boss/PvP 实测回执](docs/reports/warrior-battlefield/versus/result.json) · [男女动作对比](docs/reports/warrior-battlefield/animation/rig_compare.png) · [PvP 复活截图](docs/reports/warrior-battlefield/versus/shots/pvp_b_pvp_respawn.png)
 - [战士原型与传奇默认挥刀对齐评审](docs/reports/WARRIOR_PROTOTYPE.md) · [开源来源与授权](production/art/prototypes/warrior/SOURCES.md)
 - [第一大陆 · 烬月大陆评审与实测](docs/reports/FIRST_CONTINENT.md) · [第一大陆内容清单](docs/reports/first-continent/continent-manifest.json) · [实测回执](docs/reports/first-continent/result.json)

@@ -3,6 +3,8 @@ extends Node3D
 # One articulated actor in the shared world: formal GLB, optional bone socket
 # attachment, imported animations and lightweight procedural hit recoil.
 
+const AFTERIMAGE_SHADER = preload("res://combat/combat_afterimage.gdshader")
+
 var asset_id := ""
 var model: Node3D
 var anim: AnimationPlayer
@@ -14,6 +16,7 @@ var recoil := 0.0
 var lunge_distance := 0.0
 var lunge_elapsed := 0.0
 var lunge_duration := 0.0
+var action_lock := 0.0
 var action_lengths: Dictionary = {}
 var weapon_asset := ""
 var weapon_attachment: BoneAttachment3D
@@ -42,12 +45,10 @@ func build(entries: Dictionary, asset: String, low: bool, material_cache: Dictio
 		anim = players[0] as AnimationPlayer
 		if anim != null:
 			anim.playback_default_blend_time = 0.08
-			for name in ["idle", "move"]:
+			for name in anim.get_animation_list():
 				if anim.has_animation(name):
-					anim.get_animation(name).loop_mode = Animation.LOOP_LINEAR
-			for name in ["attack", "hit", "death", "interact"]:
-				if anim.has_animation(name):
-					anim.get_animation(name).loop_mode = Animation.LOOP_NONE
+					var mode := Animation.LOOP_LINEAR if name in ["idle", "combat_idle", "move", "run"] else Animation.LOOP_NONE
+					anim.get_animation(name).loop_mode = mode
 	if low and shadow_material != null:
 		add_contact_shadow(self, Vector3(0, 0.025, 0), shadow_footprint, shadow_material)
 	return true
@@ -178,7 +179,7 @@ func has_action(action: String) -> bool:
 
 
 func play_loop(action: String, speed_scale := 1.0) -> void:
-	if anim == null or dead:
+	if anim == null or dead or action_lock > 0.0:
 		return
 	if not anim.has_animation(action):
 		return
@@ -196,6 +197,7 @@ func play_action(action: String, speed_scale := 1.0, restart := true) -> void:
 		return
 	if not anim.has_animation(action):
 		return
+	action_lock = 0.0
 	if not restart and current_action == action and anim.is_playing():
 		return
 	current_action = action
@@ -203,6 +205,62 @@ func play_action(action: String, speed_scale := 1.0, restart := true) -> void:
 	anim.play(action)
 	anim.seek(0.0, true)
 	anim.speed_scale = speed_scale
+
+
+# Short one-shot reaction (toggle stance, stun, flinch) that holds the idle /
+# move state machine for `hold_s` before locomotion resumes.
+func play_oneshot(action: String, speed_scale := 1.0, hold_s := -1.0) -> bool:
+	if anim == null or dead or not anim.has_animation(action):
+		return false
+	var length := anim.get_animation(action).length / maxf(0.05, speed_scale)
+	current_action = action
+	current_speed = speed_scale
+	anim.play(action)
+	anim.seek(0.0, true)
+	anim.speed_scale = speed_scale
+	action_lock = maxf(0.05, length if hold_s <= 0.0 else hold_s)
+	return true
+
+
+# Builds a translucent snapshot of the current skinned pose for dash / heavy
+# skill afterimages. The caller adds it to the stage and fades `material.alpha`.
+func create_afterimage(tint: Color) -> Dictionary:
+	if model == null or anim == null or dead:
+		return {}
+	var ghost := model.duplicate() as Node3D
+	if ghost == null:
+		return {}
+	var sources := model.find_children("*", "Skeleton3D", true, false)
+	var copies := ghost.find_children("*", "Skeleton3D", true, false)
+	for index in mini(sources.size(), copies.size()):
+		var source := sources[index] as Skeleton3D
+		var copy := copies[index] as Skeleton3D
+		if source == null or copy == null:
+			continue
+		for bone in mini(source.get_bone_count(), copy.get_bone_count()):
+			copy.set_bone_pose_position(bone, source.get_bone_pose_position(bone))
+			copy.set_bone_pose_rotation(bone, source.get_bone_pose_rotation(bone))
+			copy.set_bone_pose_scale(bone, source.get_bone_pose_scale(bone))
+	for child in ghost.find_children("*", "AnimationPlayer", true, false):
+		var player := child as AnimationPlayer
+		if player == null:
+			continue
+		player.stop()
+		var parent := player.get_parent()
+		if parent != null:
+			parent.remove_child(player)
+		player.queue_free()
+	var material := ShaderMaterial.new()
+	material.shader = AFTERIMAGE_SHADER
+	material.set_shader_parameter("tint", tint)
+	material.set_shader_parameter("alpha", 0.5)
+	for child in ghost.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		if mesh == null:
+			continue
+		mesh.material_override = material
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return {"node": ghost, "material": material}
 
 
 func play_death() -> void:
@@ -213,6 +271,7 @@ func play_death() -> void:
 	lunge_distance = 0.0
 	lunge_elapsed = 0.0
 	lunge_duration = 0.0
+	action_lock = 0.0
 	current_action = ""
 	if anim != null and anim.has_animation("death"):
 		anim.play("death")
@@ -227,6 +286,7 @@ func revive() -> void:
 	lunge_distance = 0.0
 	lunge_elapsed = 0.0
 	lunge_duration = 0.0
+	action_lock = 0.0
 	current_action = ""
 	if model != null:
 		model.rotation = Vector3.ZERO
@@ -255,6 +315,10 @@ func face(direction: Vector2, delta: float, rate := 16.0) -> void:
 
 
 func _process(delta: float) -> void:
+	if action_lock > 0.0:
+		action_lock = maxf(0.0, action_lock - delta)
+		if action_lock <= 0.0 and not dead:
+			current_action = ""
 	var had_recoil := recoil > 0.0
 	if had_recoil:
 		recoil = move_toward(recoil, 0.0, delta * 5.5)

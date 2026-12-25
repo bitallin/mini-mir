@@ -163,3 +163,15 @@ WebSocket 的 TCP 有序交付在丢包时会延迟后续状态。用同一套�
   - `hit`：`reason` 增加 `splash`（烈火附刃 60% 溅射），`skill` 记录来源技能；事件字段闭包继续严格校验。
 - **权威结算与同步**：技能几何（cone/line/dash）、伤害修正（隔位/处决/破甲穿透）、冲刺位移、眩晕/打断、怪物硬直与减益、附刃引爆/溅射、攻杀触发全部在 Go 服务端 Tick 结算；客户端只提交 `skill` 动作并依据事件与快照表现。VFX 依据 `skill_swing` 事件与客户端技能表 `impact_ticks × 0.05 s` 延迟对齐命中，命中/触发/眩晕浮字与粒子由权威事件驱动；冲刺拖影按 `dash_distance_m` 与冲刺方向表现，范围与判定一致。怪物限时减益保存在战斗实例内存（`combatMonster.buffs`），不写入持久化，死亡/重生/服务重启后清空；玩家姿态与 Buff 仍按既有检查点持久化。
 - **边界与验证**：`world_connection_smoke.gd` 校验合法新事件/toggles 与畸形 toggles 拒绝；Go `warrior_test.go` 覆盖命中几何、修正、冲刺与打断、眩晕、怪物硬直/易伤、附刃引爆/溅射、攻杀触发、姿态与持久化；`tools/warrior/check.py` 以真实 PostgreSQL 16 + Go + Godot 校验事件、快照、JSONB 落库与重启恢复。
+
+## 战士动作战斗（2026-12-24，无协议变更）
+
+- **不新增动作/事件/快照字段与数据库迁移**：输入缓冲与后摇取消完全在服务端 `combat.go` 的 fighter transient 状态内（`swingHit`/`bufferedSkill`，6 Tick 缓冲窗口、命中后 2 Tick 后摇取消），客户端继续只发送既有 `skill`/`attack` 动作并从既有 `swing`/`skill_swing`/`hit`/`skill_proc`/`stun`/`hurt` 事件与快照 `swing`/`skill` 状态观察；过早按键仍返回既有 `denied.reason="casting"`。
+- **客户端表现与权威边界**：三连击动画与片段切换、3D 拖尾、命中闪光、残影、hit-stop、镜头轻推、暴击浮字均由客户端根据权威快照/事件驱动；hit-stop 以 `motion_delta = delta×0.05` 仅放慢本地表现层，移动输入泵、网络与镜头仍用真实 `delta`，不改变服务端 Tick/命中/伤害/冷却/魔法结算。10 声部 `AudioStreamPlayer3D` 空间池仅用于客户端本地声像，服务器不传输音频事件之外的新字段。
+- **验证**：Go `action_buffer_test.go` 校验缓冲起手 Tick、资源/冷却、早期拒绝与眩晕打断清空；`world_connection_smoke.gd`/既有协议校验测试与 `tools/warrior/check.py` 确认旧消息闭包不变；详见 [ADR-017](../decisions/README.md) 与 [动作战斗验收](../reports/WARRIOR_ACTION_COMBAT.md)。
+## 战士双体型与 locomotion（2026-12-24，协议 2 加法 + Schema v9）
+
+- **角色体型字段**：`POST /characters` 请求增加可选 `body`（`male`/`female`，缺省 `male`）；非法值返回 HTTP 400 `invalid_body`。角色列表条目、`/enter` 响应 `character`、世界 `welcome`、权限裁剪后的快照 `player`、完整与精简 `growth` 均增加 `body`（枚举），客户端 `WorldConnection` 对缺失值归一化为 `male`、对非法值拒绝；不新增 WebSocket 动作类型或事件字段。
+- **持久化**：数据库迁移 `009_bodies.sql` 为 `characters` 增加 `body TEXT NOT NULL DEFAULT 'male' CHECK (body IN ('male','female'))`，`databaseSchemaVersion = 9`；旧行与旧档默认男性，PostgreSQL 读写路径与角色创建事务原子保存。
+- **客户端表现**：`RealmEntry` 提供男女切换并显示角色列表男/女标记；`CombatStage` 依据本/远端 `growth.body` 选择 `asset.waywatcher` / `asset.waywatcher_female` 及同一武器附件，动作状态机播放 `combat_idle/run/turn/knockback/revive`；均为本地表现，服务端移动/冲击/命中/时序不变。
+- **验证**：`world_connection_smoke.gd` 与 `realm_entry_smoke.gd` 覆盖默认/女性/非法解析；Go `body_test.go` 与 `accounts_integration_test.go` 覆盖非法 400 与落库/读取；`tools/warrior/versus_check.py` 经真实 PostgreSQL 16 迁移、真实 HTTP/WS 与双渲染客户端验证男女同屏与 Boss/PvP 流程，详见 [ADR-018](../decisions/README.md) 与 [双体型/Boss/PvP 验收](../reports/WARRIOR_RIGS_AND_VERSUS.md)。

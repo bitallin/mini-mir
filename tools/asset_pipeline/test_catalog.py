@@ -202,6 +202,20 @@ class AssetCatalogTests(unittest.TestCase):
         self.assertNotIn("attachments", server["assets"]["asset.waywatcher"])
         self.assertEqual(len(client["assets"]["asset.waywatcher"]["lods"]), 2)
         self.assertEqual(len(client["assets"]["asset.waywatcher"]["textures"]), 4)
+        male = self.entries["asset.waywatcher"]
+        female = self.entries["asset.waywatcher_female"]
+        self.assertEqual(female["category"], "character")
+        self.assertEqual(female["model"], "waywatcher_female.glb")
+        self.assertEqual({fit["socket"] for fit in female["attachments"]},
+                         {fit["socket"] for fit in male["attachments"]})
+        self.assertEqual(female["attachments"][0]["asset"], "asset.moss_iron_spear")
+        self.assertEqual(len(client["assets"]["asset.waywatcher_female"]["lods"]), 2)
+        self.assertEqual(len(client["assets"]["asset.waywatcher_female"]["textures"]), 4)
+        self.assertTrue((self.root / "staging/glb/waywatcher_female.glb").is_file())
+        self.assertEqual(set(client["assets"]["asset.waywatcher_female"]["animations"]),
+                         set(client["assets"]["asset.waywatcher"]["animations"]))
+        self.assertEqual(client["assets"]["asset.waywatcher_female"]["sockets"],
+                         client["assets"]["asset.waywatcher"]["sockets"])
         self.assertNotIn("display_name", server["assets"]["asset.waywatcher"])
         self.assertNotIn("model", server["assets"]["asset.moss_iron_spear"])
 

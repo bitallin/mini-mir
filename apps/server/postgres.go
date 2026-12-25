@@ -42,7 +42,10 @@ var mapsAuditSchema string
 //go:embed migrations/008_realms_ops.sql
 var realmsOpsSchema string
 
-const databaseSchemaVersion = 8
+//go:embed migrations/009_bodies.sql
+var bodiesSchema string
+
+const databaseSchemaVersion = 9
 
 var (
 	errExpiredSession = errors.New("unknown resume token")
@@ -56,6 +59,7 @@ type storedPlayer struct {
 	position
 	revision int64
 	Name     string
+	Body     string
 	MapID    string
 	Combat   *playerCombatState
 	Progress *playerProgressState
@@ -217,7 +221,7 @@ func (s *postgresStore) migrate(ctx context.Context) error {
 	migrations := []struct {
 		version int
 		schema  string
-	}{{1, initialSchema}, {2, combatSchema}, {3, growthSchema}, {4, accountsSchema}, {5, questSchema}, {6, pickupSlotSchema}, {7, mapsAuditSchema}, {8, realmsOpsSchema}}
+	}{{1, initialSchema}, {2, combatSchema}, {3, growthSchema}, {4, accountsSchema}, {5, questSchema}, {6, pickupSlotSchema}, {7, mapsAuditSchema}, {8, realmsOpsSchema}, {9, bodiesSchema}}
 	for _, migration := range migrations {
 		if latest >= migration.version {
 			continue
@@ -246,16 +250,16 @@ func (s *postgresStore) create(ctx context.Context, token string, spawn position
 	}
 	var result storedPlayer
 	err = tx.QueryRowContext(ctx, `INSERT INTO characters
-		(realm_id, character_id, resume_token_hash, map_id, position_x, position_z)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		(realm_id, character_id, resume_token_hash, map_id, position_x, position_z, body)
+		VALUES ($1, $2, $3, $4, $5, $6, 'male')
 		ON CONFLICT (resume_token_hash) DO NOTHING
-		RETURNING character_id, position_x, position_z, revision`,
+		RETURNING character_id, position_x, position_z, revision, body`,
 		s.realmID, spawn.ID, digest[:], s.mapID, spawn.X, spawn.Z).
-		Scan(&result.ID, &result.X, &result.Z, &result.revision)
+		Scan(&result.ID, &result.X, &result.Z, &result.revision, &result.Body)
 	if errors.Is(err, sql.ErrNoRows) {
-		err = tx.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision
+		err = tx.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, body
 			FROM characters WHERE realm_id = $1 AND map_id = $2 AND resume_token_hash = $3`,
-			s.realmID, s.mapID, digest[:]).Scan(&result.ID, &result.X, &result.Z, &result.revision)
+			s.realmID, s.mapID, digest[:]).Scan(&result.ID, &result.X, &result.Z, &result.revision, &result.Body)
 	}
 	if err != nil {
 		return storedPlayer{}, err
@@ -270,9 +274,9 @@ func (s *postgresStore) load(ctx context.Context, token string) (storedPlayer, e
 	digest := sha256.Sum256([]byte(token))
 	var player storedPlayer
 	var rawCombat, rawProgress, rawQuest []byte
-	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state, quest_state
+	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state, quest_state, COALESCE(body, 'male')
 		FROM characters WHERE realm_id = $1 AND map_id = $2 AND resume_token_hash = $3`,
-		s.realmID, s.mapID, digest[:]).Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &rawQuest)
+		s.realmID, s.mapID, digest[:]).Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &rawQuest, &player.Body)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedPlayer{}, errExpiredSession
 	}

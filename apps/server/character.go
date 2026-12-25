@@ -37,6 +37,9 @@ const (
 	pkModePeace = "peace"
 	pkModeFree  = "free"
 
+	bodyMale   = "male"
+	bodyFemale = "female"
+
 	eventHeal = "heal"
 
 	baseCritDamage = 150
@@ -77,6 +80,17 @@ var characterStatMinimums = map[string]int{
 	"attack":     1,
 	"defense":    0,
 	"move_speed": -50,
+}
+
+func validBody(body string) bool {
+	return body == bodyMale || body == bodyFemale
+}
+
+func normalizeBody(body string) string {
+	if body == bodyFemale {
+		return bodyFemale
+	}
+	return bodyMale
 }
 
 func validCharacterStat(stat string) bool {

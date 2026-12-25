@@ -1,5 +1,7 @@
 # 战士职业技能体系（Warrior Class Combat Kit）实现与验收报告
 
+> 2026-12-24 后续归档：本报告第 8/11 节记录的角色复用普攻动画、无每技能独立动作/输入缓冲/3D 拖尾与残影等缺口，已由 [战士动作战斗与打击感实施与验收](WARRIOR_ACTION_COMBAT.md)、[双体型与 Boss/PvP 验收](WARRIOR_RIGS_AND_VERSUS.md)、[ADR-017](../decisions/README.md) 与 [ADR-018](../decisions/README.md) 补齐；对技能数值、协议与既有验收结论不变。
+
 **日期：** 2026-12-24 · **状态：** 规划内工程与本地端到端验收完成；产品负责人验收、真机与人工美术/声画评审待外部采集
 **设计：** [战士职业技能体系设计](../design/features/warrior/design.md) · **ADR：** [ADR-016](../decisions/README.md) · **证据目录：** [docs/reports/warrior/](warrior/)
 

@@ -1,0 +1,229 @@
+{
+  "errors": [],
+  "notes": {
+    "draw_calls_by_shot": {
+      "30_resumed_world": {
+        "draw_calls": 83,
+        "objects": 708,
+        "primitives": 32281
+      },
+      "31_resumed_skills": {
+        "draw_calls": 172,
+        "objects": 589,
+        "primitives": 46458
+      },
+      "32_resumed_toggle_off": {
+        "draw_calls": 85,
+        "objects": 714,
+        "primitives": 32293
+      },
+      "33_resumed_toggle_on": {
+        "draw_calls": 89,
+        "objects": 730,
+        "primitives": 32325
+      }
+    },
+    "resume": {
+      "attack_off": 92,
+      "attack_on": 102,
+      "frames": {
+        "avg_fps": 31.4,
+        "avg_ms": 31.89,
+        "count": 89,
+        "max_ms": 150.0,
+        "p50_ms": 22.22,
+        "p95_ms": 127.66,
+        "p99_ms": 142.32,
+        "peak_draw_calls": 521,
+        "peak_objects": 737,
+        "peak_primitives": 69752,
+        "peak_static_memory_bytes": 175213074,
+        "static_memory_bytes": 172862641,
+        "texture_memory_bytes": 25999700,
+        "video_memory_bytes": 35163552
+      },
+      "growth": {
+        "appearance": {
+          "armor": "item.ashhide_vest",
+          "weapon": "item.moss_iron_spear"
+        },
+        "artifact": "",
+        "attack": 102,
+        "bag": [
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "starter",
+            "item": "item.moss_iron_spear",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 1,
+            "enhance": 0,
+            "id": "kit.1",
+            "item": "item.ashhide_vest",
+            "locked": false,
+            "new": false,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 16,
+            "enhance": 0,
+            "id": "bag.3",
+            "item": "item.ember_dust",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          },
+          {
+            "affixes": [],
+            "count": 2,
+            "enhance": 0,
+            "id": "bag.5",
+            "item": "item.moon_shard",
+            "locked": false,
+            "new": true,
+            "perfect": false
+          }
+        ],
+        "bag_capacity": 200,
+        "breakdown": {
+          "attack": {
+            "base": 60,
+            "buff": 10,
+            "level": 32
+          },
+          "attack_speed": {
+            "buff": 8
+          },
+          "crit_damage": {
+            "base": 150
+          },
+          "defense": {
+            "buff": -4,
+            "equip": 4
+          },
+          "mana_regen": {
+            "base": 2
+          },
+          "max_hp": {
+            "base": 120,
+            "equip": 12,
+            "level": 80
+          },
+          "max_mp": {
+            "base": 60,
+            "level": 40
+          },
+          "move_speed": {
+            "buff": 4
+          },
+          "pve_reduction": {
+            "buff": -5
+          }
+        },
+        "currencies": {
+          "gold": 24,
+          "moon_essence": 2
+        },
+        "defense": 0,
+        "equipment": {
+          "armor": "kit.1",
+          "weapon": "starter"
+        },
+        "equipped": "starter",
+        "fashion": {},
+        "fashion_show": true,
+        "guild": "",
+        "level": 5,
+        "max_hp": 212,
+        "max_mp": 100,
+        "pk_mode": "peace",
+        "pk_value": 0,
+        "quickbar": [
+          "skill.flame_wheel",
+          "skill.half_moon",
+          "skill.pierce_thrust",
+          "skill.battle_trance"
+        ],
+        "skill_points": 3,
+        "skills": {
+          "skill.battle_trance": 1,
+          "skill.fire_sword": 1,
+          "skill.flame_wheel": 1,
+          "skill.half_moon": 1,
+          "skill.pierce_thrust": 1,
+          "skill.sky_cleave": 1,
+          "skill.slaughter_sword": 1,
+          "skill.sun_chase": 1,
+          "skill.wild_charge": 1
+        },
+        "stats": {
+          "attack": 102,
+          "attack_speed": 8,
+          "crit_damage": 150,
+          "damage_reduction": 0,
+          "mana_regen": 2,
+          "max_hp": 212,
+          "max_mp": 100,
+          "move_speed": 4
+        },
+        "talent_points": 5,
+        "talent_points_total": 5,
+        "talents": {},
+        "title": "title.night_watch",
+        "titles": [
+          "title.ash_road_walker",
+          "title.night_watch"
+        ],
+        "toggles": {
+          "skill.battle_trance": true
+        },
+        "xp": 118,
+        "xp_next": 280
+      },
+      "low_quality": true,
+      "quickbar": [
+        "skill.flame_wheel",
+        "skill.half_moon",
+        "skill.pierce_thrust",
+        "skill.battle_trance"
+      ],
+      "skills": {
+        "skill.battle_trance": 1,
+        "skill.fire_sword": 1,
+        "skill.flame_wheel": 1,
+        "skill.half_moon": 1,
+        "skill.pierce_thrust": 1,
+        "skill.sky_cleave": 1,
+        "skill.slaughter_sword": 1,
+        "skill.sun_chase": 1,
+        "skill.wild_charge": 1
+      },
+      "toggles": {
+        "skill.battle_trance": true
+      }
+    },
+    "shots": [
+      "30_resumed_world",
+      "31_resumed_skills",
+      "32_resumed_toggle_off",
+      "33_resumed_toggle_on"
+    ]
+  },
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass"
+}

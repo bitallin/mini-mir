@@ -703,14 +703,19 @@ func _walk_route(points: Array[Vector2], timeout_ms: int, stop: Callable = Calla
 			var distance := diff.length()
 			if distance < best_distance - 0.08:
 				best_distance = distance
+				sidestep_attempt = 0
+				progress_check = now + 500
 			else:
 				sidestep_attempt += 1
 				var side := diff.normalized().rotated(PI * 0.5)
 				if sidestep_attempt % 2 == 0:
 					side = -side
 				sidestep_vector = side
-				sidestep_until = now + 420
-			progress_check = now + 500
+				sidestep_until = now + 1000
+				# Give the lateral detour a full second, then a forward probe
+				# before deciding it failed; short alternating nudges only
+				# oscillate in front of a blocking monster standoff circle.
+				progress_check = sidestep_until + 550
 		if now < sidestep_until:
 			_stick_to_world(sidestep_vector)
 		else:
@@ -718,6 +723,8 @@ func _walk_route(points: Array[Vector2], timeout_ms: int, stop: Callable = Calla
 	_stick_end()
 	if stop.is_valid() and bool(stop.call()):
 		return "stopped"
+	print("route timeout pos=", _self_pos(), " waypoint=", index, "/", points.size(),
+		" alive=", _self_alive(), " hp=", _self_hp(), "/", _self_max_hp(), " map=", link.map_id)
 	return "timeout"
 
 
@@ -1405,24 +1412,51 @@ func _acquire_cluster_near(anchor: Vector2, max_dist: float, template: String, t
 func _acquire_surviving_barkkin(percent: int, min_dist := 1.4, max_dist := 3.0) -> Dictionary:
 	var attack := int(_self_growth().get("attack", 0))
 	var need := int(attack * percent / 100) + 1
-	var target := _find_template("monster.barkkin", 8.0, need)
+	var target := _find_template("monster.barkkin", 8.5, need)
 	if target.is_empty():
-		var route: Array[Vector2] = [Vector2(-22.0, -9.0), Vector2(-16.0, -12.0)]
-		await _walk_route(route, 16000, func() -> bool:
-			return not _find_template("monster.barkkin", 6.5, need).is_empty())
-		var deadline := Time.get_ticks_msec() + 18000
+		# The ash-ridge barkkin home is (-17.25, -11.25). Wait at (-12.7, -6.4):
+		# 6.65 m away, inside the 8 m interest radius (so the fixed respawn
+		# arrives in the snapshot), 5.6 m from the nearest ash-ridge hound home
+		# (> 4.2 m aggro) and ~10 m from the ash-road pack (> 8.8 m leash +
+		# attack range), so standing here does not pull aggro.
+		var route: Array[Vector2] = [Vector2(-12.7, -6.4)]
+		await _walk_route(route, 14000, func() -> bool:
+			return not _find_template("monster.barkkin", 8.5, need).is_empty())
+		var deadline := Time.get_ticks_msec() + 26000
+		var watch := Vector2(-12.7, -6.4)
+		_stick_begin()
 		while Time.get_ticks_msec() < deadline:
+			await process_frame
 			if not _self_alive():
-				return {}
-			target = _find_template("monster.barkkin", 7.0, need)
+				break
+			if _self_hp() * 100 <= _self_max_hp() * 70:
+				if await _heal_if_low(75):
+					continue
+			var to_watch := watch - _self_pos()
+			if to_watch.length() > 0.5:
+				_stick_to_world(to_watch)
+			else:
+				_stick_to_world(Vector2.ZERO)
+			target = _find_template("monster.barkkin", 8.5, need)
 			if not target.is_empty():
 				break
-			await _heal_if_low()
-			await process_frame
+		_stick_end()
 	if target.is_empty():
 		return {}
-	return await _acquire_target(max_dist, min_dist, "monster.barkkin", need)
-
+	# Approach the ash-ridge barkkin from due north (z+): the two hound homes
+	# sit south and east of it, so a 3.0 m northern stand-off stays outside
+	# both 4.2 m aggro radii and only pulls the barkkin itself.
+	var bark_x := float(target.get("x", -17.25))
+	var bark_z := float(target.get("z", -11.25))
+	var approach: Array[Vector2] = [
+		Vector2(bark_x, bark_z + 4.7), Vector2(bark_x, bark_z + 3.0),
+	]
+	if _self_pos().distance_to(approach[1]) > 0.6:
+		await _walk_route(approach, 14000)
+	target = _find_template("monster.barkkin", 8.5, need)
+	if target.is_empty():
+		return {}
+	return await _acquire_target(max_dist, min_dist, "monster.barkkin", need, 15000)
 
 func _wait_swing_idle(timeout_ms := 4000) -> bool:
 	return await _wait_until(func() -> bool: return int(_self_state().get("swing", 0)) == 0, timeout_ms)
@@ -1637,6 +1671,13 @@ func _run() -> void:
 	sampler.reset()
 	notes["phase"] = "initial"
 	_audio_seen.clear()
+	var combo_swings: Array = []
+	var combo_actions: Array = []
+	var buffer_first: Dictionary = {}
+	var buffer_hit: Dictionary = {}
+	var buffer_second: Dictionary = {}
+	var buffer_saved := 0
+	var buffer_actions: Array = []
 	var fresh := _self_growth().duplicate(true)
 	_check(int(fresh.get("level", 0)) == 1, "fresh level is not 1")
 	_check(_skill_level("skill.flame_wheel") == 1, "fresh character lacks starting skill")
@@ -1793,7 +1834,9 @@ func _run() -> void:
 	_check(await _wait_until(func() -> bool: return int(_self_growth().get("attack", 0)) == attack_before + 10, 2500),
 		"battle trance re-enable state mismatch")
 
-	# Half Moon via quickbar slot 1.
+	# Half Moon via quickbar slot 1, then Pierce Thrust pressed inside the
+	# final six ticks of the cast: the server buffers it, cuts the last two
+	# recovery ticks after impact and starts the follow-up early.
 	await _heal_if_low()
 	var hm_target := await _acquire_target(2.0)
 	_check(not hm_target.is_empty(), "no wilds target for half moon")
@@ -1803,27 +1846,43 @@ func _run() -> void:
 	_check(not swing_hm.is_empty(), "half_moon swing missing")
 	_check(int(swing_hm.get("amount", 0)) == int(attack_now * 110 / 100),
 		"half_moon swing amount mismatch: %d vs %d" % [int(swing_hm.get("amount", 0)), int(attack_now * 110 / 100)])
+	var buffer_deadline := Time.get_ticks_msec() + 2500
+	var buffer_window_seen := false
+	while Time.get_ticks_msec() < buffer_deadline:
+		var window_state := _self_state()
+		var window_swing := int(window_state.get("swing", 0))
+		if window_swing > 0 and window_swing <= 6 and String(window_state.get("skill", "")) == "skill.half_moon":
+			buffer_window_seen = true
+			break
+		await process_frame
+	_check(buffer_window_seen, "never observed half_moon buffer window")
+	_check(link.request_skill("skill.pierce_thrust"), "buffered pierce request rejected")
 	var hit_hm := await _wait_event("hit", hm_from, self_id, "", "skill", "skill.half_moon", 3000)
 	_check(not hit_hm.is_empty(), "half_moon hit missing")
-	await _sleep_ms(110)
+	await _sleep_ms(20)
 	await _capture("06_half_moon_vfx")
-	await _wait_swing_idle()
-	_record_audio()
-
-	# Pierce Thrust via quickbar slot 2.
-	var pt_target := await _acquire_target(2.9)
-	_check(not pt_target.is_empty(), "no target for pierce")
-	var pt_from := _events.size()
-	var swing_pt := await _cast_skill("skill.pierce_thrust", pt_from)
-	_check(not swing_pt.is_empty(), "pierce swing missing")
-	_check(int(swing_pt.get("amount", 0)) == int(attack_now * 135 / 100),
-		"pierce swing amount mismatch: %d vs %d" % [int(swing_pt.get("amount", 0)), int(attack_now * 135 / 100)])
-	var hit_pt := await _wait_event("hit", pt_from, self_id, "", "skill", "skill.pierce_thrust", 3000)
+	buffer_first = swing_hm
+	buffer_hit = hit_hm
+	buffer_second = await _wait_event("skill_swing", hm_from, self_id, "", "skill",
+		"skill.pierce_thrust", 2500)
+	_check(not buffer_second.is_empty(), "buffered pierce did not start")
+	var buffer_first_tick := int(buffer_first.get("tick", 0))
+	var buffer_second_tick := int(buffer_second.get("tick", 0))
+	var buffer_hit_tick := int(buffer_hit.get("tick", 0))
+	buffer_saved = buffer_first_tick + 18 - buffer_second_tick
+	_check(buffer_saved >= 1 and buffer_second_tick >= buffer_hit_tick + 3,
+		"buffered follow-up timing mismatch: first=%d hit=%d second=%d" % [buffer_first_tick, buffer_hit_tick, buffer_second_tick])
+	_check(int(buffer_second.get("amount", 0)) == int(attack_now * 135 / 100),
+		"pierce swing amount mismatch: %d vs %d" % [int(buffer_second.get("amount", 0)), int(attack_now * 135 / 100)])
+	var hit_pt := await _wait_event("hit", hm_from, self_id, "", "skill", "skill.pierce_thrust", 3000)
 	_check(not hit_pt.is_empty(), "pierce hit missing")
 	await _sleep_ms(90)
 	await _capture("07_pierce_vfx")
 	await _wait_swing_idle()
 	_record_audio()
+	buffer_actions = ((stage.get("feel_stats") as Dictionary).get("skill_actions", []) as Array).duplicate()
+	_check("skill_half_moon" in buffer_actions and "skill_pierce_thrust" in buffer_actions,
+		"buffered cast animation missing: " + str(buffer_actions))
 
 	# Farm to level 3. 攻杀剑术 rolls on every basic hit; with a 20% chance per
 	# hit we collect the proc receipt over the whole playthrough instead of
@@ -1855,6 +1914,7 @@ func _run() -> void:
 	var wc_start := _self_pos()
 	var swing_wc := await _cast_skill("skill.wild_charge", wc_from)
 	_check(not swing_wc.is_empty(), "wild_charge swing missing")
+	await _sleep_ms(180)
 	await _capture("08_wild_charge_dash")
 	var hit_wc := await _wait_event("hit", wc_from, self_id, "", "skill", "skill.wild_charge", 3000)
 	_check(not hit_wc.is_empty(), "wild_charge hit missing")
@@ -1940,7 +2000,7 @@ func _run() -> void:
 	var attack_lv4 := int(_self_growth().get("attack", 0))
 	var swing_follow := await _cast_skill("skill.pierce_thrust", follow_from, 5000)
 	_check(not swing_follow.is_empty(), "armor_break follow-up cast missing")
-	var hit_follow := await _wait_event("hit", follow_from, self_id, "", "skill", "skill.pierce_thrust", 2500)
+	var hit_follow := await _wait_event("hit", follow_from, self_id, sky_id, "skill", "skill.pierce_thrust", 2500)
 	var pierce_base := int(attack_lv4 * 135 / 100)
 	var pierce_amp := int(round(float(pierce_base) * 1.10))
 	var pierce_far_base := int(round(float(pierce_base) * 1.25))
@@ -1972,6 +2032,7 @@ func _run() -> void:
 	, 2500), "level 5 learn state mismatch: " + str(_self_growth()))
 	await _heal_if_low(85)
 	if slaughter_proc.is_empty():
+		await _farm_until_proc(0, 15000)
 		slaughter_proc = _find_skill_proc("skill.slaughter_sword", "proc")
 	_check(not slaughter_proc.is_empty(), "slaughter_sword proc never observed")
 
@@ -1997,7 +2058,7 @@ func _run() -> void:
 	var attack_lv5 := int(_self_growth().get("attack", 0))
 	var swing_fire := await _cast_skill("skill.flame_wheel", fire_from, 7000)
 	_check(not swing_fire.is_empty(), "sun_scorch follow-up flame_wheel cast missing")
-	var hit_fire := await _wait_event("hit", fire_from, self_id, "", "skill", "skill.flame_wheel", 2500)
+	var hit_fire := await _wait_event("hit", fire_from, self_id, sun_id, "skill", "skill.flame_wheel", 2500)
 	var flame_base := int(attack_lv5 * 150 / 100)
 	var flame_amp := int(round(float(flame_base) * 1.19))
 	_check(not hit_fire.is_empty() and int(hit_fire.get("amount", 0)) == flame_amp,
@@ -2005,9 +2066,34 @@ func _run() -> void:
 	_record_audio()
 	await _wait_swing_idle()
 	await _heal_if_low(85)
+
+	# Basic attack chain at the end of the wilds route: three presses inside
+	# the combo window cycle the authored clips (a -> b -> c) and capture the
+	# finisher trail/afterimage without disturbing the earlier encounter slots.
+	var combo_target := await _acquire_target(1.9, 0.0, "", 0, 15000)
+	_check(not combo_target.is_empty(), "no target for basic combo")
+	for combo_index in 3:
+		await _wait_swing_idle()
+		var combo_from := _events.size()
+		link.request_attack()
+		var combo_swing := await _wait_event("swing", combo_from, self_id, "", "", null, 2500)
+		_check(not combo_swing.is_empty(), "basic combo swing missing: %d" % combo_index)
+		combo_swings.append(combo_swing)
+		if combo_index == 2:
+			await _sleep_ms(130)
+			await _capture("13b_combo_finisher")
+		_check(await _wait_until(func() -> bool: return int(_self_state().get("swing", 0)) > 0, 1200),
+			"basic combo swing never active: %d" % combo_index)
+		await _wait_swing_idle()
+	combo_actions = ((stage.get("feel_stats") as Dictionary).get("combo_actions", []) as Array).duplicate()
+	for expected_action in ["attack_combo_a", "attack_combo_b", "attack_combo_c"]:
+		_check(expected_action in combo_actions,
+			"combo animation not observed: missing %s in %s" % [expected_action, str(combo_actions)])
+	await _heal_if_low(80)
 	var sun_escape := Vector2(-27.0, -12.0) - _self_pos()
 	if sun_escape.length() > 0.1:
 		await _escape_dash(sun_escape.normalized())
+	var feel_snapshot: Dictionary = (stage.get("feel_stats") as Dictionary).duplicate(true)
 	notes["initial"] = {
 		"fresh": fresh,
 		"learned": (_self_growth().get("skills", {}) as Dictionary).duplicate(true),
@@ -2019,7 +2105,7 @@ func _run() -> void:
 		"moon_essence": _currency(_self_growth(), "moon_essence"),
 		"skill_points": int(_self_growth().get("skill_points", -1)),
 		"half_moon": {"swing": swing_hm, "hit": hit_hm},
-		"pierce": {"swing": swing_pt, "hit": hit_pt},
+		"pierce": {"swing": buffer_second, "hit": hit_pt},
 		"slaughter_proc": slaughter_proc,
 		"wild_charge": {"swing": swing_wc, "hit": hit_wc, "stun": stun_event,
 			"from": [wc_start.x, wc_start.y], "to": [wc_end.x, wc_end.y]},
@@ -2031,6 +2117,12 @@ func _run() -> void:
 		"basic_hits": _count_basic_hits(),
 		"audio_clips": _audio_seen.keys(),
 		"world_frames": _frame_summary(),
+		"combo": {"swings": combo_swings, "actions": combo_actions},
+		"buffer_follow_up": {
+			"first": buffer_first, "hit": buffer_hit, "second": buffer_second,
+			"saved_ticks": buffer_saved, "actions": buffer_actions,
+		},
+		"feel": feel_snapshot,
 	}
 	_write("initial_receipt", notes["initial"])
 
@@ -2039,7 +2131,12 @@ func _run() -> void:
 		Vector2(-27.0, -12.0), Vector2(-38.0, -6.0), Vector2(-42.0, 0.0), Vector2(-46.0, 0.0),
 		Vector2(-59.25, -1.5), Vector2(-62.0, -3.0),
 	]
-	var back_status := await _walk_route(return_points, 30000,
+	if _self_pos().x < -40.0:
+		# Respawned at the wilds camp: first follow the camp exit corridor so
+		# the straight line to (-27, -12) does not cut across a blocker.
+		return_points.insert(0, Vector2(-38.0, -6.0))
+		return_points.insert(0, Vector2(-42.0, -1.5))
+	var back_status := await _walk_route(return_points, 35000,
 		func() -> bool: return _portal_in_range("portal.wild_to_city"))
 	_check(back_status in ["stopped", "arrived"], "could not return to wilds portal: " + back_status)
 	_check(await _wait_until(func() -> bool: return _portal_in_range("portal.wild_to_city"), 1500),

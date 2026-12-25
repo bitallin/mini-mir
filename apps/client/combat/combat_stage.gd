@@ -13,6 +13,9 @@ const SLASH_SHADER = preload("res://combat/combat_slash.gdshader")
 const RING_SHADER = preload("res://combat/combat_ring.gdshader")
 const SKILL_FX = preload("res://combat/combat_skill_fx.gd")
 const SKILL_FX_SHADER = preload("res://combat/combat_skill_fx.gdshader")
+const FEEL = preload("res://combat/combat_feel.gd")
+const TRAIL_SHADER = preload("res://combat/combat_weapon_trail.gdshader")
+const IMPACT_SHADER = preload("res://combat/combat_impact.gdshader")
 const UI = preload("res://combat/combat_ui.gd")
 const LEGACY_STYLE_PATH := "res://generated/map_style.json"
 const LEGACY_MINIMAP_PATH := "res://generated/minimap_nightfall_ashroad.png"
@@ -94,6 +97,20 @@ var _sparks: Array[Dictionary] = []
 var _slashes: Array[Dictionary] = []
 var _pending_fx: Array[Dictionary] = []
 var _skill_fx: Array[Dictionary] = []
+var _trails: Array[Dictionary] = []
+var _pending_trails: Array[Dictionary] = []
+var _impacts: Array[Dictionary] = []
+var _afterimages: Array[Dictionary] = []
+var _trail_meshes: Dictionary = {}
+var _impact_mesh: QuadMesh
+var _hitstop := 0.0
+var _camera_zoom_kick := 0.0
+var _camera_dir_kick := Vector3.ZERO
+var _combo_window_s := 1.65
+var feel_stats: Dictionary = {
+	"hitstop": 0, "trails": 0, "afterimages": 0, "impacts": 0,
+	"combo_actions": [], "skill_actions": [], "spatial_audio": 0, "trail_delays": [],
+}
 var _self_auras: Dictionary = {}
 var _fx_counter := 0
 var _spark_mesh: BoxMesh
@@ -475,9 +492,9 @@ func _apply_camera() -> void:
 	var shake_offset := Vector3.ZERO
 	if _shake > 0.0:
 		shake_offset = Vector3(sin(_shake_phase) * _shake, cos(_shake_phase * 1.7) * _shake * 0.7, 0.0)
-	camera.position = _camera_target + _camera_offset + shake_offset
+	camera.position = _camera_target + _camera_offset + shake_offset + _camera_dir_kick
 	camera.look_at(_camera_target, Vector3.UP)
-	camera.size = _camera_size
+	camera.size = maxf(3.2, _camera_size - _camera_zoom_kick)
 
 
 func _build_fx() -> void:
@@ -508,6 +525,8 @@ func _build_fx() -> void:
 	_ring_mesh.size = Vector2(2.0, 2.0)
 	_skill_fx_mesh = QuadMesh.new()
 	_skill_fx_mesh.size = Vector2(2.0, 2.0)
+	_impact_mesh = QuadMesh.new()
+	_impact_mesh.size = Vector2(2.0, 2.0)
 
 
 func _build_audio_and_hud() -> void:
@@ -950,6 +969,7 @@ func _clear_entities() -> void:
 			ring_node.queue_free()
 	_rings.clear()
 	_clear_skill_fx()
+	_clear_feel_fx()
 	_focus_id = ""
 	_self_prev = {}
 	_self_hp_prev = -1
@@ -975,19 +995,29 @@ func _clear_drops() -> void:
 	drops.clear()
 
 
-func _spawn_player_node(id: String, point: Vector2) -> Dictionary:
+func _player_asset_for(body: String) -> String:
+	if body == "female" and entries.has("asset.waywatcher_female"):
+		return "asset.waywatcher_female"
+	return "asset.waywatcher"
+
+
+func _spawn_player_node(id: String, point: Vector2, body := "male") -> Dictionary:
+	var asset_id := _player_asset_for(body)
+	if not entries.has(asset_id):
+		asset_id = "asset.waywatcher"
 	var actor := ACTOR.new()
-	if not actor.build(entries, "asset.waywatcher", low, _asset_materials,
+	if not actor.build(entries, asset_id, low, _asset_materials,
 			_shadow_material if low else null, Vector2(0.96, 0.82)):
 		actor.queue_free()
 		return {}
+	var template: Dictionary = entries.get(asset_id, {})
 	var weapon := ""
-	for fit in entries["asset.waywatcher"].get("attachments", []):
+	for fit in template.get("attachments", []):
 		if bool(fit.get("default", false)):
 			weapon = String(fit.get("asset", ""))
 			break
 	if not weapon.is_empty():
-		for fit in entries["asset.waywatcher"].get("attachments", []):
+		for fit in template.get("attachments", []):
 			if String(fit.get("asset", "")) == weapon:
 				actor.attach_weapon(entries, weapon, fit, low, _asset_materials)
 				break
@@ -1003,7 +1033,7 @@ func _spawn_player_node(id: String, point: Vector2) -> Dictionary:
 	return {
 		"actor": actor, "state": {}, "prev": {}, "target": point, "display": Vector3(point.x, 0.0, point.y),
 		"facing": Vector2(float(facing[0]), float(facing[1])), "alive": true, "first": true, "prev_display": Vector3(point.x, 0.0, point.y),
-		"weapon_asset": weapon,
+		"weapon_asset": weapon, "asset_id": asset_id, "body": body,
 	}
 
 
@@ -1059,6 +1089,294 @@ func _make_plane_mesh() -> QuadMesh:
 	return quad
 
 
+# ---------------------------------------------------------------------------
+# Warrior action feel: 3D weapon trails, hit-stop, impact flashes, afterimages
+# and directional camera kicks. All geometry is built procedurally and driven
+# only by confirmed server events / snapshot timing.
+# ---------------------------------------------------------------------------
+
+func _trail_mesh(kind: String, half_angle_rad: float) -> ArrayMesh:
+	var key := "%s_%d" % [kind, roundi(rad_to_deg(half_angle_rad) * 2.0)]
+	if _trail_meshes.has(key):
+		return _trail_meshes[key] as ArrayMesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if kind == "line":
+		# Local X is the vertical ribbon height, local Y is forward distance.
+		# A tapered blade-wave (zero width at both ends) keeps thrust trails
+		# reading as a bright streak instead of a flat plank over targets.
+		var segments := 16
+		for i in range(segments + 1):
+			var t := float(i) / float(segments)
+			var taper := pow(sin(t * PI), 0.65)
+			for edge in 2:
+				st.set_uv(Vector2(t, float(edge)))
+				st.add_vertex(Vector3((float(edge) - 0.5) * taper, t, 0.0))
+		for i in segments:
+			var a := i * 2
+			st.add_index(a)
+			st.add_index(a + 1)
+			st.add_index(a + 2)
+			st.add_index(a + 1)
+			st.add_index(a + 3)
+			st.add_index(a + 2)
+	else:
+		var segments := 30
+		var inner := 0.62
+		for i in range(segments + 1):
+			var t := float(i) / float(segments)
+			var angle := lerpf(-half_angle_rad, half_angle_rad, t)
+			for edge in 2:
+				var r := inner if edge == 0 else 1.0
+				# Lift the outer rim into a slanted crescent around the torso so
+				# the ribbon reads as a blade path, separate from ground decals.
+				var z := (0.14 if edge == 1 else -0.04) * sin(angle) + (0.04 if edge == 1 else 0.0)
+				st.set_uv(Vector2(t, float(edge)))
+				st.add_vertex(Vector3(sin(angle) * r, cos(angle) * r, z))
+		for i in segments:
+			var a := i * 2
+			st.add_index(a)
+			st.add_index(a + 1)
+			st.add_index(a + 2)
+			st.add_index(a + 1)
+			st.add_index(a + 3)
+			st.add_index(a + 2)
+	st.generate_normals()
+	var mesh := st.commit() as ArrayMesh
+	_trail_meshes[key] = mesh
+	return mesh
+
+
+func _weapon_profile_for(source: String) -> Dictionary:
+	if players.has(source):
+		return FEEL.weapon_profile(String(players[source].get("weapon_asset", "")))
+	return FEEL.weapon_profile("")
+
+
+func _skill_trail_colors(skill_id: String) -> Array:
+	if FEEL.SKILL_TRAIL_COLORS.has(skill_id):
+		var raw: Array = FEEL.SKILL_TRAIL_COLORS[skill_id]
+		return [raw[0], raw[1], raw[2]]
+	var visual := SKILL_FX.visual(skill_id)
+	return [visual.get("tint_a", Color("#ffb066")), visual.get("tint_b", Color("#fff2cc")),
+		visual.get("accent", Color("#b8451c"))]
+
+
+func _schedule_trail(params: Dictionary) -> void:
+	var copy := params.duplicate()
+	copy["delay"] = maxf(0.0, float(copy.get("delay", 0.0)))
+	var delays: Array = feel_stats["trail_delays"]
+	delays.append(snappedf(float(copy["delay"]), 0.01))
+	if delays.size() > 32:
+		delays.pop_front()
+	if float(copy["delay"]) > 0.012:
+		_pending_trails.append(copy)
+	else:
+		_launch_trail(copy)
+
+
+func _launch_trail(params: Dictionary) -> void:
+	var kind := String(params.get("kind", "arc"))
+	var dir: Vector2 = params.get("dir", Vector2(1, 0))
+	if dir.length_squared() < 0.0001:
+		dir = Vector2(1, 0)
+	dir = dir.normalized()
+	var origin_xz: Vector3 = params.get("origin", Vector3.ZERO)
+	var half_angle := maxf(0.08, float(params.get("half_angle", 1.1)))
+	var range_m := maxf(0.6, float(params.get("range", 1.9)))
+	var width_m := maxf(0.2, float(params.get("width", 0.5)))
+	var life := maxf(0.08, float(params.get("life", 0.26)))
+	var height := float(params.get("height", 1.02))
+	var node := MeshInstance3D.new()
+	node.mesh = _trail_mesh(kind, half_angle)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = TRAIL_SHADER
+	material.set_shader_parameter("shape", 1.0 if kind == "line" else 0.0)
+	material.set_shader_parameter("age", 0.0)
+	material.set_shader_parameter("flip", float(params.get("flip", 0.0)))
+	material.set_shader_parameter("intensity", float(params.get("intensity", 1.0)))
+	material.set_shader_parameter("low_quality", 1.0 if low else 0.0)
+	var colors: Array = params.get("colors", [Color("#ffb066"), Color("#fff2cc"), Color("#b8451c")])
+	material.set_shader_parameter("tint_a", colors[0])
+	material.set_shader_parameter("tint_b", colors[1])
+	material.set_shader_parameter("accent", colors[2])
+	node.material_override = material
+	var forward := Vector3(dir.x, 0.0, dir.y)
+	var lateral := Vector3(-dir.y, 0.0, dir.x)
+	var origin := Vector3(origin_xz.x, 0.0, origin_xz.z) + Vector3.UP * height + forward * 0.08
+	var basis := Basis()
+	if kind == "line":
+		basis.x = Vector3.UP * (0.55 + width_m * 0.75)
+		basis.y = forward * range_m
+		basis.z = lateral * range_m
+		origin = Vector3(origin_xz.x, 0.0, origin_xz.z) + Vector3.UP * height + forward * 0.08
+	else:
+		var tilt := float(params.get("tilt", 0.2))
+		basis.x = lateral * range_m + Vector3.UP * (tilt * range_m)
+		basis.y = forward * range_m
+		basis.z = Vector3.UP * range_m
+	node.transform = Transform3D(basis, origin)
+	add_child(node)
+	_trails.append({"node": node, "mat": material, "age": 0.0, "life": life})
+	feel_stats["trails"] = int(feel_stats["trails"]) + 1
+
+
+func _spawn_afterimage(source: String, tint: Color, life := 0.30, offset_world := Vector3.ZERO) -> void:
+	if low or not players.has(source):
+		return
+	var entry: Dictionary = players[source]
+	var actor = entry["actor"]
+	if actor == null or not is_instance_valid(actor):
+		return
+	var made: Dictionary = actor.create_afterimage(tint)
+	if made.is_empty():
+		return
+	var node: Node3D = made["node"]
+	var material: ShaderMaterial = made["material"]
+	add_child(node)
+	var model: Node3D = actor.model
+	if model != null and is_instance_valid(model):
+		node.global_transform = model.global_transform
+	else:
+		node.global_transform = (actor as Node3D).global_transform
+	node.position += offset_world
+	material.set_shader_parameter("alpha", 0.58)
+	_afterimages.append({"node": node, "mat": material, "age": 0.0, "life": maxf(0.08, life)})
+	feel_stats["afterimages"] = int(feel_stats["afterimages"]) + 1
+
+
+func _spawn_impact_flash(point: Vector3, colors: Array, size := 0.85, life := 0.22,
+		intensity := 1.0, seed_value := 0.0) -> void:
+	if _impact_mesh == null:
+		return
+	var node := MeshInstance3D.new()
+	node.mesh = _impact_mesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = IMPACT_SHADER
+	material.set_shader_parameter("tint_a", colors[0])
+	material.set_shader_parameter("tint_b", colors[1])
+	material.set_shader_parameter("accent", colors[2])
+	material.set_shader_parameter("age", 0.0)
+	material.set_shader_parameter("seed", seed_value)
+	material.set_shader_parameter("intensity", intensity * (0.85 if low else 1.0))
+	material.set_shader_parameter("low_quality", 1.0 if low else 0.0)
+	node.material_override = material
+	add_child(node)
+	var basis := Basis.IDENTITY
+	if camera != null and is_instance_valid(camera):
+		basis = camera.global_transform.basis.orthonormalized()
+	node.global_transform = Transform3D(basis, point)
+	if _impacts.size() >= 18:
+		var oldest: Dictionary = _impacts.pop_front()
+		if is_instance_valid(oldest.get("node")):
+			oldest["node"].queue_free()
+	_impacts.append({
+		"node": node, "mat": material, "age": 0.0, "life": maxf(0.08, life),
+		"size": maxf(0.2, size), "seed": seed_value,
+	})
+	feel_stats["impacts"] = int(feel_stats["impacts"]) + 1
+
+
+func _hitstop_request(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	if low:
+		seconds *= 0.75
+	_hitstop = maxf(_hitstop, minf(0.12, seconds))
+	feel_stats["hitstop"] = int(feel_stats["hitstop"]) + 1
+
+
+func _kick_camera(dir: Vector2, strength: float, zoom := 0.0) -> void:
+	if strength <= 0.0 and zoom <= 0.0:
+		return
+	if hud == null or not hud.screen_shake:
+		return
+	if dir.length_squared() > 0.0001:
+		_camera_dir_kick = (_camera_dir_kick + Vector3(dir.x, 0.0, dir.y).normalized() * strength).limit_length(0.24)
+	_camera_zoom_kick = maxf(_camera_zoom_kick, zoom)
+
+
+func _canonical_weapon_dirs(source: String) -> Vector2:
+	if players.has(source):
+		return players[source].get("facing", Vector2(1, 0))
+	return Vector2(1, 0)
+
+
+func _clear_feel_fx() -> void:
+	for entry in _trails:
+		if is_instance_valid(entry["node"]):
+			entry["node"].queue_free()
+	_trails.clear()
+	_pending_trails.clear()
+	for entry in _impacts:
+		if is_instance_valid(entry["node"]):
+			entry["node"].queue_free()
+	_impacts.clear()
+	for entry in _afterimages:
+		if is_instance_valid(entry["node"]):
+			entry["node"].queue_free()
+	_afterimages.clear()
+	_hitstop = 0.0
+	_camera_zoom_kick = 0.0
+	_camera_dir_kick = Vector3.ZERO
+
+
+func _animate_feel_fx(delta: float, motion_delta: float) -> void:
+	if not _pending_trails.is_empty():
+		var waiting: Array[Dictionary] = []
+		for entry in _pending_trails:
+			entry["delay"] = float(entry["delay"]) - delta
+			if float(entry["delay"]) <= 0.0:
+				_launch_trail(entry)
+			else:
+				waiting.append(entry)
+		_pending_trails = waiting
+	var kept_trails: Array[Dictionary] = []
+	for entry in _trails:
+		var age := float(entry["age"]) + motion_delta / float(entry["life"])
+		entry["age"] = age
+		var node: MeshInstance3D = entry["node"]
+		if age >= 1.0:
+			if is_instance_valid(node):
+				node.queue_free()
+			continue
+		if is_instance_valid(node):
+			(entry["mat"] as ShaderMaterial).set_shader_parameter("age", clampf(age, 0.0, 1.0))
+		kept_trails.append(entry)
+	_trails = kept_trails
+	var kept_impacts: Array[Dictionary] = []
+	for entry in _impacts:
+		var age := float(entry["age"]) + motion_delta / float(entry["life"])
+		entry["age"] = age
+		var node: MeshInstance3D = entry["node"]
+		if age >= 1.0:
+			if is_instance_valid(node):
+				node.queue_free()
+			continue
+		if is_instance_valid(node):
+			var t := clampf(age, 0.0, 1.0)
+			var pop := 0.72 + 0.58 * (1.0 - pow(1.0 - minf(1.0, t / 0.45), 2.0))
+			node.scale = Vector3.ONE * (float(entry["size"]) * pop)
+			(entry["mat"] as ShaderMaterial).set_shader_parameter("age", t)
+		kept_impacts.append(entry)
+	_impacts = kept_impacts
+	var kept_ghosts: Array[Dictionary] = []
+	for entry in _afterimages:
+		var age := float(entry["age"]) + delta / float(entry["life"])
+		entry["age"] = age
+		var node: Node3D = entry["node"]
+		if age >= 1.0:
+			if is_instance_valid(node):
+				node.queue_free()
+			continue
+		if is_instance_valid(node):
+			(entry["mat"] as ShaderMaterial).set_shader_parameter("alpha", 0.58 * pow(1.0 - clampf(age, 0.0, 1.0), 1.35))
+		kept_ghosts.append(entry)
+	_afterimages = kept_ghosts
+
+
 func _apply_snapshot(first: bool) -> void:
 	var positions: Dictionary = connection.positions
 	var combat_players: Dictionary = connection.combat_players
@@ -1074,7 +1392,11 @@ func _apply_snapshot(first: bool) -> void:
 		if not combat_players.has(id):
 			continue
 		if not players.has(id):
-			var created := _spawn_player_node(id, positions[id])
+			var spawn_body := "male"
+			var spawn_state: Variant = combat_players[id].get("growth", {})
+			if spawn_state is Dictionary:
+				spawn_body = String((spawn_state as Dictionary).get("body", "male"))
+			var created := _spawn_player_node(id, positions[id], spawn_body)
 			if created.is_empty():
 				continue
 			players[id] = created
@@ -1155,6 +1477,12 @@ func _update_player_transition(id: String, entry: Dictionary, first: bool) -> vo
 	var was_alive := bool(entry.get("alive", true))
 	var swing := int(state.get("swing", 0))
 	var prev_swing := int(prev.get("swing", 0))
+	var skill_now := String(state.get("skill", ""))
+	var skill_before := String(prev.get("skill", ""))
+	# A cast can restart while the previous swing counter is still non-zero:
+	# holding basic attacks chains on the same tick a swing ends, and a buffered
+	# skill cancels the final recovery ticks and replaces the cast in place.
+	var started_cast := prev_swing == 0 or swing > prev_swing or skill_now != skill_before
 	if was_alive and not alive:
 		actor.play_death()
 	elif not was_alive and alive:
@@ -1163,29 +1491,59 @@ func _update_player_transition(id: String, entry: Dictionary, first: bool) -> vo
 		entry["prev_display"] = entry["display"]
 		actor.position = entry["display"]
 		actor.revive()
-	elif alive and swing > 0 and prev_swing == 0:
+		entry["move_time"] = 0.0
+		entry["combat_until"] = _elapsed + 2.0
+		if actor.has_action("revive"):
+			actor.play_oneshot("revive", 1.0, actor.action_length("revive"))
+	elif alive and swing > 0 and started_cast:
+		entry["action_at"] = _elapsed
+		entry["combat_until"] = _elapsed + 2.5
 		var aim := Vector2(float(state.get("aim_x", 0.0)), float(state.get("aim_z", 0.0)))
 		if aim.length_squared() > 0.01:
 			entry["facing"] = aim.normalized()
 			actor.snap_facing(entry["facing"])
-		var swing_skill := String(state.get("skill", ""))
+		var swing_skill := skill_now
 		var skill_def := _character_skill(swing_skill)
 		var cast_ticks := float(combat_def.get("player", {}).get("swing_ticks", 18))
 		if not skill_def.is_empty():
 			cast_ticks = maxf(1.0, float(skill_def.get("cast_ticks", cast_ticks)))
 		var cycle := maxf(0.1, cast_ticks * 0.05)
-		actor.play_action(PLAYER_ANIM, actor.action_length(PLAYER_ANIM) / cycle)
+		var action := PLAYER_ANIM
+		var combo_step := 0
+		if swing_skill.is_empty():
+			var last_basic := float(entry.get("combo_at", -10.0))
+			if _elapsed - last_basic <= _combo_window_s:
+				combo_step = posmod(int(entry.get("combo_step", 0)) + 1, FEEL.COMBO_ACTIONS.size())
+			entry["combo_step"] = combo_step
+			entry["combo_at"] = _elapsed
+			action = FEEL.combo_action(combo_step)
+		else:
+			entry["combo_step"] = -1
+			action = SKILL_FX.animation_for(swing_skill)
+		if not actor.has_action(action):
+			action = PLAYER_ANIM
+		# Skill clips are authored for cast_ticks at 30 fps, so this is 1.0 for
+		# the formal asset while still adapting to any attack-speed variant.
+		actor.play_action(action, actor.action_length(action) / cycle)
+		var logged: Array = feel_stats["combo_actions"] if swing_skill.is_empty() else feel_stats["skill_actions"]
+		logged.append(action)
+		if logged.size() > 32:
+			logged.pop_front()
 		var effect := String(skill_def.get("effect", "damage"))
 		var shape := String(skill_def.get("shape", "cone"))
 		if effect != "toggle" and effect != "buff" and effect != "imbue":
-			var lunge_dist := 0.22
-			if shape == "line":
-				lunge_dist = 0.36
+			var lunge_dist := 0.14
+			if swing_skill.is_empty():
+				lunge_dist = 0.16 + 0.06 * float(maxi(0, combo_step))
+			elif shape == "line":
+				lunge_dist = 0.28
 			elif shape == "dash":
 				lunge_dist = 0.0
 			if swing_skill == "skill.sky_cleave":
-				lunge_dist = 0.44
-			actor.lunge(lunge_dist, maxf(0.12, minf(cycle * 0.72, 0.9)))
+				lunge_dist = 0.34
+			elif swing_skill == "skill.sun_chase":
+				lunge_dist = 0.26
+			actor.lunge(lunge_dist, maxf(0.12, minf(cycle * 0.62, 0.9)))
 	if id == self_id and not alive:
 		_focus_id = ""
 	entry["alive"] = alive
@@ -1940,7 +2298,26 @@ func _on_skill_swing(source: String, target: String, point: Vector3, aim: Vector
 		cast_sfx = "swing"
 		play_volume -= 4.0
 	if not cast_sfx.is_empty():
-		audio.play(cast_sfx, play_volume)
+		if self_cast:
+			audio.play(cast_sfx, play_volume)
+		else:
+			audio.play_at(cast_sfx, origin + Vector3.UP * 1.05, play_volume)
+			feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
+	var feel := FEEL.skill_feel(skill_id)
+	var trail_kind := String(feel.get("trail", ""))
+	if not trail_kind.is_empty():
+		var geo: Dictionary = FEEL.SKILL_TRAIL_GEOMETRY.get(skill_id, {})
+		var trail_delay := 0.0 if effect == "imbue" else delay * float(feel.get("delay", 0.72))
+		_schedule_trail({
+			"kind": trail_kind, "origin": origin, "dir": dir,
+			"half_angle": float(geo.get("half_angle", 1.1)),
+			"range": float(geo.get("range", 2.0)),
+			"width": float(geo.get("width", 0.5)),
+			"life": float(geo.get("life", 0.36)),
+			"tilt": float(geo.get("tilt", 0.2)),
+			"flip": 0.0, "colors": _skill_trail_colors(skill_id),
+			"intensity": 1.08, "delay": trail_delay, "height": 1.10,
+		})
 	if effect == "dash":
 		# The rush lane is laid down at cast start while the server advances the
 		# dash; the burst and hit feedback follow at impact.
@@ -2016,12 +2393,25 @@ func _launch_skill_impact(pending: Dictionary) -> void:
 		_spawn_fx_sparks_along(origin, dir, 1.2, int(visual.get("sparks", 8)))
 		if players.has(source) and is_instance_valid(players[source].get("actor")):
 			(players[source]["actor"] as Node3D).call("lunge", 1.7, 0.2)
+	var feel := FEEL.skill_feel(skill_id)
+	var ghost_count := int(feel.get("ghosts", 0))
+	if ghost_count > 0 and skill_id != "skill.wild_charge" and players.has(source):
+		var ghost_colors := _skill_trail_colors(skill_id)
+		for index in ghost_count:
+			var back := -dir * (0.55 + 0.62 * float(index))
+			_spawn_afterimage(source, ghost_colors[1].lerp(ghost_colors[0], 0.45),
+				0.34 - 0.04 * float(index), Vector3(back.x, 0.0, back.y))
 	var impact_sfx := String(visual.get("impact_sfx", ""))
 	if not impact_sfx.is_empty():
-		audio.play(impact_sfx, 0.0 if self_cast else -7.0)
+		if self_cast:
+			audio.play(impact_sfx)
+		else:
+			audio.play_at(impact_sfx, origin + Vector3.UP * 1.0, -7.0)
+			feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 	var shake := float(visual.get("shake", 0.0))
 	if shake > 0.0 and self_cast:
 		_shake_camera(shake)
+		_kick_camera(dir, minf(0.10, shake * 0.42), maxf(0.0, shake * 0.22))
 
 
 func _on_skill_proc(source: String, target: String, amount: int, point: Vector3, crit: bool,
@@ -2041,9 +2431,23 @@ func _on_skill_proc(source: String, target: String, amount: int, point: Vector3,
 		display = entry["display"]
 		height = float(entry["actor"].height_m)
 		entry["actor"].kick_recoil(1.7 if reason == "fire_blade" else 1.35)
+	elif players.has(target):
+		var target_entry: Dictionary = players[target]
+		display = target_entry["display"]
+		height = float(target_entry["actor"].height_m)
+		target_entry["actor"].kick_recoil(1.45 if reason == "fire_blade" else 1.2)
 	else:
 		display = _actor_world(target)
 	var self_cast := source == self_id
+	var proc_feel := FEEL.skill_feel(skill_id)
+	var proc_colors := _skill_trail_colors(skill_id)
+	var proc_heavy := reason == "fire_blade"
+	if self_cast:
+		_hitstop_request(float(proc_feel.get("hitstop", 0.04)) * 0.85 + (0.015 if crit else 0.0))
+		_kick_camera(direction, 0.075 if proc_heavy else 0.045, 0.045 if proc_heavy else 0.03)
+	_spawn_impact_flash(Vector3(display.x, height * 0.62, display.z), proc_colors,
+		0.95 + (0.22 if proc_heavy else 0.0) + (0.18 if crit else 0.0),
+		0.25 if proc_heavy else 0.20, 1.2 if proc_heavy else 1.0, _elapsed * 3.7)
 	if reason == "fire_blade":
 		var radius := 1.8
 		var fire_src := _character_skill("skill.fire_sword")
@@ -2055,9 +2459,12 @@ func _on_skill_proc(source: String, target: String, amount: int, point: Vector3,
 		var bursts := 2 if low else 3
 		for _i in bursts:
 			_spawn_sparks(Vector3(display.x, 0.75, display.z))
-		audio.play("warrior_fire_burst", 0.0 if self_cast else -7.0)
 		if self_cast:
+			audio.play("warrior_fire_burst")
 			_shake_camera(0.16)
+		else:
+			audio.play_at("warrior_fire_burst", Vector3(display.x, 1.0, display.z), -4.0)
+			feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 		hud.add_float(display + Vector3.UP * (height + 0.45),
 			("烈焰暴击 -%d" if crit else "烈焰引爆 -%d") % amount, Color("#ff8f4a"), true)
 	else:
@@ -2069,7 +2476,11 @@ func _on_skill_proc(source: String, target: String, amount: int, point: Vector3,
 		_spawn_sparks(Vector3(display.x, 0.8, display.z))
 		var proc_sfx := String(visual.get("proc_sfx", ""))
 		if not proc_sfx.is_empty():
-			audio.play(proc_sfx, 0.0 if self_cast else -8.0)
+			if self_cast:
+				audio.play(proc_sfx)
+			else:
+				audio.play_at(proc_sfx, Vector3(display.x, 1.0, display.z), -5.0)
+				feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 		hud.add_float(display + Vector3.UP * (height + 0.4),
 			("攻杀暴击 -%d" if crit else "攻杀 -%d") % amount, Color("#ffb066"), true)
 	if source == self_id and monsters.has(target):
@@ -2081,7 +2492,13 @@ func _on_skill_toggle(source: String, skill_id: String, enabled: bool, _point: V
 		return
 	var skill_def := _character_skill(skill_id)
 	var visual := SKILL_FX.visual(skill_id)
+	var source_entry: Dictionary = players[source]
 	var display := _actor_world(source)
+	var source_actor = source_entry["actor"]
+	if int(source_entry.get("state", {}).get("swing", 0)) == 0 and source_actor.action_lock <= 0.05:
+		var toggle_action := SKILL_FX.animation_for(skill_id)
+		if source_actor.has_action(toggle_action):
+			source_actor.play_oneshot(toggle_action, 1.0, 0.5)
 	var pos := Vector3(display.x, 0.0, display.z)
 	if enabled:
 		_spawn_skill_burst(pos, SKILL_FX.BURST_WARD, float(visual.get("burst_radius", 1.4)), 0.55, visual, 0)
@@ -2091,7 +2508,11 @@ func _on_skill_toggle(source: String, skill_id: String, enabled: bool, _point: V
 	else:
 		_spawn_ring(pos, Color("#8ee6d1"), 2.6, 0.6, 0.32, false, 0.0)
 	var self_cast := source == self_id
-	audio.play("warrior_trance", (0.0 if enabled else -3.0) + (0.0 if self_cast else -8.0))
+	if self_cast:
+		audio.play("warrior_trance", 0.0 if enabled else -3.0)
+	else:
+		audio.play_at("warrior_trance", Vector3(display.x, 1.0, display.z), -4.0 if enabled else -7.0)
+		feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 	var skill_name := String(skill_def.get("display_name", skill_id))
 	var text := "%s · %s" % [skill_name, "开启" if enabled else "解除"]
 	if self_cast:
@@ -2104,15 +2525,31 @@ func _on_skill_toggle(source: String, skill_id: String, enabled: bool, _point: V
 
 
 func _on_stun_event(source: String, target: String, _point: Vector3, _skill_id: String, duration_ticks: int) -> void:
-	if not monsters.has(target):
+	if not monsters.has(target) and not players.has(target):
 		return
 	var display := _actor_world(target)
-	var height := float(monsters[target]["actor"].height_m)
+	var height := 1.2
+	var target_actor: Node3D = null
+	if monsters.has(target):
+		target_actor = monsters[target]["actor"]
+		height = float(target_actor.height_m)
+	elif players.has(target):
+		target_actor = players[target]["actor"]
+		height = float(target_actor.height_m)
+		if target_actor != null and duration_ticks > 0:
+			target_actor.play_oneshot("stun", 1.0, 0.72)
+			if target == self_id:
+				_shake_camera(0.10)
+				_hitstop_request(0.03)
 	var stun_visual := {"tint_a": Color("#ffe08a"), "tint_b": Color("#ffffff"), "accent": Color("#d99a2b")}
 	_spawn_skill_burst(Vector3(display.x, 0.0, display.z), SKILL_FX.BURST_WARD, 1.05, 0.4, stun_visual, 0)
 	_spawn_ring(Vector3(display.x, 0.0, display.z), Color("#ffe08a"), 0.5, 2.2, 0.34, true, 0.15)
 	hud.add_float(display + Vector3.UP * (height + 0.5), "眩晕" if duration_ticks > 0 else "打断", Color("#ffe08a"), true)
-	audio.play("warrior_stun", 0.0 if source == self_id else -8.0)
+	if source == self_id or target == self_id:
+		audio.play("warrior_stun", 0.0 if source == self_id else -3.0)
+	else:
+		audio.play_at("warrior_stun", Vector3(display.x, 1.0, display.z), -5.0)
+		feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 
 
 func _spawn_skill_quad(mode: int, style: int, center: Vector3, dir: Vector2, half_w: float, half_len: float,
@@ -2408,28 +2845,66 @@ func _on_swing(source: String, target: String, _point: Vector3, aim: Vector2) ->
 		entry["facing"] = dir
 	else:
 		dir = Vector2(1, 0)
-	_spawn_slash(Vector3(display.x, 0.0, display.z), dir)
-	audio.play("swing", 0.0 if source == self_id else -7.0)
+	var weapon := _weapon_profile_for(source)
+	var step := int(entry.get("combo_step", 0))
+	if step < 0:
+		step = 0
+	var finisher := FEEL.combo_is_finisher(step)
+	var colors := [weapon.get("tint_a", Color("#ffb066")), weapon.get("tint_b", Color("#fff2cc")),
+		weapon.get("accent", Color("#b8451c"))]
+	var slash_scale := 1.72 + float(weapon.get("trail_range", 1.95)) * 0.16 + (0.28 if finisher else 0.0)
+	_spawn_slash(Vector3(display.x, 0.0, display.z), dir, slash_scale, colors)
+	var impact_delay := float(combat_def.get("player", {}).get("impact_ticks", 4)) * 0.05
+	_schedule_trail({
+		"kind": "arc", "origin": Vector3(display.x, 0.0, display.z), "dir": dir,
+		"half_angle": float(weapon.get("trail_half_angle", 1.16)) * (1.05 if finisher else 1.0),
+		"range": float(weapon.get("trail_range", 1.95)) * (1.14 if finisher else 1.0),
+		"width": float(weapon.get("trail_width", 0.52)) * (1.12 if finisher else 1.0),
+		"life": float(weapon.get("trail_life", 0.26)) + (0.06 if finisher else 0.0),
+		"tilt": float(weapon.get("trail_tilt", 0.22)) * (1.0 if posmod(step, 2) == 0 else -1.0),
+		"flip": 0.0 if posmod(step, 2) == 0 else 1.0,
+		"colors": colors, "intensity": 1.15 if finisher else 1.0,
+		"delay": maxf(0.0, impact_delay - 0.16), "height": 1.08,
+	})
+	var origin := Vector3(display.x, 1.05, display.z)
+	if source == self_id:
+		audio.play("swing")
+	else:
+		audio.play_at("swing", origin, -4.0)
+		feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 
 
 func _on_hit(source: String, target: String, amount: int, point: Vector3, crit := false,
 		skill_id := "", reason := "") -> void:
 	var display := point
 	var height := 1.2
-	var recoil_amount := 1.4 if crit else 1.0
+	var source_entry: Dictionary = players.get(source, {})
+	var weapon := _weapon_profile_for(source)
+	var finisher := skill_id.is_empty() and int(source_entry.get("combo_step", -1)) == 2
+	var feedback := FEEL.hit_feedback(skill_id, crit, finisher, weapon)
+	var recoil_amount := float(feedback.recoil)
 	if skill_id == "skill.sky_cleave":
-		recoil_amount *= 1.55
+		recoil_amount *= 1.45
 	elif skill_id == "skill.sun_chase":
-		recoil_amount *= 1.35
-	elif skill_id == "skill.slash" or skill_id == "skill.half_moon":
-		recoil_amount *= 1.15
+		recoil_amount *= 1.28
+	elif skill_id == "skill.half_moon":
+		recoil_amount *= 1.12
 	elif reason == "splash":
 		recoil_amount *= 0.5
 	if monsters.has(target):
 		var entry: Dictionary = monsters[target]
 		display = entry["display"]
 		height = float(entry["actor"].height_m)
-		entry["actor"].kick_recoil(recoil_amount)
+		var monster_actor = entry["actor"]
+		monster_actor.kick_recoil(recoil_amount)
+		var monster_state := String((entry.get("state", {}) as Dictionary).get("state", ""))
+		if not monster_actor.dead and monster_state != "windup" and float(monster_actor.action_lock) <= 0.05:
+			monster_actor.play_oneshot("hit", 1.0, 0.22)
+	elif players.has(target):
+		var target_entry: Dictionary = players[target]
+		display = target_entry["display"]
+		height = float(target_entry["actor"].height_m)
+		target_entry["actor"].kick_recoil(recoil_amount)
 	else:
 		display = _actor_world(target)
 	var tint := Color("#ffb45c") if crit else Color("#f3cd7c")
@@ -2445,36 +2920,84 @@ func _on_hit(source: String, target: String, amount: int, point: Vector3, crit :
 	elif reason == "splash":
 		hit_text = "溅射 -%d" % amount
 	hud.add_float(display + Vector3.UP * (height + 0.35), hit_text, tint, true)
-	audio.play("hit", (1.0 if crit else 0.0) + (-4.0 if reason == "splash" else 0.0))
-	_spawn_sparks(display + Vector3.UP * height * 0.55)
+	var colors := _skill_trail_colors(skill_id) if not skill_id.is_empty() else [
+		weapon.get("tint_a", Color("#ffb066")), weapon.get("tint_b", Color("#fff2cc")),
+		weapon.get("accent", Color("#b8451c"))]
+	var impact_point := Vector3(display.x, height * 0.62, display.z)
+	_spawn_impact_flash(impact_point, colors, 0.62 + 0.46 * float(feedback.flash),
+		0.27 if crit else 0.22, 1.0 + (0.18 if crit else 0.0), _elapsed * 5.3 + float(_debug_events.size()))
+	var direction := Vector2(1, 0)
+	if players.has(source):
+		var source_pos := _actor_world(source)
+		var delta := Vector2(display.x - source_pos.x, display.z - source_pos.z)
+		if delta.length_squared() > 0.0001:
+			direction = delta.normalized()
+	if source == self_id:
+		_hitstop_request(float(feedback.hitstop))
+		_kick_camera(direction, minf(0.1, float(feedback.shake)), float(feedback.zoom))
+		if finisher:
+			_spawn_afterimage(source, Color("#ffe1a8"), 0.28, Vector3(-direction.x * 0.5, 0.0, -direction.y * 0.5))
+		audio.play("hit", (1.0 if crit else 0.0) + (-4.0 if reason == "splash" else 0.0))
+	elif players.has(source):
+		audio.play_at("hit", impact_point, -3.0 + (1.0 if crit else 0.0) + (-4.0 if reason == "splash" else 0.0))
+		feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
+	else:
+		audio.play("hit", (1.0 if crit else 0.0) + (-4.0 if reason == "splash" else 0.0))
+	var spark_waves := 1 + (1 if crit else 0)
+	if finisher or skill_id in ["skill.sky_cleave", "skill.sun_chase", "skill.wild_charge", "skill.half_moon"]:
+		spark_waves += 1
+	if low:
+		spark_waves = maxi(1, spark_waves - 1)
+	for _wave in spark_waves:
+		_spawn_sparks(display + Vector3.UP * height * 0.55)
 	if source == self_id and monsters.has(target):
 		_focus_id = target
 
 
 func _on_hurt(target: String, amount: int) -> void:
 	if players.has(target):
-		var display: Vector3 = players[target]["display"]
-		var height: float = players[target]["actor"].height_m
+		var entry: Dictionary = players[target]
+		var display: Vector3 = entry["display"]
+		var actor = entry["actor"]
+		var height: float = actor.height_m
+		var can_flinch: bool = float(actor.action_lock) <= 0.05 and int(entry.get("state", {}).get("swing", 0)) == 0
+		entry["hurt_at"] = _elapsed
+		entry["combat_until"] = _elapsed + 2.5
+		var max_hp := maxi(1, int(entry.get("state", {}).get("max_hp", 120)))
+		var heavy: bool = amount * 100 >= max_hp * 15 and actor.has_action("knockback")
+		var flinch_action := "knockback" if heavy else "hit"
+		var flinch_hold := 0.34 if heavy else 0.26
 		if target == self_id:
 			hud.note_hurt()
-			_shake_camera(0.12)
+			_shake_camera(0.12 if not heavy else 0.18)
+			_hitstop_request(0.036 if not heavy else 0.05)
+			_kick_camera(Vector2.ZERO, 0.0, 0.035)
 			audio.play("hurt")
+			if can_flinch:
+				actor.play_oneshot(flinch_action, 1.0, flinch_hold)
 		else:
-			audio.play("hurt", -5.0)
+			actor.kick_recoil(0.85)
+			if can_flinch:
+				actor.play_oneshot(flinch_action, 1.0, flinch_hold)
+			audio.play_at("hurt", display + Vector3.UP * height * 0.7, -2.0)
+			feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 		hud.add_float(display + Vector3.UP * (height + 0.5), "-%d" % amount, Color("#ff6f5c"), true)
 
 
 func _on_death(source: String, _target: String) -> void:
 	if monsters.has(source):
-		audio.play("death", -3.0)
 		var display: Vector3 = monsters[source]["display"]
+		audio.play_at("death", display + Vector3.UP * 0.6, 0.0)
+		feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 		hud.add_float(display + Vector3.UP * 1.5, "击倒", Color("#f3cd7c"), true)
 	elif players.has(source):
 		if source == self_id:
 			audio.play("death")
 			_focus_id = ""
 		else:
-			audio.play("death", -4.0)
+			var display: Vector3 = players[source]["display"]
+			audio.play_at("death", display + Vector3.UP * 0.7, -2.0)
+			feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 
 
 func _on_respawn(source: String) -> void:
@@ -2487,13 +3010,17 @@ func _on_respawn(source: String) -> void:
 		hud.add_banner("同行者已重返营地", Color("#8ee6d1"), 1.6)
 
 
-func _spawn_slash(position_xz: Vector3, direction: Vector2, scale_value := 1.95) -> void:
+func _spawn_slash(position_xz: Vector3, direction: Vector2, scale_value := 1.95, colors: Array = []) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = _slash_mesh
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
 	material.shader = SLASH_SHADER
 	material.set_shader_parameter("age", 0.0)
+	if colors.size() >= 3:
+		material.set_shader_parameter("tint_a", colors[0])
+		material.set_shader_parameter("tint_b", colors[1])
+		material.set_shader_parameter("accent", colors[2])
 	node.material_override = material
 	node.position = Vector3(position_xz.x, 0.085, position_xz.z)
 	node.rotation = Vector3(-PI / 2.0, atan2(direction.x, direction.y), 0.0)
@@ -2534,10 +3061,17 @@ func _process(delta: float) -> void:
 		return
 	_elapsed += delta
 	_drive_input()
-	_animate_entities(delta)
-	_animate_drops(delta)
+	# Hit-stop slows only the local presentation layer for a few frames; the
+	# network/input pumps and camera feedback continue on real time.
+	var motion_delta := delta
+	if _hitstop > 0.0:
+		_hitstop = maxf(0.0, _hitstop - delta)
+		motion_delta = delta * 0.05
+	_animate_entities(motion_delta)
+	_animate_drops(motion_delta)
 	_animate_portals()
-	_animate_fx(delta)
+	_animate_fx(motion_delta)
+	_animate_feel_fx(delta, motion_delta)
 	_update_camera(delta)
 	_update_hud(delta)
 
@@ -2597,15 +3131,41 @@ func _animate_entities(delta: float) -> void:
 				if aim.length_squared() > 0.01:
 					entry["facing"] = aim.normalized()
 					actor.face(entry["facing"], delta, 22.0)
+				if String(state.get("skill", "")) == "skill.wild_charge":
+					var ghost_timer := float(entry.get("dash_ghost_timer", 0.0)) - delta
+					if ghost_timer <= 0.0:
+						ghost_timer = 0.085
+						_spawn_afterimage(id, Color("#ffd39a"), 0.26)
+					entry["dash_ghost_timer"] = ghost_timer
+				else:
+					entry["dash_ghost_timer"] = 0.0
 			else:
+				entry["dash_ghost_timer"] = 0.0
 				if moved > 0.004:
 					var velocity := Vector2(display.x - previous.x, display.z - previous.z)
 					if velocity.length_squared() > 1e-8:
 						entry["facing"] = velocity.normalized()
 						actor.face(entry["facing"], delta, 16.0)
-					actor.play_loop("move", 1.0)
+					var move_time := float(entry.get("move_time", 0.0)) + delta
+					entry["move_time"] = move_time
+					var move_action := "run" if move_time >= 0.22 and actor.has_action("run") else "move"
+					if not actor.has_action(move_action):
+						move_action = "move"
+					actor.play_loop(move_action, 1.0)
 				else:
-					actor.play_loop("idle", 1.0)
+					entry["move_time"] = 0.0
+					var combat_window := float(entry.get("combat_until", -99.0))
+					var in_combat := _elapsed <= combat_window or not String(state.get("target", "")).is_empty()
+					var idle_action := "combat_idle" if in_combat and actor.has_action("combat_idle") else "idle"
+					# A large aim change while planted plays the short pivot clip.
+					var aim := Vector2(float(state.get("aim_x", 0.0)), float(state.get("aim_z", 0.0)))
+					if actor.action_lock <= 0.0 and aim.length_squared() > 0.01 and actor.has_action("turn"):
+						var aim_dir := aim.normalized()
+						if entry["facing"].angle_to(aim_dir) > 1.15:
+							entry["facing"] = aim_dir
+							actor.snap_facing(aim_dir)
+							actor.play_oneshot("turn", 1.2, 0.18)
+					actor.play_loop(idle_action, 1.0)
 		var offset := 0.0 if id == self_id else -6.0
 		audio.track(id, display, alive, offset)
 	for id: String in monsters:
@@ -2759,6 +3319,8 @@ func _update_camera(delta: float) -> void:
 		return
 	_shake = maxf(0.0, _shake - delta * 1.5)
 	_shake_phase += delta * 55.0
+	_camera_dir_kick = _camera_dir_kick.lerp(Vector3.ZERO, 1.0 - exp(-15.0 * delta))
+	_camera_zoom_kick = lerpf(_camera_zoom_kick, 0.0, 1.0 - exp(-12.0 * delta))
 	var self_display := _actor_world(self_id)
 	var goal := Vector3(self_display.x, 0.55, self_display.z)
 	_camera_target = _camera_target.lerp(goal, 1.0 - exp(-10.0 * delta))

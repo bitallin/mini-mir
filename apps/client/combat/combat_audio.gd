@@ -62,6 +62,7 @@ const VOLUME_DB := {
 const KEY_CUES := ["warning", "death", "clear", "loot", "pickup", "levelup"]
 const VOICES := 3
 const STEP_VOICES := 2
+const SPATIAL_VOICES := 10
 const HISTORY_LIMIT := 192
 const STEP_DISTANCE := 0.58
 const TELEPORT_DISTANCE := 1.5
@@ -80,6 +81,8 @@ var _step_voices: Dictionary = {}
 var _step_next: Dictionary = {}
 var _step_phase: Dictionary = {}
 var _step_last: Dictionary = {}
+var _spatial: Array[AudioStreamPlayer3D] = []
+var _spatial_next := 0
 var _ambience: AudioStreamPlayer
 var _music: AudioStreamPlayer
 var _ambience_offset := 0.0
@@ -102,6 +105,16 @@ func _ready() -> void:
 			var key := "%s_%d" % [surface, variant]
 			_step_voices[key] = _make_pool(STEP_CLIPS[surface][variant], VOLUME_DB["step_" + surface], "SFX", STEP_VOICES, key)
 			_step_next[key] = 0
+	for index in SPATIAL_VOICES:
+		var spatial := AudioStreamPlayer3D.new()
+		spatial.name = "Spatial_%d" % index
+		spatial.bus = "SFX"
+		spatial.unit_size = 4.5
+		spatial.max_distance = 26.0
+		spatial.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		spatial.panning_strength = 0.85
+		add_child(spatial)
+		_spatial.append(spatial)
 	_ambience = _make_loop(AMBIENCE_STREAM, "Ambience", AMBIENCE_BASE_DB, "GateAmbience")
 	_music = _make_loop(MUSIC_STREAM, "Music", MUSIC_BASE_DB, "NightfallMusic")
 
@@ -146,8 +159,14 @@ func _exit_tree() -> void:
 	for player in _all_players():
 		if player != null:
 			player.stop()
+	for player in _spatial:
+		if player != null:
+			player.stop()
 	OS.delay_msec(80)
 	for player in _all_players():
+		if player != null:
+			player.stream = null
+	for player in _spatial:
 		if player != null:
 			player.stream = null
 
@@ -208,6 +227,32 @@ func play(clip: String, offset_db := 0.0) -> bool:
 	player.stop()
 	player.play()
 	return true
+
+
+# Positional variant for other players' swings, skills, hits and monster
+# reactions. Keeps the same clip ledger and history as the 2D feedback pools so
+# audio assertions stay comparable, while the 10-voice 3D pool follows the
+# active camera/listener and pans by world position.
+func play_at(clip: String, world_pos: Vector3, offset_db := 0.0) -> bool:
+	if not CLIPS.has(clip) or _spatial.is_empty():
+		return play(clip, offset_db)
+	if clip in KEY_CUES:
+		_music_hold = MUSIC_DUCK_HOLD
+	_remember(clip)
+	var player := _spatial[_spatial_next % _spatial.size()]
+	_spatial_next = (_spatial_next + 1) % _spatial.size()
+	if player == null:
+		return false
+	player.stream = CLIPS[clip]
+	player.position = world_pos
+	player.volume_db = float(VOLUME_DB.get(clip, 0.0)) + offset_db
+	player.stop()
+	player.play()
+	return true
+
+
+func spatial_voice_count() -> int:
+	return _spatial.size()
 
 
 func play_step(surface: String, offset_db := 0.0) -> bool:

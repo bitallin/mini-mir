@@ -28,6 +28,7 @@ type accountRecord struct {
 type characterRecord struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`
+	Body      string    `json:"body"`
 	MapID     string    `json:"map_id"`
 	Level     int       `json:"level"`
 	CreatedAt time.Time `json:"created_at"`
@@ -93,7 +94,7 @@ func (s *postgresStore) revokeAccountSession(ctx context.Context, tokenHash []by
 	return err
 }
 
-func (s *postgresStore) createCharacter(ctx context.Context, accountID, realmID, mapID, name, nameKey, characterID string, spawn position) (characterRecord, error) {
+func (s *postgresStore) createCharacter(ctx context.Context, accountID, realmID, mapID, name, nameKey, characterID, body string, spawn position) (characterRecord, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return characterRecord{}, err
@@ -111,11 +112,12 @@ func (s *postgresStore) createCharacter(ctx context.Context, accountID, realmID,
 	if count >= maxCharactersPerAccount {
 		return characterRecord{}, errCharacterLimit
 	}
+	body = normalizeBody(body)
 	var createdAt time.Time
 	err = tx.QueryRowContext(ctx, `INSERT INTO characters
-		(realm_id, character_id, map_id, position_x, position_z, account_id, name, name_key)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING created_at`,
-		realmID, characterID, mapID, spawn.X, spawn.Z, accountID, name, nameKey).Scan(&createdAt)
+		(realm_id, character_id, map_id, position_x, position_z, account_id, name, name_key, body)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING created_at`,
+		realmID, characterID, mapID, spawn.X, spawn.Z, accountID, name, nameKey, body).Scan(&createdAt)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -128,11 +130,11 @@ func (s *postgresStore) createCharacter(ctx context.Context, accountID, realmID,
 	if err := tx.Commit(); err != nil {
 		return characterRecord{}, err
 	}
-	return characterRecord{ID: characterID, Name: name, MapID: mapID, Level: 1, CreatedAt: createdAt.UTC()}, nil
+	return characterRecord{ID: characterID, Name: name, Body: body, MapID: mapID, Level: 1, CreatedAt: createdAt.UTC()}, nil
 }
 
 func (s *postgresStore) listCharacters(ctx context.Context, accountID, realmID string) ([]characterRecord, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT character_id, COALESCE(name, ''), map_id,
+	rows, err := s.db.QueryContext(ctx, `SELECT character_id, COALESCE(name, ''), COALESCE(body, 'male'), map_id,
 		COALESCE((progress_state->>'level')::int, 1), created_at
 		FROM characters WHERE account_id = $1 AND realm_id = $2
 		ORDER BY created_at, character_id`, accountID, realmID)
@@ -143,7 +145,7 @@ func (s *postgresStore) listCharacters(ctx context.Context, accountID, realmID s
 	characters := make([]characterRecord, 0, 4)
 	for rows.Next() {
 		var item characterRecord
-		if err := rows.Scan(&item.ID, &item.Name, &item.MapID, &item.Level, &item.CreatedAt); err != nil {
+		if err := rows.Scan(&item.ID, &item.Name, &item.Body, &item.MapID, &item.Level, &item.CreatedAt); err != nil {
 			return nil, err
 		}
 		characters = append(characters, item)
@@ -193,10 +195,10 @@ func (s *postgresStore) worldTicket(ctx context.Context, ticketHash []byte, real
 func (s *postgresStore) loadOwnedCharacter(ctx context.Context, accountID, realmID, characterID string) (storedPlayer, error) {
 	var player storedPlayer
 	var rawCombat, rawProgress, rawQuest []byte
-	err := s.db.QueryRowContext(ctx, `SELECT character_id, map_id, position_x, position_z, revision, combat_state, progress_state, quest_state, COALESCE(name, '')
+	err := s.db.QueryRowContext(ctx, `SELECT character_id, map_id, position_x, position_z, revision, combat_state, progress_state, quest_state, COALESCE(name, ''), COALESCE(body, 'male')
 		FROM characters WHERE account_id = $1 AND realm_id = $2 AND character_id = $3`,
 		accountID, realmID, characterID).
-		Scan(&player.ID, &player.MapID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &rawQuest, &player.Name)
+		Scan(&player.ID, &player.MapID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &rawQuest, &player.Name, &player.Body)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedPlayer{}, errCharacterAbsent
 	}
@@ -212,10 +214,10 @@ func (s *postgresStore) loadOwnedCharacter(ctx context.Context, accountID, realm
 func (s *postgresStore) loadCharacterByID(ctx context.Context, realmID, mapID, characterID string) (storedPlayer, error) {
 	var player storedPlayer
 	var rawCombat, rawProgress, rawQuest []byte
-	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state, quest_state, COALESCE(name, '')
+	err := s.db.QueryRowContext(ctx, `SELECT character_id, position_x, position_z, revision, combat_state, progress_state, quest_state, COALESCE(name, ''), COALESCE(body, 'male')
 		FROM characters WHERE realm_id = $1 AND map_id = $2 AND character_id = $3`,
 		realmID, mapID, characterID).
-		Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &rawQuest, &player.Name)
+		Scan(&player.ID, &player.X, &player.Z, &player.revision, &rawCombat, &rawProgress, &rawQuest, &player.Name, &player.Body)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedPlayer{}, errCharacterAbsent
 	}

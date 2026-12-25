@@ -39,7 +39,8 @@ func _initialize() -> void:
 	]:
 		if RealmEntry._valid_character_name(entry[0]) != entry[1]:
 			errors.append("character validation mismatch: " + String(entry[0]))
-	if RealmEntry._error_text("invalid_credentials").is_empty() or RealmEntry._error_text("realm_full").is_empty():
+	if RealmEntry._error_text("invalid_credentials").is_empty() or RealmEntry._error_text("realm_full").is_empty() \
+			or RealmEntry._error_text("invalid_body").is_empty():
 		errors.append("error text mapping is missing")
 
 	var page := REALM_ENTRY.instantiate() as RealmEntry
@@ -52,6 +53,16 @@ func _initialize() -> void:
 	if card_rect.position.x < -0.5 or card_rect.position.y < -0.5 or card_rect.end.x > viewport.x + 0.5 or card_rect.end.y > viewport.y + 0.5:
 		errors.append("entry card does not fit the viewport: %s in %s" % [card_rect, viewport])
 
+	if page.selected_body != "male" or not page.body_male.button_pressed:
+		errors.append("body selector did not default to male")
+	page.body_female.button_pressed = true
+	page.body_female.pressed.emit()
+	if page.selected_body != "female":
+		errors.append("body selector did not switch to female")
+	page.body_male.button_pressed = true
+	page.body_male.pressed.emit()
+	if page.selected_body != "male":
+		errors.append("body selector did not switch back to male")
 	page.server_url.text = "ftp://example.com"
 	page.username.text = "keeper_01"
 	page.password.text = "nightfall1"

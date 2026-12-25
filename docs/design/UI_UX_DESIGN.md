@@ -108,3 +108,18 @@
   - 半月弯刀为宽 230° 蔚蓝新月刀光 + 亮边/回波；刺杀剑术为青白直线剑芒 + 尖端爆点；开天斩为金白锯齿重斩 + 落点冲击环与镜头震动；逐日剑法为橙红火焰长浪 + 远端爆环；野蛮冲撞在起手即铺设深尘色冲刺车道与亮色箭纹，命中时落点火焰冲击环 + 角色前冲 + 眩晕星环；烈火附刃期间脚下持续火焰环，引爆时橙红爆环 + 1.8 m 溅射圈 + 火花；焰轮斩/月弧斩/守夜壁垒/攻杀/战意均有独立色相与形状，低档关闭噪声纹理但保留范围与色相。
   - 技能特效范围、朝向和服务端命中一致：扇形按 `range_m`/`half_angle_deg` 绘制，直线按 `range_m`/`line_width_m` 绘制，冲刺按 `dash_distance_m`/`dash_hit_radius_m` 铺设；命中表现延迟 `impact_ticks × 0.05 s`（命中后剩余 Cast Tick 为后摇），Swing 动画按技能 `cast_ticks` 缩放播放速度，重招更慢更重。
 - **验证**：`warrior_panel_smoke.gd` 校验 13 技能行全部位于 960×540 面板内、技能/Buff 图标可解析、详情文案非空、快捷栏与开关按钮发出 `skill_requested("skill.battle_trance")`；`character_panel_smoke.gd`、`combat_hud_smoke.gd` 回归通过；`warrior_fx_preview.gd` 在无服务器模式下渲染 11 个特效样例（含浅色地表背景）校验着色器编译与色相辨识；真实游戏截图见 [战士实现验收](../reports/WARRIOR_COMBAT_KIT.md) 的 `06`–`13` 与低档 `32`–`33`。
+
+## 战士动作战斗与打击感（2026-12-24）
+
+- **角色动作与武器外显**：沿用 960×540 横屏布局与既有装备外显，正式角色 `asset.waywatcher` 在 8.4 切片新增 20 条原创片段，8.5 扩至 25 条（新增 `combat_idle/run/turn/knockback/revive`）并与女性 `asset.waywatcher_female` 共享片段名；片段与武器握点 `weapon_r` 一同渲染；动作预览见 `docs/reports/warrior-action/animation-preview/` 与 `docs/reports/warrior-battlefield/animation/`。
+- **战斗画面反馈**：`combat_feel.gd` 按武器族（长兵/重兵/轻刃/标准）选择拖尾轮廓、色板与 hit-stop/震屏/变焦；弧扫 3D 新月拖尾与直线渐尖光带叠加在既有地面范围提示之上（不遮挡命中范围/怪物预警）；命中闪光为面向相机星芒环，暴击/击倒/溅射浮字 22/16 px 弹出缩放与粗描边；野蛮冲撞与重击身后出现轮廓残影；重招与暴击轻推镜头并触发短 hit-stop（遵守“屏幕震动”设置）；低档关闭残影、降低火花/噪声/闪光并保留范围与色相编码。
+- **技能输入反馈**：合法按键仍立即有音效/冷却显示；施放剩余 ≤6 Tick 时提前按下的技能由服务端缓冲并在命中后 2 Tick 内自动衔接（客户端从快照观察到新 `skill_swing` 后切换动作/拖尾），过早按键仍显示原有 `casting` 拒绝；死亡/眩晕/断线清空缓冲。
+- **验证**：`warrior_smoke.gd`/`tools/warrior/check.py` 校验三连击 a/b/c、真实输入路径缓冲取消（节省 2 Tick 与双技能片段记录）与 `feel` 计数，输出 [13b_combo_finisher.png](../reports/warrior-action/screenshots/13b_combo_finisher.png) 等 960×540 截图；`warrior_animation_preview.gd` 渲染 15 片段 × 3 关键帧接触表，`warrior_feel_preview.gd` 渲染弧/线拖尾、命中闪光与残影单图；`combat_feel_smoke.gd` 无头校验片段/参数表/残影/低档/空间音频；低档真实战斗帧时与真机/人工声画评审仍待外部采集。
+
+
+## 战士双体型、体型选择与 locomotion 表现（2026-12-24）
+
+- **入口体型选择**：`RealmEntry` 建角卡片新增 `BodyRow`：「男 · 守门人」（默认选中）与「女 · 守月人」两枚同一 `ButtonGroup` 的切换按钮，沿用锻铁/暗金/青绿风格与 960×540 布局；创建中禁用切换并提交 `body`，非法响应 `invalid_body` 显示中文错误。角色列表按钮追加「男/女」标记，旧角色/缺省按男性显示。
+- **世界与面板模型**：进入世界后舞台按快照 `growth.body` 为本人/远程玩家选择 `asset.waywatcher` 或 `asset.waywatcher_female`（未知值回退男性），继续复用既有武器挂点与外观附件；角色面板与行囊 3D 预览读取同一 `growth.body`，男女青黛/暗红披风与发辫轮廓可辨。
+- **动作状态表现**：移动先播 `move`，连续移动 ≥0.22 s 切 `run`；有目标/近期动作/受击时待机播 `combat_idle`，否则 `idle`；原地大幅转向播 `turn`；受击伤害 ≥15% 最大生命播 `knockback`，否则 `hit`；复活瞬间播 `revive`；怪物非前摇受击播 `hit`。所有片段只影响本地表现，不遮挡目标/预警/技能范围提示；`combat_feel_smoke.gd` 断言循环/一次性模式与一次性锁。
+- **验证与证据**：`realm_entry_smoke.gd`/`world_connection_smoke.gd` 覆盖体型选择默认/切换/错误文案与远程 female 完整/简版 growth；`warrior_versus_smoke.gd` 在双渲染客户端验证男女角色同屏、Boss/PvP 场景与 `revive` 片段；`warrior_animation_preview.gd` 输出男女对比与动作接触表（`docs/reports/warrior-battlefield/animation/`）；真实截图见 `docs/reports/warrior-battlefield/versus/shots/`。真机触控/帧时与人工美术评审待外部采集。

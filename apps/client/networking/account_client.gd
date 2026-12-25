@@ -58,8 +58,8 @@ func list_characters() -> Dictionary:
 	return await _request("GET", "/api/v1/characters", null, session_token)
 
 
-func create_character(character_name: String) -> Dictionary:
-	return await _request("POST", "/api/v1/characters", {"name": character_name}, session_token)
+func create_character(character_name: String, body := "male") -> Dictionary:
+	return await _request("POST", "/api/v1/characters", {"name": character_name, "body": body}, session_token)
 
 
 func enter_character(character_id: String) -> Dictionary:

@@ -303,6 +303,7 @@ type playerGrowthState struct {
 	PKValue           int                       `json:"pk_value,omitempty"`
 	Artifact          string                    `json:"artifact,omitempty"`
 	Toggles           map[string]bool           `json:"toggles,omitempty"`
+	Body              string                    `json:"body,omitempty"`
 }
 
 type playerGrowthBrief struct {
@@ -312,6 +313,7 @@ type playerGrowthBrief struct {
 	Title  string            `json:"title,omitempty"`
 	Guild  string            `json:"guild,omitempty"`
 	PKMode string            `json:"pk_mode,omitempty"`
+	Body   string            `json:"body,omitempty"`
 }
 
 type dropView struct {
@@ -747,7 +749,7 @@ func (g *growth) playerSnapshot(p *player) *playerGrowthState {
 		Level: progress.level, XP: progress.xp, XPNext: g.xpNext(progress.level),
 		Attack: calculated.Attack, Defense: calculated.Defense, MaxHP: calculated.MaxHP, MaxMP: calculated.MaxMP,
 		Equipped: progress.equipped, Equipment: equipment, Appearance: g.appearanceMap(progress),
-		Bag: bag, Currencies: currencies, BagCapacity: g.capacity(progress),
+		Bag: bag, Currencies: currencies, BagCapacity: g.capacity(progress), Body: normalizeBody(p.body),
 	}
 	if g.hasCharacter() {
 		state.Stats = stats
@@ -778,7 +780,7 @@ func (g *growth) playerBrief(p *player) *playerGrowthBrief {
 	progress := g.ensureProgress(p)
 	appearance := g.appearanceFor(progress)
 	item := appearance[slotWeapon]
-	brief := &playerGrowthBrief{Level: progress.level, Item: item, Gear: appearance}
+	brief := &playerGrowthBrief{Level: progress.level, Item: item, Gear: appearance, Body: normalizeBody(p.body)}
 	if g.hasCharacter() {
 		brief.Title = progress.title
 		brief.Guild = progress.guild

@@ -1,0 +1,35 @@
+{
+  "errors": [],
+  "notes": {
+    "checkpoint": {
+      "revision": 3.0,
+      "x": -56.0151922702789,
+      "z": 0.173648178577423
+    },
+    "frames": {
+      "avg_fps": 16.7,
+      "avg_ms": 59.99,
+      "count": 29,
+      "max_ms": 146.04,
+      "p50_ms": 52.78,
+      "p95_ms": 72.19,
+      "p99_ms": 87.29,
+      "peak_draw_calls": 567,
+      "peak_objects": 742,
+      "peak_primitives": 119395
+    },
+    "map_id": "map.embermoon_wilds",
+    "moved_m": 1.0,
+    "server_tick": 110
+  },
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass"
+}

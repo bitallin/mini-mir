@@ -1,0 +1,93 @@
+{
+  "errors": [],
+  "notes": {
+    "feel": {
+      "afterimages": 0,
+      "combo_actions": [
+        "attack_combo_a",
+        "attack_combo_a"
+      ],
+      "hitstop": 3,
+      "impacts": 3,
+      "skill_actions": [],
+      "spatial_audio": 5,
+      "trail_delays": [
+        0.04,
+        0.04
+      ],
+      "trails": 2
+    },
+    "frames": {
+      "avg_fps": 16.7,
+      "avg_ms": 60.0,
+      "count": 115,
+      "max_ms": 149.07,
+      "p50_ms": 51.75,
+      "p95_ms": 128.83,
+      "p99_ms": 143.61,
+      "peak_draw_calls": 548,
+      "peak_objects": 880,
+      "peak_primitives": 130896
+    },
+    "free_hit_received": {
+      "amount": 92,
+      "crit": false,
+      "source": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+      "target": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+      "tick": 555
+    },
+    "peer_actor": {
+      "asset_id": "asset.waywatcher",
+      "body": "male",
+      "current_action": "",
+      "has_combat_idle": true,
+      "has_revive": true,
+      "has_run": true,
+      "height_m": 1.66
+    },
+    "peer_id": "18bcd0d3-c0e3-4b0a-a2ed-dc694e31b6a0",
+    "respawn": {
+      "actor": {
+        "asset_id": "asset.waywatcher_female",
+        "body": "female",
+        "current_action": "revive",
+        "has_combat_idle": true,
+        "has_revive": true,
+        "has_run": true,
+        "height_m": 1.66
+      },
+      "respawn": {
+        "source": "492c2f22-4a73-4c64-88e4-0ed7af0d5062",
+        "tick": 656
+      },
+      "ticks_dead": 59
+    },
+    "self_actor": {
+      "asset_id": "asset.waywatcher_female",
+      "body": "female",
+      "current_action": "",
+      "has_combat_idle": true,
+      "has_revive": true,
+      "has_run": true,
+      "height_m": 1.66
+    },
+    "shots": [
+      "pvp_b_pvp_start",
+      "pvp_b_pvp_pk",
+      "pvp_b_pvp_free_hit",
+      "pvp_b_pvp_duel_start",
+      "pvp_b_pvp_death",
+      "pvp_b_pvp_respawn"
+    ]
+  },
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass"
+}

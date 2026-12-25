@@ -75,6 +75,8 @@ func _check_valid_snapshot() -> void:
 		_fail("valid drops/events were not parsed")
 	if String(link.combat_players["1"]["growth"]["equipped"]) != "starter":
 		_fail("valid growth fields were not parsed")
+	if String(link.combat_players["1"]["growth"].get("body", "")) != "male":
+		_fail("default body was not parsed as male")
 	if bool(link.call("_accept_snapshot", _snapshot(1), 0)):
 		_fail("stale server_tick was accepted")
 	var wrong_instance := _snapshot(2)
@@ -120,6 +122,9 @@ func _check_malformed_growth() -> void:
 	)
 	_reject_growth("non-dictionary growth", func(p: Dictionary) -> void:
 		p["combat"]["players"][0]["growth"] = []
+	)
+	_reject_growth("invalid body", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["body"] = "robot"
 	)
 	_reject_growth("xp at next threshold", func(p: Dictionary) -> void:
 		p["combat"]["players"][0]["growth"]["xp"] = 100
@@ -181,7 +186,7 @@ func _check_sparse_combat_delta() -> void:
 	baseline["players"].append({"id": "2", "x": 3.0, "z": 4.0})
 	baseline["combat"]["players"].append({
 		"id": "2", "hp": 120, "max_hp": 120, "alive": true, "target": "",
-		"growth": {"level": 1, "item": "item.moss_iron_spear"},
+		"growth": {"level": 1, "item": "item.moss_iron_spear", "body": "female"},
 	})
 	if not bool(link.call("_accept_snapshot", baseline, 0)):
 		_fail("two-player baseline was rejected")
@@ -201,6 +206,8 @@ func _check_sparse_combat_delta() -> void:
 		_fail("sparse snapshot did not preserve existing combat state")
 	elif String(link.combat_players["1"]["growth"]["equipped"]) != "starter":
 		_fail("sparse snapshot lost self growth")
+	elif String(link.combat_players["2"]["growth"].get("body", "")) != "female":
+		_fail("remote brief body was not parsed")
 	# A changed remote entry merges over its previous state.
 	var hurt := _snapshot(3)
 	hurt["players"].append({"id": "2", "x": 3.5, "z": 4.0})
@@ -585,6 +592,7 @@ func _character_snapshot(tick: int) -> Dictionary:
 	growth["pk_mode"] = "free"
 	growth["pk_value"] = 10
 	growth["artifact"] = "artifact.moon_heart"
+	growth["body"] = "female"
 	return packet
 
 
@@ -623,6 +631,8 @@ func _check_character_protocol() -> void:
 			or String(growth.get("pk_mode", "")) != "free" or int(growth.get("pk_value", -1)) != 10 \
 			or String(growth.get("artifact", "")) != "artifact.moon_heart":
 		_fail("character guild/PK/artifact were not parsed")
+	if String(growth.get("body", "")) != "female":
+		_fail("character body was not parsed: " + str(growth))
 	if int((growth.get("stats", {}) as Dictionary).get("max_mp", 0)) != 70 \
 			or int((growth.get("breakdown", {}) as Dictionary).get("attack", {}).get("base", 0)) != 60:
 		_fail("character stats/breakdown were not parsed")

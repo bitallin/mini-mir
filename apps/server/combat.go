@@ -28,6 +28,13 @@ const (
 	eventRespawn    = "respawn"
 	eventSkillSwing = "skill_swing"
 	eventEnrage     = "enrage"
+
+	// actionBufferWindowTicks is how early (in 20 Hz ticks) a skill cast pressed
+	// during the current recovery is remembered. recoveryCancelTicks lets a
+	// buffered skill start this many ticks before the recovery would otherwise
+	// end; both are measured only after the current swing's impact has resolved.
+	actionBufferWindowTicks = 6
+	recoveryCancelTicks     = 2
 )
 
 type bossRules struct {
@@ -329,6 +336,8 @@ type fighter struct {
 	lastX, lastZ   float64
 	attackHeld     bool
 	attackPending  bool
+	swingHit       bool
+	bufferedSkill  string
 	denyTicks      int
 	actionSeq      uint64
 	ackActionSeq   uint64
@@ -598,6 +607,8 @@ func (c *combat) resetFighterForConnection(p *player) {
 	f := c.ensureFighter(p)
 	f.attackHeld = false
 	f.attackPending = false
+	f.swingHit = false
+	f.bufferedSkill = ""
 	f.dashTicks = 0
 	f.denyTicks = 0
 	f.actionSeq = 0
@@ -974,6 +985,8 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 			f.swing = 0
 			f.swingTarget = ""
 			f.swingSkill = ""
+			f.swingHit = false
+			f.bufferedSkill = ""
 			f.attackHeld = false
 			f.attackPending = false
 			if f.respawn > 0 {
@@ -989,6 +1002,8 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 			f.swing = 0
 			f.swingTarget = ""
 			f.swingSkill = ""
+			f.swingHit = false
+			f.bufferedSkill = ""
 			f.dashTicks = 0
 			f.attackHeld = false
 			f.attackPending = false
@@ -999,6 +1014,8 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 			f.swing = 0
 			f.swingTarget = ""
 			f.swingSkill = ""
+			f.swingHit = false
+			f.bufferedSkill = ""
 			f.dashTicks = 0
 			c.validateSelectedTarget(p, f)
 			continue
@@ -1014,13 +1031,35 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 				if skill, ok := c.skills[f.swingSkill]; ok && skill.Kind == characterKindActive &&
 					f.swing == skill.CastTicks-skill.ImpactTicks {
 					c.resolveSkillSwing(w, p, f, skill)
+					f.swingHit = true
 				}
 				if f.swing == 0 {
 					f.swingSkill = ""
+					f.swingHit = false
 				}
-			} else if f.swing == c.effectiveSwingTicks(p, c.rules.SwingTicks)-c.rules.ImpactTicks {
-				c.resolvePlayerSwing(w, p, f)
+			} else {
+				if f.swing == c.effectiveSwingTicks(p, c.rules.SwingTicks)-c.rules.ImpactTicks {
+					c.resolvePlayerSwing(w, p, f)
+					f.swingHit = true
+				}
+				if f.swing == 0 {
+					f.swingHit = false
+				}
 			}
+		}
+		// A skill buffered during the recovery window can cut the last few
+		// ticks of recovery once the current swing has already resolved. The
+		// authoritative impact, damage and resource cost are unchanged.
+		if f.bufferedSkill != "" && f.swing > 0 && f.swingHit && f.swing <= recoveryCancelTicks {
+			f.swing = 0
+			f.swingTarget = ""
+			f.swingSkill = ""
+			f.swingHit = false
+		}
+		if f.bufferedSkill != "" && f.swing == 0 {
+			queued := f.bufferedSkill
+			f.bufferedSkill = ""
+			c.startPlayerSkill(w, p, f, queued)
 		}
 		if p.autoHunt {
 			if f.swing != 0 {
@@ -1126,6 +1165,8 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 	f.swingTarget = targetID
 	f.swingDamage = damage
 	f.swingSkill = ""
+	f.swingHit = false
+	f.bufferedSkill = ""
 	f.aimX, f.aimZ = aimX, aimZ
 	c.emit(eventSwing, p.ID, targetID, 0, p.X, p.Z, aimX, aimZ)
 }
@@ -1202,10 +1243,6 @@ func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID st
 		c.denySkill(p, f, "cooldown")
 		return
 	}
-	if f.swing > 0 {
-		c.denySkill(p, f, "casting")
-		return
-	}
 	if c.nav.inSafeZone(p.X, p.Z) {
 		if f.denyTicks == 0 {
 			c.emit(eventDenied, p.ID, "", 0, p.X, p.Z, 0, 0)
@@ -1213,6 +1250,18 @@ func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID st
 		}
 		return
 	}
+	if f.swing > 0 {
+		// Only inputs arriving in the final buffer window are remembered; an
+		// early press during a long cast is still rejected so the player gets
+		// immediate "casting" feedback instead of an invisible delayed cast.
+		if f.swing <= actionBufferWindowTicks {
+			f.bufferedSkill = skillID
+			return
+		}
+		c.denySkill(p, f, "casting")
+		return
+	}
+	f.bufferedSkill = ""
 	var duelTarget *player
 	if w.duels != nil {
 		if opponentID := w.duels.opponent(p.ID); opponentID != "" {
@@ -1266,6 +1315,8 @@ func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID st
 	f.swingTarget = targetID
 	f.swingDamage = damage
 	f.swingSkill = skillID
+	f.swingHit = false
+	f.bufferedSkill = ""
 	if f.skillCDs == nil {
 		f.skillCDs = make(map[string]int)
 	}
@@ -1490,6 +1541,7 @@ func (c *combat) hurtPlayerPen(w *instance, target *player, amount int, source s
 	}
 	f.alive = false
 	f.swing, f.swingTarget, f.swingSkill = 0, "", ""
+	f.swingHit, f.bufferedSkill = false, ""
 	f.dashTicks = 0
 	c.setSelectedTarget(f, "")
 	f.attackHeld, f.attackPending = false, false
@@ -1530,6 +1582,7 @@ func (c *combat) respawnPlayer(p *player, f *fighter) {
 	p.X, p.Z = c.nav.ReturnXZ[0], c.nav.ReturnXZ[1]
 	f.hp, f.mp, f.alive, f.respawn = f.maxHP, f.maxMP, true, 0
 	f.swing, f.swingTarget, f.swingSkill = 0, "", ""
+	f.swingHit, f.bufferedSkill = false, ""
 	f.dashTicks = 0
 	f.skillCDs = make(map[string]int)
 	f.buffs = make(map[string]int)
@@ -2008,6 +2061,7 @@ func (c *combat) exportPlayerCombat(p *player) *playerCombatState {
 func (c *combat) restorePlayerCombat(p *player, saved *playerCombatState) {
 	f := c.ensureFighter(p)
 	f.swing, f.swingTarget, f.swingSkill = 0, "", ""
+	f.swingHit, f.bufferedSkill = false, ""
 	f.dashTicks = 0
 	f.skillCDs = make(map[string]int)
 	f.buffs = make(map[string]int)

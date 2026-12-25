@@ -2054,6 +2054,16 @@ func handle_tap(point: Vector2) -> bool:
 
 # --- 3D exterior preview -----------------------------------------------------
 
+func _preview_asset() -> String:
+	var body := "male"
+	var growth := _growth()
+	if growth.get("body") is String:
+		body = String(growth.get("body"))
+	if body == "female" and entries.has("asset.waywatcher_female"):
+		return "asset.waywatcher_female"
+	return "asset.waywatcher"
+
+
 func _ensure_preview() -> void:
 	if _preview_built or _preview_container != null:
 		return
@@ -2108,7 +2118,7 @@ func _ensure_preview() -> void:
 	camera.current = true
 	var actor := ACTOR.new()
 	actor.name = "PreviewActor"
-	if not actor.build(entries, "asset.waywatcher", false, _preview_materials, null, Vector2(0.9, 0.8)):
+	if not actor.build(entries, _preview_asset(), false, _preview_materials, null, Vector2(0.9, 0.8)):
 		actor.queue_free()
 		return
 	root.add_child(actor)
@@ -2151,7 +2161,7 @@ func show_toast(text: String, tint := UI.PAPER) -> void:
 
 
 func _weapon_fit(asset: String) -> Dictionary:
-	var template: Dictionary = entries.get("asset.waywatcher", {})
+	var template: Dictionary = entries.get(_preview_asset(), entries.get("asset.waywatcher", {}))
 	for fit in template.get("attachments", []):
 		if fit is Dictionary and String(fit.get("asset", "")) == asset:
 			return fit

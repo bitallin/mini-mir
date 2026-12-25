@@ -2725,7 +2725,12 @@ func _draw_floaters(area: Rect2) -> void:
 		if point == Vector2.INF or not allowed.has_point(point):
 			continue
 		point.y -= 30.0 * progress
-		var font_size := 20 if bool(entry["big"]) else 16
+		# Crit / skill / finisher floaters pop in over the first 0.12 s and then
+		# settle, making high-impact numbers legible in busy multi-target fights.
+		var pop := 1.0
+		if bool(entry["big"]):
+			pop = 1.0 + 0.30 * (1.0 - smoothstep(0.0, 0.16, progress))
+		var font_size := roundi((22 if bool(entry["big"]) else 16) * pop)
 		point = _avoid_banners(point, font_size, banner_rects)
 		point = _stack_floater(point, font_size, placed, banner_rects)
 		placed.append(_float_rect(point, font_size))
@@ -2733,7 +2738,7 @@ func _draw_floaters(area: Rect2) -> void:
 		var tint: Color = entry["color"]
 		tint.a = alpha
 		_text(font_size, point + Vector2(-90, 0), String(entry["text"]), tint,
-			HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 4)
+			HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 4 if bool(entry["big"]) else 3)
 
 
 func _banner_lines(text: String, width: float) -> Array[String]:

@@ -464,6 +464,7 @@ func (api *accountAPI) nextSpawnPosition() position {
 func (api *accountAPI) handleCreateCharacter(w http.ResponseWriter, r *http.Request) {
 	var request struct {
 		Name string `json:"name"`
+		Body string `json:"body"`
 	}
 	if !readJSONBody(w, r, &request) || !api.requireStore(w) {
 		return
@@ -476,8 +477,15 @@ func (api *accountAPI) handleCreateCharacter(w http.ResponseWriter, r *http.Requ
 		writeAPIError(w, http.StatusBadRequest, "invalid_character_name", "name must be 2-16 letters, digits, underscores or hyphens")
 		return
 	}
+	if request.Body == "" {
+		request.Body = bodyMale
+	}
+	if !validBody(request.Body) {
+		writeAPIError(w, http.StatusBadRequest, "invalid_body", "body must be male or female")
+		return
+	}
 	record, err := api.store.createCharacter(r.Context(), account.ID, api.realmID, api.mapID,
-		request.Name, characterNameKey(request.Name), newUUID(), api.nextSpawnPosition())
+		request.Name, characterNameKey(request.Name), newUUID(), request.Body, api.nextSpawnPosition())
 	if err != nil {
 		switch {
 		case errors.Is(err, errCharacterName):
@@ -585,6 +593,6 @@ func (api *accountAPI) handleEnterCharacter(w http.ResponseWriter, r *http.Reque
 		"expires_in_s": int(ticketTTL.Seconds()),
 		"realm_id":     api.realmID, "map_id": mapID, "instance_slot": slot,
 		"ws_path":   wsPath,
-		"character": map[string]any{"id": character.ID, "name": character.Name, "level": 1},
+		"character": map[string]any{"id": character.ID, "name": character.Name, "body": normalizeBody(character.Body), "level": 1},
 	})
 }

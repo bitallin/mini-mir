@@ -23,6 +23,8 @@ static var pending_return: Dictionary = {}
 @onready var account_label: Label = %AccountLabel
 @onready var character_list: VBoxContainer = %CharacterList
 @onready var character_name_input: LineEdit = %CharacterName
+@onready var body_male: Button = %BodyMale
+@onready var body_female: Button = %BodyFemale
 @onready var create_button: Button = %Create
 @onready var enter_button: Button = %Enter
 @onready var logout_button: Button = %Logout
@@ -34,6 +36,7 @@ var characters: Array = []
 var realms: Array = []
 var realm_buttons: Dictionary = {}
 var selected_character := ""
+var selected_body := "male"
 var selected_realm_id := ""
 var current_realm: Dictionary = {}
 var account_name := ""
@@ -54,6 +57,12 @@ func _ready() -> void:
 	password.text_submitted.connect(func(_text: String) -> void: _on_login())
 	create_button.pressed.connect(_on_create)
 	enter_button.pressed.connect(_on_enter)
+	var body_group := ButtonGroup.new()
+	body_male.button_group = body_group
+	body_female.button_group = body_group
+	body_male.button_pressed = true
+	body_male.pressed.connect(func() -> void: selected_body = "male")
+	body_female.pressed.connect(func() -> void: selected_body = "female")
 	logout_button.pressed.connect(_on_logout)
 	client = ACCOUNT.new()
 	client.name = "AccountClient"
@@ -349,7 +358,7 @@ func _load_announcements() -> void:
 
 func _set_busy(value: bool) -> void:
 	busy = value
-	for button in [login_button, register_button, create_button, enter_button, logout_button]:
+	for button in [login_button, register_button, create_button, enter_button, logout_button, body_male, body_female]:
 		button.disabled = value
 	for field in [server_url, username, password, character_name_input]:
 		field.editable = not value
@@ -489,7 +498,8 @@ func _rebuild_character_list() -> void:
 		var button := Button.new()
 		button.toggle_mode = true
 		button.button_group = _character_group
-		button.text = "%s   ·   Lv.%d" % [str(record.get("name", "无名")), int(record.get("level", 1))]
+		var body_label := "女" if String(record.get("body", "male")) == "female" else "男"
+		button.text = "%s   ·   %s   ·   Lv.%d" % [str(record.get("name", "无名")), body_label, int(record.get("level", 1))]
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.add_theme_font_override("font", UI.fonts()[500])
 		button.add_theme_font_size_override("font_size", 13)
@@ -537,7 +547,7 @@ func _on_create() -> void:
 		return
 	_set_busy(true)
 	_show_message("正在创建角色…", UI.TEAL)
-	var result := await client.create_character(value)
+	var result := await client.create_character(value, selected_body)
 	_set_busy(false)
 	if not bool(result.get("ok", false)):
 		_show_message(_error_text(str(result.get("code", ""))), UI.RED_LIGHT)
@@ -628,6 +638,8 @@ static func _error_text(code: String) -> String:
 			return "该账号已被注册"
 		"invalid_character_name":
 			return "角色名需为 2–16 个文字、数字、下划线或连字符"
+		"invalid_body":
+			return "角色体型无效，请选择守门人或守月人"
 		"character_name_taken":
 			return "该角色名已被使用"
 		"character_limit":

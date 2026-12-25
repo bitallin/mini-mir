@@ -1,19 +1,21 @@
-# 战士职业技能体系设计（Class Combat Kit）
+# 战士职业技能与动作战斗设计（Warrior Class Combat Kit & Action Combat）
 
 **Status:** implemented（工程与端到端验收完成，产品负责人验收与外部评审待采集） · **Updated:** 2026-12-24
-[GDD](../../GAME_DESIGN.md) · [UI 规范](../../UI_UX_DESIGN.md) · [角色系统](../character/design.md) · [战斗切片](../combat/design.md) · [实现与验收报告](../../../reports/WARRIOR_COMBAT_KIT.md) · [ADR-016](../../../decisions/README.md)
+[GDD](../../GAME_DESIGN.md) · [UI 规范](../../UI_UX_DESIGN.md) · [角色系统](../character/design.md) · [战斗切片](../combat/design.md) · [技能套件验收](../../../reports/WARRIOR_COMBAT_KIT.md) · [动作战斗验收](../../../reports/WARRIOR_ACTION_COMBAT.md) · [双体型与 Boss/PvP 验收](../../../reports/WARRIOR_RIGS_AND_VERSUS.md) · [ADR-016](../../../decisions/README.md) · [ADR-017](../../../decisions/README.md) · [ADR-018](../../../decisions/README.md)
 
 ## 1. 目标与边界
 
-目标：在既有 Go 20 Hz 权威服务端、协议 2、PostgreSQL 16 Schema v8 与 Godot 4.7.2 管线上，把“单一起手技能 + 通用扇形伤害”升级为一套**暗黑奇幻风格、可扩展、具备实际可玩性的战士职业技能体系（Warrior Class Combat Kit）**：
+目标：在既有 Go 20 Hz 权威服务端、协议 2、PostgreSQL 16（当前 Schema v9）与 Godot 4.7.2 管线上，把“单一起手技能 + 通用扇形伤害”升级为一套**暗黑奇幻风格、可扩展、具备实际可玩性的战士职业技能体系（Warrior Class Combat Kit）**：
 
 1. **保留沉默/传奇战士的操作精髓**：近战压迫感、走位博弈、隔位刺杀、普攻强化、蓄力爆发、技能衔接、野蛮冲撞打断与眩晕窗口。
 2. **形成完整技能矩阵**：主动伤害、主动增益、主动蓄力（触发）、主动位移控制、开关姿态、被动触发、被动属性；每个技能有清晰定位、可读的触发/范围/时序与真实战斗收益，不做无意义技能堆砌。
 3. **数据驱动与职责解耦**：技能配置（`content/skills/*.json` + `content/character/core.json`）、命中几何（`skill_runtime.go`）、伤害结算（`character.go`/`combat.go`）、状态效果（Buff/Debuff/姿态）、网络同步（协议 2 加法字段）与视听表现（`combat_skill_fx.gd` + 原创 SVG/程序化音效）分层实现。
 4. **服务端权威**：学习/升级/快捷栏/姿态开关/施法/冷却/魔法/位移/命中/眩晕/破甲/蓄力引爆/伤害与死亡奖励全部由 Go 服务端判定；客户端只做输入、预测性表现与权威快照渲染。
 5. **完整接入正式流程**：角色面板技能页（13 技能双列列表 + 详情 + 学习/升级/开关/快捷栏）、HUD 四技能弧、世界战斗、怪物/Boss 交互、持久化与重连恢复、自动化验收与视觉证据。
+6. **动作战斗与打击感（2026-12-24 扩展）**：正式角色资产 20 条动作片段（三连击 + 10 个主动技能 + 基础 locomotion/受击/眩晕等），普攻三连击 a→b→c 衔接与各技能独立起手/命中姿态；服务端权威 **6 Tick 最后输入缓冲 + 2 Tick 后摇取消**；客户端 3D 武器拖尾、命中闪光、残影、hit-stop、镜头轻推、暴击浮字与 10 声部空间音效；低档画质降级与可复现动作/特效预览、无头冒烟和端到端断言。
+7. **双体型、完整动作状态机与 Boss/PvP 实战（2026-12-24 扩展）**：男/女双正式骨架（同一 24 骨骼挂点契约，女性由规范源骨架真实姿态增量重定向）、25 条动作片段（补 `combat_idle/run/turn/knockback/revive`）与客户端 locomotion 状态机；角色创建可选体型并持久化（Schema v9 `characters.body`）；双客户端 Boss 与 PvP 实机端到端验收。
 
-**非目标（本切片不做）**：多职业/转职、技能树分支、符文/铭文、连招输入指令（搓招）、蓄力长按读条、多段浮空/击飞物理、怪物受击硬直动画、团队光环、装备技能词缀、PVP 红名爆装。上述扩展在 [第 10 节](#10-扩展边界与后续) 划定进入条件。
+**非目标（本切片不做）**：多职业/转职、独立女性骨架（当前为同拓扑双体型 + 真实重定向，非独立骨骼拓扑）、Quaternius 71 骨骼原型接入正式世界、技能树分支、符文/铭文、连招输入指令（搓招）、自由连段取消到闪避/移动、根运动、逐武器独立动作集、蓄力长按读条、多段浮空/击飞物理、独立怪物受击硬直动作集、团队光环、装备技能词缀、PVP 红名爆装。上述扩展在 [第 10 节](#10-扩展边界与后续) 划定进入条件。
 
 ## 2. 调研记录与品类依据
 
@@ -62,6 +64,7 @@
 5. **处决**：开天斩对生命 ≤35% 的目标额外 +35% 伤害，适合收尾；对 Boss 残血阶段收益显著。
 6. **姿态取舍**：战意姿态为开关技能，开启后攻击 +10、攻速 +8%、移速 +4%，但防御 -4、受怪减伤 -5%；可随时关闭，死亡/复活后姿态保留（持久化于角色进度），由玩家主动管理。
 7. **资源节奏**：Lv5 MP 100、回复 2/s；重招（开天 20、逐日 24、烈火 14）需要规划；半月（8）与刺杀（9）低耗，配合普攻与攻杀维持循环；守夜壁垒 15 用于承伤窗口。
+8. **输入缓冲与后摇取消**：在当前施放剩余 ≤6 Tick（0.3 s）时提前按下下一个技能会被服务端记住；当前命中已结算后，缓冲技能可在最后 2 Tick 后摇（0.1 s）内提前起手（例如半月命中后立刻接刺杀，节省至多 2 Tick）。过早按键（剩余 >6 Tick）仍立即返回 `denied reason=casting` 而非静默延迟；死亡/眩晕/断线/复活/恢复会清空缓冲，防止控制结束后自动释放。普攻连续点击在 1.65 s 连击窗口内依次播放 a→b→c 三套动作（第三击为终结式，带更大拖尾/残影/火花）；服务端普攻伤害与时序不因动作外观改变。
 
 ## 4. 技能矩阵
 
@@ -135,7 +138,7 @@
 - **目标选择**：以施放时朝向（选中目标/最近怪物/最后移动方向）为中心的 230° 扇形（`half_angle_deg=115`），半径 2.2 m，命中范围内全部怪物与合法 PvP 目标。
 - **伤害公式**：`110% + (等级-1)×10%` 物理（Lv1 110% → Lv5 150%）。
 - **资源/冷却/时序**：MP 8；CD 40 Tick（2 s）；施放 18 Tick（0.9 s），命中延迟 13 Tick（0.65 s），后摇 5 Tick（0.25 s）。
-- **打断/衔接**：施放中不可再施法（`casting`）；命中后无自增益；可接普攻或刺杀。
+- **打断/衔接**：施放中除最后 6 Tick 缓冲窗口外不可再施法（`casting`）；缓冲技能在命中后可于最后 2 Tick 后摇内提前起手（见 8.4）；命中后无自增益；可接普攻或刺杀。
 - **PvE/PvP**：宽弧清群主力；PvP 中可同时扫中多名纷争/决斗目标，但单体倍率低于刺杀/开天。
 - **反馈**：230° 青蓝新月宽弧刀光（深蓝刀体、亮青刀缘与内层回响，普通 alpha 混合保证浅色地面可读）+ 落点银白冲击爆环 + 火花 + 音效 `warrior_half_moon`。
 
@@ -151,7 +154,7 @@
 ### 5.5 烈火剑法 `skill.fire_sword`
 
 - **类型**：主动·蓄力触发（`effect=imbue`），`self_buff=buff.fire_blade`。
-- **触发条件**：已学习、存活、安全区外、MP 足够、冷却完成、未在施放中。
+- **触发条件**：已学习、存活、安全区外、MP 足够、冷却完成、未在施放中（最后 6 Tick 缓冲窗口见 8.4）。
 - **效果**：施放命中时对自身施加 `buff.fire_blade`（持续 100 Tick = 5 s，火焰伤害 +8%）；下一次任意伤害命中（普攻/伤害技能/冲撞）消耗该 Buff 并引爆：
   - 主目标额外火焰伤害 = `攻击力 × (90 + (等级-1)×15) / 100`（Lv1 90% → Lv5 150%），进入暴击/战技增伤/火伤/PvE/PvP 结算；
   - 主目标周围 1.8 m 内其他合法敌人受到该额外伤害的 60% 溅射（同样结算）。
@@ -276,13 +279,36 @@
 | 开天斩 | 高举蓄势 | 3.2 m 金白巨斩（锯齿宽刃、裂纹、冲击波环）+ 地面金环 + 火花 + 镜头震动 | 金白/暗红 | `warrior_sky_cleave` |
 | 逐日剑法 | 聚焰 | 5 m 火焰长浪（前 30% 生命周期推进到全长）+ 远端火焰爆环 + 火花 + 镜头震动 | 橙红/金 | `warrior_sun_chase` |
 
-- **角色动作**：复用既有 `attack` 动画，按技能 `cast_ticks` 缩放播放速度（重招更慢更有重量，快招更快）；技能前摇叠加程序化前倾/突进（`combat_actor.gd` 的 `lunge`，冲刺在命中时刻前冲）；命中时 `kick_recoil` 受击反馈；冲刺位移由服务端快照驱动，客户端叠加拖影与朝向锁定。
-- **打击感**：重招（开天/逐日/冲撞）触发镜头震动与更强火花；暴击/处决/烈火引爆使用更大浮字与音效偏移；低档保留范围提示与命中数字。
+- **角色动作**：正式 `asset.waywatcher` 在 8.4 切片为 20 条动画片段，8.5 扩至 25 条（新增 `combat_idle/run/turn/knockback/revive`）；基础普攻在 1.65 s 连击窗口内按 a→b→c 切换（终结式更大前冲/拖尾），每个主动技能播放独立片段（`skill_*`，片段时长 = `cast_ticks × 0.05 s`，正常速度 1.0），未映射技能回退 `attack`；技能前摇叠加程序化前倾/突进（`combat_actor.gd` 的 `lunge`，冲刺在命中时刻前冲）；命中时 `kick_recoil` 受击反馈；冲刺位移由服务端快照驱动，客户端叠加拖影与朝向锁定。详见 8.4。
+- **打击感**：重招（开天/逐日/冲撞）触发镜头震动与更强火花；暴击/处决/烈火引爆使用更大浮字与音效偏移；低档保留范围提示与命中数字；3D 拖尾/命中闪光/残影/定格详见 8.4。
 
 ### 8.3 音效（原创程序化合成）
 
 - 新增 13 条原创程序化 WAV（`production/art/audio/build_sound.py` 确定性合成，22.05 kHz 单声道 16-bit，无外部采样），写入 `audio.json` 账本并经 `sync_runtime.py` 同步到客户端：`sfx.warrior_slaughter`、`sfx.warrior_trance`、`sfx.warrior_half_moon`、`sfx.warrior_pierce`、`sfx.warrior_fire_sword`、`sfx.warrior_fire_burst`、`sfx.warrior_charge`、`sfx.warrior_sky_cleave`、`sfx.warrior_sun_chase`、`sfx.warrior_stun`、`sfx.warrior_flame_wheel`、`sfx.warrior_moon_cleave`、`sfx.warrior_iron_vow`。
 - 每条音效按技能质感设计（金属锐响、火焰轰鸣、重斩低频、冲刺风声、眩晕闷响、姿态低鸣），并映射到 `combat_audio.gd` 的 `CLIPS`/`VOLUME_DB`；`combat_skill_fx.gd` 在施放/命中/触发时播放，保持多人同屏音量衰减（非自身 -7 dB）。
+
+### 8.4 动作战斗与打击感（2026-12-24 扩展）
+
+- **正式角色动作集**：`production/generators/character.py` 与 `production/art/assets/waywatcher.json` 扩展为 20 条原创程序化片段（8.5 进一步扩至 25 条；30 fps，沿用既有 24 骨骼正式角色与 `weapon_r` 握点，无新增外部素材）：基础 `idle/move/attack/hit/stun/death/interact` + `attack_combo_a/b/c`（各 27 帧/0.9 s）+ `skill_flame_wheel`(33f/1.1 s)、`skill_moon_cleave`(24f/0.8 s)、`skill_iron_vow`(15f/0.5 s)、`skill_battle_trance`(15f/0.5 s)、`skill_half_moon`(27f/0.9 s)、`skill_pierce_thrust`(21f/0.7 s)、`skill_fire_sword`(21f/0.7 s)、`skill_wild_charge`(21f/0.7 s)、`skill_sky_cleave`(39f/1.3 s)、`skill_sun_chase`(42f/1.4 s)。片段长度与服务端 `cast_ticks × 0.05 s` 对齐，播放速度 1.0；导出启用 `export_optimize_animation_size` 保持正式 GLB 792,360 B（<1 MiB 预算）。`warrior_animation_preview.gd` 以真实导入 GLB/AnimationPlayer 渲染每个片段 3 个关键帧供美术审阅。
+- **三连击**：`combat_feel.gd` 维护 `COMBO_ACTIONS = [attack_combo_a, attack_combo_b, attack_combo_c]`；舞台按进入挥击状态的 `_elapsed` 与上次普攻窗口（1.65 s）递增连击序号，终结式（c）放大 3D 拖尾/地面刀光/前冲距离并追加残影与火花。连击仅改变表现，服务端普攻挥击/落点/命中和攻杀触发保持权威；连续输入由服务端攻击状态机与客户端快照驱动，不新增动作类型。
+- **输入缓冲与后摇取消**：服务端 `combat.go` 为 fighter 增加 transient 字段 `swingHit` 与 `bufferedSkill`。施放/普攻命中结算时置 `swingHit=true`；`startPlayerSkill` 在 `swing > 0` 且剩余 ≤6 Tick 时记录 `bufferedSkill`（不立即扣蓝/冷却/发 `skill_swing`），剩余 >6 Tick 仍 `denied reason=casting`；每个 Tick 在命中已结算且 `swing <= 2` 时取消剩余后摇并在同一 Tick 启动缓冲技能（消耗魔法/冷却/发事件与新 `skill_swing`）。死亡、眩晕/控制打断、断线、复活与恢复检查点清空 `swingHit/bufferedSkill`；不改变既有无缓冲施放、伤害或持久化字段，无协议/数据库迁移。
+- **打击感层**：`combat_feel.gd` 为纯调参表：按武器资产关键词划分 `polearm/heavy/light/standard` 四族（拖尾弧角/长度/寿命/宽/倾斜/色板/震屏/定格/火花/后坐/变焦），并为每个技能给 `skill_feel`（轨迹 arc/line、提前量、hit-stop、残影数、闪光权重）、轨迹色板与几何。`combat_stage.gd` 在权威 `swing`/`skill_swing`/`hit`/`skill_proc`/`hurt`/`stun` 事件驱动下生成：
+  - **3D 武器拖尾**（`combat_weapon_trail.gdshader`）：弧扫（以角色为中心的倾斜新月带，半径/角度/寿命按武器与技能）与直线突刺（沿朝向的竖直渐尖光带，亮芯/外鞘/尖端）；延迟按 `impact_ticks × 0.05 s` 对齐命中前一瞬，普通 alpha 混合保留色相。
+  - **命中闪光**（`combat_impact.gdshader`）：面向相机的放射星芒+压环，按命中/暴击/技能放大，18 个上限复用池。
+  - **残影**（`combat_afterimage.gdshader`）：复制正式角色模型、拷贝当前 Skeleton3D 骨骼姿势并替换全部材质为轮廓着色器；野蛮冲撞冲刺期间每 0.085 s 生成、半月/开天/逐日命中在源角色身后生成、终结普攻追加 1 个；0.26–0.34 s 淡出。
+  - **Hit-stop 与镜头反馈**：命中/受击触发本地 `_hitstop` 最短 0.02–0.08 s（上限 0.12 s），仅将实体/掉落/特效/拖尾动画的 `motion_delta` 降为 `delta×0.05`，输入泵、网络、镜头和计时仍用真实 `delta`；重招与暴击叠加方向性镜头轻推、轻微变焦和更大幅度震屏（尊重“屏幕震动”设置）。暴击/处决/溅射浮字带弹出缩放与更粗描边。
+  - **空间音频**：`combat_audio.gd` 维持既有 2D 音效池并新增 10 声部 `AudioStreamPlayer3D`（`unit_size=4.5`、`max_distance=26`、反距离衰减、`panning_strength=0.85`、SFX 总线）；他人施法/命中/受击/死亡/眩晕等按世界坐标 `play_at` 播放并共享历史账本，未知 clip 回退 2D 路径。
+- **低档画质**：`--quality=low` 时关闭残影生成、降低命中/冲击火花波数与噪声细节、命中闪光强度 ×0.85、hit-stop ×0.75，保留范围/方向/色调编码。
+- **可复现验证**：`combat_feel_smoke.gd`（无头）验证动作数与 10 技能映射/时长、武器族与反馈排序、连击索引、角色播放/一次性受击锁、残影骨骼姿势复制与材质替换、低档跳过残影与 shader 标记、空间声部/坐标/共享历史；`warrior_feel_preview.gd` 渲染弧/线拖尾、命中闪光、残影审阅图；`tools/warrior/check.py` 端到端新增三连击、真实输入路径缓冲取消（节省 Tick 与双技能片段记录）、`feel_stats` 断言与新截图。
+
+### 8.5 双体型、locomotion 与 Boss/PvP 实战（2026-12-24 扩展）
+
+- **双正式骨架**：`asset.waywatcher`（守门人，男性）与 `asset.waywatcher_female`（守月人，女性）共享 24 骨骼命名/父子关系与 `weapon_r`/`weapon_l`/`back` 挂点及全部装备附件映射；女性使用 `silhouette`（躯干 0.86 / 髋 0.99 / 肩甲 0.84）、肩宽 0.220、靴距 0.122、青黛披风/发辫/侧发几何与独立纹理色板。男性 GLB 832,448 B（SHA-256 `5e5824ff…`，2,214/1,438 三角面），女性 GLB 893,048 B（SHA-256 `6df1bb62…`，2,422/1,574 三角面），均 25 条 30 fps 片段，资产总数 73。
+- **动作重定向**：`production/generators/character.py` 的 `_create_retargeted_actions` 由 `RETARGET_BASE_GEOMETRY` 构造规范源骨架，逐帧以真实 Blender 姿态矩阵计算骨架空间增量 `D = R_src_pose · R_src_rest⁻¹`，对目标静止姿态施加 `R_tgt_pose = D · R_tgt_rest`，由父级世界矩阵反解局部 `rotation_euler`，髋位移按骨盆高度比缩放；导出前逐帧数值回检（最大元素误差 ≤2e-3），失败即中止；源骨架回检后删除。女性资产要求 `rig_variant=female` 与 `retarget_source=asset.waywatcher`。
+- **25 条片段与客户端状态机**：新增 `combat_idle`(30f/1.0 s 循环)、`run`(18f/0.6 s 循环)、`turn`(12f/0.4 s)、`knockback`(14f/0.4667 s)、`revive`(30f/1.0 s)。`combat_actor.gd` 循环模式含 `idle/combat_idle/move/run`；`combat_stage.gd` 玩家移动先 `move`、≥0.22 s 转 `run`，有目标/近期动作/受击时待机 `combat_idle`，原地大幅转向 `turn`，受击伤害 ≥15% 最大生命播 `knockback` 否则 `hit`，`alive` 假→真播 `revive`；怪物非前摇且 `action_lock ≤0.05` 受击播 `hit`。`turn`/`knockback`/`revive` 均为表现层，不改变服务端时序与碰撞。
+- **体型持久化（Schema v9）**：迁移 `009_bodies.sql` 增加 `characters.body TEXT NOT NULL DEFAULT 'male' CHECK (body IN ('male','female'))`；`POST /characters` 可选 `body`，非法 400 `invalid_body`；角色列表、`/enter`、`welcome`、快照 `player`、完整/精简 `growth` 均携带；`WorldConnection` 严格解析可选 `body`（缺省男性、非法拒绝）；入口新增「男 · 守门人 / 女 · 守月人」选择与列表男/女标记，舞台/角色面板按 `growth.body` 选用模型与预览。
+- **双客户端 Boss/PvP 验收**：`tools/warrior/versus_check.py`（`make warrior-versus-e2e`）与 `warrior_versus_smoke.gd` 使用临时 PostgreSQL 16 + 真实 Go 全 17 图 + 两个渲染客户端；侦察触发地图检查点后定位随机 Boss 巢，双人侧翼保持方位、等待预警锥、`wild_charge` 打断（眩晕 20 Tick）、按六技能轮转并验证半血狂怒/贡献/击杀；PvP 在营地外走廊验证纷争自由 PK、决斗邀请/接受、死亡与 60 Tick 复活及 `revive` 片段。实测 PASS 34.81 s、22 张 960×540 截图，详见 [双体型与 Boss/PvP 验收](../../../reports/WARRIOR_RIGS_AND_VERSUS.md)。
+- **预览与证据**：`make warrior-animation-preview` 分别渲染男/女 20 个采样片段 × 3 关键帧共 60×2 张；归档对比/接触表 `warrior-battlefield/animation/`（`rig_compare`、locomotion/combat/skills 四类 × 性别）。
 
 ## 9. 技术架构与数据模型
 
@@ -295,6 +321,7 @@
   - `range_m` 上限由 4.0 放宽至 6.0（逐日剑法 5.0 m）；`damage_percent` 上限保持 300。
 - **`shared/schemas/character.schema.json`**：Buff 新增可选 `control`（仅 `stun`，仅限 debuff）；其余结构不变。
 - **内容**：`content/skills/` 新增 8 个技能 JSON；`content/character/core.json` 新增 5 个 Buff/Debuff；`build_maps.py` 校验引用、数值、成本与字段并输出客户端公开/服务端权威双视图，纳入 `content_version` 指纹；`character_icons.py` 新增 13 个图标。
+- **数据库**：`apps/server/migrations/009_bodies.sql` 为 `characters` 增加 `body`（`male`/`female`，默认 `male`，CHECK 约束），Schema 版本 9；资产注册新增 `content/assets/waywatcher_female.json`、规格 `production/art/assets/waywatcher_female.json` 与纹理规格 `production/art/textures/waywatcher_female.json`。
 - **服务端规则结构**（`character.go`）：`characterSkillRules` 扩展上述字段与 `Proc *characterSkillProcRules`；`characterBuffRules` 增加 `Control`；`validateCharacterRules` 校验新字段、引用与互斥关系（toggle/imbue/dash/proc 约束、target_buff 必须为 debuff、imbue 自 Buff 唯一映射等）。
 
 ### 9.2 服务端执行分层
@@ -303,7 +330,7 @@
 | --- | --- |
 | `character.go` | 内容规则/校验、统一属性聚合（含姿态 `toggles` 来源）、技能等级缩放、冷却/攻速/移速/伤害/受击公式、Buff 状态与持久化辅助、怪物减益易伤映射 |
 | `skill_runtime.go`（新增） | 技能几何命中（cone/line/dash 线段）、目标筛选、逐目标伤害修正（隔位/处决/破甲）、冲刺移动与打断（忽略怪物站位圈）、眩晕控制判定与怪物硬直、目标减益（破甲/日灼/眩晕）、攻杀触发、烈火附刃引爆与溅射、开关切换、事件发射 |
-| `combat.go` | 20 Hz 主循环、输入/动作分发、施放状态机（前摇/命中/后摇）、普攻/技能结算编排、怪物 AI/受击/死亡/奖励、怪物 Buff 计时与易伤结算、快照与检查点 |
+| `combat.go` | 20 Hz 主循环、输入/动作分发、施放状态机（前摇/命中/后摇/6 Tick 输入缓冲 + 命中后 2 Tick 后摇取消）、普攻/技能结算编排、怪物 AI/受击/死亡/奖励、怪物 Buff 计时与易伤结算、快照与检查点 |
 | `character_actions.go` | 学习/升级/快捷栏/称号/天赋/时装/行会/PK/神器动作（既有） |
 | `character_progress.go` / `growth.go` | `progress_state` 新增 `toggles` 导出/严格恢复；快照新增 `toggles`；旧档兼容 |
 | `world_socket.go` | 协议 2 严格字段闭包（`skill` 动作复用，无新动作类型）；新事件类型与字段白名单 |
@@ -320,7 +347,8 @@
 - **协议 2 仅加法**：复用 `skill` 动作（`skill_id`）施放所有主动/开关技能；快照本人 `growth.toggles`（`map[string]bool`，仅 true 项）；新增事件 `skill_proc`（`skill`、`target`、`amount`、`crit`、`reason`）、`skill_toggle`（`skill`、`enabled`、`reason`）、`stun`（`target`、`skill`、`duration_ticks`）。客户端 `WorldConnection` 严格解析并拒绝畸形字段；旧事件字段闭包不变。
 - **角色面板**：技能页改为双列紧凑列表（13 项一屏全览，按主动→被动、等级、ID 排序），详情卡展示类型/元素/等级/描述/数值（伤害倍率、冷却、魔法、施放/命中、范围/角度或直线宽度、隔位/处决/破甲/引爆/触发概率与保底/姿态效果）、学习/升级/开关按钮与快捷栏装配；开关技能主按钮切换为「开启/关闭」；被动不可装配；禁用原因明确。
 - **HUD**：四技能弧读取快捷栏；开关技能显示开启态（金色描边/“开”角标）；冷却环、MP 不足/冷却/眩晕拒绝浮字；Buff/Debuff 状态与剩余时间；技能触发/眩晕/姿态事件浮字与横幅。
-- **舞台**：`combat_skill_fx.gd` 独立管理技能特效与粒子；`combat_stage.gd` 按事件调用并处理镜头震动/浮字/音效；角色攻击动画按技能施放时长缩放；低档画质降级。
+- **舞台**：`combat_skill_fx.gd` 独立管理技能特效与粒子；`combat_feel.gd` 维护武器/技能/连击/反馈纯表（无状态）；`combat_stage.gd` 按事件调用并处理 3D 拖尾/命中闪光/残影/镜头反馈/浮字/音效；`combat_actor.gd` 播片段、一次性动作锁与残影快照；`combat_audio.gd` 10 声部 3D 空间池；`combat_weapon_trail.gdshader`/`combat_impact.gdshader`/`combat_afterimage.gdshader` 与既有技能地面 VFX 协同；低档画质关闭残影并降级粒子/噪声/闪光。输入缓冲由 `combat.go` 权威判定，无新增协议字段。
+- **角色体型字段**：创建请求/角色列表/`/enter` `character`/`welcome`/快照 `player`/完整与精简 `growth` 增加可选 `body`（`male`/`female`，缺省 `male`），协议 2 加法且严格校验；服务端迁移 009 持久化；入口画面体型切换、角色列表男/女标记与舞台/面板模型选择按 `body` 生效。
 
 ## 10. 扩展边界与后续
 
@@ -328,11 +356,14 @@
 | --- | --- | --- |
 | 多职业技能/转职 | 未实现 | 技能规则已按 `character.skills` 数据驱动；新增职业需内容、图标、HUD 与平衡预算，不改变协议 |
 | 技能树/符文/铭文 | 未实现 | 先有稳定技能使用数据与构筑需求；不重复叠加同轴数值 |
-| 长按蓄力/多段连招 | 未实现（烈火附刃作为“预蓄—释放”实现蓄力体验） | 需要输入协议扩展与客户端预测；不破坏服务端权威 |
+| 长按蓄力/自由多段连招 | 未实现（2026-12-24 已实现普攻三连击动画、10 技能独立动作与 6 Tick 输入缓冲/2 Tick 后摇取消；烈火附刃作为“预蓄—释放”） | 自由连段/取消到闪避/移动、长按蓄力需要输入协议扩展、服务端动作窗口与新动画资源；不破坏服务端权威 |
+| 动作战斗与打击感 | 已实现（2026-12-24）：25 条正式角色片段（含 combat_idle/run/turn/knockback/revive）、三连击、输入缓冲/后摇取消、3D 拖尾/命中闪光/残影/hit-stop/镜头轻推/暴击浮字/空间音频与低档降级 | 无头预览与 E2E 证据见 [动作战斗验收](../../../reports/WARRIOR_ACTION_COMBAT.md) 与 [双体型/Boss/PvP 验收](../../../reports/WARRIOR_RIGS_AND_VERSUS.md) |
+| 双体型与 Boss/PvP 实机 | 已实现（2026-12-24）：同拓扑男女 24 骨骼 + 真实动作重定向、25 片段、locomotion 状态机、`characters.body` Schema v9 与入口选择、双客户端 Boss/PvP e2e | 证据见 [双体型与 Boss/PvP 验收](../../../reports/WARRIOR_RIGS_AND_VERSUS.md) |
+| 独立女性骨架与 Quaternius 原型接入 | 未实现：女性为同拓扑重定向；`production/art/prototypes/warrior` 71 骨骼 CC0 原型保持独立，未替换正式资产 | 需要独立骨骼拓扑/比例、统一装备挂点、动作重定向与服务端 `swing_ticks` 对齐，属后续资产切片；不得破坏现网装备/怪物/回归基线 |
 | 怪物防御/抗性精细模型 | 已实现简化映射：破甲/日灼对怪物按负防御/负抗性折算易伤（+10% / +4%·+15% 火）；怪物本身无基础防御与元素抗性 | 若引入怪物基础防御/抗性，需统一属性公式、减伤展示与全部怪物数值回归 |
 | 击飞/浮空/硬直动画 | 未实现（冲撞为眩晕+怪物恢复硬直） | 需要物理/动画资源与同步方案 |
 | 团队光环/战吼 | 未实现 | 需明确多人叠加规则与性能预算 |
-| 真机触控/帧时/发热、真实网络、人工美术/声画评审 | 外部验收 | 见 [实现与验收报告](../../../reports/WARRIOR_COMBAT_KIT.md) 与设备清单 |
+| 真机触控/帧时/发热、真实网络、多人团战/低档野外持续战斗、人工美术/声画/视频评审 | 外部验收 | 见 [双体型/Boss/PvP 验收](../../../reports/WARRIOR_RIGS_AND_VERSUS.md) 与设备清单 |
 
 ## 11. 验收指标
 
@@ -341,4 +372,6 @@
 3. 客户端：无头冒烟覆盖技能页 13 项双列布局/开关/装配/详情；`world_connection_smoke` 覆盖新事件/`toggles` 合法解析与畸形拒绝。
 4. 端到端：真实 PostgreSQL 16 + Go + Godot 运行 `tools/warrior/check.py`，逐一学习/施放/验证全部新技能（含真实战斗命中、Buff/Debuff、眩晕、打断、姿态、持久化与重启恢复），输出标准/低档截图与性能基线。
 5. 回归：既有 `character`/`inventory`/`equipment`/`growth`/`first_continent` 相关 Go 与客户端冒烟通过；`make warrior-check` 与 `make warrior-e2e` 入口可用。
-6. 文档：GDD、ADR-016、验收报告、PROJECT_STATUS、ROADMAP、WORKLOG、GAME_DESIGN、UI_UX_DESIGN、NETWORK_ARCHITECTURE、CONTENT_PIPELINE 更新。
+6. 文档：GDD、ADR-016/017、验收报告、PROJECT_STATUS、ROADMAP、WORKLOG、GAME_DESIGN、UI_UX_DESIGN、NETWORK_ARCHITECTURE、CONTENT_PIPELINE 更新。
+7. 动作战斗（2026-12-24）：正式资产 20 片段/10 技能映射与时长测试通过；服务端 `TestWarriorSkillBufferCancelsRecoveryAfterImpact` 与 `RejectEarlyPressAndInterrupt` 通过；无头 `combat_feel_smoke.gd` 覆盖片段/表/残影/低档/空间音频；`tools/warrior/check.py` 断言三连击 a/b/c、缓冲后摇取消节省 Tick 与双技能动画、拖尾/命中闪光/残影/hit-stop/空间音频计数、`feel` 截图（实际字段 `feel`）；`warrior_animation_preview.gd`/`warrior_feel_preview.gd` 可复现动作与特效审阅图。
+8. 双体型与 Boss/PvP（2026-12-24）：男/女 25 片段、挂点与重定向回检通过；`world_connection_smoke.gd`/`realm_entry_smoke.gd` 覆盖 `body` 解析/默认/非法拒绝与体型切换；Go 体型测试与 `accounts` 集成通过；`tools/warrior/versus_check.py` 在真实 PostgreSQL 16 + Go + 双渲染客户端上验证 Boss 预警/打断/狂怒/贡献/击杀与 PvP 自由 PK/决斗/复活/`revive`，退出码 0 与 22 张截图；`tools/warrior/check.py` PASS 136.2 s；资产/内容/Go/客户端/角色回归通过；证据见 [双体型与 Boss/PvP 验收](../../../reports/WARRIOR_RIGS_AND_VERSUS.md)。
