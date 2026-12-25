@@ -53,7 +53,9 @@ func TestInstanceMovementAndInputExpiry(t *testing.T) {
 		t.Fatalf("unexpected position at map edge: %+v", point.position)
 	}
 	latest := <-p.state
-	if latest.ServerTick != world.tick-1 || latest.Players[0] != point.position {
+	wire := latest.Players[0]
+	if latest.ServerTick != world.tick-1 || wire.ID != point.ID ||
+		math.Abs(wire.X-point.X) > 0.001 || math.Abs(wire.Z-point.Z) > 0.001 || wire.Name != point.Name {
 		t.Fatalf("snapshot queue did not keep latest full state: %+v", latest)
 	}
 }
@@ -108,6 +110,61 @@ func TestInterestRadiusFiltersVisiblePlayers(t *testing.T) {
 	trio := joined3.Baseline.Players
 	if len(trio) != 2 || trio[0].ID != two.ID || trio[1].ID != world.players[joined3.ResumeToken].ID {
 		t.Fatalf("baseline was not filtered around joining player: %+v", trio)
+	}
+}
+
+func TestSnapshotWireCompactionOmitsRepeatedNamesAndQuantizes(t *testing.T) {
+	world := newInstance(mapLayout{Bounds: [2]float64{40, 40}, InterestRadiusM: 20})
+	now := time.Now()
+	first := newTestPeer(t)
+	joined1, code := world.attachWithCreation(first, "", true, now)
+	if code != "" {
+		t.Fatal(code)
+	}
+	world.players[joined1.ResumeToken].Name = "守夜人甲"
+	second := newTestPeer(t)
+	joined2, code := world.attachWithCreation(second, "", true, now.Add(time.Millisecond))
+	if code != "" {
+		t.Fatal(code)
+	}
+	one, two := world.players[joined1.ResumeToken], world.players[joined2.ResumeToken]
+	if len(joined2.Baseline.Players) != 2 || joined2.Baseline.Players[0].Name != "守夜人甲" {
+		t.Fatalf("baseline should retain names: %+v", joined2.Baseline.Players)
+	}
+	two.Name = "守夜人乙"
+	two.X = 1.23456
+	for step := 1; step <= 2; step++ {
+		world.step(now.Add(time.Duration(step) * tickPeriod))
+	}
+	firstSnap := <-first.state
+	if len(firstSnap.Players) != 2 {
+		t.Fatalf("expected both players visible: %+v", firstSnap.Players)
+	}
+	var firstRemote, firstSelf position
+	for _, point := range firstSnap.Players {
+		if point.ID == two.ID {
+			firstRemote = point
+		} else {
+			firstSelf = point
+		}
+	}
+	if firstRemote.Name != "守夜人乙" || math.Abs(firstRemote.X-1.235) > 1e-9 {
+		t.Fatalf("first sight remote should carry name and mm position: %+v", firstRemote)
+	}
+	if firstSelf.Name != "守夜人甲" {
+		t.Fatalf("self name should remain present: %+v", firstSelf)
+	}
+	for step := 3; step <= 4; step++ {
+		world.step(now.Add(time.Duration(step) * tickPeriod))
+	}
+	secondSnap := <-first.state
+	for _, point := range secondSnap.Players {
+		if point.ID == two.ID && point.Name != "" {
+			t.Fatalf("repeated remote name was resent: %+v", point)
+		}
+		if point.ID == one.ID && point.Name != "守夜人甲" {
+			t.Fatalf("self name missing on repeat snapshot: %+v", point)
+		}
 	}
 }
 

@@ -832,7 +832,21 @@
             "pitch_deg",
             "follow_span_m",
             "crowded_span_m",
+            "zoom_min_span_m",
+            "zoom_max_span_m",
+            "zoom_step",
             "review_span_m",
+            "follow_damping",
+            "dead_zone_m",
+            "look_ahead_m",
+            "target_bias",
+            "max_target_bias_m",
+            "bounds_margin_m",
+            "lod0_min_pixel_height",
+            "cutaway_radius_m",
+            "cutaway_cone",
+            "cutaway_reach_m",
+            "cutaway_strength",
             "occlusion_policy_order"
           ],
           "properties": {
@@ -843,23 +857,93 @@
             },
             "pitch_deg": {
               "type": "number",
-              "minimum": 15,
-              "maximum": 80
+              "minimum": 50,
+              "maximum": 65
             },
             "follow_span_m": {
               "type": "number",
-              "minimum": 5.0,
-              "maximum": 10.0
+              "minimum": 8.0,
+              "maximum": 30.0
             },
             "crowded_span_m": {
               "type": "number",
-              "minimum": 6.0,
-              "maximum": 12.0
+              "minimum": 8.0,
+              "maximum": 30.0
+            },
+            "zoom_min_span_m": {
+              "type": "number",
+              "minimum": 8.0,
+              "maximum": 30.0
+            },
+            "zoom_max_span_m": {
+              "type": "number",
+              "minimum": 8.0,
+              "maximum": 30.0
+            },
+            "zoom_step": {
+              "type": "number",
+              "minimum": 1.05,
+              "maximum": 1.3
             },
             "review_span_m": {
               "type": "number",
               "minimum": 10.0,
-              "maximum": 24.0
+              "maximum": 40.0
+            },
+            "follow_damping": {
+              "type": "number",
+              "minimum": 3.0,
+              "maximum": 20.0
+            },
+            "dead_zone_m": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.5
+            },
+            "look_ahead_m": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 4.0
+            },
+            "target_bias": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 0.35
+            },
+            "max_target_bias_m": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 6.0
+            },
+            "bounds_margin_m": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 2.0
+            },
+            "lod0_min_pixel_height": {
+              "type": "number",
+              "minimum": 20.0,
+              "maximum": 96.0
+            },
+            "cutaway_radius_m": {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 4.0
+            },
+            "cutaway_cone": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 0.35
+            },
+            "cutaway_reach_m": {
+              "type": "number",
+              "minimum": 4.0,
+              "maximum": 18.0
+            },
+            "cutaway_strength": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0
             },
             "occlusion_policy_order": {
               "type": "array",

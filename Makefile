@@ -37,7 +37,7 @@ MAPS ?= nightfall_ashroad crown_sanctum embermoon_city embermoon_wilds bonecrypt
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 
-.PHONY: check doctor asset map-scene phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle warrior-prototype warrior-prototype-test content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check phase7-e2e phase7-check phase7probe-build worldload-build opsadmin-build phase8-e2e phase8-check continentprobe-build continent-e2e continent-check equipment-e2e equipment-check inventory-e2e inventory-visual inventory-check character-e2e character-check warrior-e2e warrior-versus-e2e warrior-check warrior-fx-preview warrior-animation-preview warrior-feel-preview travel-e2e travel-check
+.PHONY: check doctor asset map-scene phase2-assets phase2-asset-test phase2-preview phase2-3-preview phase2-4-preview phase2-change-cycle warrior-prototype warrior-prototype-test content content-test client-import client-check client-run client-online client-realm android-export-test android-pack-check android-debug server-build server-check server-run multiplayer-check multiplayer-touch-check persistence-check weak-network-check world-load world-load-postgres preview combat-check phase3-check growth-check phase4-check realm-check phase5-check phase6-e2e phase6-check phase7-e2e phase7-check phase7probe-build worldload-build opsadmin-build phase8-e2e phase8-check continentprobe-build continent-e2e continent-check equipment-e2e equipment-check inventory-e2e inventory-visual inventory-check character-e2e character-check warrior-e2e warrior-versus-e2e warrior-check warrior-fx-preview warrior-animation-preview warrior-feel-preview travel-e2e travel-check camera-check camera-bench camera-e2e
 check: doctor content-test phase2-asset-test client-check android-export-test android-pack-check server-check multiplayer-check multiplayer-touch-check persistence-check weak-network-check
 
 doctor:
@@ -120,6 +120,7 @@ client-check: client-import
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/warrior_panel_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/combat_feel_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/combat_hud_smoke.gd
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/camera_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/map_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/assets_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/maps_smoke.gd
@@ -344,10 +345,25 @@ travel-check:
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/map_smoke.gd
 
 
+# Game camera, HUD readability, crowd LOD/VFX and AOI acceptance. The rendered
+# bench runs the real CombatStage/HUD with formal assets at 16:9/19.5:9/20:9;
+# real PostgreSQL/Go/Godot multiplayer evidence uses travel-e2e/warrior-versus-e2e.
+camera-bench:
+	mkdir -p "$(abspath $(OUT))/camera/bench"
+	"$(PYTHON_BIN)" tools/camera/check.py --godot "$(GODOT_BIN)" --project "$(CLIENT)" \
+		--output "$(abspath $(OUT))/camera/bench" $(CAMERA_ARGS)
+
+camera-check:
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/camera_smoke.gd
+	$(MAKE) camera-bench GODOT_BIN="$(GODOT_BIN)" OUT="$(OUT)" CAMERA_ARGS="$(CAMERA_ARGS)"
+
+camera-e2e: camera-check warrior-versus-e2e travel-e2e
+
 # Warrior class combat kit: 13 skills, data-driven runtime, authoritative
 # damage/status, distinct icon/VFX/SFX and persistence/regression e2e.
 WARRIOR_ARGS ?=
 WARRIOR_VERSUS_ARGS ?=
+CAMERA_ARGS ?=
 warrior-e2e: client-import server-build
 	mkdir -p "$(abspath $(OUT))/warrior"
 	xvfb-run -a -s '-screen 0 1280x720x24' "$(PYTHON_BIN)" tools/warrior/check.py \

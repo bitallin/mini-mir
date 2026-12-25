@@ -399,6 +399,30 @@ type combat struct {
 	tick        uint64
 	mapVersion  uint64
 	rng         *rand.Rand
+
+	remoteCache       map[string]remoteSnapshotEntry
+	remoteCacheActive bool
+}
+
+type remoteSnapshotEntry struct {
+	state       combatPlayerState
+	fingerprint string
+}
+
+// Remote player state (HP/gear/brief etc.) is identical for every viewer in a
+// broadcast tick. Computing its delta fingerprint once per player instead of
+// once per viewer keeps snapshot ticks flat as AOI grows.
+func (c *combat) beginRemoteSnapshotCache() {
+	if c.remoteCache == nil {
+		c.remoteCache = make(map[string]remoteSnapshotEntry)
+	} else {
+		clear(c.remoteCache)
+	}
+	c.remoteCacheActive = true
+}
+
+func (c *combat) endRemoteSnapshotCache() {
+	c.remoteCacheActive = false
 }
 
 func validateCombatProfile(profile *combatProfile) error {
@@ -1935,55 +1959,71 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 	}
 	view := &combatSnapshot{Players: make([]combatPlayerState, 0, len(positions))}
 	seen := make(map[string]bool, len(positions))
+	remoteCacheActive := c.remoteCacheActive && cache != nil
 	for _, point := range positions {
 		p := byID[point.ID]
 		if p == nil {
 			continue
 		}
-		pf := c.ensureFighter(p)
-		state := combatPlayerState{
-			ID: p.ID, HP: pf.hp, MaxHP: pf.maxHP, MP: pf.mp, MaxMP: pf.maxMP, Alive: pf.alive,
-			Target: pf.selectedTarget, Swing: pf.swing, AimX: pf.aimX, AimZ: pf.aimZ,
-			Respawn: pf.respawn, Skill: pf.swingSkill,
-		}
-		if p.ID == viewer.ID {
-			state.SkillCD = c.skillCooldown(pf, c.primarySkillID(p))
-			if len(pf.skillCDs) > 0 {
-				state.SkillCDs = copyIntMap(pf.skillCDs)
-			}
-			state.Buffs = c.buffViews(pf)
-			state.ArtifactCD = pf.artifactCD
-			state.Auto = p.autoHunt
-			state.Nav = w.navViewFor(p)
-			state.TravelCD = w.travelCooldownTicks(p, w.currentTime())
-			if w.quests != nil {
-				state.Quest = w.quests.view(p)
+		var state combatPlayerState
+		fingerprint := ""
+		cachedRemote := false
+		if remoteCacheActive && p.ID != viewer.ID {
+			if entry, ok := c.remoteCache[p.ID]; ok {
+				state = entry.state
+				fingerprint = entry.fingerprint
+				cachedRemote = true
 			}
 		}
-		if w.duels != nil {
-			state.Duel = w.duels.opponent(p.ID)
-		}
-		if c.growth != nil {
+		if !cachedRemote {
+			pf := c.ensureFighter(p)
+			state = combatPlayerState{
+				ID: p.ID, HP: pf.hp, MaxHP: pf.maxHP, MP: pf.mp, MaxMP: pf.maxMP, Alive: pf.alive,
+				Target: pf.selectedTarget, Swing: pf.swing, AimX: pf.aimX, AimZ: pf.aimZ,
+				Respawn: pf.respawn, Skill: pf.swingSkill,
+			}
 			if p.ID == viewer.ID {
-				state.Growth = c.growth.playerSnapshot(p)
-			} else {
-				state.Brief = c.growth.playerBrief(p)
+				state.SkillCD = c.skillCooldown(pf, c.primarySkillID(p))
+				if len(pf.skillCDs) > 0 {
+					state.SkillCDs = copyIntMap(pf.skillCDs)
+				}
+				state.Buffs = c.buffViews(pf)
+				state.ArtifactCD = pf.artifactCD
+				state.Auto = p.autoHunt
+				state.Nav = w.navViewFor(p)
+				state.TravelCD = w.travelCooldownTicks(p, w.currentTime())
+				if w.quests != nil {
+					state.Quest = w.quests.view(p)
+				}
+			}
+			if w.duels != nil {
+				state.Duel = w.duels.opponent(p.ID)
+			}
+			if c.growth != nil {
+				if p.ID == viewer.ID {
+					state.Growth = c.growth.playerSnapshot(p)
+				} else {
+					state.Brief = c.growth.playerBrief(p)
+				}
+			}
+			if cache != nil {
+				if encoded, err := json.Marshal(state); err == nil {
+					fingerprint = string(encoded)
+				}
+			}
+			if remoteCacheActive && p.ID != viewer.ID && fingerprint != "" {
+				c.remoteCache[p.ID] = remoteSnapshotEntry{state: state, fingerprint: fingerprint}
 			}
 		}
 		seen[p.ID] = true
-		if cache == nil {
-			view.Players = append(view.Players, state)
-			continue
-		}
-		fingerprint, err := json.Marshal(state)
-		if err != nil {
+		if cache == nil || fingerprint == "" {
 			view.Players = append(view.Players, state)
 			continue
 		}
 		previous, known := cache[p.ID]
-		if baseline || !known || previous != string(fingerprint) {
+		if baseline || !known || previous != fingerprint {
 			view.Players = append(view.Players, state)
-			cache[p.ID] = string(fingerprint)
+			cache[p.ID] = fingerprint
 		}
 	}
 	if cache != nil {

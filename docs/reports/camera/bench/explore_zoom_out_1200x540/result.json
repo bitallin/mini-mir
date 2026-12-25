@@ -1,0 +1,105 @@
+{
+  "errors": [],
+  "map_id": "map.embermoon_city",
+  "mode": "zoom_out",
+  "notes": {
+    "camera": {
+      "azimuth_deg": 35.0,
+      "bounds_m": [
+        104.0,
+        80.0
+      ],
+      "crowded": false,
+      "crowded_span_m": 14.0,
+      "follow_span_m": 12.6,
+      "ground_view_m": [
+        31.1111106872559,
+        25.0360832214355
+      ],
+      "hero_fraction": 0.0663043014462482,
+      "manual_zoom": true,
+      "pitch_deg": 56.0,
+      "span_m": 13.9999999926696,
+      "target_xz": [
+        -0.573576390743256,
+        15.1808490753174
+      ],
+      "zoom_max_span_m": 14.0,
+      "zoom_min_span_m": 10.4
+    },
+    "hero_debug": {
+      "actor_pos": [
+        0.0,
+        0.0,
+        16.0
+      ],
+      "actor_visible": true,
+      "mesh_visible": 2,
+      "projected": [
+        600.000061035156,
+        284.722106933594
+      ]
+    },
+    "hud": {
+      "compact": false,
+      "crowd_count": 0,
+      "far_lod": true,
+      "playfield": [
+        180.0,
+        122.0,
+        748.0,
+        362.0
+      ]
+    },
+    "label_stats": {
+      "by_kind": {
+        "drop": 2,
+        "npc": 1
+      },
+      "candidates": 3,
+      "hidden": 0,
+      "shown": 3
+    },
+    "lod": {
+      "actors": 6,
+      "lod0_actors": 6,
+      "lod1_actors": 0,
+      "shadow_casters": 2
+    },
+    "performance": {
+      "avg_fps": 17.9,
+      "avg_ms": 55.92,
+      "frames": 24,
+      "p50_ms": 56.67,
+      "p95_ms": 57.41,
+      "peak_draw_calls": 140,
+      "peak_objects": 903,
+      "peak_primitives": 67751,
+      "peak_static_memory_bytes": 148433607,
+      "static_memory_bytes": 145173055
+    },
+    "shots": [
+      "zoom_out"
+    ],
+    "visible_units": {
+      "drops": 2,
+      "monsters": 0,
+      "npcs": 5,
+      "players": 1,
+      "total": 1
+    },
+    "zoom_mode": "out"
+  },
+  "quality": "standard",
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      1200.0,
+      540.0
+    ]
+  },
+  "result": "pass",
+  "units_requested": 1
+}

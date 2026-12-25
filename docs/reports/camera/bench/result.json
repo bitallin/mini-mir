@@ -1,0 +1,2793 @@
+{
+  "result": "pass",
+  "timestamp_utc": "2026-12-25T11:45:24+00:00",
+  "environment": {
+    "platform": "Linux-3.10.0-1160.95.1.el7.x86_64-x86_64-with-glibc2.31",
+    "python": "3.11.15",
+    "cpu_count": 128,
+    "godot": "/tmp/godot-bin/Godot_v4.7.2-stable_linux.x86_64",
+    "renderer": "gl_compatibility / Mesa llvmpipe (software rasterizer under Xvfb)"
+  },
+  "scenarios": [
+    {
+      "name": "presets_960x540",
+      "mode": "presets",
+      "units_requested": 1,
+      "extra": [],
+      "elapsed_s": 6.43,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "presets",
+        "notes": {
+          "presets": [
+            {
+              "azimuth_deg": 35.0,
+              "bounds_m": [
+                104.0,
+                80.0
+              ],
+              "crowded": false,
+              "crowded_span_m": 7.0,
+              "draw_calls": 130,
+              "follow_span_m": 7.0,
+              "ground_view_m": [
+                12.4444446563721,
+                9.41942882537842
+              ],
+              "hero_fraction": 0.176231487184639,
+              "label_stats": {
+                "by_kind": {
+                  "drop": 1
+                },
+                "candidates": 2,
+                "hidden": 1,
+                "shown": 1
+              },
+              "manual_zoom": false,
+              "pitch_deg": 42.0,
+              "preset": "42.0 deg / 7.0 m",
+              "primitives": 65871,
+              "shot": "00_legacy_42deg_7m",
+              "span_m": 7.0,
+              "target_xz": [
+                -0.546367347240448,
+                15.2197065353394
+              ],
+              "zoom_max_span_m": 14.0,
+              "zoom_min_span_m": 7.0
+            },
+            {
+              "azimuth_deg": 35.0,
+              "bounds_m": [
+                104.0,
+                80.0
+              ],
+              "crowded": false,
+              "crowded_span_m": 14.8,
+              "draw_calls": 146,
+              "follow_span_m": 14.8,
+              "ground_view_m": [
+                26.3111114501953,
+                23.0247135162354
+              ],
+              "hero_fraction": 0.0720964481134902,
+              "label_stats": {
+                "by_kind": {
+                  "drop": 2,
+                  "npc": 1
+                },
+                "candidates": 4,
+                "hidden": 1,
+                "shown": 3
+              },
+              "manual_zoom": false,
+              "pitch_deg": 50.0,
+              "preset": "50.0 deg / 14.8 m",
+              "primitives": 69469,
+              "shot": "01_candidateA_50deg_14.8m",
+              "span_m": 14.8,
+              "target_xz": [
+                -0.563004076480865,
+                15.1959466934204
+              ],
+              "zoom_max_span_m": 14.8,
+              "zoom_min_span_m": 10.4
+            },
+            {
+              "azimuth_deg": 35.0,
+              "bounds_m": [
+                104.0,
+                80.0
+              ],
+              "crowded": false,
+              "crowded_span_m": 12.6,
+              "draw_calls": 138,
+              "follow_span_m": 12.6,
+              "ground_view_m": [
+                22.3999996185303,
+                22.5324745178223
+              ],
+              "hero_fraction": 0.0736714460128127,
+              "label_stats": {
+                "by_kind": {
+                  "drop": 2
+                },
+                "candidates": 3,
+                "hidden": 1,
+                "shown": 2
+              },
+              "manual_zoom": false,
+              "pitch_deg": 56.0,
+              "preset": "56.0 deg / 12.6 m",
+              "primitives": 67665,
+              "shot": "02_candidateB_56deg_12.6m",
+              "span_m": 12.6,
+              "target_xz": [
+                -0.545853972434998,
+                15.2204399108887
+              ],
+              "zoom_max_span_m": 14.0,
+              "zoom_min_span_m": 10.4
+            },
+            {
+              "azimuth_deg": 35.0,
+              "bounds_m": [
+                104.0,
+                80.0
+              ],
+              "crowded": false,
+              "crowded_span_m": 11.2,
+              "draw_calls": 138,
+              "follow_span_m": 11.2,
+              "ground_view_m": [
+                19.911111831665,
+                23.8566093444824
+              ],
+              "hero_fraction": 0.0695823923414803,
+              "label_stats": {
+                "by_kind": {
+                  "drop": 2
+                },
+                "candidates": 3,
+                "hidden": 1,
+                "shown": 2
+              },
+              "manual_zoom": false,
+              "pitch_deg": 62.0,
+              "preset": "62.0 deg / 11.2 m",
+              "primitives": 67777,
+              "shot": "03_candidateC_62deg_11.2m",
+              "span_m": 11.2,
+              "target_xz": [
+                -0.541367292404175,
+                15.2268476486206
+              ],
+              "zoom_max_span_m": 14.0,
+              "zoom_min_span_m": 10.4
+            },
+            {
+              "azimuth_deg": 35.0,
+              "bounds_m": [
+                104.0,
+                80.0
+              ],
+              "crowded": false,
+              "crowded_span_m": 14.0,
+              "draw_calls": 138,
+              "follow_span_m": 12.6,
+              "ground_view_m": [
+                22.3999996185303,
+                22.5324745178223
+              ],
+              "hero_fraction": 0.0736714460128127,
+              "label_stats": {
+                "by_kind": {
+                  "drop": 2
+                },
+                "candidates": 3,
+                "hidden": 1,
+                "shown": 2
+              },
+              "manual_zoom": false,
+              "pitch_deg": 56.0,
+              "preset": "final",
+              "primitives": 67665,
+              "shot": "04_final_56deg_12.6m",
+              "span_m": 12.6,
+              "target_xz": [
+                -0.549215257167816,
+                15.2156400680542
+              ],
+              "zoom_max_span_m": 14.0,
+              "zoom_min_span_m": 10.4
+            }
+          ],
+          "shots": [
+            "00_legacy_42deg_7m",
+            "01_candidateA_50deg_14.8m",
+            "02_candidateB_56deg_12.6m",
+            "03_candidateC_62deg_11.2m",
+            "04_final_56deg_12.6m"
+          ]
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 1
+      },
+      "shots": [
+        {
+          "file": "presets_960x540/shots/00_legacy_42deg_7m.png",
+          "bytes": 209757,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "b36a7f1331160b0be27bfb9f61906663f3431583e305a377b25ea2e820f91d40"
+        },
+        {
+          "file": "presets_960x540/shots/01_candidateA_50deg_14.8m.png",
+          "bytes": 229390,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "212af6675ccb239becb96dc5f0dd692e5ac7fee6d49a484b32786e362cc295f4"
+        },
+        {
+          "file": "presets_960x540/shots/02_candidateB_56deg_12.6m.png",
+          "bytes": 214255,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "78796a320fa53a0557d162ddc2d7e512787d2ef68f7ace7c04e1025fc4fc0094"
+        },
+        {
+          "file": "presets_960x540/shots/03_candidateC_62deg_11.2m.png",
+          "bytes": 213431,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "4497a60772e94a06c00864064980a5758d2f34456e34e21b4ea8fd9fc8946b09"
+        },
+        {
+          "file": "presets_960x540/shots/04_final_56deg_12.6m.png",
+          "bytes": 217615,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "e83783692b5c037aa90d2c86a9ef27276fc766c8bcc9a40cc7886c89bb317d87"
+        }
+      ]
+    },
+    {
+      "name": "explore_960x540",
+      "mode": "explore",
+      "units_requested": 1,
+      "extra": [],
+      "elapsed_s": 6.38,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "explore",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": false,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              22.3999996185303,
+              22.5324745178223
+            ],
+            "hero_fraction": 0.0736714460128127,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 12.6,
+            "target_xz": [
+              -0.5735764503479,
+              15.1808481216431
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              479.999969482422,
+              286.357788085938
+            ]
+          },
+          "hud": {
+            "compact": false,
+            "crowd_count": 0,
+            "far_lod": true,
+            "playfield": [
+              180.0,
+              122.0,
+              508.0,
+              362.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2
+            },
+            "candidates": 3,
+            "hidden": 1,
+            "shown": 2
+          },
+          "lod": {
+            "actors": 6,
+            "lod0_actors": 6,
+            "lod1_actors": 0,
+            "shadow_casters": 2
+          },
+          "performance": {
+            "avg_fps": 17.3,
+            "avg_ms": 57.85,
+            "frames": 24,
+            "p50_ms": 55.56,
+            "p95_ms": 69.86,
+            "peak_draw_calls": 138,
+            "peak_objects": 860,
+            "peak_primitives": 67665,
+            "peak_static_memory_bytes": 148419455,
+            "static_memory_bytes": 145149103
+          },
+          "shots": [
+            "explore"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 0,
+            "npcs": 5,
+            "players": 1,
+            "total": 1
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 1
+      },
+      "shots": [
+        {
+          "file": "explore_960x540/shots/explore.png",
+          "bytes": 218151,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "4d9515a9a034758cba0ca59c1e1ba8e45c081610f8425f1122d5d9e586b42412"
+        }
+      ]
+    },
+    {
+      "name": "explore_1170x540",
+      "mode": "explore",
+      "units_requested": 1,
+      "extra": [],
+      "elapsed_s": 6.03,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "explore",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": false,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              27.2999992370605,
+              22.5324745178223
+            ],
+            "hero_fraction": 0.0736714460128127,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 12.6,
+            "target_xz": [
+              -0.573576390743256,
+              15.1808490753174
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              585.000061035156,
+              286.35791015625
+            ]
+          },
+          "hud": {
+            "compact": false,
+            "crowd_count": 0,
+            "far_lod": true,
+            "playfield": [
+              180.0,
+              122.0,
+              718.0,
+              362.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "npc": 1
+            },
+            "candidates": 3,
+            "hidden": 0,
+            "shown": 3
+          },
+          "lod": {
+            "actors": 6,
+            "lod0_actors": 6,
+            "lod1_actors": 0,
+            "shadow_casters": 2
+          },
+          "performance": {
+            "avg_fps": 19.1,
+            "avg_ms": 52.36,
+            "frames": 24,
+            "p50_ms": 52.48,
+            "p95_ms": 56.05,
+            "peak_draw_calls": 140,
+            "peak_objects": 903,
+            "peak_primitives": 67751,
+            "peak_static_memory_bytes": 148428875,
+            "static_memory_bytes": 145162243
+          },
+          "shots": [
+            "explore"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 0,
+            "npcs": 5,
+            "players": 1,
+            "total": 1
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            1170.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 1
+      },
+      "shots": [
+        {
+          "file": "explore_1170x540/shots/explore.png",
+          "bytes": 247262,
+          "dimensions": [
+            1170,
+            540
+          ],
+          "sha256": "73d3b52cf30f5b0b52b2242d4001bd2d2a0349f548ba0e99161ff685dffbe2a7"
+        }
+      ]
+    },
+    {
+      "name": "explore_1200x540",
+      "mode": "explore",
+      "units_requested": 1,
+      "extra": [],
+      "elapsed_s": 6.48,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "explore",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": false,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              28.0,
+              22.5324745178223
+            ],
+            "hero_fraction": 0.0736714460128127,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 12.6,
+            "target_xz": [
+              -0.5735764503479,
+              15.1808481216431
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              599.999938964844,
+              286.357788085938
+            ]
+          },
+          "hud": {
+            "compact": false,
+            "crowd_count": 0,
+            "far_lod": true,
+            "playfield": [
+              180.0,
+              122.0,
+              748.0,
+              362.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "npc": 1
+            },
+            "candidates": 3,
+            "hidden": 0,
+            "shown": 3
+          },
+          "lod": {
+            "actors": 6,
+            "lod0_actors": 6,
+            "lod1_actors": 0,
+            "shadow_casters": 2
+          },
+          "performance": {
+            "avg_fps": 17.7,
+            "avg_ms": 56.62,
+            "frames": 24,
+            "p50_ms": 53.81,
+            "p95_ms": 63.99,
+            "peak_draw_calls": 140,
+            "peak_objects": 903,
+            "peak_primitives": 67751,
+            "peak_static_memory_bytes": 148428875,
+            "static_memory_bytes": 145162243
+          },
+          "shots": [
+            "explore"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 0,
+            "npcs": 5,
+            "players": 1,
+            "total": 1
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            1200.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 1
+      },
+      "shots": [
+        {
+          "file": "explore_1200x540/shots/explore.png",
+          "bytes": 250005,
+          "dimensions": [
+            1200,
+            540
+          ],
+          "sha256": "42d02d783b4c399e74580ef832375c1470c676975524cf8dd1efe77e6add9d0e"
+        }
+      ]
+    },
+    {
+      "name": "explore_interior_960x540",
+      "mode": "explore",
+      "units_requested": 1,
+      "extra": [
+        "--map=map.cinder_forge_1"
+      ],
+      "elapsed_s": 6.22,
+      "result": {
+        "errors": [],
+        "map_id": "map.cinder_forge_1",
+        "mode": "explore",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              80.0,
+              64.0
+            ],
+            "crowded": false,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              22.3999996185303,
+              22.5324745178223
+            ],
+            "hero_fraction": 0.0736714460128127,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 12.6,
+            "target_xz": [
+              -26.9627304077148,
+              -0.10357254743576
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              -34.0,
+              0.0,
+              0.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              230.400009155273,
+              110.427803039551
+            ]
+          },
+          "hud": {
+            "compact": false,
+            "crowd_count": 0,
+            "far_lod": true,
+            "playfield": [
+              180.0,
+              122.0,
+              508.0,
+              362.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {},
+            "candidates": 1,
+            "hidden": 1,
+            "shown": 0
+          },
+          "lod": {
+            "actors": 1,
+            "lod0_actors": 1,
+            "lod1_actors": 0,
+            "shadow_casters": 2
+          },
+          "performance": {
+            "avg_fps": 20.8,
+            "avg_ms": 48.19,
+            "frames": 24,
+            "p50_ms": 48.09,
+            "p95_ms": 55.43,
+            "peak_draw_calls": 100,
+            "peak_objects": 658,
+            "peak_primitives": 25103,
+            "peak_static_memory_bytes": 147213085,
+            "static_memory_bytes": 143941085
+          },
+          "shots": [
+            "explore"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 0,
+            "npcs": 0,
+            "players": 1,
+            "total": 1
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 1
+      },
+      "shots": [
+        {
+          "file": "explore_interior_960x540/shots/explore.png",
+          "bytes": 470569,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "764a539c73866ebc6452b3127a79683f9d4935fbdc2810369e193eedb9fc743a"
+        }
+      ]
+    },
+    {
+      "name": "explore_zoom_in_960x540",
+      "mode": "zoom_in",
+      "units_requested": 1,
+      "extra": [
+        "--zoom=in"
+      ],
+      "elapsed_s": 7.13,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "zoom_in",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": false,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              18.4888896942139,
+              18.5982322692871
+            ],
+            "hero_fraction": 0.0892557902111357,
+            "manual_zoom": true,
+            "pitch_deg": 56.0,
+            "span_m": 10.4000000175409,
+            "target_xz": [
+              -0.573576390743256,
+              15.1808490753174
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              480.000061035156,
+              289.818237304688
+            ]
+          },
+          "hud": {
+            "compact": false,
+            "crowd_count": 0,
+            "far_lod": false,
+            "playfield": [
+              180.0,
+              122.0,
+              508.0,
+              362.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2
+            },
+            "candidates": 2,
+            "hidden": 0,
+            "shown": 2
+          },
+          "lod": {
+            "actors": 6,
+            "lod0_actors": 6,
+            "lod1_actors": 0,
+            "shadow_casters": 2
+          },
+          "performance": {
+            "avg_fps": 18.5,
+            "avg_ms": 54.13,
+            "frames": 24,
+            "p50_ms": 54.36,
+            "p95_ms": 59.54,
+            "peak_draw_calls": 137,
+            "peak_objects": 859,
+            "peak_primitives": 68623,
+            "peak_static_memory_bytes": 148420491,
+            "static_memory_bytes": 145156411
+          },
+          "shots": [
+            "zoom_in"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 0,
+            "npcs": 5,
+            "players": 1,
+            "total": 1
+          },
+          "zoom_mode": "in"
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 1
+      },
+      "shots": [
+        {
+          "file": "explore_zoom_in_960x540/shots/zoom_in.png",
+          "bytes": 214513,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "4765e217356e98181e801e5499819f1ed51743ed8612ce31b75b66b0069d6a1d"
+        }
+      ]
+    },
+    {
+      "name": "explore_zoom_out_960x540",
+      "mode": "zoom_out",
+      "units_requested": 1,
+      "extra": [
+        "--zoom=out"
+      ],
+      "elapsed_s": 6.78,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "zoom_out",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": false,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              24.8888893127441,
+              25.0360832214355
+            ],
+            "hero_fraction": 0.0663043015661293,
+            "manual_zoom": true,
+            "pitch_deg": 56.0,
+            "span_m": 13.999999967357,
+            "target_xz": [
+              -0.573576390743256,
+              15.1808490753174
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              480.000030517578,
+              284.722106933594
+            ]
+          },
+          "hud": {
+            "compact": false,
+            "crowd_count": 0,
+            "far_lod": true,
+            "playfield": [
+              180.0,
+              122.0,
+              508.0,
+              362.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "npc": 1
+            },
+            "candidates": 3,
+            "hidden": 0,
+            "shown": 3
+          },
+          "lod": {
+            "actors": 6,
+            "lod0_actors": 6,
+            "lod1_actors": 0,
+            "shadow_casters": 2
+          },
+          "performance": {
+            "avg_fps": 19.6,
+            "avg_ms": 51.09,
+            "frames": 24,
+            "p50_ms": 51.85,
+            "p95_ms": 52.08,
+            "peak_draw_calls": 140,
+            "peak_objects": 903,
+            "peak_primitives": 67751,
+            "peak_static_memory_bytes": 148431743,
+            "static_memory_bytes": 145171271
+          },
+          "shots": [
+            "zoom_out"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 0,
+            "npcs": 5,
+            "players": 1,
+            "total": 1
+          },
+          "zoom_mode": "out"
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 1
+      },
+      "shots": [
+        {
+          "file": "explore_zoom_out_960x540/shots/zoom_out.png",
+          "bytes": 225121,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "5954b53418a227f5a955e95dd58be32932f6b5c28e8a9c2fc811f977f148b9fc"
+        }
+      ]
+    },
+    {
+      "name": "explore_zoom_out_1200x540",
+      "mode": "zoom_out",
+      "units_requested": 1,
+      "extra": [
+        "--zoom=out"
+      ],
+      "elapsed_s": 6.83,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "zoom_out",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": false,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              31.1111106872559,
+              25.0360832214355
+            ],
+            "hero_fraction": 0.0663043014462482,
+            "manual_zoom": true,
+            "pitch_deg": 56.0,
+            "span_m": 13.9999999926696,
+            "target_xz": [
+              -0.573576390743256,
+              15.1808490753174
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              600.000061035156,
+              284.722106933594
+            ]
+          },
+          "hud": {
+            "compact": false,
+            "crowd_count": 0,
+            "far_lod": true,
+            "playfield": [
+              180.0,
+              122.0,
+              748.0,
+              362.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "npc": 1
+            },
+            "candidates": 3,
+            "hidden": 0,
+            "shown": 3
+          },
+          "lod": {
+            "actors": 6,
+            "lod0_actors": 6,
+            "lod1_actors": 0,
+            "shadow_casters": 2
+          },
+          "performance": {
+            "avg_fps": 17.9,
+            "avg_ms": 55.92,
+            "frames": 24,
+            "p50_ms": 56.67,
+            "p95_ms": 57.41,
+            "peak_draw_calls": 140,
+            "peak_objects": 903,
+            "peak_primitives": 67751,
+            "peak_static_memory_bytes": 148433607,
+            "static_memory_bytes": 145173055
+          },
+          "shots": [
+            "zoom_out"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 0,
+            "npcs": 5,
+            "players": 1,
+            "total": 1
+          },
+          "zoom_mode": "out"
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            1200.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 1
+      },
+      "shots": [
+        {
+          "file": "explore_zoom_out_1200x540/shots/zoom_out.png",
+          "bytes": 258521,
+          "dimensions": [
+            1200,
+            540
+          ],
+          "sha256": "37bdc7bd4bce1e3895fdfd0db6743559304146cc276f80858a134257b55c09c6"
+        }
+      ]
+    },
+    {
+      "name": "occlusion_no_cutaway_960x540",
+      "mode": "occlusion",
+      "units_requested": 1,
+      "extra": [
+        "--map=map.embermoon_city",
+        "--hero=-49,-9",
+        "--cutaway=0"
+      ],
+      "elapsed_s": 6.58,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "occlusion",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": false,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              22.3999996185303,
+              22.5324745178223
+            ],
+            "hero_fraction": 0.0736714460128127,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 12.6,
+            "target_xz": [
+              -41.9627304077148,
+              -9.10357284545898
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              -49.0,
+              0.0,
+              -9.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              230.400009155273,
+              110.427803039551
+            ]
+          },
+          "hud": {
+            "compact": false,
+            "crowd_count": 0,
+            "far_lod": true,
+            "playfield": [
+              180.0,
+              122.0,
+              508.0,
+              362.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {},
+            "candidates": 1,
+            "hidden": 1,
+            "shown": 0
+          },
+          "lod": {
+            "actors": 6,
+            "lod0_actors": 6,
+            "lod1_actors": 0,
+            "shadow_casters": 2
+          },
+          "performance": {
+            "avg_fps": 15.6,
+            "avg_ms": 64.0,
+            "frames": 24,
+            "p50_ms": 60.95,
+            "p95_ms": 74.72,
+            "peak_draw_calls": 110,
+            "peak_objects": 769,
+            "peak_primitives": 56531,
+            "peak_static_memory_bytes": 145593104,
+            "static_memory_bytes": 144990667
+          },
+          "shots": [
+            "occlusion"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 0,
+            "npcs": 5,
+            "players": 1,
+            "total": 1
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 1
+      },
+      "shots": [
+        {
+          "file": "occlusion_no_cutaway_960x540/shots/occlusion.png",
+          "bytes": 302117,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "70664df9d3bf2e0d26791959fbf0f6c5271b2b0713f01b0ce5eba1d5f2ada60e"
+        }
+      ]
+    },
+    {
+      "name": "occlusion_cutaway_960x540",
+      "mode": "occlusion",
+      "units_requested": 1,
+      "extra": [
+        "--map=map.embermoon_city",
+        "--hero=-49,-9"
+      ],
+      "elapsed_s": 6.38,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "occlusion",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": false,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              22.3999996185303,
+              22.5324745178223
+            ],
+            "hero_fraction": 0.0736714460128127,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 12.6,
+            "target_xz": [
+              -41.9627304077148,
+              -9.10357284545898
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              -49.0,
+              0.0,
+              -9.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              230.400009155273,
+              110.427803039551
+            ]
+          },
+          "hud": {
+            "compact": false,
+            "crowd_count": 0,
+            "far_lod": true,
+            "playfield": [
+              180.0,
+              122.0,
+              508.0,
+              362.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {},
+            "candidates": 1,
+            "hidden": 1,
+            "shown": 0
+          },
+          "lod": {
+            "actors": 6,
+            "lod0_actors": 6,
+            "lod1_actors": 0,
+            "shadow_casters": 2
+          },
+          "performance": {
+            "avg_fps": 18.6,
+            "avg_ms": 53.84,
+            "frames": 24,
+            "p50_ms": 51.52,
+            "p95_ms": 65.18,
+            "peak_draw_calls": 110,
+            "peak_objects": 769,
+            "peak_primitives": 56531,
+            "peak_static_memory_bytes": 145592944,
+            "static_memory_bytes": 144990507
+          },
+          "shots": [
+            "occlusion"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 0,
+            "npcs": 5,
+            "players": 1,
+            "total": 1
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 1
+      },
+      "shots": [
+        {
+          "file": "occlusion_cutaway_960x540/shots/occlusion.png",
+          "bytes": 315650,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "388cdc04b5c90dbaaa126a86439587a88cce9bfb23a49457047f3eaa6b7821e6"
+        }
+      ]
+    },
+    {
+      "name": "crowd50_960x540",
+      "mode": "crowd",
+      "units_requested": 50,
+      "extra": [],
+      "elapsed_s": 8.98,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "crowd",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": true,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              24.8888874053955,
+              25.0360832214355
+            ],
+            "hero_fraction": 0.0663043032016973,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 13.9999996220106,
+            "target_xz": [
+              -0.389364242553711,
+              15.258731842041
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              475.902740478516,
+              279.303344726562
+            ]
+          },
+          "hud": {
+            "compact": true,
+            "crowd_count": 49,
+            "far_lod": true,
+            "playfield": [
+              24.0,
+              22.0,
+              912.0,
+              460.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "monster": 5,
+              "npc": 1,
+              "remote": 3
+            },
+            "candidates": 12,
+            "hidden": 1,
+            "shown": 11
+          },
+          "lod": {
+            "actors": 55,
+            "lod0_actors": 11,
+            "lod1_actors": 44,
+            "shadow_casters": 32
+          },
+          "performance": {
+            "avg_fps": 9.0,
+            "avg_ms": 111.14,
+            "frames": 24,
+            "p50_ms": 113.94,
+            "p95_ms": 125.54,
+            "peak_draw_calls": 457,
+            "peak_objects": 1099,
+            "peak_primitives": 126832,
+            "peak_static_memory_bytes": 154763659,
+            "static_memory_bytes": 151497447
+          },
+          "shots": [
+            "crowd"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 45,
+            "npcs": 5,
+            "players": 5,
+            "total": 50
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 50
+      },
+      "shots": [
+        {
+          "file": "crowd50_960x540/shots/crowd.png",
+          "bytes": 471992,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "f7bb21e2625edfae90ebf3069a7c771582075303fa7e4681966132295be0c9b5"
+        }
+      ]
+    },
+    {
+      "name": "crowd50_1170x540",
+      "mode": "crowd",
+      "units_requested": 50,
+      "extra": [],
+      "elapsed_s": 8.93,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "crowd",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": true,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              30.3333320617676,
+              25.0360832214355
+            ],
+            "hero_fraction": 0.0663043031118397,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 13.9999996409838,
+            "target_xz": [
+              -0.389364242553711,
+              15.258731842041
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              580.902770996094,
+              279.303344726562
+            ]
+          },
+          "hud": {
+            "compact": true,
+            "crowd_count": 49,
+            "far_lod": true,
+            "playfield": [
+              24.0,
+              22.0,
+              1122.0,
+              460.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "monster": 5,
+              "npc": 1,
+              "remote": 4
+            },
+            "candidates": 12,
+            "hidden": 0,
+            "shown": 12
+          },
+          "lod": {
+            "actors": 55,
+            "lod0_actors": 11,
+            "lod1_actors": 44,
+            "shadow_casters": 32
+          },
+          "performance": {
+            "avg_fps": 8.7,
+            "avg_ms": 115.58,
+            "frames": 24,
+            "p50_ms": 108.85,
+            "p95_ms": 131.82,
+            "peak_draw_calls": 457,
+            "peak_objects": 1107,
+            "peak_primitives": 126848,
+            "peak_static_memory_bytes": 154765991,
+            "static_memory_bytes": 151500211
+          },
+          "shots": [
+            "crowd"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 45,
+            "npcs": 5,
+            "players": 5,
+            "total": 50
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            1170.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 50
+      },
+      "shots": [
+        {
+          "file": "crowd50_1170x540/shots/crowd.png",
+          "bytes": 513109,
+          "dimensions": [
+            1170,
+            540
+          ],
+          "sha256": "0c12f0ed3e3fbc0b17ed5a7a889c3fa2cb4cb1c3b45c22b499e0f2e8900b6699"
+        }
+      ]
+    },
+    {
+      "name": "crowd50_1200x540",
+      "mode": "crowd",
+      "units_requested": 50,
+      "extra": [],
+      "elapsed_s": 8.78,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "crowd",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": true,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              31.1111106872559,
+              25.0360832214355
+            ],
+            "hero_fraction": 0.0663043030721335,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 13.9999996493677,
+            "target_xz": [
+              -0.389364242553711,
+              15.258731842041
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              595.902770996094,
+              279.303344726562
+            ]
+          },
+          "hud": {
+            "compact": true,
+            "crowd_count": 49,
+            "far_lod": true,
+            "playfield": [
+              24.0,
+              22.0,
+              1152.0,
+              460.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "monster": 5,
+              "npc": 1,
+              "remote": 4
+            },
+            "candidates": 12,
+            "hidden": 0,
+            "shown": 12
+          },
+          "lod": {
+            "actors": 55,
+            "lod0_actors": 11,
+            "lod1_actors": 44,
+            "shadow_casters": 32
+          },
+          "performance": {
+            "avg_fps": 8.7,
+            "avg_ms": 114.31,
+            "frames": 24,
+            "p50_ms": 112.5,
+            "p95_ms": 128.53,
+            "peak_draw_calls": 457,
+            "peak_objects": 1107,
+            "peak_primitives": 126848,
+            "peak_static_memory_bytes": 154765991,
+            "static_memory_bytes": 151500211
+          },
+          "shots": [
+            "crowd"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 45,
+            "npcs": 5,
+            "players": 5,
+            "total": 50
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            1200.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 50
+      },
+      "shots": [
+        {
+          "file": "crowd50_1200x540/shots/crowd.png",
+          "bytes": 519034,
+          "dimensions": [
+            1200,
+            540
+          ],
+          "sha256": "4b7a0690312447c829928bab1fcc451f54ab287c980c7a432dedd3471ed9c85c"
+        }
+      ]
+    },
+    {
+      "name": "crowd50_combat_960x540",
+      "mode": "crowd_combat",
+      "units_requested": 50,
+      "extra": [
+        "--events=1"
+      ],
+      "elapsed_s": 8.88,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "crowd_combat",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": true,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              24.8888893127441,
+              25.0360832214355
+            ],
+            "hero_fraction": 0.0663043021673758,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 13.9999998404052,
+            "target_xz": [
+              -0.389364242553711,
+              15.258731842041
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              475.894653320312,
+              279.299621582031
+            ]
+          },
+          "hud": {
+            "compact": true,
+            "crowd_count": 49,
+            "far_lod": true,
+            "playfield": [
+              24.0,
+              22.0,
+              912.0,
+              460.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "monster": 5,
+              "npc": 1,
+              "remote": 3
+            },
+            "candidates": 12,
+            "hidden": 1,
+            "shown": 11
+          },
+          "lod": {
+            "actors": 55,
+            "lod0_actors": 11,
+            "lod1_actors": 44,
+            "shadow_casters": 32
+          },
+          "performance": {
+            "avg_fps": 9.4,
+            "avg_ms": 106.25,
+            "frames": 24,
+            "p50_ms": 106.06,
+            "p95_ms": 109.31,
+            "peak_draw_calls": 457,
+            "peak_objects": 1099,
+            "peak_primitives": 126832,
+            "peak_static_memory_bytes": 154766263,
+            "static_memory_bytes": 151500051
+          },
+          "shots": [
+            "crowd_combat"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 45,
+            "npcs": 5,
+            "players": 5,
+            "total": 50
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 50
+      },
+      "shots": [
+        {
+          "file": "crowd50_combat_960x540/shots/crowd_combat.png",
+          "bytes": 482501,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "0037a6d7ca79f2d785a5335f91eb169387138bf992519bda163b9171ea82d8b4"
+        }
+      ]
+    },
+    {
+      "name": "crowd50_combat_1200x540",
+      "mode": "crowd_combat",
+      "units_requested": 50,
+      "extra": [
+        "--events=1"
+      ],
+      "elapsed_s": 9.68,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "crowd_combat",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": true,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              31.1111106872559,
+              25.0360832214355
+            ],
+            "hero_fraction": 0.066304302157688,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 13.9999998424508,
+            "target_xz": [
+              -0.389364242553711,
+              15.258731842041
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              595.895263671875,
+              279.299987792969
+            ]
+          },
+          "hud": {
+            "compact": true,
+            "crowd_count": 49,
+            "far_lod": true,
+            "playfield": [
+              24.0,
+              22.0,
+              1152.0,
+              460.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "monster": 5,
+              "npc": 1,
+              "remote": 4
+            },
+            "candidates": 12,
+            "hidden": 0,
+            "shown": 12
+          },
+          "lod": {
+            "actors": 55,
+            "lod0_actors": 11,
+            "lod1_actors": 44,
+            "shadow_casters": 32
+          },
+          "performance": {
+            "avg_fps": 8.5,
+            "avg_ms": 117.06,
+            "frames": 24,
+            "p50_ms": 116.11,
+            "p95_ms": 133.33,
+            "peak_draw_calls": 457,
+            "peak_objects": 1107,
+            "peak_primitives": 126848,
+            "peak_static_memory_bytes": 154766267,
+            "static_memory_bytes": 151500487
+          },
+          "shots": [
+            "crowd_combat"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 45,
+            "npcs": 5,
+            "players": 5,
+            "total": 50
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            1200.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 50
+      },
+      "shots": [
+        {
+          "file": "crowd50_combat_1200x540/shots/crowd_combat.png",
+          "bytes": 530764,
+          "dimensions": [
+            1200,
+            540
+          ],
+          "sha256": "612ce281b91010e0d5c03ece39866f15585dee6e34fd712c335c5c329cc73110"
+        }
+      ]
+    },
+    {
+      "name": "team100_960x540",
+      "mode": "team100",
+      "units_requested": 100,
+      "extra": [],
+      "elapsed_s": 10.03,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "team100",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": true,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              24.8888874053955,
+              25.0360832214355
+            ],
+            "hero_fraction": 0.0663043030721335,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 13.9999996493677,
+            "target_xz": [
+              -0.389364242553711,
+              15.258731842041
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              475.902740478516,
+              279.303344726562
+            ]
+          },
+          "hud": {
+            "compact": true,
+            "crowd_count": 99,
+            "far_lod": true,
+            "playfield": [
+              24.0,
+              22.0,
+              912.0,
+              460.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "monster": 5,
+              "npc": 1,
+              "remote": 7
+            },
+            "candidates": 17,
+            "hidden": 2,
+            "shown": 15
+          },
+          "lod": {
+            "actors": 105,
+            "lod0_actors": 11,
+            "lod1_actors": 94,
+            "shadow_casters": 43
+          },
+          "performance": {
+            "avg_fps": 7.5,
+            "avg_ms": 133.04,
+            "frames": 24,
+            "p50_ms": 133.33,
+            "p95_ms": 141.67,
+            "peak_draw_calls": 696,
+            "peak_objects": 1354,
+            "peak_primitives": 175782,
+            "peak_static_memory_bytes": 158833141,
+            "static_memory_bytes": 155567977
+          },
+          "shots": [
+            "team100"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 90,
+            "npcs": 5,
+            "players": 10,
+            "total": 100
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 100
+      },
+      "shots": [
+        {
+          "file": "team100_960x540/shots/team100.png",
+          "bytes": 579884,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "8bac89b26fedc8a052a1f42be6bb3415a527042cdf16c091163a688cc5761c48"
+        }
+      ]
+    },
+    {
+      "name": "team100_1170x540",
+      "mode": "team100",
+      "units_requested": 100,
+      "extra": [],
+      "elapsed_s": 9.98,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "team100",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": true,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              30.3333320617676,
+              25.0360832214355
+            ],
+            "hero_fraction": 0.0663043030721335,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 13.9999996493677,
+            "target_xz": [
+              -0.389364242553711,
+              15.258731842041
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              580.902770996094,
+              279.303344726562
+            ]
+          },
+          "hud": {
+            "compact": true,
+            "crowd_count": 99,
+            "far_lod": true,
+            "playfield": [
+              24.0,
+              22.0,
+              1122.0,
+              460.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "monster": 5,
+              "npc": 1,
+              "remote": 7
+            },
+            "candidates": 17,
+            "hidden": 2,
+            "shown": 15
+          },
+          "lod": {
+            "actors": 105,
+            "lod0_actors": 11,
+            "lod1_actors": 94,
+            "shadow_casters": 43
+          },
+          "performance": {
+            "avg_fps": 7.5,
+            "avg_ms": 133.89,
+            "frames": 24,
+            "p50_ms": 133.33,
+            "p95_ms": 145.24,
+            "peak_draw_calls": 696,
+            "peak_objects": 1354,
+            "peak_primitives": 175782,
+            "peak_static_memory_bytes": 158835505,
+            "static_memory_bytes": 155570525
+          },
+          "shots": [
+            "team100"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 90,
+            "npcs": 5,
+            "players": 10,
+            "total": 100
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            1170.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 100
+      },
+      "shots": [
+        {
+          "file": "team100_1170x540/shots/team100.png",
+          "bytes": 639185,
+          "dimensions": [
+            1170,
+            540
+          ],
+          "sha256": "807ba18e5080cebad4390438d6bfd58bb12342e34bb4ee20517cbba72470d653"
+        }
+      ]
+    },
+    {
+      "name": "team100_1200x540",
+      "mode": "team100",
+      "units_requested": 100,
+      "extra": [],
+      "elapsed_s": 10.53,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "team100",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": true,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              31.1111106872559,
+              25.0360832214355
+            ],
+            "hero_fraction": 0.0663043030721335,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 13.9999996493677,
+            "target_xz": [
+              -0.389364242553711,
+              15.258731842041
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              595.902770996094,
+              279.303344726562
+            ]
+          },
+          "hud": {
+            "compact": true,
+            "crowd_count": 99,
+            "far_lod": true,
+            "playfield": [
+              24.0,
+              22.0,
+              1152.0,
+              460.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "monster": 5,
+              "npc": 1,
+              "remote": 7
+            },
+            "candidates": 17,
+            "hidden": 2,
+            "shown": 15
+          },
+          "lod": {
+            "actors": 105,
+            "lod0_actors": 11,
+            "lod1_actors": 94,
+            "shadow_casters": 43
+          },
+          "performance": {
+            "avg_fps": 7.5,
+            "avg_ms": 133.22,
+            "frames": 24,
+            "p50_ms": 133.76,
+            "p95_ms": 140.01,
+            "peak_draw_calls": 696,
+            "peak_objects": 1354,
+            "peak_primitives": 175782,
+            "peak_static_memory_bytes": 158835505,
+            "static_memory_bytes": 155570525
+          },
+          "shots": [
+            "team100"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 90,
+            "npcs": 5,
+            "players": 10,
+            "total": 100
+          },
+          "zoom_mode": ""
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            1200.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 100
+      },
+      "shots": [
+        {
+          "file": "team100_1200x540/shots/team100.png",
+          "bytes": 647033,
+          "dimensions": [
+            1200,
+            540
+          ],
+          "sha256": "83f2fefc3a61a8962db782acb11ffecd35184da0387ad3d46333ec7d66a2e273"
+        }
+      ]
+    },
+    {
+      "name": "team100_low_960x540",
+      "mode": "team100",
+      "units_requested": 100,
+      "extra": [
+        "--quality=low"
+      ],
+      "elapsed_s": 6.93,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "team100",
+        "notes": {
+          "camera": {
+            "azimuth_deg": 35.0,
+            "bounds_m": [
+              104.0,
+              80.0
+            ],
+            "crowded": true,
+            "crowded_span_m": 14.0,
+            "follow_span_m": 12.6,
+            "ground_view_m": [
+              24.8888835906982,
+              25.0360774993896
+            ],
+            "hero_fraction": 0.0663043166152767,
+            "manual_zoom": false,
+            "pitch_deg": 56.0,
+            "span_m": 13.999996789765,
+            "target_xz": [
+              -0.389364242553711,
+              15.258731842041
+            ],
+            "zoom_max_span_m": 14.0,
+            "zoom_min_span_m": 10.4
+          },
+          "hero_debug": {
+            "actor_pos": [
+              0.0,
+              0.0,
+              16.0
+            ],
+            "actor_visible": true,
+            "mesh_visible": 2,
+            "projected": [
+              475.902740478516,
+              279.303344726562
+            ]
+          },
+          "hud": {
+            "compact": true,
+            "crowd_count": 99,
+            "far_lod": true,
+            "playfield": [
+              24.0,
+              22.0,
+              912.0,
+              460.0
+            ]
+          },
+          "label_stats": {
+            "by_kind": {
+              "drop": 2,
+              "monster": 5,
+              "npc": 1,
+              "remote": 7
+            },
+            "candidates": 17,
+            "hidden": 2,
+            "shown": 15
+          },
+          "lod": {
+            "actors": 105,
+            "lod0_actors": 0,
+            "lod1_actors": 105,
+            "shadow_casters": 0
+          },
+          "performance": {
+            "avg_fps": 11.5,
+            "avg_ms": 87.31,
+            "frames": 24,
+            "p50_ms": 83.33,
+            "p95_ms": 98.81,
+            "peak_draw_calls": 620,
+            "peak_objects": 1242,
+            "peak_primitives": 132103,
+            "peak_static_memory_bytes": 159384807,
+            "static_memory_bytes": 156121319
+          },
+          "shots": [
+            "team100"
+          ],
+          "visible_units": {
+            "drops": 2,
+            "monsters": 90,
+            "npcs": 5,
+            "players": 10,
+            "total": 100
+          },
+          "zoom_mode": ""
+        },
+        "quality": "low",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 100
+      },
+      "shots": [
+        {
+          "file": "team100_low_960x540/shots/team100.png",
+          "bytes": 480610,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "ab4d55bcbfbfa0ca9a4f03b7bf99285a4f582af22da103f8b71f9ad4e6139abd"
+        }
+      ]
+    },
+    {
+      "name": "presets_crowd100_960x540",
+      "mode": "presets",
+      "units_requested": 100,
+      "extra": [],
+      "elapsed_s": 11.04,
+      "result": {
+        "errors": [],
+        "map_id": "map.embermoon_city",
+        "mode": "presets",
+        "notes": {
+          "presets": [
+            {
+              "azimuth_deg": 35.0,
+              "bounds_m": [
+                104.0,
+                80.0
+              ],
+              "crowded": true,
+              "crowded_span_m": 7.0,
+              "draw_calls": 569,
+              "follow_span_m": 7.0,
+              "ground_view_m": [
+                12.4444446563721,
+                9.41942882537842
+              ],
+              "hero_fraction": 0.176231487184639,
+              "label_stats": {
+                "by_kind": {
+                  "drop": 1,
+                  "monster": 3,
+                  "remote": 7
+                },
+                "candidates": 14,
+                "hidden": 3,
+                "shown": 11
+              },
+              "manual_zoom": false,
+              "pitch_deg": 42.0,
+              "preset": "42.0 deg / 7.0 m",
+              "primitives": 158538,
+              "shot": "00_legacy_42deg_7m",
+              "span_m": 7.0,
+              "target_xz": [
+                -0.388399094343185,
+                15.2605695724487
+              ],
+              "zoom_max_span_m": 14.0,
+              "zoom_min_span_m": 7.0
+            },
+            {
+              "azimuth_deg": 35.0,
+              "bounds_m": [
+                104.0,
+                80.0
+              ],
+              "crowded": true,
+              "crowded_span_m": 14.8,
+              "draw_calls": 707,
+              "follow_span_m": 14.8,
+              "ground_view_m": [
+                26.3111114501953,
+                23.0247135162354
+              ],
+              "hero_fraction": 0.0720964481134902,
+              "label_stats": {
+                "by_kind": {
+                  "drop": 2,
+                  "monster": 5,
+                  "npc": 2,
+                  "remote": 6
+                },
+                "candidates": 18,
+                "hidden": 3,
+                "shown": 15
+              },
+              "manual_zoom": false,
+              "pitch_deg": 50.0,
+              "preset": "50.0 deg / 14.8 m",
+              "primitives": 179432,
+              "shot": "01_candidateA_50deg_14.8m",
+              "span_m": 14.8,
+              "target_xz": [
+                -0.3867407143116,
+                15.263726234436
+              ],
+              "zoom_max_span_m": 14.8,
+              "zoom_min_span_m": 10.4
+            },
+            {
+              "azimuth_deg": 35.0,
+              "bounds_m": [
+                104.0,
+                80.0
+              ],
+              "crowded": true,
+              "crowded_span_m": 12.6,
+              "draw_calls": 686,
+              "follow_span_m": 12.6,
+              "ground_view_m": [
+                22.3999996185303,
+                22.5324745178223
+              ],
+              "hero_fraction": 0.0736714460128127,
+              "label_stats": {
+                "by_kind": {
+                  "drop": 2,
+                  "monster": 5,
+                  "npc": 1,
+                  "remote": 8
+                },
+                "candidates": 17,
+                "hidden": 1,
+                "shown": 16
+              },
+              "manual_zoom": false,
+              "pitch_deg": 56.0,
+              "preset": "56.0 deg / 12.6 m",
+              "primitives": 172298,
+              "shot": "02_candidateB_56deg_12.6m",
+              "span_m": 12.6,
+              "target_xz": [
+                -0.3867407143116,
+                15.263726234436
+              ],
+              "zoom_max_span_m": 14.0,
+              "zoom_min_span_m": 10.4
+            },
+            {
+              "azimuth_deg": 35.0,
+              "bounds_m": [
+                104.0,
+                80.0
+              ],
+              "crowded": true,
+              "crowded_span_m": 11.2,
+              "draw_calls": 647,
+              "follow_span_m": 11.2,
+              "ground_view_m": [
+                19.911111831665,
+                23.8566093444824
+              ],
+              "hero_fraction": 0.0695823923414803,
+              "label_stats": {
+                "by_kind": {
+                  "drop": 1,
+                  "monster": 5,
+                  "remote": 8
+                },
+                "candidates": 17,
+                "hidden": 3,
+                "shown": 14
+              },
+              "manual_zoom": false,
+              "pitch_deg": 62.0,
+              "preset": "62.0 deg / 11.2 m",
+              "primitives": 159002,
+              "shot": "03_candidateC_62deg_11.2m",
+              "span_m": 11.2,
+              "target_xz": [
+                -0.3867407143116,
+                15.263726234436
+              ],
+              "zoom_max_span_m": 14.0,
+              "zoom_min_span_m": 10.4
+            },
+            {
+              "azimuth_deg": 35.0,
+              "bounds_m": [
+                104.0,
+                80.0
+              ],
+              "crowded": true,
+              "crowded_span_m": 14.0,
+              "draw_calls": 696,
+              "follow_span_m": 12.6,
+              "ground_view_m": [
+                24.5520553588867,
+                24.6972560882568
+              ],
+              "hero_fraction": 0.0672139432157872,
+              "label_stats": {
+                "by_kind": {
+                  "drop": 2,
+                  "monster": 5,
+                  "npc": 1,
+                  "remote": 8
+                },
+                "candidates": 17,
+                "hidden": 1,
+                "shown": 16
+              },
+              "manual_zoom": false,
+              "pitch_deg": 56.0,
+              "preset": "final",
+              "primitives": 175830,
+              "shot": "04_final_56deg_12.6m",
+              "span_m": 13.8105306034687,
+              "target_xz": [
+                -0.3867407143116,
+                15.263726234436
+              ],
+              "zoom_max_span_m": 14.0,
+              "zoom_min_span_m": 10.4
+            }
+          ],
+          "shots": [
+            "00_legacy_42deg_7m",
+            "01_candidateA_50deg_14.8m",
+            "02_candidateB_56deg_12.6m",
+            "03_candidateC_62deg_11.2m",
+            "04_final_56deg_12.6m"
+          ]
+        },
+        "quality": "standard",
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "result": "pass",
+        "units_requested": 100
+      },
+      "shots": [
+        {
+          "file": "presets_crowd100_960x540/shots/00_legacy_42deg_7m.png",
+          "bytes": 426960,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "ddb4f53157a2366a70d0fedb213bcc6771131a1b986a765de11097228375d57c"
+        },
+        {
+          "file": "presets_crowd100_960x540/shots/01_candidateA_50deg_14.8m.png",
+          "bytes": 595687,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "7d52917f6d6d9da21f2d5eeecb6498439dd9e92f8f88117a7b2c6d64abb20937"
+        },
+        {
+          "file": "presets_crowd100_960x540/shots/02_candidateB_56deg_12.6m.png",
+          "bytes": 588418,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "7f2c72a1dab1ad21bec3e1b60ae51af227ff9c699ccba9c96fc0fc855756d6fb"
+        },
+        {
+          "file": "presets_crowd100_960x540/shots/03_candidateC_62deg_11.2m.png",
+          "bytes": 542485,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "45315bf259da94b57790d751d83ac1030a2318829a053b3abad4e58bdde4144d"
+        },
+        {
+          "file": "presets_crowd100_960x540/shots/04_final_56deg_12.6m.png",
+          "bytes": 584172,
+          "dimensions": [
+            960,
+            540
+          ],
+          "sha256": "fa3e49f7b4a4577576157fd57743a45accf3a60855aaa7b44d8d789463a3d694"
+        }
+      ]
+    }
+  ]
+}

@@ -538,13 +538,35 @@ def validate_layout(path, record, manifests, asset_dir):
               f"minimap {name} bearing anchor pixel does not match the world transform")
 
     camera = layout["camera"]
-    check(abs(camera["azimuth_deg"] - 35.0) <= 0.01 and abs(camera["pitch_deg"] - 42.0) <= 0.01,
-          "camera must keep the fixed 35 degree azimuth and 42 degree pitch")
-    check(6.8 <= camera["follow_span_m"] <= 7.6, "follow_span_m must stay within the 6.8-7.6 m normal band")
-    check(7.6 <= camera["crowded_span_m"] <= 9.0, "crowded_span_m must stay in the 7.6-9.0 m review band")
-    check(camera["review_span_m"] >= 10.0, "review_span_m must allow a wider map review frame")
+    check(abs(camera["azimuth_deg"] - 35.0) <= 0.01, "camera must keep the fixed 35 degree azimuth")
+    check(50.0 <= camera["pitch_deg"] <= 65.0, "camera pitch must stay in the 50-65 degree high-oblique band")
+    hero_projection = 1.66 * math.cos(math.radians(camera["pitch_deg"]))
+    for key in ("follow_span_m", "crowded_span_m", "zoom_min_span_m", "zoom_max_span_m"):
+        occupancy = hero_projection / camera[key]
+        check(0.06 - 1e-6 <= occupancy <= 0.09 + 1e-6,
+              f"{key} puts the 1.66 m hero at {occupancy * 100:.2f}% of viewport height; expected 6-9%")
+    check(camera["zoom_min_span_m"] <= camera["follow_span_m"] <= camera["crowded_span_m"] <= camera["zoom_max_span_m"],
+          "camera spans must satisfy zoom_min <= follow <= crowded <= zoom_max")
+    check(camera["review_span_m"] >= camera["zoom_max_span_m"], "review_span_m must allow a wider map review frame")
+    check(1.05 <= camera["zoom_step"] <= 1.3, "zoom_step must stay within 1.05-1.3")
+    check(3.0 <= camera["follow_damping"] <= 20.0, "follow_damping must stay within 3-20")
+    check(0.0 <= camera["dead_zone_m"] <= 1.5, "dead_zone_m must stay within 0-1.5 m")
+    check(0.0 <= camera["look_ahead_m"] <= 4.0, "look_ahead_m must stay within 0-4 m")
+    check(0.0 <= camera["target_bias"] <= 0.35 and 0.0 <= camera["max_target_bias_m"] <= 6.0,
+          "target framing bias must stay within policy bounds")
+    check(0.0 <= camera["bounds_margin_m"] <= 2.0, "bounds_margin_m must stay within 0-2 m")
+    check(20.0 <= camera["lod0_min_pixel_height"] <= 96.0, "lod0_min_pixel_height must stay within 20-96 px")
+    check(0.8 <= camera["cutaway_radius_m"] <= 4.0 and 0.0 <= camera["cutaway_cone"] <= 0.35
+          and 4.0 <= camera["cutaway_reach_m"] <= 18.0 and 0.0 <= camera["cutaway_strength"] <= 1.0,
+          "local cutaway parameters must stay within policy bounds")
     check(camera["occlusion_policy_order"] == ["composition_placement", "camera_height", "local_cutaway"],
           "occlusion_policy_order must keep placement before camera height before local cutaway")
+    # The widest automatic frame at the 20:9 test aspect must fit inside the
+    # server interest radius so remote players/monsters do not pop at the edges.
+    corner = math.hypot(camera["zoom_max_span_m"] * (20.0 / 9.0) * 0.5,
+                        camera["zoom_max_span_m"] / math.cos(math.radians(camera["pitch_deg"])) * 0.5)
+    check(record["interest_radius_m"] + 1e-6 >= corner,
+          f"interest_radius_m {record['interest_radius_m']} does not cover the 20:9 max-zoom corner radius {corner:.2f} m")
 
     for portal in layout.get("portals", []):
         x, z = portal["position_xz"]

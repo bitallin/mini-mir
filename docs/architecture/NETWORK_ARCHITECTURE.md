@@ -190,3 +190,11 @@ WebSocket 的 TCP 有序交付在丢包时会延迟后续状态。用同一套�
 - **事件**：`navigate`（`reason=started/arrived/cancelled/manual/dead/stunned/unreachable/repath`、`x/z`）、`travel`（`reason=mode`、`waypoint`、`x/z`、`gold`、`item`、`count`）、`waypoint`（`reason=unlocked`、`waypoint`、`x/z`）；拒绝 `denied.reason` 扩展 `travel_unavailable/in_combat/travel_cooldown/unknown_waypoint/no_teleport_zone/waypoint_locked/level_too_low/travel_cost/missing_item/mode_forbidden/forbid_safe_zone/no_landing/unknown_travel_mode/busy/duel_active/unreachable/portal_unavailable`；`forbid_safe_zone` 独立于决斗安全区的 `safe_zone`。
 - **卷轴使用**：物品定义 `use.travel="town"|"random"`；`use` 动作经幂等 `inventory_ops` 扣除卷轴后走 `viaItem` 传送校验，不额外扣金币；失败不扣卷轴。
 - **校验与边界**：服务端 `validateAtlasRules` 启动校验 atlas；寻路仅在线内存、不持久化，手动移动/动作/死亡/眩晕/传送/断线/转移清空；跨图沿既有槽位预占与检查点事务（`settlement_audit(kind="transfer")` 附 `mode/waypoint`）；同图传送写 `kind="travel"` 审计；持久化 `progress_state` 增加 `waypoints/town_bind/travel_ready_at_ms/travel_kit_claimed` 并严格恢复兼容旧档。
+
+
+## 镜头升级后的 AOI 与快照压缩（2026-12-25 / ADR-020）
+
+- 地图 `interest_radius_m` 统一为 **20 m**：覆盖 20:9、14 m 最大缩放跨度下主角到屏幕地面四角的最远约 19.97 m；`build_maps.py` 编译校验 `interest_radius_m >= hypot(zoom_max*20/9/2, zoom_max/cos(pitch)/2)`（`phase0_fixture` 保留 8 m）。玩家、怪物、掉落与事件继续共用该圆形兴趣半径，协议 2 与 20 Hz Tick / 10 Hz 快照频率不变。
+- 为在 24 活跃玩家/实例下保持既有预算，非基线 snapshot 的 `players` 位置条目做三点无损/低损压缩：远端玩家 `name` 仅在首次可见或改名时下发（自我名称与基线始终携带；客户端 `WorldConnection` 按当前可见 ID 继承上一条快照名字）；坐标按毫米（3 位小数）量化；`checkpoint` 坐标同精度。服务端权威位置、碰撞与战斗判定仍用完整浮点。
+- 远端 `combat.players` 的完整状态/精简单页与 JSON 指纹在每次 10 Hz 广播 Tick 内只计算一次并供所有观察者复用（`combat.beginRemoteSnapshotCache/endRemoteSnapshotCache`），仅本人成长/任务/寻路/冷却等私有字段逐观察者构建。稀疏增量语义（仅变化条目下发、未被替换快照保留事件与变化合并）保持不变。
+- 实测（临时 PostgreSQL 16 + Go + worldload，64 会话 / 3 槽 24/24/16，`--scenarios capacity`，10 s 采样）：下行 p95 **19.22–19.23 KiB/s**（预算 ≤20），地图 Tick p95 **8.88–9.15 ms**（预算 ≤25），p99 9.6–10.2 ms，峰值 RSS 30–32 MiB；旧 8 m AOI 对照 19.21 KiB/s / 23.69 ms，未压缩 20 m AOI 为 26.57 KiB/s / 25.37 ms。基本交互单测与真实双客户端 e2e 全部通过（名字跨快照保留、毫米精度、断线重连与检查点）。

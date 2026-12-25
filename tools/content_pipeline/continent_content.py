@@ -664,12 +664,33 @@ def minimap_block(bx, bz):
     }
 
 
+CAMERA_INTEREST_RADIUS_M = 20.0
+CAMERA_BLOCK = {
+    "azimuth_deg": 35.0,
+    "pitch_deg": 56.0,
+    "follow_span_m": 12.6,
+    "crowded_span_m": 14.0,
+    "zoom_min_span_m": 10.4,
+    "zoom_max_span_m": 14.0,
+    "zoom_step": 1.1,
+    "review_span_m": 22.0,
+    "follow_damping": 10.0,
+    "dead_zone_m": 0.25,
+    "look_ahead_m": 1.0,
+    "target_bias": 0.10,
+    "max_target_bias_m": 2.0,
+    "bounds_margin_m": 0.0,
+    "lod0_min_pixel_height": 40.0,
+    "cutaway_radius_m": 1.8,
+    "cutaway_cone": 0.14,
+    "cutaway_reach_m": 12.0,
+    "cutaway_strength": 1.0,
+    "occlusion_policy_order": ["composition_placement", "camera_height", "local_cutaway"],
+}
+
+
 def camera_block():
-    return {
-        "azimuth_deg": 35.0, "pitch_deg": 42.0, "follow_span_m": 7.0,
-        "crowded_span_m": 8.2, "review_span_m": 14.0,
-        "occlusion_policy_order": ["composition_placement", "camera_height", "local_cutaway"],
-    }
+    return dict(CAMERA_BLOCK)
 
 
 def anchor(aid, role, pos, facing=None):
@@ -745,7 +766,8 @@ def layout_shell(bx, bz, kind):
 def map_record(map_id, name, bounds, spawn, scene_slug, layout):
     return {
         "schema_version": 1, "id": map_id, "display_name": name,
-        "bounds_m": list(bounds), "interest_radius_m": 8, "spawn_xz_m": list(spawn),
+        "bounds_m": list(bounds), "interest_radius_m": CAMERA_INTEREST_RADIUS_M,
+        "spawn_xz_m": list(spawn),
         "preview_asset": "asset.waygate_arch",
         "scene_glb": f"maps/{scene_slug}.glb", "layout": layout,
     }

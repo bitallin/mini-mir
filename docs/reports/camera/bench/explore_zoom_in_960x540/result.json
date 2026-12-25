@@ -1,0 +1,104 @@
+{
+  "errors": [],
+  "map_id": "map.embermoon_city",
+  "mode": "zoom_in",
+  "notes": {
+    "camera": {
+      "azimuth_deg": 35.0,
+      "bounds_m": [
+        104.0,
+        80.0
+      ],
+      "crowded": false,
+      "crowded_span_m": 14.0,
+      "follow_span_m": 12.6,
+      "ground_view_m": [
+        18.4888896942139,
+        18.5982322692871
+      ],
+      "hero_fraction": 0.0892557902111357,
+      "manual_zoom": true,
+      "pitch_deg": 56.0,
+      "span_m": 10.4000000175409,
+      "target_xz": [
+        -0.573576390743256,
+        15.1808490753174
+      ],
+      "zoom_max_span_m": 14.0,
+      "zoom_min_span_m": 10.4
+    },
+    "hero_debug": {
+      "actor_pos": [
+        0.0,
+        0.0,
+        16.0
+      ],
+      "actor_visible": true,
+      "mesh_visible": 2,
+      "projected": [
+        480.000061035156,
+        289.818237304688
+      ]
+    },
+    "hud": {
+      "compact": false,
+      "crowd_count": 0,
+      "far_lod": false,
+      "playfield": [
+        180.0,
+        122.0,
+        508.0,
+        362.0
+      ]
+    },
+    "label_stats": {
+      "by_kind": {
+        "drop": 2
+      },
+      "candidates": 2,
+      "hidden": 0,
+      "shown": 2
+    },
+    "lod": {
+      "actors": 6,
+      "lod0_actors": 6,
+      "lod1_actors": 0,
+      "shadow_casters": 2
+    },
+    "performance": {
+      "avg_fps": 18.5,
+      "avg_ms": 54.13,
+      "frames": 24,
+      "p50_ms": 54.36,
+      "p95_ms": 59.54,
+      "peak_draw_calls": 137,
+      "peak_objects": 859,
+      "peak_primitives": 68623,
+      "peak_static_memory_bytes": 148420491,
+      "static_memory_bytes": 145156411
+    },
+    "shots": [
+      "zoom_in"
+    ],
+    "visible_units": {
+      "drops": 2,
+      "monsters": 0,
+      "npcs": 5,
+      "players": 1,
+      "total": 1
+    },
+    "zoom_mode": "in"
+  },
+  "quality": "standard",
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass",
+  "units_requested": 1
+}

@@ -1,0 +1,102 @@
+{
+  "errors": [],
+  "map_id": "map.embermoon_city",
+  "mode": "occlusion",
+  "notes": {
+    "camera": {
+      "azimuth_deg": 35.0,
+      "bounds_m": [
+        104.0,
+        80.0
+      ],
+      "crowded": false,
+      "crowded_span_m": 14.0,
+      "follow_span_m": 12.6,
+      "ground_view_m": [
+        22.3999996185303,
+        22.5324745178223
+      ],
+      "hero_fraction": 0.0736714460128127,
+      "manual_zoom": false,
+      "pitch_deg": 56.0,
+      "span_m": 12.6,
+      "target_xz": [
+        -41.9627304077148,
+        -9.10357284545898
+      ],
+      "zoom_max_span_m": 14.0,
+      "zoom_min_span_m": 10.4
+    },
+    "hero_debug": {
+      "actor_pos": [
+        -49.0,
+        0.0,
+        -9.0
+      ],
+      "actor_visible": true,
+      "mesh_visible": 2,
+      "projected": [
+        230.400009155273,
+        110.427803039551
+      ]
+    },
+    "hud": {
+      "compact": false,
+      "crowd_count": 0,
+      "far_lod": true,
+      "playfield": [
+        180.0,
+        122.0,
+        508.0,
+        362.0
+      ]
+    },
+    "label_stats": {
+      "by_kind": {},
+      "candidates": 1,
+      "hidden": 1,
+      "shown": 0
+    },
+    "lod": {
+      "actors": 6,
+      "lod0_actors": 6,
+      "lod1_actors": 0,
+      "shadow_casters": 2
+    },
+    "performance": {
+      "avg_fps": 15.6,
+      "avg_ms": 64.0,
+      "frames": 24,
+      "p50_ms": 60.95,
+      "p95_ms": 74.72,
+      "peak_draw_calls": 110,
+      "peak_objects": 769,
+      "peak_primitives": 56531,
+      "peak_static_memory_bytes": 145593104,
+      "static_memory_bytes": 144990667
+    },
+    "shots": [
+      "occlusion"
+    ],
+    "visible_units": {
+      "drops": 2,
+      "monsters": 0,
+      "npcs": 5,
+      "players": 1,
+      "total": 1
+    },
+    "zoom_mode": ""
+  },
+  "quality": "standard",
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass",
+  "units_requested": 1
+}

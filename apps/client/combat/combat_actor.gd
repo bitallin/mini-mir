@@ -22,6 +22,51 @@ var weapon_asset := ""
 var weapon_attachment: BoneAttachment3D
 var gear_nodes: Array[Node3D] = []
 var gear_signature := ""
+var _lod0_nodes: Array[MeshInstance3D] = []
+var _lod1_nodes: Array[MeshInstance3D] = []
+var _far_lod := false
+var _shadow_on := true
+
+
+func _collect_lod_nodes(root: Node) -> void:
+	for child in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		if mesh == null:
+			continue
+		if String(mesh.name).ends_with("_LOD1"):
+			if not _lod1_nodes.has(mesh):
+				_lod1_nodes.append(mesh)
+		else:
+			if not _lod0_nodes.has(mesh):
+				_lod0_nodes.append(mesh)
+	_apply_lod_visibility()
+
+
+# Screen-space crowd LOD: MeshInstance visibility follows the camera's
+# projected hero height and shadow casting is budgeted around the hero/target.
+func set_crowd_lod(far: bool, cast_shadow: bool) -> void:
+	if far == _far_lod and cast_shadow == _shadow_on:
+		return
+	_far_lod = far
+	_shadow_on = cast_shadow
+	_apply_lod_visibility()
+
+
+func _apply_lod_visibility() -> void:
+	var keep_lod0: Array[MeshInstance3D] = []
+	for node in _lod0_nodes:
+		if is_instance_valid(node):
+			node.visible = not _far_lod
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadow_on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			keep_lod0.append(node)
+	_lod0_nodes = keep_lod0
+	var keep_lod1: Array[MeshInstance3D] = []
+	for node in _lod1_nodes:
+		if is_instance_valid(node):
+			node.visible = _far_lod
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadow_on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			keep_lod1.append(node)
+	_lod1_nodes = keep_lod1
 
 
 func build(entries: Dictionary, asset: String, low: bool, material_cache: Dictionary,
@@ -40,6 +85,9 @@ func build(entries: Dictionary, asset: String, low: bool, material_cache: Dictio
 	model = scene.instantiate() as Node3D
 	prepare_asset_materials(model, material_cache, low)
 	add_child(model)
+	_far_lod = low
+	_shadow_on = not low
+	_collect_lod_nodes(model)
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		anim = players[0] as AnimationPlayer
@@ -71,6 +119,7 @@ func attach_weapon(entries: Dictionary, weapon_asset: String, fit: Dictionary, l
 	skeleton.add_child(attachment)
 	attachment.bone_name = String(fit.get("socket", "weapon_r"))
 	attachment.add_child(weapon)
+	_collect_lod_nodes(weapon)
 	var position_m: Array = fit.get("position_m", [0, 0, 0])
 	var rotation_deg: Array = fit.get("rotation_deg", [0, 0, 0])
 	var scale_values: Array = fit.get("scale", [1, 1, 1])
@@ -133,6 +182,7 @@ func set_gear_assets(entries: Dictionary, asset_ids: Array, low: bool, material_
 		var gear := scene.instantiate() as Node3D
 		prepare_asset_materials(gear, material_cache, low)
 		model.add_child(gear)
+		_collect_lod_nodes(gear)
 		gear_nodes.append(gear)
 
 

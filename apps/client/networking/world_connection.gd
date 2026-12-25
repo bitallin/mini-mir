@@ -980,6 +980,9 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 		updated[id] = Vector2(x, z)
 	if not updated.has(self_id):
 		return false
+	for id: String in updated:
+		if not names.has(id) and player_names.has(id):
+			names[id] = player_names[id]
 	var parsed_players: Dictionary[String, Dictionary] = {}
 	if has_combat:
 		for id: String in updated:

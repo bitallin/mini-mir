@@ -240,6 +240,7 @@ type peer struct {
 	route      chan any
 	bulletin   chan bulletinMessage
 	combatView map[string]string
+	knownNames map[string]string
 }
 
 type player struct {
@@ -638,6 +639,9 @@ func (w *instance) step(now time.Time) {
 		if w.layout.InterestRadiusM > 0 {
 			grid = buildInterestGrid(positions, w.layout.InterestRadiusM)
 		}
+		if w.combat != nil {
+			w.combat.beginRemoteSnapshotCache()
+		}
 		for _, p := range w.players {
 			if p.connection == nil {
 				continue
@@ -654,6 +658,9 @@ func (w *instance) step(now time.Time) {
 			default:
 			}
 			p.connection.state <- next
+		}
+		if w.combat != nil {
+			w.combat.endRemoteSnapshotCache()
 		}
 	}
 }
@@ -740,11 +747,59 @@ func (w *instance) snapshot(player *player, positions []position) snapshot {
 	return w.snapshotState(player, positions, false)
 }
 
+func wireCoordinate(value float64) float64 {
+	return math.Round(value*1000) / 1000
+}
+
 func (w *instance) snapshotState(player *player, positions []position, baseline bool) snapshot {
+	if !baseline {
+		connection := player.connection
+		var known map[string]string
+		if connection != nil {
+			if connection.knownNames == nil {
+				connection.knownNames = make(map[string]string)
+			}
+			known = connection.knownNames
+		}
+		for index := range positions {
+			point := &positions[index]
+			point.X = wireCoordinate(point.X)
+			point.Z = wireCoordinate(point.Z)
+			if known != nil && point.ID != player.ID {
+				if previous, ok := known[point.ID]; ok && previous == point.Name {
+					// Names are stable; resend only on first sight or rename.
+					point.Name = ""
+				} else {
+					known[point.ID] = point.Name
+				}
+			}
+		}
+		if known != nil {
+			for id := range known {
+				found := false
+				for index := range positions {
+					if positions[index].ID == id {
+						found = true
+						break
+					}
+				}
+				if !found {
+					delete(known, id)
+				}
+			}
+		}
+	} else if player.connection != nil {
+		if player.connection.knownNames == nil {
+			player.connection.knownNames = make(map[string]string, len(positions))
+		}
+		for _, point := range positions {
+			player.connection.knownNames[point.ID] = point.Name
+		}
+	}
 	state := snapshot{Type: "snapshot", InstanceID: w.id, ServerTick: w.tick,
 		AckInputSeq: player.inputSeq, Players: positions}
 	if w.writes != nil {
-		state.Checkpoint = &savedPosition{player.saved.X, player.saved.Z, player.revision}
+		state.Checkpoint = &savedPosition{wireCoordinate(player.saved.X), wireCoordinate(player.saved.Z), player.revision}
 	}
 	if w.combat != nil {
 		state.Combat = w.combat.snapshot(w, player, positions, baseline)

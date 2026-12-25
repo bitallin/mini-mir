@@ -3,10 +3,12 @@ extends Node3D
 signal change_server_requested
 
 const ACTOR = preload("res://combat/combat_actor.gd")
+const CAMERA_RIG = preload("res://combat/combat_camera.gd")
 const HUD = preload("res://combat/combat_hud.gd")
 const AUDIO = preload("res://combat/combat_audio.gd")
 const FEEDBACK = preload("res://combat/feedback_settings.gd")
 const GROUND_SHADER = preload("res://combat/combat_ground.gdshader")
+const CUTAWAY_SHADER = preload("res://combat/map_cutaway.gdshader")
 const TELEGRAPH_SHADER = preload("res://combat/combat_telegraph.gdshader")
 const RING_TELEGRAPH_SHADER = preload("res://combat/combat_telegraph_ring.gdshader")
 const SLASH_SHADER = preload("res://combat/combat_slash.gdshader")
@@ -23,6 +25,10 @@ const LEGACY_STYLE_PATH := "res://generated/map_style.json"
 const LEGACY_MINIMAP_PATH := "res://generated/minimap_nightfall_ashroad.png"
 
 const EXCLUDED_SHADOWS := ["Map_Ground", "Map_Paving", "Map_Soil", "Map_WarnGround", "Map_Flame", "Map_Ember", "Map_Water", "Map_Lava", "Map_Rune", "Map_Star"]
+const NON_CUTAWAY_KEYS := [
+	"Cloth", "WarnGround", "Soil", "Water", "Lava", "Rune", "Mist",
+	"Flame", "Ember", "Star", "Brass",
+]
 const PLAYER_ANIM := "attack"
 const SPARK_POOL := 28
 const SLASH_LIFE := 0.24
@@ -58,6 +64,7 @@ var _lighting: Dictionary = {}
 
 var low := false
 var camera: Camera3D
+var camera_rig: RefCounted
 var map_root: Node3D
 var gate_node: Node3D
 var gate_materials: Array[StandardMaterial3D] = []
@@ -87,13 +94,8 @@ var drops: Dictionary = {}
 var _rings: Array[Dictionary] = []
 var _ring_mesh: QuadMesh
 
-var _camera_offset := Vector3.ZERO
-var _camera_target := Vector3.ZERO
-var _camera_size := 7.0
-var _follow_span := 7.0
-var _crowded_span := 8.2
-var _shake := 0.0
-var _shake_phase := 0.0
+var _cutaway_materials: Array[ShaderMaterial] = []
+var _cutaway_focus := Vector2.ZERO
 var _gate_position := Vector2.ZERO
 var _gate_yaw_deg := -90.0
 var _has_gate := false
@@ -109,8 +111,6 @@ var _afterimages: Array[Dictionary] = []
 var _trail_meshes: Dictionary = {}
 var _impact_mesh: QuadMesh
 var _hitstop := 0.0
-var _camera_zoom_kick := 0.0
-var _camera_dir_kick := Vector3.ZERO
 var _combo_window_s := 1.65
 var feel_stats: Dictionary = {
 	"hitstop": 0, "trails": 0, "afterimages": 0, "impacts": 0,
@@ -126,6 +126,9 @@ var _skill_fx_mesh: QuadMesh
 var _elapsed := 0.0
 var _safe_polygon: Array = []
 var _debug_events: Array[Dictionary] = []
+var _visibility_timer := 0.0
+var _crowd_count := 0
+var _far_lod_active := false
 
 
 func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary,
@@ -206,8 +209,6 @@ func _load_style() -> void:
 			var raw_lighting: Variant = style.get("lighting", {})
 			_lighting = raw_lighting if raw_lighting is Dictionary else {}
 	if layout.has("camera"):
-		_follow_span = float(layout["camera"].get("follow_span_m", 7.0))
-		_crowded_span = float(layout["camera"].get("crowded_span_m", 8.2))
 		_azimuth = deg_to_rad(float(layout["camera"].get("azimuth_deg", 35.0)))
 	_find_gate_position()
 
@@ -231,6 +232,25 @@ func _find_anchor(role: String) -> Array:
 		if String(anchor.get("role", "")) == role:
 			return anchor.get("position_xz", [0.0, 0.0])
 	return [0.0, 0.0]
+
+
+func _map_bounds() -> Vector2:
+	var mm: Dictionary = layout.get("minimap", {})
+	var width := float(mm.get("width_px", 768.0)) * float(mm.get("meters_per_px", 0.125))
+	var height := float(mm.get("height_px", 576.0)) * float(mm.get("meters_per_px", 0.125))
+	if width <= 0.0 or height <= 0.0:
+		return Vector2(96.0, 72.0)
+	return Vector2(width, height)
+
+
+func _viewport_size() -> Vector2:
+	var viewport := get_viewport()
+	if viewport == null:
+		return Vector2(960, 540)
+	var size := viewport.get_visible_rect().size
+	if size.x < 1.0 or size.y < 1.0:
+		return Vector2(960, 540)
+	return size
 
 
 func _resolve_quality() -> void:
@@ -273,6 +293,17 @@ func _map_material(key: String) -> Material:
 		surface.set_shader_parameter("paving", _palette_color("paving"))
 		_map_materials[key] = surface
 		return surface
+	if not key in NON_CUTAWAY_KEYS:
+		# Tall palette geometry (stone, timber, rock, trees, ice, crystal)
+		# casts the local dither cutaway around the hero sight line.
+		var occluder := ShaderMaterial.new()
+		occluder.resource_name = key
+		occluder.shader = CUTAWAY_SHADER
+		occluder.set_shader_parameter("tint", _palette_color(key))
+		occluder.set_shader_parameter("roughness", 0.32 if key == "Crystal" else 0.86)
+		_cutaway_materials.append(occluder)
+		_map_materials[key] = occluder
+		return occluder
 	var painted := StandardMaterial3D.new()
 	painted.resource_name = key
 	painted.albedo_color = _palette_color(key)
@@ -404,15 +435,14 @@ func _build_world() -> void:
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
-	camera.far = 140.0
+	camera.far = 160.0
 	camera.current = true
 	add_child(camera)
-	var azimuth := _azimuth
-	var pitch := deg_to_rad(float(layout.get("camera", {}).get("pitch_deg", 42.0)))
-	_camera_offset = Vector3(sin(azimuth) * cos(pitch), sin(pitch), cos(azimuth) * cos(pitch)) * 28.0
-	_camera_size = _follow_span
+	camera_rig = CAMERA_RIG.new()
+	camera_rig.configure(camera, layout.get("camera", {}), _map_bounds(), _viewport_size())
 	var spawn := _find_anchor("spawn")
-	_camera_target = Vector3(float(spawn[0]), 0.55, float(spawn[1]))
+	camera_rig.snap(Vector3(float(spawn[0]), 0.0, float(spawn[1])), _viewport_size())
+	_azimuth = camera_rig.azimuth_rad
 	_apply_camera()
 	_safe_polygon = layout.get("safe_zone", {}).get("polygon_xz", [])
 	_spawn_npc_nodes()
@@ -570,14 +600,54 @@ func _animate_portals() -> void:
 
 
 func _apply_camera() -> void:
-	if camera == null:
+	if camera_rig != null:
+		camera_rig.apply_now()
+
+
+func camera_snapshot() -> Dictionary:
+	if camera_rig == null:
+		return {}
+	return camera_rig.state()
+
+
+func set_camera_preset(pitch_deg := -1.0, follow_span_m := -1.0, crowded_span_m := -1.0,
+		azimuth_deg := -1.0) -> void:
+	if camera_rig == null:
 		return
-	var shake_offset := Vector3.ZERO
-	if _shake > 0.0:
-		shake_offset = Vector3(sin(_shake_phase) * _shake, cos(_shake_phase * 1.7) * _shake * 0.7, 0.0)
-	camera.position = _camera_target + _camera_offset + shake_offset + _camera_dir_kick
-	camera.look_at(_camera_target, Vector3.UP)
-	camera.size = maxf(3.2, _camera_size - _camera_zoom_kick)
+	camera_rig.set_debug_view(pitch_deg, follow_span_m, crowded_span_m, azimuth_deg)
+	_azimuth = camera_rig.azimuth_rad
+	var focus := _actor_world(self_id)
+	camera_rig.snap(Vector3(focus.x, 0.0, focus.z), _viewport_size())
+
+
+func clear_camera_preset() -> void:
+	if camera_rig == null:
+		return
+	camera_rig.clear_debug_view()
+	_azimuth = camera_rig.azimuth_rad
+	var focus := _actor_world(self_id)
+	camera_rig.snap(Vector3(focus.x, 0.0, focus.z), _viewport_size())
+
+
+func zoom_camera(factor: float) -> void:
+	if camera_rig != null:
+		camera_rig.zoom_by(factor)
+
+
+func reset_camera_zoom() -> void:
+	if camera_rig != null:
+		camera_rig.reset_zoom()
+
+
+func _on_zoom_requested(factor: float) -> void:
+	if camera_rig == null:
+		return
+	if factor <= 0.0:
+		camera_rig.reset_zoom()
+	else:
+		camera_rig.zoom_by(factor)
+	if hud != null:
+		hud.queue_redraw()
 
 
 func _build_fx() -> void:
@@ -672,6 +742,8 @@ func _build_audio_and_hud() -> void:
 	hud.navigate_requested.connect(_on_navigate_requested)
 	hud.nav_cancel_requested.connect(_on_nav_cancel_requested)
 	hud.travel_requested.connect(_on_travel_requested)
+	hud.zoom_requested.connect(_on_zoom_requested)
+	hud.zoom_step = camera_rig.zoom_step if camera_rig != null else 1.1
 	hud.set_online(online, "正在连接世界…" if not online else "")
 
 
@@ -1353,6 +1425,22 @@ func _schedule_trail(params: Dictionary) -> void:
 		_launch_trail(copy)
 
 
+func _fx_crowded() -> bool:
+	return players.size() + monsters.size() >= 24
+
+
+func _effect_cap(normal_cap: int, crowded_cap: int) -> int:
+	return crowded_cap if _fx_crowded() else normal_cap
+
+
+func _evict_oldest_fx(entries: Array[Dictionary], cap: int) -> void:
+	while entries.size() >= cap:
+		var oldest: Dictionary = entries.pop_front()
+		var node: Variant = oldest.get("node")
+		if node != null and is_instance_valid(node):
+			(node as Node).queue_free()
+
+
 func _launch_trail(params: Dictionary) -> void:
 	var kind := String(params.get("kind", "arc"))
 	var dir: Vector2 = params.get("dir", Vector2(1, 0))
@@ -1373,13 +1461,17 @@ func _launch_trail(params: Dictionary) -> void:
 	material.set_shader_parameter("shape", 1.0 if kind == "line" else 0.0)
 	material.set_shader_parameter("age", 0.0)
 	material.set_shader_parameter("flip", float(params.get("flip", 0.0)))
-	material.set_shader_parameter("intensity", float(params.get("intensity", 1.0)))
+	var trail_intensity := float(params.get("intensity", 1.0))
+	if _fx_crowded() and origin_xz.distance_to(_actor_world(self_id)) > 8.0:
+		trail_intensity *= 0.62
+	material.set_shader_parameter("intensity", trail_intensity)
 	material.set_shader_parameter("low_quality", 1.0 if low else 0.0)
 	var colors: Array = params.get("colors", [Color("#ffb066"), Color("#fff2cc"), Color("#b8451c")])
 	material.set_shader_parameter("tint_a", colors[0])
 	material.set_shader_parameter("tint_b", colors[1])
 	material.set_shader_parameter("accent", colors[2])
 	node.material_override = material
+	_evict_oldest_fx(_trails, _effect_cap(28, 14))
 	var forward := Vector3(dir.x, 0.0, dir.y)
 	var lateral := Vector3(-dir.y, 0.0, dir.x)
 	var origin := Vector3(origin_xz.x, 0.0, origin_xz.z) + Vector3.UP * height + forward * 0.08
@@ -1402,6 +1494,8 @@ func _launch_trail(params: Dictionary) -> void:
 
 func _spawn_afterimage(source: String, tint: Color, life := 0.30, offset_world := Vector3.ZERO) -> void:
 	if low or not players.has(source):
+		return
+	if _fx_crowded() and source != self_id:
 		return
 	var entry: Dictionary = players[source]
 	var actor = entry["actor"]
@@ -1438,7 +1532,12 @@ func _spawn_impact_flash(point: Vector3, colors: Array, size := 0.85, life := 0.
 	material.set_shader_parameter("accent", colors[2])
 	material.set_shader_parameter("age", 0.0)
 	material.set_shader_parameter("seed", seed_value)
-	material.set_shader_parameter("intensity", intensity * (0.85 if low else 1.0))
+	var flash_intensity := intensity * (0.85 if low else 1.0)
+	if _fx_crowded():
+		var self_pos := _actor_world(self_id)
+		if Vector2(point.x - self_pos.x, point.z - self_pos.z).length() > 8.0:
+			flash_intensity *= 0.62
+	material.set_shader_parameter("intensity", flash_intensity)
 	material.set_shader_parameter("low_quality", 1.0 if low else 0.0)
 	node.material_override = material
 	add_child(node)
@@ -1446,10 +1545,7 @@ func _spawn_impact_flash(point: Vector3, colors: Array, size := 0.85, life := 0.
 	if camera != null and is_instance_valid(camera):
 		basis = camera.global_transform.basis.orthonormalized()
 	node.global_transform = Transform3D(basis, point)
-	if _impacts.size() >= 18:
-		var oldest: Dictionary = _impacts.pop_front()
-		if is_instance_valid(oldest.get("node")):
-			oldest["node"].queue_free()
+	_evict_oldest_fx(_impacts, _effect_cap(18, 10))
 	_impacts.append({
 		"node": node, "mat": material, "age": 0.0, "life": maxf(0.08, life),
 		"size": maxf(0.2, size), "seed": seed_value,
@@ -1469,11 +1565,9 @@ func _hitstop_request(seconds: float) -> void:
 func _kick_camera(dir: Vector2, strength: float, zoom := 0.0) -> void:
 	if strength <= 0.0 and zoom <= 0.0:
 		return
-	if hud == null or not hud.screen_shake:
+	if hud == null or not hud.screen_shake or camera_rig == null:
 		return
-	if dir.length_squared() > 0.0001:
-		_camera_dir_kick = (_camera_dir_kick + Vector3(dir.x, 0.0, dir.y).normalized() * strength).limit_length(0.24)
-	_camera_zoom_kick = maxf(_camera_zoom_kick, zoom)
+	camera_rig.add_kick(dir, strength, zoom)
 
 
 func _canonical_weapon_dirs(source: String) -> Vector2:
@@ -1497,8 +1591,8 @@ func _clear_feel_fx() -> void:
 			entry["node"].queue_free()
 	_afterimages.clear()
 	_hitstop = 0.0
-	_camera_zoom_kick = 0.0
-	_camera_dir_kick = Vector3.ZERO
+	if camera_rig != null:
+		camera_rig.clear_kicks()
 
 
 func _animate_feel_fx(delta: float, motion_delta: float) -> void:
@@ -1963,6 +2057,7 @@ func _spawn_ring(world_pos: Vector3, tint: Color, start_scale: float, end_scale:
 	node.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
 	node.scale = Vector3.ONE * start_scale
 	add_child(node)
+	_evict_oldest_fx(_rings, _effect_cap(28, 14))
 	_rings.append({
 		"node": node, "mat": material, "age": 0.0, "life": maxf(0.05, life),
 		"start_scale": start_scale, "end_scale": end_scale, "pulse": with_pulse,
@@ -2951,7 +3046,12 @@ func _spawn_skill_quad(mode: int, style: int, center: Vector3, dir: Vector2, hal
 	material.set_shader_parameter("time", _elapsed)
 	material.set_shader_parameter("seed", seed_value)
 	material.set_shader_parameter("low_quality", 1.0 if low else 0.0)
-	material.set_shader_parameter("intensity", 1.0)
+	var skill_intensity := 1.0
+	if _fx_crowded():
+		var self_pos := _actor_world(self_id)
+		if Vector2(center.x - self_pos.x, center.z - self_pos.z).length() > 8.0:
+			skill_intensity = 0.62
+	material.set_shader_parameter("intensity", skill_intensity)
 	material.set_shader_parameter("tint_a", visual.get("tint_a", Color("#ffb066")))
 	material.set_shader_parameter("tint_b", visual.get("tint_b", Color("#fff0c8")))
 	material.set_shader_parameter("accent", visual.get("accent", Color("#b8451c")))
@@ -2969,6 +3069,7 @@ func _spawn_skill_quad(mode: int, style: int, center: Vector3, dir: Vector2, hal
 	node.transform = Transform3D(basis, Vector3(center.x, center.y + height, center.z))
 	node.visible = delay <= 0.0001
 	add_child(node)
+	_evict_oldest_fx(_skill_fx, _effect_cap(36, 18))
 	_skill_fx.append({
 		"node": node, "mat": material, "age": 0.0, "life": maxf(0.05, life),
 		"delay": maxf(0.0, delay), "seed": seed_value, "mode": mode,
@@ -3301,7 +3402,10 @@ func _on_hit(source: String, target: String, amount: int, point: Vector3, crit :
 		hit_text = "暴击 -%d" % amount
 	elif reason == "splash":
 		hit_text = "溅射 -%d" % amount
-	hud.add_float(display + Vector3.UP * (height + 0.35), hit_text, tint, true)
+	var suppress_noise := _fx_crowded() and source != self_id and target != _focus_id \
+		and players.has(source) and monsters.has(target) and not crit and skill_id.is_empty() and reason.is_empty()
+	if not suppress_noise:
+		hud.add_float(display + Vector3.UP * (height + 0.35), hit_text, tint, true)
 	var colors := _skill_trail_colors(skill_id) if not skill_id.is_empty() else [
 		weapon.get("tint_a", Color("#ffb066")), weapon.get("tint_b", Color("#fff2cc")),
 		weapon.get("accent", Color("#b8451c"))]
@@ -3408,13 +3512,15 @@ func _spawn_slash(position_xz: Vector3, direction: Vector2, scale_value := 1.95,
 	node.rotation = Vector3(-PI / 2.0, atan2(direction.x, direction.y), 0.0)
 	node.scale = Vector3(scale_value, scale_value, scale_value)
 	add_child(node)
+	_evict_oldest_fx(_slashes, _effect_cap(20, 10))
 	_slashes.append({"node": node, "material": material, "age": 0.0})
 
 
 func _spawn_sparks(point: Vector3) -> void:
 	var spawned := 0
+	var limit := 4 if _fx_crowded() else 7
 	for entry in _sparks:
-		if spawned >= 7:
+		if spawned >= limit:
 			break
 		if bool(entry["active"]):
 			continue
@@ -3432,10 +3538,9 @@ func _spawn_sparks(point: Vector3) -> void:
 
 
 func _shake_camera(amount: float) -> void:
-	if not hud.screen_shake:
+	if not hud.screen_shake or camera_rig == null:
 		return
-	_shake = minf(0.35, maxf(_shake, amount))
-	_shake_phase = 0.0
+	camera_rig.add_shake(amount)
 
 
 func _process(delta: float) -> void:
@@ -3698,26 +3803,111 @@ func _animate_fx(delta: float) -> void:
 
 
 func _update_camera(delta: float) -> void:
-	if camera == null:
+	if camera == null or camera_rig == null:
 		return
-	_shake = maxf(0.0, _shake - delta * 1.5)
-	_shake_phase += delta * 55.0
-	_camera_dir_kick = _camera_dir_kick.lerp(Vector3.ZERO, 1.0 - exp(-15.0 * delta))
-	_camera_zoom_kick = lerpf(_camera_zoom_kick, 0.0, 1.0 - exp(-12.0 * delta))
 	var self_display := _actor_world(self_id)
-	var goal := Vector3(self_display.x, 0.55, self_display.z)
-	_camera_target = _camera_target.lerp(goal, 1.0 - exp(-10.0 * delta))
-	var want_size := _follow_span
-	if not layout.is_empty():
-		var nearby_others := 0
-		for id: String in players:
-			if id != self_id and Vector3(players[id]["display"].x, 0.0, players[id]["display"].z).distance_to(self_display) < 5.0:
-				nearby_others += 1
-		if nearby_others > 0:
-			want_size = _crowded_span
-	_camera_size = lerpf(_camera_size, want_size, 1.0 - exp(-4.0 * delta))
-	_apply_camera()
+	var focus := Vector3(self_display.x, 0.0, self_display.z)
+	var nearby := 0
+	for id: String in players:
+		if id == self_id:
+			continue
+		var p: Vector3 = players[id]["display"]
+		if Vector2(p.x - self_display.x, p.z - self_display.z).length() <= 7.0:
+			nearby += 1
+	for id: String in monsters:
+		var entry: Dictionary = monsters[id]
+		var state: Dictionary = entry["state"]
+		if int(state.get("hp", 0)) <= 0:
+			continue
+		var m: Vector3 = entry["display"]
+		if Vector2(m.x - self_display.x, m.z - self_display.z).length() <= 7.0:
+			nearby += 1
+	var crowded := nearby >= 2
+	var target_point: Variant = Vector2.INF
+	if not _focus_id.is_empty():
+		if monsters.has(_focus_id):
+			var mpos: Vector3 = monsters[_focus_id]["display"]
+			target_point = Vector2(mpos.x, mpos.z)
+		elif players.has(_focus_id):
+			var ppos: Vector3 = players[_focus_id]["display"]
+			target_point = Vector2(ppos.x, ppos.z)
+	var allow_shake: bool = hud == null or hud.screen_shake
+	camera_rig.update_camera(delta, focus, crowded, target_point, _viewport_size(), allow_shake)
+	_azimuth = camera_rig.azimuth_rad
 	_update_gate_cutaway(delta)
+	_update_occlusion_cutaway()
+	_update_visibility_budget(delta)
+
+
+func _update_occlusion_cutaway() -> void:
+	if camera_rig == null or _cutaway_materials.is_empty():
+		return
+	var focus := _actor_world(self_id)
+	_cutaway_focus = Vector2(focus.x, focus.z)
+	var dir := Vector2(sin(camera_rig.azimuth_rad), cos(camera_rig.azimuth_rad))
+	for material in _cutaway_materials:
+		material.set_shader_parameter("focus_xz", _cutaway_focus)
+		material.set_shader_parameter("camera_dir_xz", dir)
+		material.set_shader_parameter("hero_height_m", 1.86)
+		material.set_shader_parameter("camera_tan", tan(camera_rig.pitch_rad))
+		material.set_shader_parameter("cutout_radius_m", camera_rig.cutaway_radius)
+		material.set_shader_parameter("cutout_cone", camera_rig.cutaway_cone)
+		material.set_shader_parameter("cutout_reach_m", camera_rig.cutaway_reach)
+		material.set_shader_parameter("cutout_strength", camera_rig.cutaway_strength)
+
+
+func _living_unit_count() -> int:
+	var total := players.size() - 1
+	for id: String in monsters:
+		if int(monsters[id]["state"].get("hp", 0)) > 0:
+			total += 1
+	return maxi(0, total)
+
+
+func _update_visibility_budget(delta: float) -> void:
+	if camera_rig == null:
+		return
+	_visibility_timer += delta
+	if _visibility_timer < 0.16:
+		return
+	_visibility_timer = 0.0
+	var viewport_height := _viewport_size().y
+	var hero_px: float = camera_rig.projected_hero_height_px(viewport_height)
+	var far_lod: bool = low or hero_px < float(camera_rig.lod0_min_pixel_height)
+	_far_lod_active = far_lod
+	_crowd_count = _living_unit_count()
+	if hud != null:
+		hud.set_crowd_count(_crowd_count)
+	var self_display := _actor_world(self_id)
+	var shadow_radius := 7.5
+	for id: String in players:
+		var entry: Dictionary = players[id]
+		var actor = entry["actor"]
+		if actor == null or not is_instance_valid(actor):
+			continue
+		var priority := id == self_id or id == _focus_id
+		var p: Vector3 = entry["display"]
+		var near := Vector2(p.x - self_display.x, p.z - self_display.z).length() <= shadow_radius
+		actor.set_crowd_lod(low or (far_lod and not priority), not low and (priority or near))
+	for id: String in monsters:
+		var entry: Dictionary = monsters[id]
+		var actor = entry["actor"]
+		if actor == null or not is_instance_valid(actor):
+			continue
+		var state: Dictionary = entry["state"]
+		var warning := int(state.get("warning", 0))
+		var priority: bool = id == _focus_id or warning > 0 or entry["config"].has("boss")
+		var m: Vector3 = entry["display"]
+		var near := Vector2(m.x - self_display.x, m.z - self_display.z).length() <= shadow_radius
+		actor.set_crowd_lod(low or (far_lod and not priority), not low and (priority or near))
+	for id: String in _npc_nodes:
+		var node_entry: Dictionary = _npc_nodes[id]
+		var actor = node_entry.get("actor")
+		if actor == null or not is_instance_valid(actor):
+			continue
+		var pos: Vector3 = actor.position
+		var near := Vector2(pos.x - self_display.x, pos.z - self_display.z).length() <= shadow_radius
+		actor.set_crowd_lod(low, not low and near)
 
 
 func _update_gate_cutaway(delta: float) -> void:

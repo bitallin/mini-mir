@@ -1,0 +1,209 @@
+{
+  "errors": [],
+  "map_id": "map.embermoon_city",
+  "mode": "presets",
+  "notes": {
+    "presets": [
+      {
+        "azimuth_deg": 35.0,
+        "bounds_m": [
+          104.0,
+          80.0
+        ],
+        "crowded": false,
+        "crowded_span_m": 7.0,
+        "draw_calls": 130,
+        "follow_span_m": 7.0,
+        "ground_view_m": [
+          12.4444446563721,
+          9.41942882537842
+        ],
+        "hero_fraction": 0.176231487184639,
+        "label_stats": {
+          "by_kind": {
+            "drop": 1
+          },
+          "candidates": 2,
+          "hidden": 1,
+          "shown": 1
+        },
+        "manual_zoom": false,
+        "pitch_deg": 42.0,
+        "preset": "42.0 deg / 7.0 m",
+        "primitives": 65871,
+        "shot": "00_legacy_42deg_7m",
+        "span_m": 7.0,
+        "target_xz": [
+          -0.546367347240448,
+          15.2197065353394
+        ],
+        "zoom_max_span_m": 14.0,
+        "zoom_min_span_m": 7.0
+      },
+      {
+        "azimuth_deg": 35.0,
+        "bounds_m": [
+          104.0,
+          80.0
+        ],
+        "crowded": false,
+        "crowded_span_m": 14.8,
+        "draw_calls": 146,
+        "follow_span_m": 14.8,
+        "ground_view_m": [
+          26.3111114501953,
+          23.0247135162354
+        ],
+        "hero_fraction": 0.0720964481134902,
+        "label_stats": {
+          "by_kind": {
+            "drop": 2,
+            "npc": 1
+          },
+          "candidates": 4,
+          "hidden": 1,
+          "shown": 3
+        },
+        "manual_zoom": false,
+        "pitch_deg": 50.0,
+        "preset": "50.0 deg / 14.8 m",
+        "primitives": 69469,
+        "shot": "01_candidateA_50deg_14.8m",
+        "span_m": 14.8,
+        "target_xz": [
+          -0.563004076480865,
+          15.1959466934204
+        ],
+        "zoom_max_span_m": 14.8,
+        "zoom_min_span_m": 10.4
+      },
+      {
+        "azimuth_deg": 35.0,
+        "bounds_m": [
+          104.0,
+          80.0
+        ],
+        "crowded": false,
+        "crowded_span_m": 12.6,
+        "draw_calls": 138,
+        "follow_span_m": 12.6,
+        "ground_view_m": [
+          22.3999996185303,
+          22.5324745178223
+        ],
+        "hero_fraction": 0.0736714460128127,
+        "label_stats": {
+          "by_kind": {
+            "drop": 2
+          },
+          "candidates": 3,
+          "hidden": 1,
+          "shown": 2
+        },
+        "manual_zoom": false,
+        "pitch_deg": 56.0,
+        "preset": "56.0 deg / 12.6 m",
+        "primitives": 67665,
+        "shot": "02_candidateB_56deg_12.6m",
+        "span_m": 12.6,
+        "target_xz": [
+          -0.545853972434998,
+          15.2204399108887
+        ],
+        "zoom_max_span_m": 14.0,
+        "zoom_min_span_m": 10.4
+      },
+      {
+        "azimuth_deg": 35.0,
+        "bounds_m": [
+          104.0,
+          80.0
+        ],
+        "crowded": false,
+        "crowded_span_m": 11.2,
+        "draw_calls": 138,
+        "follow_span_m": 11.2,
+        "ground_view_m": [
+          19.911111831665,
+          23.8566093444824
+        ],
+        "hero_fraction": 0.0695823923414803,
+        "label_stats": {
+          "by_kind": {
+            "drop": 2
+          },
+          "candidates": 3,
+          "hidden": 1,
+          "shown": 2
+        },
+        "manual_zoom": false,
+        "pitch_deg": 62.0,
+        "preset": "62.0 deg / 11.2 m",
+        "primitives": 67777,
+        "shot": "03_candidateC_62deg_11.2m",
+        "span_m": 11.2,
+        "target_xz": [
+          -0.541367292404175,
+          15.2268476486206
+        ],
+        "zoom_max_span_m": 14.0,
+        "zoom_min_span_m": 10.4
+      },
+      {
+        "azimuth_deg": 35.0,
+        "bounds_m": [
+          104.0,
+          80.0
+        ],
+        "crowded": false,
+        "crowded_span_m": 14.0,
+        "draw_calls": 138,
+        "follow_span_m": 12.6,
+        "ground_view_m": [
+          22.3999996185303,
+          22.5324745178223
+        ],
+        "hero_fraction": 0.0736714460128127,
+        "label_stats": {
+          "by_kind": {
+            "drop": 2
+          },
+          "candidates": 3,
+          "hidden": 1,
+          "shown": 2
+        },
+        "manual_zoom": false,
+        "pitch_deg": 56.0,
+        "preset": "final",
+        "primitives": 67665,
+        "shot": "04_final_56deg_12.6m",
+        "span_m": 12.6,
+        "target_xz": [
+          -0.549215257167816,
+          15.2156400680542
+        ],
+        "zoom_max_span_m": 14.0,
+        "zoom_min_span_m": 10.4
+      }
+    ],
+    "shots": [
+      "00_legacy_42deg_7m",
+      "01_candidateA_50deg_14.8m",
+      "02_candidateB_56deg_12.6m",
+      "03_candidateC_62deg_11.2m",
+      "04_final_56deg_12.6m"
+    ]
+  },
+  "quality": "standard",
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass",
+  "units_requested": 1
+}

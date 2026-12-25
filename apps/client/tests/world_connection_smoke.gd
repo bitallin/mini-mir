@@ -12,6 +12,7 @@ func _initialize() -> void:
 	_check_malformed_drops_and_events()
 	_check_sparse_combat_delta()
 	_check_legacy_snapshot()
+	_check_name_retention()
 	_check_phase6_protocol()
 	_check_phase7_protocol()
 	_check_phase8_bulletin()
@@ -259,6 +260,37 @@ func _check_legacy_snapshot() -> void:
 	elif bool(link.has_growth) or not bool(link.has_combat):
 		_fail("legacy snapshot misclassified growth state")
 	link.free()
+
+func _check_name_retention() -> void:
+	var link = _new_link()
+	var packet := {
+		"type": "snapshot", "instance_id": "inst", "server_tick": 1,
+		"players": [
+			{"id": "1", "x": 1.0, "z": 2.0},
+			{"id": "2", "name": "守夜人乙", "x": 3.0, "z": 4.0},
+		],
+		"combat": {
+			"players": [
+				{"id": "1", "hp": 120, "max_hp": 120, "alive": true, "target": ""},
+				{"id": "2", "hp": 110, "max_hp": 120, "alive": true, "target": ""},
+			],
+			"monsters": [], "events": [],
+		},
+	}
+	if not bool(link.call("_accept_snapshot", packet, 0)):
+		_fail("named snapshot rejected")
+	elif String(link.player_names.get("2", "")) != "守夜人乙":
+		_fail("first-sight remote name missing")
+	var repeated := packet.duplicate(true)
+	repeated["server_tick"] = 2
+	repeated["players"][1]["x"] = 3.5
+	repeated["players"][1].erase("name")
+	if not bool(link.call("_accept_snapshot", repeated, 0)):
+		_fail("repeat snapshot without remote name rejected")
+	elif String(link.player_names.get("2", "")) != "守夜人乙":
+		_fail("remote name was not retained across compact snapshots")
+	link.free()
+
 
 func _check_phase6_protocol() -> void:
 	var link = _new_link()

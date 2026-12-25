@@ -33,6 +33,7 @@ signal artifact_requested(artifact_id: String)
 signal navigate_requested(target_map: String, x: float, z: float)
 signal nav_cancel_requested
 signal travel_requested(mode: String, waypoint_id: String)
+signal zoom_requested(factor: float)
 
 const TOUCH_MOVE = preload("res://world/touch_move.gd")
 const FEEDBACK = preload("res://combat/feedback_settings.gd")
@@ -93,6 +94,8 @@ const ATTACK_RADIUS := 46.5
 const EDGE_BANDS := 10
 const EDGE_DEPTH := 42.0
 const MINIMAP_RANGE_M := 16.0
+const AUTO_COMPACT_UNITS := 28
+const LABEL_PAD := 3.0
 const TOP_ENTRIES := [
 	["gift", "活动"], ["badge", "赛季"], ["banner", "行会"], ["helm", "角色"],
 	["shop", "商城"], ["bag", "背包"], ["grid", "菜单"],
@@ -116,6 +119,15 @@ var notch_right := false
 var reduce_flash := false
 var screen_shake := true
 var ui_audio: Node
+var compact_manual := false
+var _compact_dismissed := false
+var crowd_count := 0
+var _pinch_points: Dictionary = {}
+var _pinch_active := false
+var _pinch_distance := 0.0
+var zoom_step := 1.1
+var _world_label_rects: Array[Rect2] = []
+var label_stats: Dictionary = {"shown": 0, "hidden": 0, "by_kind": {}}
 
 var online := false
 var status_text := "连接中…"
@@ -1004,6 +1016,67 @@ func view_size() -> Vector2:
 	return get_viewport_rect().size
 
 
+func compact_active() -> bool:
+	return compact_manual or (crowd_count >= AUTO_COMPACT_UNITS and not _compact_dismissed)
+
+
+func compact_toggle_rect() -> Rect2:
+	var rects := layout_rects()
+	var minimap_rect: Rect2 = rects["minimap"]
+	return Rect2(minimap_rect.position.x - 58.0, minimap_rect.position.y, 54.0, 20.0)
+
+
+func toggle_compact() -> void:
+	if compact_active():
+		compact_manual = false
+		_compact_dismissed = crowd_count >= AUTO_COMPACT_UNITS
+	else:
+		compact_manual = true
+		_compact_dismissed = false
+	_reset_stick()
+	queue_redraw()
+
+
+func set_compact_mode(enabled: bool) -> void:
+	if enabled == compact_active():
+		return
+	compact_manual = enabled
+	_compact_dismissed = not enabled
+	_reset_stick()
+	queue_redraw()
+
+
+func set_crowd_count(count: int) -> void:
+	var clamped := maxi(0, count)
+	if clamped < AUTO_COMPACT_UNITS:
+		_compact_dismissed = false
+	if crowd_count == clamped:
+		return
+	var was_compact := compact_active()
+	crowd_count = clamped
+	if compact_active() != was_compact:
+		queue_redraw()
+
+
+# Central area left clear by persistent HUD chrome. The touch controls still
+# overlay its lower corners, so this is a conservative measure for evidence.
+func combat_playfield() -> Rect2:
+	var rects := layout_rects()
+	var safe: Rect2 = rects["safe"]
+	var compact := compact_active()
+	var left_inset := 12.0 if compact else 168.0
+	var right_inset := 12.0 if compact else 260.0
+	var top_inset := 10.0 if compact else 110.0
+	var bottom_inset := 46.0 if compact else 44.0
+	var x0 := safe.position.x + left_inset
+	var x1 := safe.end.x - right_inset
+	var y0 := safe.position.y + top_inset
+	var y1 := safe.end.y - bottom_inset
+	if x1 <= x0 or y1 <= y0:
+		return Rect2()
+	return Rect2(x0, y0, x1 - x0, y1 - y0)
+
+
 func _safe_area() -> Rect2:
 	if safe_area_override.has_area():
 		return safe_area_override
@@ -1324,6 +1397,27 @@ func _input(event: InputEvent) -> void:
 			if key.pressed or key_code == KEY_SPACE or key.physical_keycode == KEY_SPACE:
 				get_viewport().set_input_as_handled()
 			return
+		if key_code == KEY_H or key.physical_keycode == KEY_H:
+			if key.pressed and not key.echo:
+				toggle_compact()
+				_play_ui("tap")
+				get_viewport().set_input_as_handled()
+			return
+		if key_code in [KEY_EQUAL, KEY_KP_ADD] or key.physical_keycode in [KEY_EQUAL, KEY_KP_ADD]:
+			if key.pressed and not key.echo:
+				zoom_requested.emit(1.0 / zoom_step)
+				get_viewport().set_input_as_handled()
+			return
+		if key_code in [KEY_MINUS, KEY_KP_SUBTRACT] or key.physical_keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
+			if key.pressed and not key.echo:
+				zoom_requested.emit(zoom_step)
+				get_viewport().set_input_as_handled()
+			return
+		if key_code == KEY_0 or key.physical_keycode == KEY_0:
+			if key.pressed and not key.echo:
+				zoom_requested.emit(0.0)
+				get_viewport().set_input_as_handled()
+			return
 		if key.keycode == KEY_SPACE or key.physical_keycode == KEY_SPACE:
 			if not key.pressed:
 				_set_attack(false)
@@ -1381,6 +1475,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
+		if not input_blocked() and not dialogue_visible and _handle_pinch_touch(touch):
+			get_viewport().set_input_as_handled()
+			return
 		if touch.canceled:
 			if _map_panel != null and _map_panel.is_open():
 				_map_panel.cancel_pointer(touch.index)
@@ -1402,6 +1499,9 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
+		if _pinch_active and _handle_pinch_drag(drag):
+			get_viewport().set_input_as_handled()
+			return
 		if _map_panel != null and _map_panel.is_open():
 			_map_panel.handle_drag(drag.position, drag.index)
 			get_viewport().set_input_as_handled()
@@ -1431,6 +1531,11 @@ func _input(event: InputEvent) -> void:
 			else:
 				_map_panel.handle_release(button.position, -1)
 			get_viewport().set_input_as_handled()
+			return
+		if button.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and button.pressed:
+			if not input_blocked():
+				zoom_requested.emit(1.0 / zoom_step if button.button_index == MOUSE_BUTTON_WHEEL_UP else zoom_step)
+				get_viewport().set_input_as_handled()
 			return
 		if button.button_index != MOUSE_BUTTON_LEFT:
 			return
@@ -1471,10 +1576,15 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 	if input_blocked():
 		_bag.handle_tap(point)
 		return true
-	if _bag_button_rect.has_point(point):
+	var compact := compact_active()
+	if compact and compact_toggle_rect().has_point(point):
+		_play_ui("tap")
+		toggle_compact()
+		return true
+	if not compact and _bag_button_rect.has_point(point):
 		_toggle_bag()
 		return true
-	if change_server_available and _change_server_rect.has_point(point):
+	if not compact and change_server_available and _change_server_rect.has_point(point):
 		_play_ui("tap")
 		change_server_requested.emit()
 		return true
@@ -1483,29 +1593,31 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 		_toggle_map()
 		return true
 	var rects := layout_rects()
-	if (rects["quest_heading"] as Rect2).has_point(point):
+	if not compact and (rects["quest_heading"] as Rect2).has_point(point):
 		_quest_collapsed = not _quest_collapsed
 		_play_ui("tap")
 		queue_redraw()
 		return true
 	var nav_slots: Array = rects["nav_slots"]
-	for slot_index in nav_slots.size():
-		if (nav_slots[slot_index] as Rect2).has_point(point):
-			if slot_index == 5 or slot_index == 3:
-				_toggle_bag()
-			else:
-				_play_ui("cancel")
-			return true
+	if not compact:
+		for slot_index in nav_slots.size():
+			if (nav_slots[slot_index] as Rect2).has_point(point):
+				if slot_index == 5 or slot_index == 3:
+					_toggle_bag()
+				else:
+					_play_ui("cancel")
+				return true
 	var rail_slots: Array = rects["rail_slots"]
-	for slot_index in rail_slots.size():
-		if (rail_slots[slot_index] as Rect2).has_point(point):
-			if slot_index == 0:
-				_quest_collapsed = not _quest_collapsed
-				_play_ui("tap")
-				queue_redraw()
-			else:
-				_play_ui("cancel")
-			return true
+	if not compact:
+		for slot_index in rail_slots.size():
+			if (rail_slots[slot_index] as Rect2).has_point(point):
+				if slot_index == 0:
+					_quest_collapsed = not _quest_collapsed
+					_play_ui("tap")
+					queue_redraw()
+				else:
+					_play_ui("cancel")
+				return true
 	if online and has_self and not input_blocked():
 		if (rects["aim"] as Rect2).has_point(point):
 			_toggle_aim()
@@ -1834,7 +1946,67 @@ func _reset_inputs() -> void:
 	_reset_stick()
 	_attack_finger = -1
 	_mouse_attack = false
+	_pinch_points.clear()
+	_pinch_active = false
 	_set_attack(false)
+
+
+func _pinch_excluded(point: Vector2) -> bool:
+	var rects := layout_rects()
+	var controls := [rects["actions"], rects["stick"], rects["attack"], rects["minimap"],
+		rects["pickup"], rects["interact"], rects["duel"], rects["event"]]
+	if not compact_active():
+		controls.append(rects["identity"])
+		controls.append(rects["target"])
+		controls.append(rects["quest"])
+		controls.append(rects["rail"])
+		controls.append(rects["nav"])
+	for rect: Rect2 in controls:
+		if rect.has_point(point):
+			return true
+	return false
+
+
+func _handle_pinch_touch(touch: InputEventScreenTouch) -> bool:
+	if touch.pressed:
+		if _pinch_points.size() < 2 and not _pinch_excluded(touch.position):
+			_pinch_points[touch.index] = touch.position
+			if _pinch_points.size() == 2:
+				var points: Array = _pinch_points.values()
+				_pinch_distance = (points[0] as Vector2).distance_to(points[1] as Vector2)
+				_pinch_active = _pinch_distance > 8.0
+				if _pinch_active:
+					_reset_stick()
+					_attack_finger = -1
+					_mouse_attack = false
+					_set_attack(false)
+					return true
+				_pinch_points.clear()
+		return _pinch_active
+	if _pinch_points.has(touch.index):
+		var was_active := _pinch_active
+		_pinch_points.erase(touch.index)
+		if _pinch_active and _pinch_points.size() < 2:
+			_pinch_active = false
+			_pinch_points.clear()
+		return was_active
+	return false
+
+
+func _handle_pinch_drag(drag: InputEventScreenDrag) -> bool:
+	if not _pinch_points.has(drag.index):
+		return false
+	_pinch_points[drag.index] = drag.position
+	if _pinch_points.size() < 2:
+		return true
+	var points: Array = _pinch_points.values()
+	var distance := (points[0] as Vector2).distance_to(points[1] as Vector2)
+	if distance > 8.0 and _pinch_distance > 8.0:
+		var ratio := _pinch_distance / distance
+		if absf(ratio - 1.0) > 0.012:
+			zoom_requested.emit(ratio)
+			_pinch_distance = distance
+	return true
 
 
 func _can_attack() -> bool:
@@ -1957,10 +2129,12 @@ func _draw() -> void:
 		_flush_text()
 	_draw_header(rects)
 	_flush_text()
-	_draw_quest_tracker(rects["quest"], area)
-	_flush_text()
-	_draw_rail(rects["rail"], rects)
-	_flush_text()
+	var compact := compact_active()
+	if not compact:
+		_draw_quest_tracker(rects["quest"], area)
+		_flush_text()
+		_draw_rail(rects["rail"], rects)
+		_flush_text()
 	_draw_stick(rects["stick"])
 	_draw_actions(rects)
 	_flush_text()
@@ -1973,9 +2147,10 @@ func _draw() -> void:
 	if online and has_self and not event_views.is_empty():
 		_draw_event_chip(rects["event"])
 	_flush_text()
-	_draw_footer_chat(rects["chat"], area)
-	_draw_network(rects["network"], area)
-	_flush_text()
+	if not compact:
+		_draw_footer_chat(rects["chat"], area)
+		_draw_network(rects["network"], area)
+		_flush_text()
 	if camera != null and is_instance_valid(camera):
 		_draw_floaters(area)
 		_flush_text()
@@ -1998,60 +2173,314 @@ func _project(world_pos: Vector3) -> Vector2:
 
 
 func _draw_world_badges(area: Rect2) -> void:
-	var allowed := area.grow(56.0)
+	_world_label_rects.clear()
+	var allowed := area.grow(10.0)
+	var occupied: Array[Rect2] = _hud_obstacle_rects()
+	var candidates: Array[Dictionary] = []
+	var self_xz := self_world_xz
+	# NPCs and portals: proximity opens the full plate; distant static labels
+	# collapse so they do not compete with combat information.
 	for view in npc_views:
 		var npc_pos := _project(view["world_pos"] + Vector3.UP * float(view.get("height_m", 1.6)) + Vector3.UP * 0.28)
 		if npc_pos == Vector2.INF or not allowed.has_point(npc_pos):
 			continue
-		var name_text := String(view.get("name", "守夜人"))
-		var title_text := String(view.get("title", ""))
-		var font: Font = _fonts[700]
-		var label_width: float = font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		var plate_width := maxf(74.0, label_width + 18.0)
-		_plate(Rect2(npc_pos + Vector2(-plate_width * 0.5, -13.0), Vector2(plate_width, 22.0 if title_text.is_empty() else 34.0)),
-			Color("#0d1014dc"), _src_color(GOLD if bool(view.get("in_range", false)) else BRASS, 0.72), 5, 1, false)
-		_text(11, npc_pos + Vector2(-90, 3.0), name_text, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
-		if not title_text.is_empty():
-			_text(9, npc_pos + Vector2(-90, 16.0), title_text, ASH, HORIZONTAL_ALIGNMENT_CENTER, 180.0, false, 2)
-		var marker := String(view.get("marker", ""))
-		if marker == "available" or marker == "ready":
-			UI.skin(self, "marker", Rect2(npc_pos + Vector2(-8, -37), Vector2(16, 16)), GOLD)
-			_text(12, npc_pos + Vector2(-8, -25), "!" if marker == "available" else "?", OUTLINE,
-				HORIZONTAL_ALIGNMENT_CENTER, 16.0, true)
-		elif marker == "active":
-			UI.skin(self, "ring", Rect2(npc_pos + Vector2(-6, -35), Vector2(12, 12)), _src_color(BRASS, 0.9))
-		if bool(view.get("in_range", false)):
-			var prompt := "E 交谈"
-			match String(view.get("service", "")):
-				"heal":
-					prompt = "E 治疗"
-				"supply":
-					prompt = "E 补给"
-				"trade":
-					prompt = "E 交易"
-				"travel":
-					prompt = "E 传送"
-			_text(9, npc_pos + Vector2(-60, 30.0), prompt, TEAL, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
+		var npos: Vector3 = view.get("world_pos", Vector3.ZERO)
+		var ndist := Vector2(npos.x - self_xz.x, npos.z - self_xz.y).length()
+		var in_range := bool(view.get("in_range", false))
+		var npc_marker := String(view.get("marker", ""))
+		if not in_range and ndist > 20.0 and npc_marker.is_empty():
+			continue
+		var npc_name := String(view.get("name", "守夜人"))
+		var npc_title := String(view.get("title", ""))
+		var name_w: float = UI.fonts()[700].get_string_size(npc_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var plate_w := maxf(74.0, name_w + 18.0)
+		var full_plate := in_range or ndist <= 12.0 or not npc_marker.is_empty()
+		var h := (22.0 if npc_title.is_empty() else 34.0) + (12.0 if in_range else 0.0)
+		var rect := Rect2(npc_pos + Vector2(-plate_w * 0.5, -13.0), Vector2(plate_w, h))
+		var priority := 30
+		if in_range:
+			priority = 84
+		elif not npc_marker.is_empty():
+			priority = 80
+		elif ndist <= 12.0:
+			priority = 46
+		candidates.append({
+			"kind": "npc", "view": view, "origin": npc_pos, "rect": rect,
+			"priority": priority, "distance": ndist, "tier": "full" if full_plate else "compact",
+			"shift": Vector2.ZERO, "plate_w": plate_w,
+		})
 	for view in portal_views:
 		var portal_pos := _project(view["world_pos"] + Vector3.UP * float(view.get("height_m", 2.4)))
 		if portal_pos == Vector2.INF or not allowed.has_point(portal_pos):
 			continue
+		var ppos: Vector3 = view.get("world_pos", Vector3.ZERO)
+		var pd := Vector2(ppos.x - self_xz.x, ppos.z - self_xz.y).length()
+		var portal_in := bool(view.get("in_range", false))
+		if not portal_in and pd > 21.0:
+			continue
 		var portal_name := String(view.get("name", "传送门"))
-		var portal_in_range := bool(view.get("in_range", false))
-		var portal_width := maxf(92.0, UI.fonts()[700].get_string_size(portal_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0)
-		_plate(Rect2(portal_pos + Vector2(-portal_width * 0.5, -13.0), Vector2(portal_width, 24.0)),
-			Color("#0d1014dc"), _src_color(GOLD if portal_in_range else TEAL, 0.75), 5, 1, false)
-		_text(11, portal_pos + Vector2(-90, 3.0), portal_name, GOLD if portal_in_range else TEAL,
-			HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
-		UI.skin(self, "marker", Rect2(portal_pos + Vector2(-8, -35), Vector2(16, 16)),
-			GOLD if portal_in_range else TEAL)
-		if portal_in_range:
-			_text(9, portal_pos + Vector2(-60, 30.0), "E 前往", GOLD, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
+		var pw := maxf(92.0, UI.fonts()[700].get_string_size(portal_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0)
+		var pr := Rect2(portal_pos + Vector2(-pw * 0.5, -13.0), Vector2(pw, 24.0 + (12.0 if portal_in else 0.0)))
+		candidates.append({
+			"kind": "portal", "view": view, "origin": portal_pos, "rect": pr,
+			"priority": 76 if portal_in else (44 if pd <= 14.0 else 32), "distance": pd,
+			"tier": "full", "shift": Vector2.ZERO, "plate_w": pw,
+		})
 	for view in remote_views:
-		var position := _project(view["world_pos"] + Vector3.UP * float(view["height_m"]) + Vector3.UP * 0.2)
+		var rpos: Vector3 = view["world_pos"]
+		var rd := Vector2(rpos.x - self_xz.x, rpos.z - self_xz.y).length()
+		if rd > 22.0:
+			continue
+		var position := _project(rpos + Vector3.UP * float(view["height_m"]) + Vector3.UP * 0.2)
 		if position == Vector2.INF or not allowed.has_point(position):
 			continue
-		var ratio := clampf(float(view["hp"]) / maxf(1.0, float(view["max_hp"])), 0.0, 1.0)
+		var hostile := String(view.get("pk_mode", "peace")) == "free" or not String(view.get("duel", "")).is_empty()
+		var crowded := crowd_count >= 18
+		var full_range := 4.5 if crowded and not hostile else 9.0
+		var compact_range := 10.0 if crowded and not hostile else 15.0
+		var rtier := "full" if rd <= full_range else ("compact" if rd <= compact_range else "name")
+		var rw := 96.0 if rtier == "full" else 68.0
+		var rh := 28.0 if rtier == "full" else 18.0
+		var rpriority := 92 if hostile else (76 if rd <= full_range else (62 if rd <= compact_range else 42))
+		candidates.append({
+			"kind": "remote", "view": view, "origin": position,
+			"rect": Rect2(position + Vector2(-rw * 0.5, -28.0), Vector2(rw, rh)),
+			"priority": rpriority, "distance": rd, "tier": rtier,
+			"shift": Vector2.ZERO,
+		})
+	for view in monster_views:
+		if int(view.get("hp", 0)) <= 0:
+			continue
+		var mpos: Vector3 = view["world_pos"]
+		var md := Vector2(mpos.x - self_xz.x, mpos.z - self_xz.y).length()
+		var point := _project(mpos + Vector3.UP * float(view.get("height_m", 1.6)) + Vector3.UP * 0.22)
+		if point == Vector2.INF or not allowed.has_point(point):
+			continue
+		var monster_id := String(view.get("id", ""))
+		var focused := monster_id == target_id
+		var warning := int(view.get("warning", 0))
+		var boss := bool(view.get("boss", false))
+		var tier := ""
+		var priority := 0
+		if warning > 0:
+			tier = "full"
+			priority = 104
+		elif focused:
+			tier = "full"
+			priority = 98
+		elif boss and md <= 22.0:
+			tier = "full"
+			priority = 88
+		elif int(view.get("hp", 0)) < int(view.get("max_hp", 1)) and md <= 8.5:
+			tier = "bar"
+			priority = 54
+		elif md <= 6.0 and crowd_count < 18:
+			tier = "name_small"
+			priority = 38
+		if tier.is_empty():
+			continue
+		var mw := 76.0 if tier == "full" else (56.0 if tier == "bar" else 54.0)
+		var mh := 22.0 if tier == "full" else 10.0
+		candidates.append({
+			"kind": "monster", "view": view, "origin": point,
+			"rect": Rect2(point + Vector2(-mw * 0.5, -18.0 if tier == "full" else -2.0), Vector2(mw, mh)),
+			"priority": priority, "distance": md, "tier": tier,
+			"shift": Vector2.ZERO, "focused": focused, "warning": warning, "boss": boss,
+		})
+	for view in drop_views:
+		var anchor := drop_anchor(view)
+		if anchor == Vector2.INF or not allowed.has_point(anchor):
+			continue
+		var d: float = float(view.get("distance", 0.0))
+		if d > 24.0:
+			continue
+		var rarity := String(view.get("rarity", "common"))
+		var owned := bool(view.get("owned_by_self", true))
+		var in_range := bool(view.get("in_range", false))
+		var pending := pickup_pending and String(view.get("id", "")) == pending_drop_id
+		var label := String(view.get("name", "武器"))
+		var dtier := "seal"
+		var dpriority := 36
+		if pending:
+			dtier = "full"
+			dpriority = 102
+		elif in_range:
+			dtier = "full"
+			dpriority = 95
+		elif owned and rarity in ["epic", "rare"] and d <= 18.0:
+			dtier = "full"
+			dpriority = 84 if rarity == "epic" else 78
+		elif owned and d <= 7.0:
+			dtier = "full"
+			dpriority = 68
+		elif not owned and d <= 10.0:
+			dtier = "full"
+			dpriority = 58
+		if dtier == "full":
+			var status := ""
+			if pending:
+				status = " · 拾取中…"
+			elif not owned:
+				status = " · 归属他人"
+			elif in_range:
+				status = " · F 拾取"
+			else:
+				status = " · %.1f m" % d
+			var full_label := label + status
+			var lw: float = UI.fonts()[700].get_string_size(full_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			var dw := maxf(64.0, lw + 16.0)
+			candidates.append({
+				"kind": "drop", "view": view, "origin": anchor,
+				"rect": Rect2(anchor + Vector2(-dw * 0.5, -22.0), Vector2(dw, 38.0)),
+				"priority": dpriority, "distance": d, "tier": "full",
+				"shift": Vector2.ZERO, "label": full_label,
+			})
+		else:
+			candidates.append({
+				"kind": "drop", "view": view, "origin": anchor,
+				"rect": Rect2(anchor + Vector2(-13.0, -25.0), Vector2(26.0, 26.0)),
+				"priority": dpriority, "distance": d, "tier": "seal",
+				"shift": Vector2.ZERO, "label": label,
+			})
+	candidates.sort_custom(Callable(self, "_label_before"))
+	var by_kind := {}
+	var shown := 0
+	var hidden := 0
+	for candidate: Dictionary in candidates:
+		if _place_world_label(candidate, occupied, allowed):
+			_draw_world_label(candidate)
+			shown += 1
+			var kind := String(candidate["kind"])
+			by_kind[kind] = int(by_kind.get(kind, 0)) + 1
+		else:
+			hidden += 1
+	label_stats = {"shown": shown, "hidden": hidden, "by_kind": by_kind,
+		"candidates": candidates.size()}
+
+
+func _hud_obstacle_rects() -> Array[Rect2]:
+	var rects := layout_rects()
+	var compact := compact_active()
+	var out: Array[Rect2] = []
+	out.append(rects["minimap"])
+	out.append(rects["actions"])
+	out.append(rects["stick"])
+	out.append(rects["attack"])
+	out.append(rects["identity"])
+	if not compact:
+		out.append(rects["target"])
+		out.append(rects["quest"])
+		out.append(rects["rail"])
+		out.append(rects["nav"])
+		out.append(rects["chat"])
+		out.append(rects["network"])
+		out.append(rects["pickup"])
+		out.append(rects["interact"])
+	elif not target_view.is_empty():
+		out.append(rects["target"])
+	if compact:
+		out.append(compact_toggle_rect())
+	return out
+
+
+static func _label_before(a: Dictionary, b: Dictionary) -> bool:
+	var pa := int(a.get("priority", 0))
+	var pb := int(b.get("priority", 0))
+	if pa != pb:
+		return pa > pb
+	return float(a.get("distance", 0.0)) < float(b.get("distance", 0.0))
+
+
+func _place_world_label(candidate: Dictionary, occupied: Array[Rect2], allowed: Rect2) -> bool:
+	var base: Rect2 = candidate["rect"]
+	var step := maxf(16.0, base.size.y + LABEL_PAD)
+	var offsets := [0.0, -step, -step * 2.0, step, -step * 3.0]
+	for offset: float in offsets:
+		var shifted := Rect2(base.position + Vector2(0.0, offset), base.size)
+		var padded := shifted.grow(LABEL_PAD)
+		if not allowed.encloses(padded):
+			continue
+		var blocked := false
+		for other in occupied:
+			if padded.intersects(other):
+				blocked = true
+				break
+		if blocked:
+			continue
+		candidate["shift"] = Vector2(0.0, offset)
+		occupied.append(padded)
+		_world_label_rects.append(padded)
+		return true
+	return false
+
+
+func _draw_world_label(candidate: Dictionary) -> void:
+	var view: Dictionary = candidate["view"]
+	var origin: Vector2 = (candidate["origin"] as Vector2) + (candidate["shift"] as Vector2)
+	var tier := String(candidate["tier"])
+	match String(candidate["kind"]):
+		"npc":
+			_draw_npc_label(view, origin, tier, float(candidate.get("plate_w", 74.0)))
+		"portal":
+			_draw_portal_label(view, origin, float(candidate.get("plate_w", 92.0)))
+		"remote":
+			_draw_remote_label(view, origin, tier)
+		"monster":
+			_draw_monster_label(view, origin, tier, bool(candidate.get("focused", false)),
+				int(candidate.get("warning", 0)), bool(candidate.get("boss", false)))
+		"drop":
+			_draw_drop_label(view, origin, tier, String(candidate.get("label", "")))
+
+
+func _draw_npc_label(view: Dictionary, origin: Vector2, tier: String, plate_w: float) -> void:
+	var name_text := String(view.get("name", "守夜人"))
+	var title_text := String(view.get("title", ""))
+	var in_range := bool(view.get("in_range", false))
+	var marker := String(view.get("marker", ""))
+	if tier == "full":
+		_plate(Rect2(origin + Vector2(-plate_w * 0.5, -13.0), Vector2(plate_w, 22.0 if title_text.is_empty() else 34.0)),
+			Color("#0d1014dc"), _src_color(GOLD if in_range else BRASS, 0.72), 5, 1, false)
+		_text(11, origin + Vector2(-90, 3.0), name_text, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
+		if not title_text.is_empty():
+			_text(9, origin + Vector2(-90, 16.0), title_text, ASH, HORIZONTAL_ALIGNMENT_CENTER, 180.0, false, 2)
+	else:
+		_text(10, origin + Vector2(-60, 2.0), name_text, ASH, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
+	if marker == "available" or marker == "ready":
+		UI.skin(self, "marker", Rect2(origin + Vector2(-8, -37), Vector2(16, 16)), GOLD)
+		_text(12, origin + Vector2(-8, -25), "!" if marker == "available" else "?", OUTLINE,
+			HORIZONTAL_ALIGNMENT_CENTER, 16.0, true)
+	elif marker == "active":
+		UI.skin(self, "ring", Rect2(origin + Vector2(-6, -35), Vector2(12, 12)), _src_color(BRASS, 0.9))
+	if in_range:
+		var prompt := "E 交谈"
+		match String(view.get("service", "")):
+			"heal":
+				prompt = "E 治疗"
+			"supply":
+				prompt = "E 补给"
+			"trade":
+				prompt = "E 交易"
+			"travel":
+				prompt = "E 传送"
+		_text(9, origin + Vector2(-60, 30.0), prompt, TEAL, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
+
+
+func _draw_portal_label(view: Dictionary, origin: Vector2, plate_w: float) -> void:
+	var portal_name := String(view.get("name", "传送门"))
+	var portal_in_range := bool(view.get("in_range", false))
+	_plate(Rect2(origin + Vector2(-plate_w * 0.5, -13.0), Vector2(plate_w, 24.0)),
+		Color("#0d1014dc"), _src_color(GOLD if portal_in_range else TEAL, 0.75), 5, 1, false)
+	_text(11, origin + Vector2(-90, 3.0), portal_name, GOLD if portal_in_range else TEAL,
+		HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
+	UI.skin(self, "marker", Rect2(origin + Vector2(-8, -35), Vector2(16, 16)),
+		GOLD if portal_in_range else TEAL)
+	if portal_in_range:
+		_text(9, origin + Vector2(-60, 30.0), "E 前往", GOLD, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true, 2)
+
+
+func _draw_remote_label(view: Dictionary, position: Vector2, tier: String) -> void:
+	var ratio := clampf(float(view["hp"]) / maxf(1.0, float(view["max_hp"])), 0.0, 1.0)
+	if tier == "full":
 		var meta_parts: Array[String] = []
 		var title_text := character_title_name(String(view.get("title", "")))
 		if not title_text.is_empty():
@@ -2062,70 +2491,79 @@ func _draw_world_badges(area: Rect2) -> void:
 		if String(view.get("pk_mode", "peace")) == "free":
 			meta_parts.append("纷争")
 		if not meta_parts.is_empty():
-			_text(9, position + Vector2(-68, -13), " · ".join(meta_parts), GOLD if String(view.get("pk_mode", "peace")) != "free" else RED_LIGHT,
+			_text(9, position + Vector2(-68, -13), " · ".join(meta_parts),
+				GOLD if String(view.get("pk_mode", "peace")) != "free" else RED_LIGHT,
 				HORIZONTAL_ALIGNMENT_CENTER, 136.0, true, 3)
 		_text(10, position + Vector2(-34, 0), String(view["name"]), TEAL, HORIZONTAL_ALIGNMENT_CENTER, 68.0, true, 3)
 		var bar := Rect2(position + Vector2(-22, 4), Vector2(44, 4))
 		draw_rect(bar.grow(1.0), Color("#0b0d0fe6"))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Color("#58b9a6"))
-	for view in monster_views:
-		var point := _project(view["world_pos"] + Vector3.UP * float(view["height_m"]) + Vector3.UP * 0.22)
-		if point == Vector2.INF or not allowed.has_point(point):
-			continue
-		var monster_id := String(view.get("id", ""))
-		var focused := monster_id == target_id
-		var warning := int(view.get("warning", 0))
-		if not focused and warning <= 0:
-			continue
-		if focused:
-			_text(11, point + Vector2(-38, 0), String(view.get("name", "")), WARN if warning > 0 else GOLD,
-				HORIZONTAL_ALIGNMENT_CENTER, 76.0, true, 3)
-		var bar := Rect2(point + Vector2(-28, 5), Vector2(56, 5))
+	elif tier == "compact":
+		_text(10, position + Vector2(-34, 0), String(view["name"]), TEAL, HORIZONTAL_ALIGNMENT_CENTER, 68.0, true, 3)
+		var bar := Rect2(position + Vector2(-22, 4), Vector2(44, 3))
+		draw_rect(bar.grow(1.0), Color("#0b0d0fe6"))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Color("#58b9a6"))
+	else:
+		_text(9, position + Vector2(-34, 0), String(view["name"]), _src_color(TEAL, 0.86),
+			HORIZONTAL_ALIGNMENT_CENTER, 68.0, false, 2)
+
+
+func _draw_monster_label(view: Dictionary, point: Vector2, tier: String, focused: bool,
+		warning: int, boss: bool) -> void:
+	if tier == "name_small":
+		_text(9, point + Vector2(-38, 0), String(view.get("name", "")), _src_color(WARN if boss else ASH, 0.86),
+			HORIZONTAL_ALIGNMENT_CENTER, 76.0, false, 2)
+		return
+	if tier == "bar":
 		var ratio := clampf(float(view.get("hp", 0)) / maxf(1.0, float(view.get("max_hp", 1))), 0.0, 1.0)
-		draw_rect(bar.grow(1.5), Color("#0b0d0ff2"))
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), RED_LIGHT if focused else RED)
-		if warning > 0:
-			var total := maxi(1, int(view.get("telegraph_ticks", 1)))
-			var remaining := clampf(float(warning) / float(total), 0.0, 1.0)
-			_rect_frame(bar.grow(2.5), WARN, 1.5)
-			draw_rect(Rect2(bar.position + Vector2(0, 7.5), Vector2(bar.size.x * (1.0 - remaining), 2.0)), WARN)
-		if focused:
-			UI.skin(self, "marker", Rect2(point + Vector2(-5, -15), Vector2(10, 10)), GOLD)
-			if bool(target_view.get("selected", false)):
-				UI.skin(self, "ring", Rect2(point + Vector2(-8, -20), Vector2(16, 16)), GOLD)
-	_draw_drop_badges(area, allowed)
+		var small_bar := Rect2(point + Vector2(-20, 2), Vector2(40, 3))
+		draw_rect(small_bar.grow(1.0), Color("#0b0d0fe6"))
+		draw_rect(Rect2(small_bar.position, Vector2(small_bar.size.x * ratio, small_bar.size.y)), _src_color(RED, 0.9))
+		return
+	if focused or boss:
+		_text(11, point + Vector2(-38, 0), String(view.get("name", "")),
+			WARN if warning > 0 else (GOLD if focused else Color("#d99a5c")),
+			HORIZONTAL_ALIGNMENT_CENTER, 76.0, true, 3)
+	var bar := Rect2(point + Vector2(-28, 5), Vector2(56, 5))
+	var ratio := clampf(float(view.get("hp", 0)) / maxf(1.0, float(view.get("max_hp", 1))), 0.0, 1.0)
+	draw_rect(bar.grow(1.5), Color("#0b0d0ff2"))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)),
+		RED_LIGHT if focused else (Color("#e07b4a") if boss else RED))
+	if warning > 0:
+		var total := maxi(1, int(view.get("telegraph_ticks", 1)))
+		var remaining := clampf(float(warning) / float(total), 0.0, 1.0)
+		_rect_frame(bar.grow(2.5), WARN, 1.5)
+		draw_rect(Rect2(bar.position + Vector2(0, 7.5), Vector2(bar.size.x * (1.0 - remaining), 2.0)), WARN)
+	if focused:
+		UI.skin(self, "marker", Rect2(point + Vector2(-5, -15), Vector2(10, 10)), GOLD)
+		if bool(target_view.get("selected", false)):
+			UI.skin(self, "ring", Rect2(point + Vector2(-8, -20), Vector2(16, 16)), GOLD)
 
 
-func _draw_drop_badges(_area: Rect2, allowed: Rect2) -> void:
-	for view in drop_views:
-		var anchor := drop_anchor(view)
-		if anchor == Vector2.INF or not allowed.has_point(anchor):
-			continue
-		var rarity := String(view.get("rarity", "common"))
-		var owned := bool(view.get("owned_by_self", true))
-		var in_range := bool(view.get("in_range", false))
-		var pending := pickup_pending and String(view.get("id", "")) == pending_drop_id
-		var seal_center := anchor + Vector2(0, -12)
-		UI.quality_seal(self, seal_center, 9.5, rarity)
-		var label := String(view.get("name", "武器"))
-		var label_tint := UI.rarity_color(rarity) if rarity != "common" else PAPER
-		if pending:
-			label += " · 拾取中…"
-			label_tint = TEAL
-		elif not owned:
-			label += " · 归属他人"
-			label_tint = MUTED
-		elif in_range:
-			label += " · F 拾取"
-			label_tint = GOLD
-		else:
-			label += " · %.1f m" % float(view.get("distance", 0.0))
-			label_tint = ASH
-		var label_font: Font = UI.fonts()[700]
-		var label_width: float = label_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		_plate(Rect2(anchor + Vector2(-label_width * 0.5 - 7.0, 1.0), Vector2(label_width + 14.0, 19.0)),
-			Color("#0d1014e6"), UI.alpha(UI.rarity_color(rarity) if rarity != "common" else UI.BRASS, 0.65), 5, 1, false)
-		_text(11, anchor + Vector2(-90, 14), label, label_tint, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
+func _draw_drop_label(view: Dictionary, anchor: Vector2, tier: String, label: String) -> void:
+	var rarity := String(view.get("rarity", "common"))
+	var owned := bool(view.get("owned_by_self", true))
+	var in_range := bool(view.get("in_range", false))
+	var pending := pickup_pending and String(view.get("id", "")) == pending_drop_id
+	var seal_center := anchor + Vector2(0, -12)
+	UI.quality_seal(self, seal_center, 9.5, rarity)
+	if tier != "full":
+		return
+	var label_tint := UI.rarity_color(rarity) if rarity != "common" else PAPER
+	if pending:
+		label_tint = TEAL
+	elif not owned:
+		label_tint = MUTED
+	elif in_range:
+		label_tint = GOLD
+	var lw: float = UI.fonts()[700].get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	_plate(Rect2(anchor + Vector2(-lw * 0.5 - 7.0, 1.0), Vector2(lw + 14.0, 19.0)),
+		Color("#0d1014e6"), UI.alpha(UI.rarity_color(rarity) if rarity != "common" else UI.BRASS, 0.65), 5, 1, false)
+	_text(11, anchor + Vector2(-90, 14), label, label_tint, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true, 3)
+
+
+func _draw_drop_badges(area: Rect2, allowed: Rect2) -> void:
+	pass
 
 
 func _quest_def() -> Dictionary:
@@ -2311,8 +2749,14 @@ func _draw_header(rects: Dictionary) -> void:
 	if not target_view.is_empty():
 		_draw_target(Rect2(Vector2((width - TARGET_SIZE.x) * 0.5, 2.0), TARGET_SIZE))
 	var map_local := Rect2(Vector2(width - MINIMAP_SIZE.x, 0.0), MINIMAP_SIZE)
-	_draw_top_nav(Rect2(Vector2(map_local.position.x - NAV_SIZE.x - 1.0, 0.0), NAV_SIZE))
+	if not compact_active():
+		_draw_top_nav(Rect2(Vector2(map_local.position.x - NAV_SIZE.x - 1.0, 0.0), NAV_SIZE))
 	_draw_minimap(map_local)
+	if compact_active():
+		var chip := compact_toggle_rect()
+		_plate(chip, Color("#141a1dec"), _src_color(BRASS, 0.85), 6, 1, false)
+		_text(9, Vector2(chip.position.x, chip.position.y + 13.5), "展开", GOLD,
+			HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, true, 2)
 	_flush_text()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

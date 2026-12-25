@@ -23,6 +23,8 @@ Phase 0 已验收，Phase 1 已验证双人联机移动和重连。Phase 2 工�
 
 **战士双体型、动作状态机与 Boss/PvP 实战于 2026-12-24 完成（规划内工程）**：新增同拓扑 24 骨骼女性正式资产 `asset.waywatcher_female`（守月人，青黛披风/发辫/独立色板与全武器挂点），由规范源骨架按 Blender 姿态矩阵增量重定向并逐片段回检（男女各 25 条 30 fps 动作，新增 `combat_idle/run/turn/knockback/revive`）；客户端接入移动→奔跑、战斗待机、原地转向、重击/普通受击、复活与怪物受击表现；角色创建新增体型选择并随迁移 009 `characters.body`（Schema v9，默认男性）持久化与全链路严格同步；新增 `make warrior-versus-e2e`（`tools/warrior/versus_check.py`）以真实 PostgreSQL 16 + Go + 双渲染客户端验证 Boss 预警/冲撞打断/六技能轮转/狂怒/贡献/击杀与 PvP 开放 PK/决斗/复活，PASS 34.81 s / 22 张截图；主流程 `tools/warrior/check.py` PASS 136.2 s（初始 121.8 s、恢复 7.2 s、低档 pass；初始 P50/P95 51.52/72.22 ms、峰值 615 calls）。详见[战士设计](docs/design/features/warrior/design.md)与[双体型/Boss/PvP 验收报告](docs/reports/WARRIOR_RIGS_AND_VERSUS.md)。
 
+**游戏镜头与多人战斗视图于 2026-12-25 完成（规划内工程）**：固定高斜俯视升级为正交 35°/56°、常态 12.6 m/拥挤 14.0 m/缩放 10.4–14.0 m（主角屏占比 7.37%/6.63%），21 张地图数据驱动并校验；落地分层遮挡（局部视线走廊 Bayer 抖动消隐）、优先级/距离档位/避让世界标签、≥28 单位自动紧凑 HUD、投影像素 LOD/阴影/VFX 预算与 20 m AOI 快照压缩（64 会话容量下行 p95 19.22 KiB/s、Tick p95 9.15 ms）；同场景 5 预设、16:9/19.5:9/20:9、遮挡前后、50 单位群怪/技能暴击、100 单位团战/低档与真实双客户端 BOSS/PvP 及 21 图旅行 e2e 均通过，详见[镜头设计](docs/design/CAMERA_SYSTEM.md)与[验收报告](docs/reports/CAMERA_SYSTEM.md)。
+
 [布局基准](docs/reports/phase-2/nightfall/hud.png) · [三职业实战](docs/reports/phase-2/unified/frost.png) · [美术规范](docs/design/ART_DIRECTION.md)
 
 ## 本地运行
@@ -89,6 +91,9 @@ make check
 | `make warrior-feel-preview` | 渲染 3D 武器拖尾（弧/线）、命中闪光与骨骼姿势残影 4 张 PNG 到 `build/feel-preview/`；需 `xvfb-run` |
 | `make travel-check` | 运行地图、导航与传送专项检查：`test_atlas_content.py` 7 项、Go `TestTravel|TestNavigate|TestCrossMap|TestWaypoint|TestRandom|TestWayfinder|TestValidAction|TestValidateAtlas|TestRealAtlas` 与无头 `map_smoke.gd` |
 | `make travel-e2e` | 运行地图、导航与传送端到端验收：一次性 PostgreSQL 16 + 真实 Go 18 图区服 + 双渲染 Godot 客户端（同行者 + 主客户端），经真实触摸 UI 验证小地图/三层大地图/键盘/标记/筛选/先行补给、定点传送（20/跨大陆 45 金币与冷却）、跨图寻路自动进传送门与到访解锁、手动/停止打断、不可达/等级门/战斗锁/安全区/禁传区拒绝、随机卷轴安全落点（30 s 零受伤）、回城卷轴、主城→墓窟1→墓窟2 多跳、跨大陆哨站传送与入口寻路、审计/检查点/重启恢复与低档画质，输出 `build/travel/result.json`、43 张标准 + 4 张低档 + 1 张同行者 960×540 截图与帧时/内存；[实现验收](docs/reports/MAP_TRAVEL_SYSTEM.md) |
+| `make camera-check` | 运行 `camera_smoke.gd` 无头校验与 `tools/camera/check.py` 20 个渲染场景（同场景 5 预设、16:9/19.5:9/20:9 探索、遮挡前后、50 单位群怪/技能暴击、100 单位团战/低档），输出 `build/camera/bench/result.json` 与截图；`GODOT_BIN=<4.7.2>` |
+| `make camera-bench` | 只运行渲染场景对比 `tools/camera/check.py`（需 Xvfb + OpenGL；可用 `CAMERA_ARGS=--only=presets_960x540` 裁剪） |
+| `make camera-e2e` | 汇总镜头渲染场景 + 真实 PostgreSQL/Go/Godot 双客户端 BOSS/PvP（`warrior-versus-e2e`）与 21 图旅行（`travel-e2e`）验收 |
 | `make check` | 运行内容、Godot、Go、双客户端、PostgreSQL 故障恢复和弱网回归 |
 | `tools/development/ci-check.sh` | 与 CI 相同的全量回归及 PostgreSQL 备份恢复检查，日志保存在 `build/ci/` |
 
