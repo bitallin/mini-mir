@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "skill.fire_sword",
   "display_name": "烈火剑法",
-  "description": "引火附刃，下次命中引爆烈火并灼伤周围敌人。",
+  "description": "引火挥砍并点燃刀锋，下次命中引爆烈火并灼伤周围敌人。",
   "kind": "active",
   "effect": "imbue",
   "icon": "skill_fire_sword",
@@ -32,8 +32,6 @@
       "gold": 135
     }
   ],
-  "cast_ticks": 14,
-  "impact_ticks": 8,
   "cooldown_ticks": 160,
   "imbue_bonus_percent": 90,
   "imbue_bonus_per_level": 15,

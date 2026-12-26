@@ -10,6 +10,17 @@ import (
 // detonation and passive procs. combat.go keeps the 20 Hz state machine and
 // character.go keeps the rule catalog and stat aggregation.
 
+// skillAttachesToAttack reports whether an active skill is an attack modifier
+// rather than an independent cast. Damage and imbue skills ride the normal
+// attack swing (attack-speed-scaled window + base impact tick) with no own
+// windup; buff, dash and toggle skills keep their dedicated cast windows.
+func skillAttachesToAttack(skill characterSkillRules) bool {
+	if skill.Kind != characterKindActive {
+		return false
+	}
+	return skill.Effect == characterEffectDamage || skill.Effect == characterEffectImbue
+}
+
 func skillShape(skill characterSkillRules) string {
 	if skill.Shape != "" {
 		return skill.Shape
@@ -274,7 +285,15 @@ func (c *combat) monsterVulnerability(m *combatMonster, element string) float64 
 
 func (c *combat) resolveSkillSwing(w *instance, p *player, f *fighter, skill characterSkillRules) {
 	switch skill.Effect {
-	case characterEffectBuff, characterEffectImbue:
+	case characterEffectBuff:
+		if skill.SelfBuff != "" {
+			c.applyBuff(w, p, skill.SelfBuff, p.ID)
+		}
+		return
+	case characterEffectImbue:
+		// Fire Sword is a normal attack swing carrying the imbue: resolve the
+		// weapon hit (and any old imbue/proc), then refresh the fire blade.
+		c.resolvePlayerSwing(w, p, f)
 		if skill.SelfBuff != "" {
 			c.applyBuff(w, p, skill.SelfBuff, p.ID)
 		}

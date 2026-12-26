@@ -6,6 +6,7 @@
 
 - 战士的普通攻击与全部**非位移攻击技能**共用同一个 3D 原型（`asset.waywatcher` / `asset.waywatcher_female`）、同一把武器挂点（`weapon_r`）与同一段右手单手纵劈动作 `attack_overhead`。
 - 技能差异只允许存在于服务端规则（范围/伤害/冷却/几何/效果）与客户端的独立 VFX/SFX/受击反馈，不再拥有独立施法动作，也不得抢占、重播或打断普攻。
+- 所有主动 `damage` / `imbue` 技能都是**攻击附加技能**：没有自己的 `cast_ticks / impact_ticks`，直接复用普攻的攻速缩放总时长与基础命中 Tick（默认 18/4），目标选取同普攻，技能范围/倍率/特效/附刃在该次攻击命中时结算；普攻或另一个攻击附加挥击期间任意时刻按下的攻击附加技能会被排队为下一次挥击。
 - 位移技能（`skill.wild_charge`）与两个姿态技能（`skill.iron_vow` / `skill.battle_trance`）保留各自的手势片段。
 - 状态归属：Go 服务端权威结算命中 Tick 与总时长；Godot 客户端只负责把权威窗口映射到动画/VFX/SFX/受击反馈。
 
@@ -14,7 +15,7 @@
 ```
 Go combat.go (20 Hz)
   startPlayerSwing: swing_total = max(6, round(base*100/(100+attack_speed))), swing_impact = clamp(impact)
-  startPlayerSkill: swing_total = cast_ticks, swing_impact = impact_ticks
+  startPlayerSkill: 攻击附加(damage/imbue) 与普攻相同；独立施放(buff/dash) = cast_ticks / impact_ticks
         │  快照 player state 新增 swing_total / swing_impact（omitempty，协议 2 纯加法）
         ▼
 world_connection.gd  ── 校验并写入 combat_players[id].swing_total / swing_impact
@@ -59,7 +60,7 @@ combat_attack_lab.tscn: 独立调试场景（真实地图作为背景、本地 2
 
 `profile_for` 是唯一的时间轴来源：
 
-- `total_ticks` / `impact_ticks`：基础攻击 = 权威 `swing_total/swing_impact`（缺失时用 `effective_swing_ticks` 镜像 Go：`max(6, round(base*100/(100+speed)))`，速度 ≤0 时取基础值）；技能 = 权威字段或 `cast_ticks/impact_ticks`。
+- `total_ticks` / `impact_ticks`：基础攻击与攻击附加技能（`attaches_to_attack`，镜像 Go `skillAttachesToAttack`）= 权威 `swing_total/swing_impact`（缺失时用 `effective_swing_ticks` 镜像 Go：`max(6, round(base*100/(100+speed)))`，速度 ≤0 时取基础值，基础命中 Tick）；仅独立施放技能（守夜壁垒/野蛮冲撞）使用 `cast_ticks / impact_ticks`。攻击附加技能的技能定义中禁止出现这两个字段（Schema 与 Go 校验一致）。
 - 下劈类 profile 的四个动画状态都引用同一个 `attack_overhead` 片段，按时间重映射（`speed` = 片段秒 / 真实秒，必须满足 `片段跨度 ≈ 时长 × speed`）：
   - `AttackRaise`：片段 [0, 0.100]，时长 `raise_s = impact_s − hold_s − strike_s`
   - `AttackHold`：片段 [0.100, 0.1333]，时长 `hold_s = clamp(impact_s × 0.18, 0, 0.28)`
@@ -85,8 +86,11 @@ combat_attack_lab.tscn: 独立调试场景（真实地图作为背景、本地 2
 ## 6. 服务端（`apps/server/combat.go`）
 
 - `fighter.swingTotal / swingImpact`，快照 `combatPlayerState` 新增 JSON `swing_total` / `swing_impact`（`omitempty`），仅在 `swing > 0` 时填充；所有清空路径（完成、打断、死亡、复活、离场、恢复）一并清零。
-- 普通攻击命中判定改为 `f.swing == f.swingTotal - f.swingImpact`（攻速压缩总时长后命中 Tick 仍从施放起算）；`startPlayerSwing` 记录有效总时长与钳制后的命中 Tick；`startPlayerSkill` 记录 `cast_ticks / impact_ticks`。
-- 未改动命中、伤害、冷却、缓冲、后摇取消等规则；旧客户端缺字段时快照兼容（omitempty）。
+- 普通攻击与全部技能命中判定统一为 `f.swing == f.swingTotal - f.swingImpact`；`startPlayerSwing` 记录攻速压缩后的有效总时长与钳制后的命中 Tick；`startPlayerSkill` 对攻击附加技能写入同一组普攻窗口，对独立施放技能写入 `cast_ticks / impact_ticks`。
+- 目标选取：攻击附加技能与普攻共用 `resolveAttackAim`（决斗对手 → 选中怪物 → 范围内最近怪物 → 纷争玩家 → 最后移动方向）。
+- 输入：普攻/攻击附加挥击期间可按任意时机排队攻击附加技能（不返回 `casting`）；独立施放（buff/dash）与开关技能维持 6 Tick 缓冲窗口。
+- 烈火剑法（imbue）的挥击按普攻结算一次伤害/攻杀/旧附刃引爆，随后施加或刷新 `buff.fire_blade`。
+- 未改动冷却、伤害管线、后摇取消等规则；旧客户端缺字段时快照兼容（omitempty）。
 
 ## 7. 调试实验室（`apps/client/tests/combat_attack_lab.tscn`）
 

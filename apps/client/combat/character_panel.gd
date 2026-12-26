@@ -1492,8 +1492,9 @@ func _skill_info_lines(bag, def: Dictionary, level: int) -> Array[String]:
             lines.append(damage_text)
         return lines
     var effect := String(def.get("effect", "damage"))
-    var cast_text := "施放 %.1fs" % (float(def.get("cast_ticks", 0)) * 0.05)
-    var impact_text := "命中 %.1fs" % (float(def.get("impact_ticks", 0)) * 0.05)
+    var attached := effect in ["damage", "imbue"]
+    var cast_text := "随普攻同步出手" if attached else "施放 %.1fs" % (float(def.get("cast_ticks", 0)) * 0.05)
+    var impact_text := "随普攻同步命中" if attached else "命中 %.1fs" % (float(def.get("impact_ticks", 0)) * 0.05)
     if effect == "toggle":
         lines.append("姿态开关 · 无消耗 · 随时可切换")
     else:
@@ -1512,7 +1513,7 @@ func _skill_info_lines(bag, def: Dictionary, level: int) -> Array[String]:
         "imbue":
             var self_buff := String(def.get("self_buff", ""))
             var buff_def := _buff_def(bag, self_buff)
-            lines.append("%s · 附刃持续 %.1fs" % [impact_text,
+            lines.append("%s · 附刃持续 %.1fs" % ["攻击命中时附刃" if attached else impact_text,
                 float(buff_def.get("duration_ticks", 0)) * 0.05 if not buff_def.is_empty() else 0.0])
             var imbue_base := int(def.get("imbue_bonus_percent", 0))
             var imbue_step := int(def.get("imbue_bonus_per_level", 0))

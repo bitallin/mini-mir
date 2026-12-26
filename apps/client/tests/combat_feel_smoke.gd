@@ -153,15 +153,18 @@ func _check_actor(entries: Dictionary) -> void:
 	_require(actor.has_action("revive"), "revive state lost action")
 	# Attack Cycle: a skill attack and a basic share the same overhead clip state.
 	actor.set_manual_mode(true)
-	var skill_def: Dictionary = {"cast_ticks": 14, "impact_ticks": 6, "effect": "damage", "shape": "line"}
-	var skill_profile: Dictionary = ATTACK_CATALOG.profile_for("skill.sky_cleave", skill_def)
+	var skill_def: Dictionary = {"effect": "damage", "shape": "line"}
+	var skill_profile: Dictionary = ATTACK_CATALOG.profile_for("skill.sky_cleave", skill_def, 18, 4)
+	_require(bool(skill_profile.get("attaches_to_attack", false)), "sky_cleave must attach to attack")
+	_require(int(skill_profile.get("total_ticks", 0)) == 18 and int(skill_profile.get("impact_ticks", 0)) == 4,
+		"attack-attached skill must inherit the basic attack window")
 	_require(actor.begin_attack_cycle(skill_profile), "skill attack cycle failed to start")
 	_require(String(actor.attack_profile.get("action", "")) == "attack_overhead",
 		"sky_cleave must reuse attack_overhead")
 	_require(actor.current_tree_state() == "AttackRaise", "cycle did not enter AttackRaise")
 	var t := 0.0
 	var impacted := false
-	while t < 0.78:
+	while t < 0.95:
 		actor.manual_advance(1.0 / 120.0)
 		t += 1.0 / 120.0
 		if actor.attack_cycle.impact_count > 0:

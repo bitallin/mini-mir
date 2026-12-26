@@ -9,8 +9,6 @@
   "element": "fire",
   "range_m": 2.4,
   "half_angle_deg": 75.0,
-  "cast_ticks": 22,
-  "impact_ticks": 6,
   "cooldown_ticks": 100,
   "damage_percent": 150,
   "damage_per_level": 15,

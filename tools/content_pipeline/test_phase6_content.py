@@ -171,9 +171,9 @@ class Phase6ContentTests(unittest.TestCase):
                 self.compile()
             self.write_records(self.quests, self.quest_records)
 
-        def expect_skill(pattern, mutate):
+        def expect_skill(pattern, mutate, name="flame_wheel"):
             records = copy.deepcopy(self.skill_records)
-            mutate(records["flame_wheel"])
+            mutate(records[name])
             self.write_records(self.skills, records)
             with self.assertRaisesRegex(ValueError, pattern.replace("/", r"[\\/]")):
                 self.compile()
@@ -205,7 +205,8 @@ class Phase6ContentTests(unittest.TestCase):
 
         expect_skill("must match file name", lambda r: r.update(id="skill.other"))
         expect_skill("impact_ticks must be less than cast_ticks",
-                     lambda r: r.update(impact_ticks=r["cast_ticks"]))
+                     lambda r: r.update(impact_ticks=r["cast_ticks"]), name="wild_charge")
+        expect_skill("skills/flame_wheel.json", lambda r: r.update(cast_ticks=14))
         expect_skill("skills/flame_wheel.json", lambda r: r.update(damage_percent=10))
         expect_skill("skills/flame_wheel.json", lambda r: r.update(extra=True))
 

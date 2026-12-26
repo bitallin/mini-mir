@@ -9,8 +9,6 @@
   "element": "shadow",
   "range_m": 2.0,
   "half_angle_deg": 65.0,
-  "cast_ticks": 16,
-  "impact_ticks": 4,
   "cooldown_ticks": 60,
   "damage_percent": 115,
   "damage_per_level": 12,

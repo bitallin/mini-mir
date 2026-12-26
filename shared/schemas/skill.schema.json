@@ -146,8 +146,39 @@
       "else": {
         "anyOf": [
           { "required": ["effect"], "properties": { "effect": { "const": "toggle" } } },
-          { "required": ["cast_ticks", "impact_ticks", "cooldown_ticks"] }
+          {
+            "required": ["cooldown_ticks"],
+            "anyOf": [
+              { "not": { "required": ["effect"] } },
+              { "required": ["effect"], "properties": { "effect": { "enum": ["damage", "imbue"] } } },
+              {
+                "required": ["cast_ticks", "impact_ticks"],
+                "properties": { "effect": { "enum": ["buff", "dash"] } }
+              }
+            ]
+          }
         ]
+      }
+    },
+    {
+      "if": {
+        "allOf": [
+          { "required": ["kind"], "properties": { "kind": { "const": "active" } } },
+          {
+            "anyOf": [
+              { "not": { "required": ["effect"] } },
+              { "required": ["effect"], "properties": { "effect": { "enum": ["damage", "imbue"] } } }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            { "required": ["cast_ticks"] },
+            { "required": ["impact_ticks"] }
+          ]
+        }
       }
     },
     {

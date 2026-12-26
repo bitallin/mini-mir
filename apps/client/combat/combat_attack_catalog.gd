@@ -1,14 +1,16 @@
 extends RefCounted
 
 # Data-driven attack profiles for the warrior. The server stays authoritative for
-# range, damage, cooldowns, cast_ticks and impact_ticks; this table only decides
-# which clip realises an action and how the single authored overhead slash is
-# stretched across the authoritative Wind-up -> Strike/Impact -> Recovery cycle.
+# range, damage, cooldowns and swing timing; this table only decides which clip
+# realises an action and how the single authored overhead slash is stretched
+# across the authoritative Wind-up -> Strike/Impact -> Recovery cycle.
 #
 # One clip, one gesture:
-#   * basic attack + every non-displacement attack skill -> attack_overhead
+#   * basic attack + every attack-attached skill (damage / imbue) -> attack_overhead
+#     on the same attack-speed-scaled window and impact tick as a basic attack;
+#     skills add their damage/effect/VFX on top with no independent windup
 #   * utility stances (iron_vow / battle_trance) and the dash (wild_charge)
-#     keep their own dedicated gestures.
+#     keep their own dedicated gestures and cast_ticks / impact_ticks
 # Skill identity lives in skill_defs + VFX/SFX tables, never in extra clips.
 
 const BASIC_ACTION := "attack_overhead"
@@ -93,6 +95,16 @@ static func is_displacement(skill_id: String, skill_def: Dictionary) -> bool:
 	return effect_of(skill_def) == "dash" or String(skill_def.get("shape", "")) == "dash" or skill_id == "skill.wild_charge"
 
 
+# Mirrors Go skillAttachesToAttack: active damage/imbue skills ride the normal
+# attack swing (base swing window + base impact tick, attack-speed scaled).
+static func attaches_to_attack(skill_id: String, skill_def: Dictionary) -> bool:
+	if skill_id.is_empty() or action_for(skill_id) != BASIC_ACTION:
+		return false
+	if String(skill_def.get("kind", "active")) != "active":
+		return false
+	return effect_of(skill_def) in ["damage", "imbue"]
+
+
 # Mirrors Go combat.effectiveSwingTicks: attack_speed lowers the basic swing,
 # floor 6 ticks. The impact tick stays fixed (measured from cast start).
 static func effective_swing_ticks(base_ticks: int, attack_speed: int) -> int:
@@ -109,10 +121,13 @@ static func profile_for(skill_id: String, skill_def: Dictionary = {},
 		base_swing_ticks := DEFAULT_SWING_TICKS, base_impact_ticks := DEFAULT_IMPACT_TICKS,
 		attack_speed := 0, authoritative_total := 0, authoritative_impact := 0) -> Dictionary:
 	var basic := skill_id.is_empty()
+	var attached := attaches_to_attack(skill_id, skill_def)
 	var action := action_for(skill_id)
 	var total_ticks := 0
 	var impact_ticks := 0
-	if basic:
+	if basic or attached:
+		# Attack-attached skills share the basic attack window; dedicated
+		# gestures (buff / dash) keep their own cast_ticks / impact_ticks.
 		total_ticks = authoritative_total if authoritative_total > 0 else effective_swing_ticks(base_swing_ticks, attack_speed)
 		impact_ticks = authoritative_impact if authoritative_impact > 0 else base_impact_ticks
 	else:
@@ -129,8 +144,8 @@ static func profile_for(skill_id: String, skill_def: Dictionary = {},
 		"skill_id": skill_id, "skill_def": skill_def, "action": action, "kind": kind,
 		"effect": effect_of(skill_def) if not basic else "basic",
 		"shape": String(skill_def.get("shape", "cone")),
-		"uses_overhead": action == BASIC_ACTION, "is_utility": kind == "utility",
-		"is_displacement": kind == "displacement",
+		"uses_overhead": action == BASIC_ACTION, "attaches_to_attack": attached,
+		"is_utility": kind == "utility", "is_displacement": kind == "displacement",
 		"total_ticks": total_ticks, "impact_ticks": impact_ticks,
 		"cycle_s": cycle_s, "impact_s": impact_s, "recovery_s": recovery_s,
 		"raise_s": 0.0, "hold_s": 0.0, "strike_s": 0.0, "strike_time_s": impact_s,

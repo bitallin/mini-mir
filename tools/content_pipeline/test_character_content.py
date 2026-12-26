@@ -64,6 +64,9 @@ class CharacterContentTests(unittest.TestCase):
         self.assertEqual(flame["damage_percent"], 150)
         self.assertEqual(flame["damage_per_level"], 15)
         self.assertEqual(flame["self_buff"], "buff.ember_afterglow")
+        self.assertNotIn("cast_ticks", flame)
+        self.assertNotIn("impact_ticks", flame)
+        self.assertIn("cast_ticks", self.client["skills"]["skill.wild_charge"])
         self.assertEqual(flame["learn_cost"], {"points": 1, "gold": 20})
         self.assertEqual(len(flame["upgrade_costs"]), 4)
         iron = self.client["skills"]["skill.iron_vow"]

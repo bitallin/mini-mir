@@ -615,7 +615,7 @@ def load_skill_content(schema_dir, skill_dir):
             raise ValueError(f"{path}: id {record['id']!r} must match file name")
         if record["id"] in skills:
             raise ValueError(f"{path}: duplicate skill ID {record['id']}")
-        if record["kind"] == "active" and record.get("effect", "damage") != "toggle" and \
+        if "cast_ticks" in record and "impact_ticks" in record and \
                 record["impact_ticks"] >= record["cast_ticks"]:
             raise ValueError(f"{path}: impact_ticks must be less than cast_ticks")
         skills[record["id"]] = record
@@ -837,7 +837,7 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                     "description": skill_records[skill_id]["description"],
                     "range_m": skill_records[skill_id]["range_m"],
                     "half_angle_deg": skill_records[skill_id]["half_angle_deg"],
-                    "cast_ticks": skill_records[skill_id]["cast_ticks"],
+                    "cast_ticks": skill_records[skill_id].get("cast_ticks", player["swing_ticks"]),
                     "cooldown_ticks": skill_records[skill_id]["cooldown_ticks"],
                 }
                 for skill_id in used_skills
@@ -865,8 +865,8 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                 skill_id: {
                     "range_m": skill_records[skill_id]["range_m"],
                     "half_angle_deg": skill_records[skill_id]["half_angle_deg"],
-                    "cast_ticks": skill_records[skill_id]["cast_ticks"],
-                    "impact_ticks": skill_records[skill_id]["impact_ticks"],
+                    "cast_ticks": skill_records[skill_id].get("cast_ticks", player["swing_ticks"]),
+                    "impact_ticks": skill_records[skill_id].get("impact_ticks", player["impact_ticks"]),
                     "cooldown_ticks": skill_records[skill_id]["cooldown_ticks"],
                     "damage_percent": skill_records[skill_id]["damage_percent"],
                 }

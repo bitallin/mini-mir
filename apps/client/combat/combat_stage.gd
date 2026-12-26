@@ -1768,10 +1768,7 @@ func _apply_snapshot(first: bool) -> void:
 	var facing_vec := Vector2(float(self_state.get("aim_x", 1.0)), float(self_state.get("aim_z", 0.0)))
 	if players.has(self_id):
 		facing_vec = players[self_id]["facing"]
-	var self_swing_max := int(combat_def.get("player", {}).get("swing_ticks", 18))
-	var self_cast := _character_skill(String(self_state.get("skill", "")))
-	if not self_cast.is_empty():
-		self_swing_max = maxi(1, int(self_cast.get("cast_ticks", self_swing_max)))
+	var self_swing_max := _self_swing_max_for(self_state)
 	hud.set_self_state(self_state, self_swing_max,
 		int(combat_def.get("player", {}).get("respawn_ticks", 60)),
 		_self_world_xz(), facing_vec, _point_in_polygon(_self_world_xz().x, _self_world_xz().y, _safe_polygon))
@@ -1851,6 +1848,18 @@ func _log_action(key: String, action: String) -> void:
 	logged.append(action)
 	if logged.size() > 48:
 		logged.pop_front()
+
+
+func _self_swing_max_for(state: Dictionary) -> int:
+	var max_swing := int(state.get("swing_total", 0))
+	if max_swing > 0:
+		return max_swing
+	max_swing = int(combat_def.get("player", {}).get("swing_ticks", 18))
+	var skill_id := String(state.get("skill", ""))
+	var skill_def := _character_skill(skill_id)
+	if not skill_def.is_empty() and not ATTACK_CATALOG.attaches_to_attack(skill_id, skill_def):
+		max_swing = maxi(1, int(skill_def.get("cast_ticks", max_swing)))
+	return max_swing
 
 
 func _attack_profile_for(_entry: Dictionary, state: Dictionary, skill_id: String) -> Dictionary:
@@ -3965,7 +3974,7 @@ func _update_hud(_delta: float) -> void:
 	var self_state: Dictionary = connection.combat_players.get(self_id, {})
 	var self_xz := Vector2(self_display.x, self_display.z)
 	if not self_state.is_empty():
-		hud.set_self_state(self_state, int(combat_def.get("player", {}).get("swing_ticks", 18)),
+		hud.set_self_state(self_state, _self_swing_max_for(self_state),
 			int(combat_def.get("player", {}).get("respawn_ticks", 60)),
 			self_xz, facing, _point_in_polygon(self_xz.x, self_xz.y, _safe_polygon))
 	var views: Array[Dictionary] = []

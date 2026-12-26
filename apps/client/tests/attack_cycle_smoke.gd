@@ -56,6 +56,8 @@ func _check_catalog() -> void:
 	# Every attack skill reuses the base slash; only dash + stances own gestures.
 	for skill_id: String in _skill_defs.keys():
 		var skill_def: Dictionary = _skill_defs[skill_id]
+		if String(skill_def.get("kind", "active")) == "passive":
+			continue
 		var effect := String(skill_def.get("effect", "damage"))
 		var action := CATALOG.action_for(skill_id)
 		if effect == "dash" or effect == "toggle" or effect == "buff":
@@ -64,6 +66,15 @@ func _check_catalog() -> void:
 				"dedicated action missing for " + skill_id)
 		else:
 			_require(action == CATALOG.BASIC_ACTION, "attack skill must reuse attack_overhead: " + skill_id)
+			_require(CATALOG.attaches_to_attack(skill_id, skill_def), "attack skill must attach to attack: " + skill_id)
+			_require(not skill_def.has("cast_ticks") and not skill_def.has("impact_ticks"),
+				"attack-attached skill must not define own cast timing: " + skill_id)
+			var probe: Dictionary = CATALOG.profile_for(skill_id, skill_def, 18, 4, 0)
+			_require(int(probe.total_ticks) == 18 and int(probe.impact_ticks) == 4,
+				"attack-attached skill must inherit basic swing window: " + skill_id)
+			var hasted: Dictionary = CATALOG.profile_for(skill_id, skill_def, 18, 4, 100)
+			_require(int(hasted.total_ticks) == 9 and int(hasted.impact_ticks) == 4,
+				"attack-attached skill must scale with attack speed: " + skill_id)
 	# Attack-speed curve mirrors Go combat.effectiveSwingTicks.
 	_require(CATALOG.effective_swing_ticks(18, 0) == 18, "base swing ticks mismatch")
 	_require(CATALOG.effective_swing_ticks(18, 100) == 9, "attack speed +100 should halve swing")

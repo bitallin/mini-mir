@@ -35,7 +35,7 @@ func testWarriorRules() *characterRules {
 			UpgradeCosts: []characterSkillCost{
 				{Points: 1, Gold: 30}, {Points: 1, Gold: 50}, {Points: 2, Gold: 80}, {Points: 2, Gold: 120},
 			},
-			RangeM: 2.2, HalfAngleDeg: 115, CastTicks: 18, ImpactTicks: 13, CooldownTicks: 40,
+			RangeM: 2.2, HalfAngleDeg: 115, CooldownTicks: 40,
 			DamagePercent: 110, DamagePerLevel: 10,
 		},
 		"skill.pierce_thrust": {
@@ -46,7 +46,7 @@ func testWarriorRules() *characterRules {
 			UpgradeCosts: []characterSkillCost{
 				{Points: 1, Gold: 35}, {Points: 1, Gold: 55}, {Points: 2, Gold: 85}, {Points: 2, Gold: 125},
 			},
-			RangeM: 3.2, HalfAngleDeg: 40, LineWidthM: 0.9, CastTicks: 14, ImpactTicks: 9, CooldownTicks: 45,
+			RangeM: 3.2, HalfAngleDeg: 40, LineWidthM: 0.9, CooldownTicks: 45,
 			DamagePercent: 135, DamagePerLevel: 12, ArmorPenPercent: 50,
 			FarBonusPercent: 25, FarDistanceM: 1.8,
 		},
@@ -57,7 +57,7 @@ func testWarriorRules() *characterRules {
 			UpgradeCosts: []characterSkillCost{
 				{Points: 1, Gold: 45}, {Points: 1, Gold: 65}, {Points: 2, Gold: 95}, {Points: 2, Gold: 135},
 			},
-			CastTicks: 14, ImpactTicks: 8, CooldownTicks: 160,
+			CooldownTicks: 160,
 			ImbueBonusPercent: 90, ImbueBonusPerLevel: 15, ImbueRadiusM: 1.8, ImbueSplashPercent: 60,
 			SelfBuff: "buff.fire_blade",
 		},
@@ -81,7 +81,7 @@ func testWarriorRules() *characterRules {
 			UpgradeCosts: []characterSkillCost{
 				{Points: 1, Gold: 70}, {Points: 2, Gold: 100}, {Points: 2, Gold: 140}, {Points: 3, Gold: 180},
 			},
-			RangeM: 3.2, HalfAngleDeg: 40, LineWidthM: 1.3, CastTicks: 26, ImpactTicks: 17, CooldownTicks: 220,
+			RangeM: 3.2, HalfAngleDeg: 40, LineWidthM: 1.3, CooldownTicks: 220,
 			DamagePercent: 220, DamagePerLevel: 18, ExecuteThresholdPercent: 35, ExecuteBonusPercent: 35,
 			TargetBuff: "debuff.armor_break",
 		},
@@ -93,7 +93,7 @@ func testWarriorRules() *characterRules {
 			UpgradeCosts: []characterSkillCost{
 				{Points: 1, Gold: 90}, {Points: 2, Gold: 120}, {Points: 2, Gold: 160}, {Points: 3, Gold: 220},
 			},
-			RangeM: 5.0, HalfAngleDeg: 32, LineWidthM: 1.2, CastTicks: 28, ImpactTicks: 18, CooldownTicks: 320,
+			RangeM: 5.0, HalfAngleDeg: 32, LineWidthM: 1.2, CooldownTicks: 320,
 			DamagePercent: 250, DamagePerLevel: 20, TargetBuff: "debuff.sun_scorch",
 		},
 	}
@@ -428,13 +428,14 @@ func TestWarriorSwingWindowAuthoritativeFields(t *testing.T) {
 	}
 	h.world.applyAction(token, peer, actionInput{Seq: 5, Action: "attack", Held: false})
 	h.step(24)
-	// Skill cast window comes from the skill's cast_ticks / impact_ticks.
+	// Attack-attached skills inherit the basic attack window (haste +8: 17/4)
+	// instead of defining their own cast_ticks / impact_ticks.
 	learnWarriorSkill(h, token, "skill.half_moon", 1)
 	h.world.applyAction(token, peer, actionInput{Seq: 6, Action: "skill", SkillID: "skill.half_moon"})
 	h.step(2)
 	player = combatPlayerSnapshot(t, h.snap(token), token)
-	if player.SwingTotal != 18 || player.SwingImpact != 13 || player.Skill != "skill.half_moon" {
-		t.Fatalf("skill cast window mismatch: %+v", player)
+	if player.SwingTotal != 17 || player.SwingImpact != 4 || player.Skill != "skill.half_moon" {
+		t.Fatalf("attack-attached skill window mismatch: %+v", player)
 	}
 	h.step(30)
 	player = combatPlayerSnapshot(t, h.snap(token), token)
@@ -542,6 +543,10 @@ func TestWarriorFireSwordImbueAndSkyCleaveExecute(t *testing.T) {
 	if self.MP != 46 {
 		t.Fatalf("fire_sword mana mismatch: %d", self.MP)
 	}
+	// Fire Sword's swing rides the basic attack window and deals one normal hit.
+	if got := monsterByID(t, h, "actor.primary").hp; got != 150-60 {
+		t.Fatalf("fire_sword attack hit mismatch: %d", got)
+	}
 	// Wait out cast recovery, then release Sky Cleave to detonate imbue and splash.
 	h.step(8)
 	h.world.applyAction(token, peer, actionInput{Seq: 3, Action: "skill", SkillID: "skill.sky_cleave"})
@@ -555,12 +560,21 @@ func TestWarriorFireSwordImbueAndSkyCleaveExecute(t *testing.T) {
 	if splash.hp != 150-32 {
 		t.Fatalf("imbue splash hp mismatch: %d", splash.hp)
 	}
-	if event, ok := findEventReason(state.Combat.Events, eventHit, ""); !ok || event.Skill != "skill.sky_cleave" || event.Amount != 132 {
+	var skyHit combatEvent
+	skyFound := false
+	for _, event := range state.Combat.Events {
+		if event.Kind == eventHit && event.Skill == "skill.sky_cleave" {
+			skyHit, skyFound = event, true
+			break
+		}
+	}
+	if !skyFound || skyHit.Amount != 132 {
 		t.Fatalf("sky_cleave hit mismatch: %+v", state.Combat.Events)
 	}
-	// Base 60 * 90% = 54; Sky Cleave's armor_break adds +10% PvE vulnerability -> 59.
+	// The fire sword swing itself lands a basic attack hit (60) before sky cleave
+	// kills the target, so armor break never applies; imbue bonus = 60 * 90% = 54.
 	if event, ok := findEventReason(state.Combat.Events, eventSkillProc, "fire_blade"); !ok ||
-		event.Skill != "skill.fire_sword" || event.Amount != 59 {
+		event.Skill != "skill.fire_sword" || event.Amount != 54 {
 		t.Fatalf("fire_blade proc mismatch: %+v", state.Combat.Events)
 	}
 	if event, ok := findEventReason(state.Combat.Events, eventBuff, "consumed"); !ok || event.Buff != "buff.fire_blade" {

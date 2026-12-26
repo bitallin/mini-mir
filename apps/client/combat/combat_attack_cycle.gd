@@ -8,7 +8,7 @@ extends RefCounted
 # never queues extra swings: the actor starts it on a confirmed server swing
 # event/snapshot transition and aborts it on hit/stun/death/override. Timing is
 # driven in real presentation seconds; phase boundaries come from the profile, so
-# the cut lands on impact_ticks * 0.05 s and recovery ends on cast_ticks * 0.05 s.
+# the cut lands on impact_ticks * 0.05 s and recovery ends on total_ticks * 0.05 s.
 
 signal segment_started(index: int, segment: Dictionary)
 signal phase_changed(phase: String)

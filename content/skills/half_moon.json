@@ -35,8 +35,6 @@
   ],
   "range_m": 2.2,
   "half_angle_deg": 115.0,
-  "cast_ticks": 18,
-  "impact_ticks": 13,
   "cooldown_ticks": 40,
   "damage_percent": 110,
   "damage_per_level": 10

@@ -386,9 +386,15 @@ func validateCharacterRules(c *characterRules) error {
 			}
 			continue
 		}
-		if skill.CastTicks < 6 || skill.CastTicks > 60 ||
-			skill.ImpactTicks < 1 || skill.ImpactTicks >= skill.CastTicks ||
-			skill.CooldownTicks < 20 || skill.CooldownTicks > 1200 ||
+		if skillAttachesToAttack(skill) {
+			if skill.CastTicks != 0 || skill.ImpactTicks != 0 {
+				return fmt.Errorf("character rules %s attack skill %s must not define cast_ticks or impact_ticks", c.ID, id)
+			}
+		} else if skill.CastTicks < 6 || skill.CastTicks > 60 ||
+			skill.ImpactTicks < 1 || skill.ImpactTicks >= skill.CastTicks {
+			return fmt.Errorf("character rules %s skill %s has invalid cast geometry or timings", c.ID, id)
+		}
+		if skill.CooldownTicks < 20 || skill.CooldownTicks > 1200 ||
 			skill.DamagePerLevel < 0 || skill.DamagePerLevel > 200 {
 			return fmt.Errorf("character rules %s skill %s has invalid cast geometry or timings", c.ID, id)
 		}

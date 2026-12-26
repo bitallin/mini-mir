@@ -33,7 +33,7 @@ func testCharacterRules() *characterRules {
 				UpgradeCosts: []characterSkillCost{
 					{Points: 1, Gold: 30}, {Points: 1, Gold: 50}, {Points: 2, Gold: 80}, {Points: 2, Gold: 120},
 				},
-				RangeM: 2.4, HalfAngleDeg: 75, CastTicks: 22, ImpactTicks: 6, CooldownTicks: 100,
+				RangeM: 2.4, HalfAngleDeg: 75, CooldownTicks: 100,
 				DamagePercent: 150, DamagePerLevel: 15, SelfBuff: "buff.ember_afterglow",
 			},
 			"skill.moon_cleave": {
@@ -43,7 +43,7 @@ func testCharacterRules() *characterRules {
 				UpgradeCosts: []characterSkillCost{
 					{Points: 1, Gold: 30}, {Points: 1, Gold: 50}, {Points: 2, Gold: 80}, {Points: 2, Gold: 120},
 				},
-				RangeM: 2.0, HalfAngleDeg: 65, CastTicks: 16, ImpactTicks: 4, CooldownTicks: 60,
+				RangeM: 2.0, HalfAngleDeg: 65, CooldownTicks: 60,
 				DamagePercent: 115, DamagePerLevel: 12,
 			},
 			"skill.iron_vow": {

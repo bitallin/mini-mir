@@ -1095,7 +1095,7 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 			f.swing--
 			if f.swingSkill != "" {
 				if skill, ok := c.skills[f.swingSkill]; ok && skill.Kind == characterKindActive &&
-					f.swing == skill.CastTicks-skill.ImpactTicks {
+					!f.swingHit && f.swing == f.swingTotal-f.swingImpact {
 					c.resolveSkillSwing(w, p, f, skill)
 					f.swingHit = true
 				}
@@ -1149,17 +1149,10 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 	}
 }
 
-func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
-	if c.isStunned(f) {
-		return
-	}
-	if c.nav.inSafeZone(p.X, p.Z) {
-		if f.denyTicks == 0 {
-			c.emit(eventDenied, p.ID, "", 0, p.X, p.Z, 0, 0)
-			f.denyTicks = 10
-		}
-		return
-	}
+// resolveAttackAim picks the facing/target for an attack swing: duel opponent,
+// selected monster, nearest living monster within targetRange, then a legal
+// free-PK player; otherwise it keeps the last movement direction.
+func (c *combat) resolveAttackAim(w *instance, p *player, f *fighter, targetRange float64) (float64, float64, string) {
 	var duelTarget *player
 	if w.duels != nil {
 		if opponentID := w.duels.opponent(p.ID); opponentID != "" {
@@ -1180,7 +1173,7 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 				continue
 			}
 			d := math.Hypot(p.X-m.x, p.Z-m.z)
-			if d <= c.rules.AttackRangeM+1e-9 && (d < best-1e-9 || (math.Abs(d-best) <= 1e-9 && (target == nil || m.id < target.id))) {
+			if d <= targetRange+1e-9 && (d < best-1e-9 || (math.Abs(d-best) <= 1e-9 && (target == nil || m.id < target.id))) {
 				target, best = m, d
 			}
 		}
@@ -1189,7 +1182,7 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 	if duelTarget == nil && target == nil && c.characterActive() && w.growth != nil {
 		progress := w.growth.ensureProgress(p)
 		if progress.pkMode == pkModeFree && !c.nav.inSafeZone(p.X, p.Z) {
-			best := c.rules.AttackRangeM + 1e-9
+			best := targetRange + 1e-9
 			for _, candidate := range c.sortedPlayers(w) {
 				if candidate == p || candidate.fighter == nil || !candidate.fighter.alive ||
 					c.nav.inSafeZone(candidate.X, candidate.Z) {
@@ -1224,7 +1217,24 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 	length := math.Hypot(aimX, aimZ)
 	if length > 1e-6 {
 		aimX, aimZ = aimX/length, aimZ/length
+	} else {
+		aimX, aimZ = 1, 0
 	}
+	return aimX, aimZ, targetID
+}
+
+func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
+	if c.isStunned(f) {
+		return
+	}
+	if c.nav.inSafeZone(p.X, p.Z) {
+		if f.denyTicks == 0 {
+			c.emit(eventDenied, p.ID, "", 0, p.X, p.Z, 0, 0)
+			f.denyTicks = 10
+		}
+		return
+	}
+	aimX, aimZ, targetID := c.resolveAttackAim(w, p, f, c.rules.AttackRangeM)
 	damage := c.rules.AttackDamage
 	if c.growth != nil {
 		damage = c.growth.attack(p)
@@ -1328,11 +1338,15 @@ func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID st
 		}
 		return
 	}
+	attached := skillAttachesToAttack(skill)
 	if f.swing > 0 {
-		// Only inputs arriving in the final buffer window are remembered; an
-		// early press during a long cast is still rejected so the player gets
-		// immediate "casting" feedback instead of an invisible delayed cast.
-		if f.swing <= actionBufferWindowTicks {
+		// Attack-attached skills ride the next attack swing and can be queued
+		// at any point while a basic attack or another attack-attached skill is
+		// in flight. Dedicated casts (dash/buff) and dedicated skill presses
+		// only remember inputs in the final buffer window and reject early
+		// presses with immediate "casting" feedback.
+		rideAttack := attached && (f.swingSkill == "" || skillAttachesToAttack(c.skills[f.swingSkill]))
+		if rideAttack || f.swing <= actionBufferWindowTicks {
 			f.bufferedSkill = skillID
 			return
 		}
@@ -1340,58 +1354,84 @@ func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID st
 		return
 	}
 	f.bufferedSkill = ""
-	var duelTarget *player
-	if w.duels != nil {
-		if opponentID := w.duels.opponent(p.ID); opponentID != "" {
-			if candidate := w.playerByID(opponentID); candidate != nil && candidate.fighter != nil && candidate.fighter.alive {
-				duelTarget = candidate
+	var aimX, aimZ float64
+	var targetID string
+	if attached {
+		targetRange := skill.RangeM
+		if targetRange < c.rules.AttackRangeM {
+			targetRange = c.rules.AttackRangeM
+		}
+		aimX, aimZ, targetID = c.resolveAttackAim(w, p, f, targetRange)
+	} else {
+		var duelTarget *player
+		if w.duels != nil {
+			if opponentID := w.duels.opponent(p.ID); opponentID != "" {
+				if candidate := w.playerByID(opponentID); candidate != nil && candidate.fighter != nil && candidate.fighter.alive {
+					duelTarget = candidate
+				}
 			}
 		}
-	}
-	target := c.monsterByID[f.selectedTarget]
-	if duelTarget == nil && target != nil && (target.hp <= 0 || target.state == combatStateDead) {
-		c.setSelectedTarget(f, "")
-		target = nil
-	}
-	aimX, aimZ := f.lastX, f.lastZ
-	if math.Hypot(aimX, aimZ) < 1e-6 {
-		aimX, aimZ = 1, 0
-	}
-	if length := math.Hypot(aimX, aimZ); length > 1e-6 {
-		aimX, aimZ = aimX/length, aimZ/length
-	}
-	if skill.Effect == characterEffectDash && duelTarget == nil && target == nil {
-		f.aimX, f.aimZ = aimX, aimZ
-		if candidate := c.nearestMonsterInFront(p, f, skill.RangeM, 60); candidate != nil {
-			target = candidate
+		target := c.monsterByID[f.selectedTarget]
+		if duelTarget == nil && target != nil && (target.hp <= 0 || target.state == combatStateDead) {
+			c.setSelectedTarget(f, "")
+			target = nil
+		}
+		aimX, aimZ = f.lastX, f.lastZ
+		if math.Hypot(aimX, aimZ) < 1e-6 {
+			aimX, aimZ = 1, 0
+		}
+		if length := math.Hypot(aimX, aimZ); length > 1e-6 {
+			aimX, aimZ = aimX/length, aimZ/length
+		}
+		if skill.Effect == characterEffectDash && duelTarget == nil && target == nil {
+			f.aimX, f.aimZ = aimX, aimZ
+			if candidate := c.nearestMonsterInFront(p, f, skill.RangeM, 60); candidate != nil {
+				target = candidate
+			}
+		}
+		if duelTarget != nil {
+			aimX, aimZ = duelTarget.X-p.X, duelTarget.Z-p.Z
+			targetID = duelTarget.ID
+		} else if target != nil {
+			aimX, aimZ = target.x-p.X, target.z-p.Z
+			targetID = target.id
+		}
+		length := math.Hypot(aimX, aimZ)
+		if length > 1e-6 {
+			aimX, aimZ = aimX/length, aimZ/length
+		} else {
+			aimX, aimZ = 1, 0
 		}
 	}
-	targetID := ""
-	if duelTarget != nil {
-		aimX, aimZ = duelTarget.X-p.X, duelTarget.Z-p.Z
-		targetID = duelTarget.ID
-	} else if target != nil {
-		aimX, aimZ = target.x-p.X, target.z-p.Z
-		targetID = target.id
-	}
-	length := math.Hypot(aimX, aimZ)
-	if length > 1e-6 {
-		aimX, aimZ = aimX/length, aimZ/length
-	} else {
-		aimX, aimZ = 1, 0
-	}
 	damage := 0
-	if skill.Effect == characterEffectDamage || skill.Effect == characterEffectDash {
+	if skill.Effect == characterEffectDamage || skill.Effect == characterEffectImbue || skill.Effect == characterEffectDash {
 		base := c.rules.AttackDamage
 		if c.growth != nil {
 			base = c.growth.attack(p)
 		}
-		percent := scaledSkillPercent(skill, level)
-		damage = max(1, base*percent/100)
+		if skill.Effect == characterEffectImbue {
+			// Fire Sword's swing is a normal attack hit; the imbue is added on top.
+			damage = max(1, base)
+		} else {
+			damage = max(1, base*scaledSkillPercent(skill, level)/100)
+		}
 	}
-	f.swing = skill.CastTicks
-	f.swingTotal = skill.CastTicks
-	f.swingImpact = skill.ImpactTicks
+	swingTicks, impactTicks := skill.CastTicks, skill.ImpactTicks
+	if attached {
+		// No independent windup: the swing uses the same attack-speed-scaled
+		// window and impact tick as a basic attack.
+		swingTicks = c.effectiveSwingTicks(p, c.rules.SwingTicks)
+		impactTicks = c.rules.ImpactTicks
+		if impactTicks >= swingTicks {
+			impactTicks = swingTicks - 1
+		}
+		if impactTicks < 1 {
+			impactTicks = 1
+		}
+	}
+	f.swing = swingTicks
+	f.swingTotal = swingTicks
+	f.swingImpact = impactTicks
 	f.swingTarget = targetID
 	f.swingDamage = damage
 	f.swingSkill = skillID
