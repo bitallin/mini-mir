@@ -1,0 +1,9 @@
+{
+  "id": "candidate.paving",
+  "created": "2026-12-26",
+  "tool": "OpenAI Image Generation",
+  "usage": "Internal review only. AI output, subject to rights and product review before release.",
+  "prompt": "Create a square 1024x1024 perfectly seamless tileable game environment albedo texture, strictly orthographic top down, edge-to-edge dark medieval flagstone pavement. A finely art-directed hand-painted realistic dark fantasy ARPG courtyard, dense intricate surface quality. About 11 irregular courses of large offset uneven cut rectangular blue grey basalt slabs with subtly chipped edges, very narrow dark worn crevices, occasional tiny flecks of dried copper colored leaves and muted olive lichen nestled in the joints, gentle worn stone grain and age. Mostly neutral cool slate medium grey values, visual quietness in gameplay. Flat diffuse even illumination, no directional shadows, no perspective, no vignette or gradients, no border, no typography, no unique focal point, continuous repetition left right top bottom. One single square seamless PBR base color game asset.",
+  "processing": "Original PNG. Godot Image downsample and mipmaps at preview time only.",
+  "sha256": "a59295fc62cc9b43604b8eeddbed9c9d77173ba0fb6dc28003228e9bc5af8314"
+}

@@ -409,3 +409,47 @@ warrior-feel-preview: client-import
 	xvfb-run -a -s '-screen 0 1280x720x24' "$(GODOT_BIN)" --path "$(CLIENT)" \
 		--rendering-method gl_compatibility --resolution 960x540 --audio-driver Dummy \
 		--script res://tests/warrior_feel_preview.gd -- --out="$(abspath $(OUT))/feel-preview"
+
+# Editor-only art pipeline. Keep candidates and local review state out of the game bundle.
+ART_GODOT ?= $(if $(shell command -v "$(GODOT_BIN)" 2>/dev/null),$(GODOT_BIN),$(firstword $(wildcard $(HOME)/.local/share/mini-legend-tools/Godot*linux.x86_64)))
+ART_DIR := $(abspath build/atelier)
+ART_RUN := xvfb-run -a -s '-screen 0 1680x1120x24' tools/development/godot-check.sh "$(ART_GODOT)" --path "$(CLIENT)" --audio-driver Dummy
+ART_SCRIPT := res://addons/art_atelier
+.PHONY: art-prepare art-index art-open art-check art-bench art-video art-live
+
+art-prepare:
+	@test -n "$(ART_GODOT)" || { echo 'Set GODOT_BIN to the Godot 4.7.2 executable'; exit 1; }
+	@if ! test -f "$(CLIENT)/generated/maps.json" || ! test -d build/phase2-assets/textures || ! test -d build/phase2-assets/manifests; then $(MAKE) content OUT=build; fi
+	"$(BLENDER_BIN)" --background --factory-startup --python-exit-code 1 --python production/generators/atelier.py
+	tools/development/godot-check.sh "$(ART_GODOT)" --headless --path "$(CLIENT)" --import
+	$(MAKE) art-index
+
+art-index:
+	"$(PYTHON_BIN)" tools/atelier/library.py
+	$(ART_RUN) --resolution 200x200 --script $(ART_SCRIPT)/thumbnails.gd
+
+art-open:
+	@if ! test -f "$(ART_DIR)/library.json"; then $(MAKE) art-prepare; fi
+	"$(ART_GODOT)" --path "$(CLIENT)" --resolution 1440x864 $(ART_SCRIPT)/workbench.tscn
+
+art-check: art-index
+	"$(PYTHON_BIN)" -m unittest discover -s tools/atelier -v
+	$(ART_RUN) --resolution 1440x864 --script $(ART_SCRIPT)/check.gd -- --test
+	$(ART_RUN) --script $(ART_SCRIPT)/field.gd -- --out="$(ART_DIR)/smoke" --controls
+
+art-live: server-build
+	"$(PYTHON_BIN)" tools/atelier/live.py --godot "$(ART_GODOT)" $(ART_LIVE_ARGS)
+
+art-bench:
+	@set -e; for spec in 'A 0 3 standard' 'B 1 3 standard' 'C 2 3 standard' 'crowd 0 50 standard' 'low 0 100 low'; do \
+		set -- $$spec; $(ART_RUN) --script $(ART_SCRIPT)/field.gd -- --out="$(ART_DIR)/$$1" --preset=$$2 --units=$$3 --quality=$$4; \
+	done
+	$(ART_RUN) --resolution 1536x1024 --script $(ART_SCRIPT)/board.gd
+
+ART_PRESET ?= 0
+ART_CLIP ?= trial
+art-video:
+	@set -e; frames=$$(mktemp -d "$(ART_DIR)/movie.XXXXXX"); \
+	xvfb-run -a tools/development/godot-check.sh "$(ART_GODOT)" --path "$(CLIENT)" --fixed-fps 24 --write-movie "$$frames/frame.png" --script $(ART_SCRIPT)/field.gd -- --record --preset=$(ART_PRESET); \
+	"$(BLENDER_BIN)" --background --factory-startup -t 6 --python-exit-code 1 --python tools/warrior/encode_clip.py -- \
+		--frames "$$frames" --audio "$$frames/frame.wav" --out "$(ART_DIR)/$(ART_CLIP).mp4" --fps 24 --width 960 --height 540

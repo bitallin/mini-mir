@@ -1,5 +1,7 @@
 # Mini Legend
 
+**[烬月美术工坊](docs/reports/ART_ATELIER.md)**　配置好下方工具链后执行 `make art-open`。也可先执行 `make art-prepare`，从 Godot 的「项目 → 工具 → 烬月美术工坊」打开。[三套候选实景](docs/reports/atelier/board.png) · [打击录像](docs/reports/atelier/trial.mp4) · [美术规范](docs/design/ART_ATELIER.md)
+
 Mini Legend 的产品定位是**暗黑魔幻风格的传奇类 MMORPG 手游**，面向 Android 和 iOS，采用横屏、固定斜俯视的 3D 视角。玩家在同服世界里打怪爆装、换装变强，与其他玩家协作或争夺高价值目标。
 
 Phase 0 已验收，Phase 1 已验证双人联机移动和重连。Phase 2 工程交付已完成（[阶段评审](docs/reports/PHASE_2_REVIEW.md)）：已有[「夜幕」暗黑魔幻样板](docs/reports/PHASE_2_NIGHTFALL.md)、[2.2 正式资产链](docs/reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md)、[2.3 角色/三档武器/怪物样板](docs/reports/PHASE_2_3_ASSET_REVIEW.md)与 [2.4 灰烬古道营地与野外地图样板](docs/reports/PHASE_2_4_MAP_REVIEW.md)；真机/iOS 与人工美术/声画/地图签收见[设备与人工验收清单](docs/reports/PHASE_2_DEVICE_CHECKLIST.md)。Phase 2 的独立试炼原型（单精英、野外、双人、存档、三职业及强化/饰品/词条/领主试验）已被正式世界取代，其代码与对应 `make` 入口已移除，历史证据保留在评审报告中。

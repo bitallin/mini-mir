@@ -12,6 +12,11 @@ func _initialize() -> void:
 		push_error("Test scripts must not be included in the Android pack")
 		quit(1)
 		return
+	for path in ["res://addons/art_atelier/workbench.tscn", "res://addons/art_atelier/generated/vigil_halberd.glb"]:
+		if ResourceLoader.exists(path):
+			push_error("Art review asset leaked into Android pack: " + path)
+			quit(1)
+			return
 	var packed := load("res://bootstrap/mobile_entry.tscn") as PackedScene
 	if packed == null:
 		push_error("Missing packed mobile entry")

@@ -1,0 +1,5 @@
+[
+  {"name":"A  烬誓骑士","actor":"asset.waywatcher","weapon":"candidate.vigil_halberd","gear":["asset.gear_ember_plate","asset.gear_ember_boots"],"action":"skill_flame_wheel","fx":"skill.flame_wheel","sound":"sfx.warrior_flame_wheel","monster":"candidate.cinder_wolf","map":"map.embermoon_city","finish":1,"light":0,"floor":true},
+  {"name":"B  霜羽卫士","actor":"asset.waywatcher_female","weapon":"candidate.frostbrand","gear":["asset.gear_moon_plate","asset.gear_moon_medal"],"action":"skill_half_moon","fx":"skill.half_moon","sound":"sfx.warrior_half_moon","monster":"asset.frost_roc","map":"map.frostcrow_keep_2","finish":2,"light":0,"floor":true},
+  {"name":"C  蚀月行刑者","actor":"asset.waywatcher","weapon":"candidate.eclipse","gear":["asset.gear_ash_bracer","asset.gear_ash_belt"],"action":"skill_moon_cleave","fx":"skill.moon_cleave","sound":"sfx.warrior_moon_cleave","monster":"asset.magma_colossus","map":"map.crown_sanctum","finish":0,"light":0,"floor":true}
+]

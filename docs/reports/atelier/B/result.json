@@ -1,0 +1,127 @@
+{
+  "errors": [],
+  "map_id": "map.frostcrow_keep_2",
+  "mode": "atelier",
+  "notes": {
+    "camera": {
+      "azimuth_deg": 35.0,
+      "bounds_m": [
+        80.0,
+        64.0
+      ],
+      "crowded": true,
+      "crowded_span_m": 14.0,
+      "follow_span_m": 12.6,
+      "ground_view_m": [
+        24.8888721466064,
+        25.0360660552979
+      ],
+      "hero_fraction": 0.0663043441412308,
+      "manual_zoom": false,
+      "pitch_deg": 56.0,
+      "span_m": 13.9999909777285,
+      "target_xz": [
+        -12.6360263824463,
+        -0.88861495256424
+      ],
+      "zoom_max_span_m": 14.0,
+      "zoom_min_span_m": 10.4
+    },
+    "floor_surfaces": 2,
+    "hero_debug": {
+      "actor_pos": [
+        -12.0,
+        0.0,
+        0.0
+      ],
+      "actor_visible": true,
+      "mesh_visible": 5,
+      "projected": [
+        480.436401367188,
+        287.687072753906
+      ]
+    },
+    "hud": {
+      "compact": false,
+      "crowd_count": 2,
+      "far_lod": true,
+      "playfield": [
+        180.0,
+        122.0,
+        508.0,
+        362.0
+      ]
+    },
+    "label_stats": {
+      "by_kind": {
+        "drop": 2,
+        "monster": 1,
+        "remote": 1
+      },
+      "candidates": 4,
+      "hidden": 0,
+      "shown": 4
+    },
+    "lod": {
+      "actors": 3,
+      "lod0_actors": 2,
+      "lod1_actors": 1,
+      "shadow_casters": 7
+    },
+    "look": {
+      "action": "skill_half_moon",
+      "actor": "asset.waywatcher_female",
+      "finish": 2.0,
+      "floor": true,
+      "fx": "skill.half_moon",
+      "gear": [
+        "asset.gear_moon_plate",
+        "asset.gear_moon_medal"
+      ],
+      "light": 0.0,
+      "map": "map.frostcrow_keep_2",
+      "monster": "asset.frost_roc",
+      "name": "B  霜羽卫士",
+      "sound": "sfx.warrior_half_moon",
+      "weapon": "candidate.frostbrand"
+    },
+    "performance": {
+      "avg_fps": 12.4,
+      "avg_ms": 80.59,
+      "frames": 24,
+      "p50_ms": 80.35,
+      "p95_ms": 87.05,
+      "peak_draw_calls": 208,
+      "peak_objects": 956,
+      "peak_primitives": 66647,
+      "peak_static_memory_bytes": 197064545,
+      "static_memory_bytes": 169985597
+    },
+    "shots": [
+      "field",
+      "strike",
+      "alternate"
+    ],
+    "source": "CombatStage / local rehearsal",
+    "visible_units": {
+      "drops": 2,
+      "monsters": 1,
+      "npcs": 0,
+      "players": 2,
+      "total": 3
+    },
+    "zoom_mode": ""
+  },
+  "quality": "standard",
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass",
+  "units_requested": 3
+}

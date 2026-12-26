@@ -1,0 +1,104 @@
+{
+  "errors": [],
+  "map_id": "map.embermoon_city",
+  "mode": "explore",
+  "notes": {
+    "camera": {
+      "azimuth_deg": 35.0,
+      "bounds_m": [
+        104.0,
+        80.0
+      ],
+      "crowded": false,
+      "crowded_span_m": 14.0,
+      "follow_span_m": 12.6,
+      "ground_view_m": [
+        22.3999996185303,
+        22.5324745178223
+      ],
+      "hero_fraction": 0.0736714460128127,
+      "manual_zoom": false,
+      "pitch_deg": 56.0,
+      "span_m": 12.6,
+      "target_xz": [
+        -0.5735764503479,
+        15.1808481216431
+      ],
+      "zoom_max_span_m": 14.0,
+      "zoom_min_span_m": 10.4
+    },
+    "hero_debug": {
+      "actor_pos": [
+        0.0,
+        0.0,
+        16.0
+      ],
+      "actor_visible": true,
+      "mesh_visible": 2,
+      "projected": [
+        479.999969482422,
+        286.357788085938
+      ]
+    },
+    "hud": {
+      "compact": false,
+      "crowd_count": 0,
+      "far_lod": true,
+      "playfield": [
+        180.0,
+        122.0,
+        508.0,
+        362.0
+      ]
+    },
+    "label_stats": {
+      "by_kind": {
+        "drop": 2
+      },
+      "candidates": 3,
+      "hidden": 1,
+      "shown": 2
+    },
+    "lod": {
+      "actors": 6,
+      "lod0_actors": 6,
+      "lod1_actors": 0,
+      "shadow_casters": 2
+    },
+    "performance": {
+      "avg_fps": 13.2,
+      "avg_ms": 75.96,
+      "frames": 24,
+      "p50_ms": 73.27,
+      "p95_ms": 91.12,
+      "peak_draw_calls": 142,
+      "peak_objects": 864,
+      "peak_primitives": 80995,
+      "peak_static_memory_bytes": 150125343,
+      "static_memory_bytes": 146854991
+    },
+    "shots": [
+      "explore"
+    ],
+    "visible_units": {
+      "drops": 2,
+      "monsters": 0,
+      "npcs": 5,
+      "players": 1,
+      "total": 1
+    },
+    "zoom_mode": ""
+  },
+  "quality": "standard",
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass",
+  "units_requested": 1
+}

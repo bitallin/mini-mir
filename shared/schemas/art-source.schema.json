@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type":"object", "additionalProperties":false,
+  "required":["id","name","author","license","url","usage","file","sha256","license_sha256","version","kind","tags","date"],
+  "oneOf":[
+    {"properties":{"file":{"pattern":"[.](png|jpg|webp)$"},"kind":{"enum":["原画","参考图","素材源"]}}},
+    {"properties":{"file":{"pattern":"[.](glb|blend)$"},"kind":{"const":"素材源"}}},
+    {"properties":{"file":{"pattern":"[.](otf|ttf)$"},"kind":{"const":"字体"}}},
+    {"properties":{"file":{"pattern":"[.]wav$"},"kind":{"const":"声音源"}}}
+  ],
+  "properties":{
+    "id":{"type":"string","pattern":"^source[.][a-z0-9_]+$"},
+    "name":{"type":"string","minLength":1},
+    "author":{"type":"string","minLength":1},
+    "license":{"type":"string","minLength":1},
+    "url":{"type":"string","pattern":"^https://[^ ]+$"},
+    "usage":{"type":"string","minLength":1},
+    "file":{"type":"string","pattern":"^original[.](png|jpg|webp|glb|blend|wav|otf|ttf)$"},
+    "license_sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "version":{"type":"integer","minimum":1},
+    "kind":{"enum":["原画","参考图","素材源","字体","声音源"]},
+    "date":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "tags":{"type":"array","items":{"type":"string"},"uniqueItems":true}
+  }
+}

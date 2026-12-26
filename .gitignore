@@ -12,3 +12,4 @@ __pycache__/
 .env
 .env.*
 /.claude/settings.local.json
+/apps/client/addons/art_atelier/generated/

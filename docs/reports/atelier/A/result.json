@@ -1,0 +1,128 @@
+{
+  "errors": [],
+  "map_id": "map.embermoon_city",
+  "mode": "atelier",
+  "notes": {
+    "camera": {
+      "azimuth_deg": 35.0,
+      "bounds_m": [
+        104.0,
+        80.0
+      ],
+      "crowded": true,
+      "crowded_span_m": 14.0,
+      "follow_span_m": 12.6,
+      "ground_view_m": [
+        24.8888874053955,
+        25.0360813140869
+      ],
+      "hero_fraction": 0.066304305661248,
+      "manual_zoom": false,
+      "pitch_deg": 56.0,
+      "span_m": 13.9999991026822,
+      "target_xz": [
+        -0.4035764336586,
+        15.0808477401733
+      ],
+      "zoom_max_span_m": 14.0,
+      "zoom_min_span_m": 10.4
+    },
+    "floor_surfaces": 2,
+    "hero_debug": {
+      "actor_pos": [
+        0.0,
+        0.0,
+        16.0
+      ],
+      "actor_visible": true,
+      "mesh_visible": 6,
+      "projected": [
+        472.416381835938,
+        284.223571777344
+      ]
+    },
+    "hud": {
+      "compact": false,
+      "crowd_count": 2,
+      "far_lod": true,
+      "playfield": [
+        180.0,
+        122.0,
+        508.0,
+        362.0
+      ]
+    },
+    "label_stats": {
+      "by_kind": {
+        "drop": 2,
+        "monster": 1,
+        "npc": 1,
+        "remote": 1
+      },
+      "candidates": 5,
+      "hidden": 0,
+      "shown": 5
+    },
+    "lod": {
+      "actors": 8,
+      "lod0_actors": 7,
+      "lod1_actors": 1,
+      "shadow_casters": 8
+    },
+    "look": {
+      "action": "skill_flame_wheel",
+      "actor": "asset.waywatcher",
+      "finish": 1.0,
+      "floor": true,
+      "fx": "skill.flame_wheel",
+      "gear": [
+        "asset.gear_ember_plate",
+        "asset.gear_ember_boots"
+      ],
+      "light": 0.0,
+      "map": "map.embermoon_city",
+      "monster": "candidate.cinder_wolf",
+      "name": "A  烬誓骑士",
+      "sound": "sfx.warrior_flame_wheel",
+      "weapon": "candidate.vigil_halberd"
+    },
+    "performance": {
+      "avg_fps": 9.2,
+      "avg_ms": 109.17,
+      "frames": 24,
+      "p50_ms": 111.84,
+      "p95_ms": 119.39,
+      "peak_draw_calls": 226,
+      "peak_objects": 1087,
+      "peak_primitives": 97252,
+      "peak_static_memory_bytes": 199978874,
+      "static_memory_bytes": 172844136
+    },
+    "shots": [
+      "field",
+      "strike",
+      "alternate"
+    ],
+    "source": "CombatStage / local rehearsal",
+    "visible_units": {
+      "drops": 2,
+      "monsters": 1,
+      "npcs": 5,
+      "players": 2,
+      "total": 3
+    },
+    "zoom_mode": ""
+  },
+  "quality": "standard",
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass",
+  "units_requested": 3
+}

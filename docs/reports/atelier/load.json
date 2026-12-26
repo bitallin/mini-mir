@@ -1,0 +1,140 @@
+{
+  "accounts": false,
+  "auto": {
+    "auto_events_enabled": 24,
+    "auto_events_stopped": 0,
+    "clients_with_kill": 9,
+    "clients_with_pickup": 9,
+    "clients_with_skill_swing": 24,
+    "denied": 0,
+    "kills": 9,
+    "loot": 9,
+    "pickups": 9,
+    "player_deaths": 0,
+    "skill_swings": 48
+  },
+  "cpus": 128,
+  "duration_s": 15,
+  "go_version": "go1.27.5",
+  "input_hz": 10,
+  "instance_slots": {
+    "0": 24
+  },
+  "instances": 1,
+  "map_id": "map.embermoon_wilds",
+  "os": "linux/amd64",
+  "pattern": "auto",
+  "persistence": "memory",
+  "realm_id": "",
+  "rejected": {},
+  "requested": 24,
+  "route_distance_m": 0,
+  "server": {
+    "command_queue": 0,
+    "cpu_seconds_measure": 8.45,
+    "cpu_seconds_total": 9.27,
+    "instances": [
+      {
+        "command_queue": 0,
+        "map_id": "map.embermoon_wilds",
+        "sessions": 24,
+        "slot": 0,
+        "tick": {
+          "count": 341,
+          "max_ms": 69.754,
+          "overruns": 1,
+          "p50_ms": 4.713,
+          "p95_ms": 11.218,
+          "p99_ms": 14.46,
+          "window": 341
+        }
+      }
+    ],
+    "log": [
+      "2026/12/26 07:16:48 local in-memory world enabled",
+      "2026/12/26 07:16:48 listening on 127.0.0.1:37338",
+      "2026/12/26 07:17:06 world shutdown completed"
+    ],
+    "peak_rss_kib": 24304,
+    "rss_kib": 19692,
+    "sessions": 24,
+    "shutdown_clean": true,
+    "tick": {
+      "count": 341,
+      "max_ms": 69.754,
+      "overruns": 1,
+      "p50_ms": 4.713,
+      "p95_ms": 11.218,
+      "p99_ms": 14.46,
+      "window": 341
+    }
+  },
+  "sessions": 24,
+  "snapshots": {
+    "breakdown_mean_bytes": {
+      "combat_players": 3882,
+      "drops": 5.7,
+      "events": 470.3,
+      "events_mean": 2.71,
+      "monsters": 1184.9,
+      "other": 165.6,
+      "players": 835.5,
+      "total": 6544
+    },
+    "bytes": {
+      "p50": 5124,
+      "p95": 13938,
+      "max": 17946
+    },
+    "downstream_kib_s": {
+      "p50": 63.98,
+      "p95": 64.81,
+      "max": 64.84
+    },
+    "interval_ms": {
+      "p50": 99.97,
+      "p95": 105.7,
+      "p99": 108.38,
+      "max": 111.93
+    },
+    "players_per_sample": {
+      "max": 24,
+      "mean": 24,
+      "min": 24
+    },
+    "received": 3600,
+    "slots": {
+      "0": {
+        "bytes": {
+          "p50": 5124,
+          "p95": 13938,
+          "max": 17946
+        },
+        "downstream_kib_s": {
+          "p50": 64.4,
+          "p95": 64.4,
+          "max": 64.4
+        },
+        "players_per_sample": {
+          "p50": 24,
+          "p95": 24,
+          "max": 24
+        },
+        "received": 3600
+      }
+    },
+    "spread": {
+      "0": {
+        "at_spawn_samples": 0,
+        "distance_from_spawn_m": {
+          "p50": 31.94,
+          "p95": 32.61,
+          "max": 32.61
+        },
+        "sample_count": 24
+      }
+    },
+    "total_bytes": 23558375
+  },
+  "warmup_s": 2
+}

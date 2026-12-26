@@ -1109,3 +1109,12 @@
   - 经部署地址完成真实账号/角色链路：注册 201 → 创建女性角色 201（`body=female`、`map.embermoon_city`）→ `enter` 200（`/world?slot=0`、`instance_slot=0`）→ WebSocket `hello(protocol=2, content_version=103ac720…)` 收到 `welcome`（`map_id=map.embermoon_city`、`self_id` 一致、`body=female`、`generation=1`、`baseline.combat.players[0].growth` 含装备/行囊）。
   - 新 zip 解压到隔离目录后包含新拖尾脚本/着色器、新 `waywatcher*.glb` 与 6 张新贴图、`generated/assets.json` 73 件资产（内容版本 `c75e14dbe75b…`）、`generated/maps.json` 21 图（内容版本 `103ac720…`）；`Godot_v4.7.2-stable --headless --import` 退出 0 且无 `ERROR`/`SCRIPT ERROR`/`Parse Error`，`--headless res://bootstrap/realm_entry.tscn --quit-after 5` 退出 0 无脚本错误。
 - **边界**：属于开发环境内网试玩部署，不替代 Mac 实体机/真机触控/帧时/真实网络/人工美术与声画评审；用户需删除旧客户端目录并重新下载解压（首次 `--import`）才能看到新战士模型/动作/拖尾，原账号/角色数据保留。验证脚本创建的临时校验账号/角色（`deployck*`/`deploy*`）留在试玩库中，不计入验收证据。
+
+## 2026-12-26 · 烬月美术工坊与余火巡夜候选
+
+- 为解决模型、贴图、技能与声音分散、共用旧预览、来源不易核对的问题，先查阅工作室制作经验、Godot/Blender 文档和素材库条款，再审计现有清单与 960×540 现场。记录于 [Art Bible](design/ART_ATELIER.md) 与 ADR-022。保留运行时内容的原有归属，增加可重建的编辑器检索索引及版本化素材入口。在 AGENTS.md 中明确先检索复用、再制作、保留证据和负责人选择流程。
+- 原生 EditorPlugin 启动独立工坊。模型/地图/分件、骨骼动作、图标尺寸、音频波形、引用与预算均可查。支持穿戴、单件与组合 A/B、调光、逐帧、历史、试场和本机 Go 试装。1,366 个索引项含子资源，99 个 GLB 宿主。三件新武器、负甲兽、灯塔和石板地表仅供评审，正式内容、战斗逻辑、协议、数据库和阶段边界不变。复用库内已留证的 Quaternius CC0 基底与动作。在线材质未能取得可核验文件，AI 石板留原图、提示与摘要，待核权。
+- 两轮近景复查后加强巨剑护手、弯镰刃线与兽首/足爪。修复弯折处 UV 退化、录制结束声道释放、地图出生点、试场键盘输入与恢复镜头。最终模型 800/704/900/2,392/1,100 面，Blender 4.5.17 两次生成 SHA-256 一致。`make art-prepare art-check` 通过 9 项 Python、工作台和场景渲染测试。另跑 13 个客户端冒烟、`make android-export-test` 三项和 Godot Android 导出 PCK 后独立读包，移动端入口可用且工坊与候选排除。CI 脚本已纳入工坊回归，未运行远端 CI。
+- `make art-bench` 和 `make art-video`（预设 0/1/2）生成[对照板、三段声画短片和报告](reports/ART_ATELIER.md)。Godot 4.7.2，Linux x86_64 Xvfb / llvmpipe，960×540 每组采 24 帧。A/B/C 近战平均 9.2/12.4/12.3 FPS。50 标准档与 100 低档帧时 P95 141.67/95.47 ms，峰值 516/654 调用、196.0/201.1 MiB 静态内存。该样本用于软件渲染回归。
+- `xvfb-run -a .venv/bin/python tools/atelier/live.py --godot "$GODOT_BIN" --check` 通过本机真实服出招、命中与武器路径验证。另跑 `build/bin/worldload -server "$PWD/build/bin/mini-legend-server" -content "$PWD/build/server-content/maps.json" -map map.embermoon_wilds -sessions 24 -pattern auto -duration 15s -output "$PWD/build/atelier/load.json"`，Tick P95 11.218 ms、1 次超时、RSS 峰值 24,304 KiB。下行 P95 64.81 KiB/s 超出 20 KiB/s 参考线。下一步分项排查密集自动战斗快照，负责人评选 A/B/C 后再考虑发布。真机帧时、内存、发热、多人可读性、声画听感与人工审美尚待验收。
+- 追加原生「素材入库」表单与后台执行，复用 CLI，串行校验版本、原件和授权摘要后重建索引。隔离目录中验证新增条目可查、重复写入拒绝、许可被改动后停止索引。三段 MP4 经 Blender 读回，均为 103 帧画面和等长音轨。

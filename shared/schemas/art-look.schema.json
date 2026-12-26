@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type":"array","minItems":1,"items":{
+    "type":"object","additionalProperties":false,
+    "required":["name","actor","weapon","gear","action","fx","sound","monster","map","finish","light","floor"],
+    "properties":{
+      "name":{"type":"string","minLength":1},
+      "actor":{"type":"string"},"weapon":{"type":"string"},
+      "gear":{"type":"array","uniqueItems":true,"items":{"type":"string"}},
+      "icon":{"type":"string"},"action":{"type":"string"},"fx":{"type":"string"},"sound":{"type":"string"},
+      "monster":{"type":"string"},"map":{"type":"string"},
+      "finish":{"enum":[0,1,2]},"light":{"enum":[0,1,2]},"floor":{"type":"boolean"}
+    }
+  }
+}

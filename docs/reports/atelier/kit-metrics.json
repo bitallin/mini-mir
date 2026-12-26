@@ -1,0 +1,157 @@
+{
+  "vigil_halberd": {
+    "bounds_m": {
+      "min": [
+        -0.131,
+        -0.695,
+        -0.3768
+      ],
+      "max": [
+        0.131,
+        1.94,
+        0.3768
+      ]
+    },
+    "lods": [
+      {
+        "level": 0,
+        "triangles": 800,
+        "vertices": 470,
+        "materials": 2,
+        "uv_layers": 1
+      },
+      {
+        "level": 1,
+        "triangles": 439,
+        "vertices": 290,
+        "materials": 2,
+        "uv_layers": 1
+      }
+    ],
+    "sha256": "e3eec9b471e4ad65247fce6a964a70245af189eb8234db38811eee944a8225ef"
+  },
+  "frostbrand": {
+    "bounds_m": {
+      "min": [
+        -0.154,
+        -0.675,
+        -0.3815
+      ],
+      "max": [
+        0.154,
+        1.8511,
+        0.3815
+      ]
+    },
+    "lods": [
+      {
+        "level": 0,
+        "triangles": 704,
+        "vertices": 420,
+        "materials": 2,
+        "uv_layers": 1
+      },
+      {
+        "level": 1,
+        "triangles": 379,
+        "vertices": 261,
+        "materials": 2,
+        "uv_layers": 1
+      }
+    ],
+    "sha256": "ca96c7b794e6e0c12f51fec00263a06d939d460358df0ae4124c15013a91f7f7"
+  },
+  "eclipse": {
+    "bounds_m": {
+      "min": [
+        -0.134,
+        -0.765,
+        -1.1616
+      ],
+      "max": [
+        0.134,
+        1.7503,
+        0.2409
+      ]
+    },
+    "lods": [
+      {
+        "level": 0,
+        "triangles": 900,
+        "vertices": 522,
+        "materials": 2,
+        "uv_layers": 1
+      },
+      {
+        "level": 1,
+        "triangles": 486,
+        "vertices": 317,
+        "materials": 2,
+        "uv_layers": 1
+      }
+    ],
+    "sha256": "92d529064ca97a53b9a7a04212207a805df9c93230510bc51feb2890d6474c37"
+  },
+  "vigil_spire": {
+    "bounds_m": {
+      "min": [
+        -0.8684,
+        0.0,
+        -0.8684
+      ],
+      "max": [
+        0.8684,
+        3.43,
+        0.8684
+      ]
+    },
+    "lods": [
+      {
+        "level": 0,
+        "triangles": 1100,
+        "vertices": 644,
+        "materials": 3,
+        "uv_layers": 1
+      },
+      {
+        "level": 1,
+        "triangles": 600,
+        "vertices": 396,
+        "materials": 3,
+        "uv_layers": 1
+      }
+    ],
+    "sha256": "59696754199b89808d69df97477809bfe041c5a7c6414ccc0147b381481b47d6"
+  },
+  "cinder_wolf": {
+    "bounds_m": {
+      "min": [
+        -0.543,
+        -0.0,
+        -1.483
+      ],
+      "max": [
+        0.543,
+        1.5087,
+        1.0637
+      ]
+    },
+    "lods": [
+      {
+        "level": 0,
+        "triangles": 2392,
+        "vertices": 1414,
+        "materials": 2,
+        "uv_layers": 1
+      },
+      {
+        "level": 1,
+        "triangles": 1308,
+        "vertices": 875,
+        "materials": 2,
+        "uv_layers": 1
+      }
+    ],
+    "sha256": "ce24490c459507e39411a6623b3a32e8c83c4ea13d36b1052dfbcde1ef0ec9e3"
+  }
+}

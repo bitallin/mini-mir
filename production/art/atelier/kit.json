@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "author": "Mini Legend",
+  "license": "internal-original",
+  "palette": {
+    "iron":"283141", "steel":"788697", "edge":"e3e7d7", "bronze":"a06a37",
+    "trim":"ffca6c", "leather":"332126", "glow":"ff5019", "armor_dark":"181422",
+    "ash":"585963", "stone":"83818b", "velvet":"7b1822", "bone":"debd83"
+  },
+  "pieces": {
+    "vigil_halberd":{"name":"巡夜 · 双月戟","base":"asset.magma_heart_axe","budget":1600,"category":"equipment"},
+    "frostbrand":{"name":"霜羽 · 凝冰巨剑","base":"asset.glacier_greatsword","budget":1600,"category":"equipment"},
+    "eclipse":{"name":"蚀月 · 冠棘镰","base":"asset.morgen_moonscythe","budget":1600,"category":"equipment"},
+    "cinder_wolf":{"name":"烬棘 · 负甲兽","base":"asset.ash_hound","budget":3800,"category":"monster"},
+    "vigil_spire":{"name":"巡夜 · 残月灯塔","base":"asset.waygate_arch","budget":3200,"category":"environment"}
+  }
+}

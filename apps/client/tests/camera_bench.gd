@@ -144,8 +144,12 @@ func _run() -> void:
 		await _sample_and_capture(mode)
 
 
+func _new_preview_link() -> PreviewLink:
+	return PreviewLink.new()
+
+
 func _build_stage(crowd_units: int) -> void:
-	link = PreviewLink.new()
+	link = _new_preview_link()
 	link.self_id = SELF_ID
 	link.name = "PreviewLink"
 	root.add_child(link)
