@@ -344,7 +344,8 @@ func _check_world_labels() -> void:
 		var rect: Rect2 = entry["rect"]
 		_check(area.encloses(rect), "label escaped safe area")
 		if entry["kind"] == "drop":
-			_check(entry["label"] == "失落月脊" and rect.size.y <= 16.0, "expected only a small icon and item name")
+			_check(entry["label"] == "失落月脊" and rect.size.x <= 40.0 and rect.size.y <= 26.0,
+				"expected a compact name above a small icon: %s" % [rect.size])
 			_check(hud.drop_at(rect.get_center()) == entry["view"]["id"], "stacked labels lost their own tap targets")
 	_check(not hud.call("_pickup_button_active"), "distant visible loot became pickup-ready")
 	if notch != "none":

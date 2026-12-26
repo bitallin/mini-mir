@@ -97,8 +97,8 @@ const MINIMAP_RANGE_M := 16.0
 const AUTO_COMPACT_UNITS := 28
 const LABEL_PAD := 2.0
 const DROP_ICON_SIZE := 14.0
-const DROP_ICON_GAP := 2.0
-const DROP_FONT_SIZE := 11
+const DROP_FONT_SIZE := 9
+const DROP_TEXT_OVERLAP := 3.0
 const TOP_ENTRIES := [
 	["gift", "活动"], ["badge", "赛季"], ["banner", "行会"], ["helm", "角色"],
 	["shop", "商城"], ["bag", "背包"], ["grid", "菜单"],
@@ -2312,12 +2312,14 @@ func _layout_world_labels(area: Rect2) -> Array[Dictionary]:
 		if not viewport.has_point(anchor):
 			continue
 		var label := String(view.get("name", "物品"))
-		var label_width: float = UI.fonts()[700].get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, DROP_FONT_SIZE).x
-		var extent := Vector2(DROP_ICON_SIZE + DROP_ICON_GAP + label_width, DROP_ICON_SIZE)
+		var extent := _drop_extent(label)
+		# Keep the icon on the projected spot so the name stacks above it.
+		var icon_top := extent.y - DROP_ICON_SIZE
+		var base := Rect2(anchor - Vector2(extent.x * 0.5, icon_top + DROP_ICON_SIZE * 0.5), extent)
 		var priority := 95 if bool(view.get("in_range", false)) else 68
 		candidates.append({
 			"kind": "drop", "view": view, "origin": anchor,
-			"rect": Rect2(anchor - extent * 0.5, extent),
+			"rect": base,
 			"priority": priority, "distance": float(view.get("distance", 0.0)),
 			"label": label,
 		})
@@ -2541,16 +2543,32 @@ func _draw_monster_label(view: Dictionary, point: Vector2, tier: String, focused
 			UI.skin(self, "ring", Rect2(point + Vector2(-8, -20), Vector2(16, 16)), GOLD)
 
 
+func _drop_font() -> Font:
+	return UI.fonts()[700]
+
+
+func _drop_extent(label: String) -> Vector2:
+	var font := _drop_font()
+	var label_width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, DROP_FONT_SIZE).x
+	var text_height := font.get_ascent(DROP_FONT_SIZE) + font.get_descent(DROP_FONT_SIZE)
+	return Vector2(maxf(DROP_ICON_SIZE, label_width),
+		text_height + DROP_ICON_SIZE - DROP_TEXT_OVERLAP)
+
+
 func _draw_drop_label(view: Dictionary, rect: Rect2, label: String) -> void:
 	var rarity := String(view.get("rarity", "common"))
 	var tint := UI.rarity_color(rarity) if rarity != "common" else PAPER
 	if not bool(view.get("owned_by_self", true)):
 		tint = MUTED
-	var icon := Rect2(rect.position.round(), Vector2.ONE * DROP_ICON_SIZE)
+	var pos := rect.position.round()
+	var extent := _drop_extent(label)
+	var icon := Rect2(pos + Vector2((extent.x - DROP_ICON_SIZE) * 0.5, extent.y - DROP_ICON_SIZE),
+		Vector2.ONE * DROP_ICON_SIZE)
 	if not UI.item_icon(self, String(view.get("item", "")), icon):
 		UI.glyph(self, "bag", icon, tint)
-	_text(DROP_FONT_SIZE, icon.position + Vector2(DROP_ICON_SIZE + DROP_ICON_GAP, 11.0),
-		label, tint, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true, 3)
+	# The name rests on the icon's top edge, overlapping it slightly to stay compact.
+	_text(DROP_FONT_SIZE, Vector2(pos.x, pos.y + _drop_font().get_ascent(DROP_FONT_SIZE)),
+		label, tint, HORIZONTAL_ALIGNMENT_CENTER, extent.x, true, 3)
 
 
 func _quest_def() -> Dictionary:
