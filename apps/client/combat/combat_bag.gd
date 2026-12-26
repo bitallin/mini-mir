@@ -415,7 +415,8 @@ func _process(delta: float) -> void:
 	var needs_redraw := false
 	if _character_panel != null and _character_panel.tick(now):
 		needs_redraw = true
-	if _anim_time > 0.0 or _pulse_until_ms > now or _toast_until_ms > now or _confirm_deadline_ms > now:
+	if _anim_time > 0.0 or not _upgrade_map.is_empty() or _pulse_until_ms > now \
+			or _toast_until_ms > now or _confirm_deadline_ms > now:
 		_anim_time = fmod(_anim_time + delta, 1000.0)
 		needs_redraw = true
 	if _confirm_deadline_ms > 0 and now >= _confirm_deadline_ms:
@@ -2946,8 +2947,20 @@ func _draw_cell_badges(entry: Dictionary, def: Dictionary, rect: Rect2, scale: f
 			UI.text(self, _fs(9), Vector2(badge_x, cursor_y), "穿", UI.GREEN, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
 			cursor_y += 9.0 * scale
 		if _upgrade_map.has(instance):
-			UI.text(self, _fs(9), Vector2(badge_x, cursor_y), "优", UI.GREEN, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
-			cursor_y += 9.0 * scale
+			# Bobbing, glowing up-arrow marks gear that beats what is equipped.
+			var phase := _anim_time * TAU / 1000.0
+			var pulse_amount := 0.5 + 0.5 * sin(phase * 2.0)
+			var bob := sin(phase) * 1.6 * scale
+			var arrow_size := 14.0 * scale
+			var arrow_rect := Rect2(rect.position + Vector2(1.5 * scale, 1.0 * scale + bob),
+				Vector2(arrow_size, arrow_size))
+			draw_circle(arrow_rect.get_center(), 8.5 * scale,
+				UI.alpha(UI.GOLD, 0.14 + 0.2 * pulse_amount))
+			if not UI.item_icon(self, "badge_upgrade", arrow_rect,
+					Color(1.0, 1.0, 1.0, 0.78 + 0.22 * pulse_amount)):
+				UI.glyph(self, "chevron", arrow_rect.grow(-2.0 * scale),
+					UI.GOLD, -PI * 0.5)
+			cursor_y += 10.0 * scale
 		if is_new:
 			UI.text(self, _fs(9), Vector2(badge_x, cursor_y), "新", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
 			cursor_y += 9.0 * scale
@@ -2958,8 +2971,6 @@ func _draw_cell_badges(entry: Dictionary, def: Dictionary, rect: Rect2, scale: f
 		UI.quality_seal(self, seal_center, 5.0 * scale, rarity)
 	if locked:
 		UI.item_icon(self, "badge_lock", Rect2(rect.position + Vector2(rect.size.x - 13.0 * scale, 2.0 * scale), Vector2(11.0, 11.0) * scale), UI.GOLD)
-	if _is_equipment(def) and bool(_enhance_status(entry).get("ok", false)):
-		UI.item_icon(self, "badge_upgrade", Rect2(rect.position + Vector2(2.0 * scale, rect.size.y - 13.0 * scale), Vector2(11.0, 11.0) * scale), UI.GOLD)
 	var enhance := _entry_enhance(entry)
 	if enhance > 0:
 		UI.text(self, _fs(9), Vector2(rect.position.x + 2.0 * scale, rect.end.y - 3.0 * scale), "+%d" % enhance, UI.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 4.0 * scale, true, 2)
