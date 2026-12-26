@@ -668,6 +668,7 @@ func set_online(value: bool, text := "") -> void:
 		_reset_inputs()
 		if _bag != null:
 			_bag.close_panel(false)
+			_bag.call("reset_upgrade_tracking")
 		if _map_panel != null:
 			_map_panel.close_panel(false)
 		minimap_state = {}
@@ -718,6 +719,7 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 		duel_opponent_id = ""
 		if _bag != null:
 			_bag.close_panel(false)
+			_bag.call("reset_upgrade_tracking")
 		if _map_panel != null:
 			_map_panel.close_panel(false)
 		_reset_inputs()
@@ -1186,6 +1188,59 @@ func stick_center() -> Vector2:
 	return layout_rects()["stick_center"]
 
 
+func _upgrade_prompt() -> Dictionary:
+	if not online or not has_self or not self_alive or _bag == null or input_blocked():
+		return {}
+	var value: Variant = _bag.call("active_upgrade_prompt")
+	return value if value is Dictionary else {}
+
+
+func _upgrade_card_rect(rects: Dictionary) -> Rect2:
+	var safe: Rect2 = rects["safe"]
+	var scale := float(rects["header_scale"])
+	var width := 168.0
+	var height := 76.0
+	return Rect2(safe.end.x - width, safe.position.y + MINIMAP_SIZE.y * scale + 52.0, width, height)
+
+
+func _upgrade_card_equip_rect(rects: Dictionary) -> Rect2:
+	var card := _upgrade_card_rect(rects)
+	return Rect2(card.position.x + 8.0, card.position.y + 50.0, card.size.x - 16.0, 20.0)
+
+
+func _upgrade_card_close_rect(rects: Dictionary) -> Rect2:
+	var card := _upgrade_card_rect(rects)
+	return Rect2(card.end.x - 24.0, card.position.y + 4.0, 20.0, 20.0)
+
+
+func _upgrade_summary(delta: Variant) -> String:
+	var best_index := -1
+	var best_weight := 0
+	if delta is Array:
+		for index in mini(3, (delta as Array).size()):
+			var amount := int((delta as Array)[index])
+			if amount <= 0:
+				continue
+			var weight := amount * int([4, 3, 1][index])
+			if weight > best_weight:
+				best_weight = weight
+				best_index = index
+	if best_index < 0:
+		return "属性更优"
+	return "%s +%d" % [String(["攻击", "防御", "生命"][best_index]),
+		int((delta as Array)[best_index])]
+
+
+func _upgrade_fit(text: String, max_units: int) -> String:
+	var units := 0
+	for index in text.length():
+		var cost := 2 if text.substr(index, 1).unicode_at(0) > 0x2e7f else 1
+		if units + cost > max_units:
+			return text.substr(0, maxi(0, index - 1)) + "…"
+		units += cost
+	return text
+
+
 func _process(delta: float) -> void:
 	if hurt > 0.0:
 		hurt = maxf(0.0, hurt - delta * 2.6)
@@ -1582,6 +1637,18 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 	if input_blocked():
 		_bag.handle_tap(point)
 		return true
+	var upgrade_prompt := _upgrade_prompt()
+	if not upgrade_prompt.is_empty():
+		var prompt_rects := layout_rects()
+		if _upgrade_card_close_rect(prompt_rects).has_point(point):
+			_bag.call("dismiss_active_upgrade")
+			_play_ui("cancel")
+			queue_redraw()
+			return true
+		if _upgrade_card_equip_rect(prompt_rects).has_point(point):
+			_bag.call("accept_active_upgrade")
+			queue_redraw()
+			return true
 	var compact := compact_active()
 	if compact and compact_toggle_rect().has_point(point):
 		_play_ui("tap")
@@ -1973,6 +2040,8 @@ func _pinch_excluded(point: Vector2) -> bool:
 		controls.append(rects["quest"])
 		controls.append(rects["rail"])
 		controls.append(rects["nav"])
+	if not _upgrade_prompt().is_empty():
+		controls.append(_upgrade_card_rect(rects))
 	for rect: Rect2 in controls:
 		if rect.has_point(point):
 			return true
@@ -2149,6 +2218,8 @@ func _draw() -> void:
 		_flush_text()
 	_draw_stick(rects["stick"])
 	_draw_actions(rects)
+	if not _upgrade_prompt().is_empty():
+		_draw_upgrade_prompt(rects)
 	_flush_text()
 	if _duel_button_active():
 		_draw_duel_button(rects["duel"])
@@ -2358,6 +2429,8 @@ func _hud_obstacle_rects() -> Array[Rect2]:
 		out.append(rects["pickup"])
 	if _interact_active():
 		out.append(rects["interact"])
+	if not _upgrade_prompt().is_empty():
+		out.append(_upgrade_card_rect(rects))
 	if compact:
 		out.append(compact_toggle_rect())
 	return out
@@ -3310,6 +3383,39 @@ func _draw_network(rect: Rect2, _area: Rect2) -> void:
 	_text(10, origin + Vector2(46, 12.5), clock, PAPER, HORIZONTAL_ALIGNMENT_LEFT, 33.0)
 	_text(10, origin + Vector2(123, 12.5), "在线" if online else "离线", status_tint,
 		HORIZONTAL_ALIGNMENT_LEFT, 31.0)
+
+
+func _draw_upgrade_prompt(rects: Dictionary) -> void:
+	var prompt := _upgrade_prompt()
+	if prompt.is_empty():
+		return
+	var card := _upgrade_card_rect(rects)
+	var rarity := String(prompt.get("rarity", "common"))
+	var tint := UI.rarity_color(rarity)
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+	_plate(card, Color("#14141cee"), UI.alpha(UI.GOLD, 0.7 + 0.25 * pulse), 7, 1, true)
+	draw_rect(Rect2(card.position + Vector2(1.0, 6.0), Vector2(2.0, card.size.y - 12.0)),
+		UI.alpha(UI.GOLD, 0.8), true)
+	var icon_rect := Rect2(card.position + Vector2(8.0, 8.0), Vector2(38.0, 38.0))
+	_plate(icon_rect, UI.rarity_fill(rarity), UI.alpha(tint, 0.85), 5, 1, false)
+	var icon_inner := icon_rect.grow(-4.0)
+	if not UI.item_icon(self, String(prompt.get("item_id", "")), icon_inner):
+		UI.glyph(self, "sword", icon_inner, tint)
+	var text_x := card.position.x + 52.0
+	var text_w := card.size.x - 80.0
+	_text(11, Vector2(text_x, card.position.y + 22.0),
+		_upgrade_fit(String(prompt.get("display_name", "")), 16), tint,
+		HORIZONTAL_ALIGNMENT_LEFT, text_w, true, 2)
+	_text(9, Vector2(text_x, card.position.y + 38.0), _upgrade_summary(prompt.get("delta", [])),
+		GREEN, HORIZONTAL_ALIGNMENT_LEFT, text_w, true, 2)
+	var equip_rect := _upgrade_card_equip_rect(rects)
+	_plate(equip_rect, Color("#73362c"), UI.GOLD, 5, 1, false)
+	_text(10, Vector2(equip_rect.position.x, equip_rect.position.y + 14.5), "穿 戴", PAPER,
+		HORIZONTAL_ALIGNMENT_CENTER, equip_rect.size.x, true)
+	var close_rect := _upgrade_card_close_rect(rects)
+	_plate(close_rect, Color("#1b1c22"), UI.alpha(UI.BRASS, 0.75), 4, 1, false)
+	_text(11, Vector2(close_rect.position.x, close_rect.position.y + 14.5), "×", ASH,
+		HORIZONTAL_ALIGNMENT_CENTER, close_rect.size.x, true)
 
 
 func _draw_actions(rects: Dictionary) -> void:

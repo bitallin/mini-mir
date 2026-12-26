@@ -94,6 +94,9 @@ const SORT_OPTIONS := [
 const STAT_LABELS := {"attack": "攻击", "defense": "防御", "max_hp": "生命"}
 const RARITY_RANK := {"common": 0, "rare": 1, "epic": 2}
 const KIND_RANK := {"equipment": 0, "consumable": 1, "material": 2, "special": 3}
+# Relative worth of attack / defense / max_hp when judging an equipment swap.
+const UPGRADE_WEIGHTS := [4, 3, 1]
+const UPGRADE_STAT_LABELS := ["攻击", "防御", "生命"]
 const DEFAULT_CURRENCIES := [
 	{"id": "gold", "display_name": "金币", "icon": "coin_gold"},
 	{"id": "moon_essence", "display_name": "月华", "icon": "coin_moon"},
@@ -158,6 +161,11 @@ var _anim_time := 0.0
 var _pulse_until_ms := 0
 var _seen_sent: Dictionary = {}
 var _salvage_pending: Array[String] = []
+var _upgrade_map: Dictionary = {}
+var _known_bag_ids: Dictionary = {}
+var _tracking_initialized := false
+var _pending_upgrades: Array[String] = []
+var _dismissed_upgrades: Dictionary = {}
 
 
 func _ready() -> void:
@@ -322,6 +330,7 @@ func set_state(state: Dictionary) -> void:
 			split_mode = false
 	_state_signature = signature
 	_refresh_view()
+	_update_upgrade_tracking()
 	if visible:
 		_layout_preview()
 		_ensure_preview()
@@ -697,17 +706,197 @@ func _is_equipped(instance_id: String) -> bool:
 
 
 func _default_slot_for(def: Dictionary) -> String:
-	var category := String(def.get("slot", ""))
+	return _category_target_slot(String(def.get("slot", "")))
+
+
+# Empty compatible slot first; otherwise the weakest equipped slot of the
+# category so a swap always replaces the piece the new item beats.
+func _category_target_slot(category: String) -> String:
 	if category.is_empty():
 		return ""
-	var equipment := _equipment_map()
-	for slot in SLOT_ORDER:
-		if String(SLOT_CATEGORY.get(slot, "")) == category and String(equipment.get(slot, "")).is_empty():
-			return slot
+	var slots: Array[String] = []
 	for slot in SLOT_ORDER:
 		if String(SLOT_CATEGORY.get(slot, "")) == category:
-			return slot
-	return ""
+			slots.append(slot)
+	if slots.is_empty():
+		return ""
+	var empty_slot := ""
+	var weakest_slot := ""
+	var weakest_power := 0x7fffffff
+	for slot in slots:
+		var equipped := _equipped_entry(slot)
+		if equipped.is_empty():
+			if empty_slot.is_empty():
+				empty_slot = slot
+			continue
+		var power := _entry_power(equipped)
+		if power < weakest_power:
+			weakest_power = power
+			weakest_slot = slot
+	return empty_slot if not empty_slot.is_empty() else weakest_slot
+
+
+func _entry_power(entry: Dictionary) -> int:
+	var totals := _entry_totals(entry)
+	var power := 0
+	for index in 3:
+		power += totals[index] * int(UPGRADE_WEIGHTS[index])
+	return power
+
+
+# Automatic upgrade verdict for an unequipped bag entry. Empty when the item
+# cannot be worn, has no stats, or is not stronger than the piece it replaces.
+func _compute_upgrade_info(entry: Dictionary) -> Dictionary:
+	if entry.is_empty():
+		return {}
+	var def := _item_def(entry)
+	if not _is_equipment(def):
+		return {}
+	var instance := String(entry.get("id", ""))
+	if instance.is_empty() or _is_equipped(instance):
+		return {}
+	var level_req := int(def.get("level_req", 1))
+	if int(_growth().get("level", 1)) < level_req:
+		return {}
+	var target_slot := _category_target_slot(String(def.get("slot", "")))
+	if target_slot.is_empty():
+		return {}
+	var old_entry := _equipped_entry(target_slot)
+	var new_power := _entry_power(entry)
+	var old_power := 0 if old_entry.is_empty() else _entry_power(old_entry)
+	if new_power <= old_power or new_power <= 0:
+		return {}
+	var new_totals := _entry_totals(entry)
+	var old_totals: Array[int] = [0, 0, 0]
+	if not old_entry.is_empty():
+		old_totals = _entry_totals(old_entry)
+	var delta: Array[int] = [
+		new_totals[0] - old_totals[0], new_totals[1] - old_totals[1],
+		new_totals[2] - old_totals[2],
+	]
+	return {
+		"instance_id": instance, "item_id": String(entry.get("item", "")),
+		"def": def, "target_slot": target_slot, "old_entry": old_entry,
+		"old_slot": _equipped_slot_of(String(old_entry.get("id", ""))),
+		"delta": delta, "gain": new_power - old_power,
+	}
+
+
+func _rebuild_upgrade_map() -> void:
+	_upgrade_map.clear()
+	for value: Variant in _bag():
+		if not value is Dictionary:
+			continue
+		var entry: Dictionary = value
+		var info := _compute_upgrade_info(entry)
+		if not info.is_empty():
+			_upgrade_map[String(entry.get("id", ""))] = info
+
+
+func _update_upgrade_tracking() -> void:
+	var raw_growth: Variant = self_state.get("growth", {})
+	if not raw_growth is Dictionary or (raw_growth as Dictionary).is_empty():
+		reset_upgrade_tracking()
+		return
+	var current_ids: Dictionary = {}
+	var new_ids: Array[String] = []
+	var first := not _tracking_initialized
+	for value: Variant in _bag():
+		if not value is Dictionary:
+			continue
+		var entry: Dictionary = value
+		var instance := String(entry.get("id", ""))
+		if instance.is_empty():
+			continue
+		current_ids[instance] = true
+		if _known_bag_ids.has(instance):
+			continue
+		# On the first snapshot only server-flagged new items are "just picked
+		# up"; later snapshots treat any unseen instance as a fresh acquisition.
+		if not first or _entry_new(entry):
+			new_ids.append(instance)
+	for instance in new_ids:
+		if not _upgrade_map.has(instance) or _dismissed_upgrades.has(instance) \
+				or _pending_upgrades.has(instance):
+			continue
+		if first:
+			_pending_upgrades.append(instance)
+		else:
+			_pending_upgrades.push_front(instance)
+	_known_bag_ids = current_ids
+	_tracking_initialized = true
+	for id_value: Variant in _dismissed_upgrades.keys():
+		if not current_ids.has(String(id_value)):
+			_dismissed_upgrades.erase(id_value)
+	var kept: Array[String] = []
+	for id in _pending_upgrades:
+		if current_ids.has(id) and _upgrade_map.has(id) \
+				and not _dismissed_upgrades.has(id) and not kept.has(id):
+			kept.append(id)
+	if first:
+		kept.sort_custom(func(a: String, b: String) -> bool:
+			return int((_upgrade_map.get(a, {}) as Dictionary).get("gain", 0)) \
+				> int((_upgrade_map.get(b, {}) as Dictionary).get("gain", 0)))
+	_pending_upgrades = kept
+
+
+func reset_upgrade_tracking() -> void:
+	_upgrade_map.clear()
+	_known_bag_ids.clear()
+	_pending_upgrades.clear()
+	_dismissed_upgrades.clear()
+	_tracking_initialized = false
+
+
+func is_upgrade_entry(entry: Dictionary) -> bool:
+	return _upgrade_map.has(String(entry.get("id", "")))
+
+
+func active_upgrade_prompt() -> Dictionary:
+	if not alive or not _tracking_initialized:
+		return {}
+	for id in _pending_upgrades:
+		var info: Dictionary = _upgrade_map.get(id, {})
+		if info.is_empty():
+			continue
+		var def: Dictionary = info.get("def", {})
+		var target_slot := String(info.get("target_slot", ""))
+		return {
+			"id": id, "item_id": String(info.get("item_id", "")),
+			"display_name": String(def.get("display_name", "")),
+			"rarity": String(def.get("rarity", "common")),
+			"slot": target_slot, "slot_label": _slot_label(target_slot),
+			"delta": info.get("delta", [0, 0, 0]), "gain": int(info.get("gain", 0)),
+			"old_entry": info.get("old_entry", {}),
+		}
+	return {}
+
+
+func dismiss_active_upgrade() -> bool:
+	var prompt := active_upgrade_prompt()
+	if prompt.is_empty():
+		return false
+	var id := String(prompt.get("id", ""))
+	_dismissed_upgrades[id] = true
+	_pending_upgrades.erase(id)
+	return true
+
+
+func accept_active_upgrade() -> bool:
+	var prompt := active_upgrade_prompt()
+	if prompt.is_empty():
+		return false
+	var id := String(prompt.get("id", ""))
+	var entry := _entry_by_id(id)
+	var def := _item_def(entry)
+	var target_slot := String(prompt.get("slot", ""))
+	if entry.is_empty() or not _is_equipment(def) or target_slot.is_empty():
+		return false
+	if int(_growth().get("level", 1)) < int(def.get("level_req", 1)):
+		return false
+	sound_requested.emit("ready")
+	equip_slot_requested.emit(id, target_slot)
+	return true
 
 
 func _target_slot_for(entry: Dictionary) -> String:
@@ -1247,6 +1436,7 @@ func _refresh_view() -> void:
 			list.append(record)
 	_sort_views(list)
 	_view_cache = list
+	_rebuild_upgrade_map()
 	var pages := _pager_count()
 	if page >= pages:
 		page = pages - 1
@@ -2409,6 +2599,9 @@ func _draw() -> void:
 			var active_pulse := pulse if now < _pulse_until_ms else 0.0
 			var glow := UI.alpha(UI.GOLD, 0.16 + 0.12 * active_pulse)
 			draw_rect(slot_rect.grow(1.5 * scale), glow, false, maxf(1.0, 1.5 * scale))
+		elif filled and not salvage_mode and _upgrade_map.has(String(cell_entry.get("id", ""))):
+			draw_rect(slot_rect.grow(1.0 * scale), UI.alpha(UI.GREEN, 0.34 + 0.2 * pulse),
+				false, maxf(1.0, 1.3 * scale))
 
 	# Paper-doll rows plates.
 	for index in slot_rows.size():
@@ -2752,6 +2945,9 @@ func _draw_cell_badges(entry: Dictionary, def: Dictionary, rect: Rect2, scale: f
 		if equipped:
 			UI.text(self, _fs(9), Vector2(badge_x, cursor_y), "穿", UI.GREEN, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
 			cursor_y += 9.0 * scale
+		if _upgrade_map.has(instance):
+			UI.text(self, _fs(9), Vector2(badge_x, cursor_y), "优", UI.GREEN, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
+			cursor_y += 9.0 * scale
 		if is_new:
 			UI.text(self, _fs(9), Vector2(badge_x, cursor_y), "新", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
 			cursor_y += 9.0 * scale
@@ -2812,6 +3008,8 @@ func _draw_detail(card: Rect2, entry: Dictionary, definition: Dictionary, has_en
 		status_parts.append("极品")
 	if _entry_new(entry):
 		status_parts.append("新获得")
+	if _upgrade_map.has(String(entry.get("id", ""))):
+		status_parts.append("更优推荐")
 	if not status_parts.is_empty():
 		var status_tint := UI.GOLD
 		if status_parts.size() == 1 and status_parts[0] == "已穿戴":

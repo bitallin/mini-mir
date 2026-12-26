@@ -50,6 +50,7 @@ func _initialize() -> void:
 	await _check_growth_interaction()
 	await _check_equipment_panel_extras()
 	await _check_inventory_panel()
+	await _check_upgrade_prompt()
 	await _check_phase6_controls()
 	await _check_phase7_controls()
 	await _check_phase8_bulletin()
@@ -1387,6 +1388,104 @@ func _check_inventory_panel() -> void:
 	_key(KEY_ESCAPE)
 	await process_frame
 	_check(not hud.bag_open(), "inventory panel did not close after checks")
+
+func _upgrade_state(bag: Array, equipment: Dictionary, level := 5) -> Dictionary:
+	var equipped_id := String(equipment.get("weapon", "starter"))
+	return {
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"growth": {
+			"level": level, "xp": 25, "xp_next": 100, "attack": 60,
+			"equipped": equipped_id, "equipment": equipment, "bag": bag,
+		},
+	}
+
+
+func _check_upgrade_prompt() -> void:
+	hud.set_online(true)
+	var starter: Dictionary = {"id": "starter", "item": "item.moss_iron_spear"}
+	var bag: Control = hud.get("_bag")
+	var equip_requests: Array = []
+	var connected := func(item_id: String, slot: String) -> void:
+		equip_requests.append([item_id, slot])
+	hud.equip_slot_requested.connect(connected)
+	# Seed tracking with the existing bag; nothing new means no prompt.
+	hud.set_self_state(_upgrade_state([starter], {"weapon": "starter"}), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_check((bag.call("active_upgrade_prompt") as Dictionary).is_empty(), "empty upgrade prompt expected before pickup")
+	# Picking up a stronger armor triggers the prompt, card layout and bag badge.
+	var plate: Dictionary = {"id": "drop.plate", "item": "item.emberforged_plate", "count": 1, "new": true}
+	hud.set_self_state(_upgrade_state([starter, plate], {"weapon": "starter"}), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	var prompt: Dictionary = bag.call("active_upgrade_prompt")
+	_check(String(prompt.get("id", "")) == "drop.plate" and String(prompt.get("slot", "")) == "armor" \
+		and String(prompt.get("display_name", "")) == "余烬锻甲",
+		"picked-up armor did not raise the upgrade prompt: %s" % str(prompt))
+	_check(bool(bag.call("is_upgrade_entry", plate)), "better armor missing from bag upgrade markers")
+	var rects: Dictionary = hud.layout_rects()
+	var card: Rect2 = hud.call("_upgrade_card_rect", rects)
+	_check(_rect_inside(card, rects["area"]), "upgrade card is outside the safe area: %s" % str(card))
+	for key in ["minimap", "duel", "actions", "attack", "stick", "identity"]:
+		_check(not _overlaps(card, rects[key]), "upgrade card overlaps HUD control %s" % key)
+	var equip_rect: Rect2 = hud.call("_upgrade_card_equip_rect", rects)
+	_tap(equip_rect.get_center(), 400)
+	await process_frame
+	_check(equip_requests == [["drop.plate", "armor"]],
+		"upgrade card equip tap did not request the target slot: %s" % str(equip_requests))
+	equip_requests.clear()
+	# Server confirms the swap; the prompt and marker clear.
+	hud.set_self_state(_upgrade_state([starter, plate], {"weapon": "starter", "armor": "drop.plate"}),
+		18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_check((bag.call("active_upgrade_prompt") as Dictionary).is_empty(), "equipped upgrade prompt did not clear")
+	_check(not bool(bag.call("is_upgrade_entry", plate)), "equipped armor kept its upgrade marker")
+	# A weaker pickup and a level-gated pickup are ignored.
+	var vest: Dictionary = {"id": "drop.vest", "item": "item.ashhide_vest", "count": 1, "new": true}
+	var gated: Dictionary = {"id": "drop.moon", "item": "item.moonward_cuirass", "count": 1, "new": true}
+	hud.set_self_state(_upgrade_state([starter, plate, vest, gated], {"weapon": "starter", "armor": "drop.plate"}),
+		18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_check((bag.call("active_upgrade_prompt") as Dictionary).is_empty(), "weaker or level-gated pickup raised a prompt")
+	_check(not bool(bag.call("is_upgrade_entry", vest)) and not bool(bag.call("is_upgrade_entry", gated)),
+		"weaker or level-gated pickup was marked as an upgrade")
+	# Two fresh upgrades queue up; the latest shows first and X dismisses it.
+	var helm: Dictionary = {"id": "drop.helm", "item": "item.emberforged_helm", "count": 1, "new": true}
+	var boots: Dictionary = {"id": "drop.boots", "item": "item.emberforged_boots", "count": 1, "new": true}
+	hud.set_self_state(_upgrade_state([starter, plate, helm], {"weapon": "starter", "armor": "drop.plate"}),
+		18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	hud.set_self_state(_upgrade_state([starter, plate, helm, boots], {"weapon": "starter", "armor": "drop.plate"}),
+		18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_check(String((bag.call("active_upgrade_prompt") as Dictionary).get("id", "")) == "drop.boots",
+		"latest pickup should lead the upgrade queue")
+	var close_rect: Rect2 = hud.call("_upgrade_card_close_rect", rects)
+	_tap(close_rect.get_center(), 401)
+	await process_frame
+	_check(String((bag.call("active_upgrade_prompt") as Dictionary).get("id", "")) == "drop.helm",
+		"closing one prompt did not surface the next queued upgrade")
+	_tap(close_rect.get_center(), 402)
+	await process_frame
+	_check((bag.call("active_upgrade_prompt") as Dictionary).is_empty(), "closing all prompts left one active")
+	_check(bool(bag.call("is_upgrade_entry", boots)), "dismissed upgrade lost its bag marker")
+	# Paired slots swap the weakest equipped piece.
+	var ring_weak: Dictionary = {"id": "ring.weak", "item": "item.ashcopper_ring", "count": 1}
+	var ring_strong: Dictionary = {"id": "ring.strong", "item": "item.embersignet_ring", "count": 1}
+	var ring_new: Dictionary = {"id": "drop.ring", "item": "item.embersignet_ring", "count": 1, "new": true}
+	hud.set_self_state(_upgrade_state([starter, ring_weak, ring_strong],
+		{"weapon": "starter", "ring_1": "ring.weak", "ring_2": "ring.strong"}), 18, 60,
+		Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	hud.set_self_state(_upgrade_state([starter, ring_weak, ring_strong, ring_new],
+		{"weapon": "starter", "ring_1": "ring.weak", "ring_2": "ring.strong"}), 18, 60,
+		Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	prompt = bag.call("active_upgrade_prompt")
+	_check(String(prompt.get("id", "")) == "drop.ring" and String(prompt.get("slot", "")) == "ring_1",
+		"paired-slot upgrade did not target the weakest ring: %s" % str(prompt))
+	hud.equip_slot_requested.disconnect(connected)
+	hud.set_self_state(_growth_state("starter", 60, [starter]), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+
 
 func _check_phase6_controls() -> void:
 	hud.set_online(true)
