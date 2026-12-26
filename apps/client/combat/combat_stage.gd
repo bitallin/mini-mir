@@ -35,7 +35,6 @@ const SPARK_POOL := 28
 const SLASH_LIFE := 0.24
 const RARE := Color("#82cdff")
 const EPIC := Color("#d7a1ff")
-const COMMON_DROP_TINT := Color("#e6c78e")
 
 var world: Node
 var connection: Node
@@ -91,7 +90,6 @@ var _combat_active := false
 
 var players: Dictionary = {}
 var monsters: Dictionary = {}
-var drops: Dictionary = {}
 var _rings: Array[Dictionary] = []
 var _ring_mesh: QuadMesh
 
@@ -1216,7 +1214,6 @@ func _clear_entities() -> void:
 		if ring_indicator != null and is_instance_valid(ring_indicator):
 			ring_indicator.queue_free()
 	monsters.clear()
-	_clear_drops()
 	for ring in _rings:
 		var ring_node: MeshInstance3D = ring["node"]
 		if is_instance_valid(ring_node):
@@ -1239,14 +1236,6 @@ func _clear_entities() -> void:
 	hud.set_drops(no_drops)
 	hud.set_target({}, "")
 	audio.reset_footsteps()
-
-
-func _clear_drops() -> void:
-	for entry in drops.values():
-		var node: Node3D = entry.get("node")
-		if node != null and is_instance_valid(node):
-			node.queue_free()
-	drops.clear()
 
 
 func _player_asset_for(body: String) -> String:
@@ -1768,7 +1757,6 @@ func _apply_snapshot(first: bool) -> void:
 			var actor: Node3D = entry["actor"]
 			actor.position = entry["display"]
 		_update_monster_transition(entry, first)
-	_sync_drops()
 	var self_state: Dictionary = combat_players.get(self_id, {})
 	if self_state.is_empty():
 		return
@@ -1998,127 +1986,6 @@ func _sync_player_gear(entry: Dictionary) -> void:
 	actor.set_gear_assets(entries, gear_assets, low, _asset_materials)
 
 
-func _spawn_drop_node(drop: Dictionary) -> Dictionary:
-	var item_id := String(drop.get("item", ""))
-	var definition := _item_def(item_id)
-	var rarity := String(definition.get("rarity", "common"))
-	var special := rarity != "common"
-	var tint := EPIC if rarity == "epic" else (RARE if rarity == "rare" else COMMON_DROP_TINT)
-	var x := float(drop.get("x", 0.0))
-	var z := float(drop.get("z", 0.0))
-	var root := Node3D.new()
-	root.name = "Drop_" + String(drop.get("id", ""))
-	root.position = Vector3(x, 0.0, z)
-	add_child(root)
-	var pivot := Node3D.new()
-	pivot.position = Vector3(0.0, 0.88, 0.0)
-	root.add_child(pivot)
-	var model: Node3D = _instance_asset(String(definition.get("asset", "")))
-	if model != null:
-		model.scale = Vector3.ONE * (0.58 if rarity == "epic" else (0.52 if rarity == "rare" else 0.46))
-		model.rotation_degrees = Vector3(0.0, 0.0, 26.0)
-		pivot.add_child(model)
-	else:
-		var fallback := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.12, 1.0, 0.12)
-		fallback.mesh = box
-		pivot.add_child(fallback)
-	var ring_mat := ShaderMaterial.new()
-	ring_mat.shader = RING_SHADER
-	ring_mat.set_shader_parameter("tint", tint)
-	ring_mat.set_shader_parameter("radius", 0.38)
-	ring_mat.set_shader_parameter("width", 0.06 if rarity == "epic" else (0.05 if rarity == "rare" else 0.04))
-	ring_mat.set_shader_parameter("pulse", 0.0)
-	ring_mat.set_shader_parameter("fill", 0.28 if rarity == "epic" else (0.22 if rarity == "rare" else 0.10))
-	ring_mat.set_shader_parameter("opacity", 0.95)
-	var ring := MeshInstance3D.new()
-	ring.mesh = _ring_mesh
-	ring.material_override = ring_mat
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ring.position = Vector3(0.0, 0.072, 0.0)
-	ring.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
-	var ring_scale := 1.38 if rarity == "epic" else (1.18 if rarity == "rare" else 0.88)
-	ring.scale = Vector3(ring_scale, ring_scale, ring_scale)
-	root.add_child(ring)
-	var beam: Node3D = null
-	var beam_life := 1.6 if rarity == "epic" else (1.35 if rarity == "rare" else 0.75)
-	var beam_scale := 2.0 if rarity == "epic" else (1.6 if rarity == "rare" else 1.0)
-	if entries.has("asset.feedback_pickup"):
-		beam = _instance_asset("asset.feedback_pickup")
-		if beam != null:
-			beam.position = Vector3(0.0, 0.02, 0.0)
-			beam.scale = Vector3.ONE * (beam_scale * 0.65)
-			root.add_child(beam)
-	for child in root.find_children("*", "MeshInstance3D", true, false):
-		(child as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if beam != null:
-		# The light pillar reveals the drop first; the weapon settles in after it fades.
-		pivot.visible = false
-		ring.visible = false
-	return {
-		"node": root, "pivot": pivot, "model": model, "ring": ring, "ring_mat": ring_mat,
-		"beam": beam, "beam_life": beam_life, "beam_scale": beam_scale,
-		"item": item_id, "rarity": rarity, "owner": String(drop.get("owner", "")),
-		"x": x, "z": z, "age": 0.0, "phase": float(drops.size()) * 1.7,
-	}
-
-
-func _sync_drops() -> void:
-	var active: Dictionary = connection.drops
-	for id: String in drops.keys():
-		if not active.has(id):
-			var node: Node3D = drops[id].get("node")
-			if node != null and is_instance_valid(node):
-				node.queue_free()
-			drops.erase(id)
-	for id: String in active:
-		var record: Dictionary = active[id]
-		if not drops.has(id):
-			var created := _spawn_drop_node(record)
-			if not created.is_empty():
-				drops[id] = created
-		else:
-			drops[id]["owner"] = String(record.get("owner", ""))
-			drops[id]["item"] = String(record.get("item", ""))
-
-
-func _animate_drops(delta: float) -> void:
-	for id: String in drops:
-		var entry: Dictionary = drops[id]
-		var age := float(entry["age"]) + delta
-		entry["age"] = age
-		var pivot: Node3D = entry["pivot"]
-		var ring: MeshInstance3D = entry["ring"]
-		var phase := float(entry["phase"])
-		var rarity := String(entry["rarity"])
-		var beam: Node3D = entry["beam"]
-		var beam_life := float(entry["beam_life"])
-		var revealed := beam == null or age >= beam_life
-		if pivot != null and is_instance_valid(pivot):
-			pivot.visible = revealed
-			if revealed:
-				pivot.position.y = 0.88 + sin(age * 2.5 + phase) * 0.075
-				pivot.rotation.y = age * (1.55 if rarity == "epic" else (1.35 if rarity == "rare" else 1.05))
-		if ring != null and is_instance_valid(ring):
-			ring.visible = revealed
-		if revealed:
-			var ring_mat: ShaderMaterial = entry["ring_mat"]
-			ring_mat.set_shader_parameter("pulse", fmod(age * 0.55 + phase * 0.1, 1.0))
-			ring_mat.set_shader_parameter("opacity", 0.84 + 0.12 * sin(age * 3.0 + phase))
-		if beam != null and is_instance_valid(beam):
-			if age >= beam_life:
-				if beam.visible:
-					beam.visible = false
-			else:
-				var base_scale := float(entry["beam_scale"])
-				var grow := smoothstep(0.0, 1.0, clampf(age / 0.16, 0.0, 1.0))
-				var fade := 1.0 - clampf((age - beam_life * 0.72) / (beam_life * 0.28), 0.0, 1.0)
-				beam.visible = true
-				var horizontal := base_scale * lerpf(0.55, 1.0, grow) * lerpf(1.0, 1.18, 1.0 - fade)
-				beam.scale = Vector3(horizontal, base_scale * lerpf(0.55, 1.0, grow) * lerpf(0.72, 1.0, fade), horizontal)
-
-
 func _spawn_ring(world_pos: Vector3, tint: Color, start_scale: float, end_scale: float,
 		life: float, with_pulse := true, fill := 0.0) -> void:
 	if not vfx_enabled or _ring_mesh == null:
@@ -2276,7 +2143,7 @@ func _handle_events() -> void:
 					hud.add_float(self_display + Vector3.UP * 2.5, "+%d 经验" % amount, Color("#f3cd7c"))
 			"loot":
 				if target == self_id:
-					_on_loot(point, String(event.get("item", "")))
+					audio.play("loot")
 			"pickup":
 				if source == self_id:
 					_on_pickup(point, String(event.get("item", "")), String(event.get("drop", "")),
@@ -3356,20 +3223,6 @@ func _item_tint(rarity: String) -> Color:
 	return RARE if rarity == "rare" else Color("#f3cd7c")
 
 
-func _on_loot(point: Vector3, item_id: String) -> void:
-	var definition := _item_def(item_id)
-	var rarity := String(definition.get("rarity", "common"))
-	var tint := _item_tint(rarity)
-	var name := String(definition.get("display_name", "武器"))
-	audio.play("loot")
-	if rarity == "epic":
-		hud.add_banner("烬冠遗物 · 史诗掉落", EPIC, 2.2)
-	elif rarity == "rare":
-		hud.add_banner("月脉回响 · 稀有掉落", RARE, 1.8)
-	else:
-		hud.add_float(point + Vector3.UP * 1.35, "掉落 · %s" % name, tint)
-
-
 func _on_pickup(point: Vector3, item_id: String, _drop_id: String, reason: String) -> void:
 	var definition := _item_def(item_id)
 	var rarity := String(definition.get("rarity", "common"))
@@ -3720,7 +3573,6 @@ func _process(delta: float) -> void:
 		_hitstop = maxf(0.0, _hitstop - delta)
 		motion_delta = delta * 0.05
 	_animate_entities(motion_delta)
-	_animate_drops(motion_delta)
 	_animate_portals()
 	_animate_waypoints()
 	_animate_fx(motion_delta)
@@ -4206,6 +4058,7 @@ func _update_hud(_delta: float) -> void:
 	hud.set_portals(portal_views)
 	var drop_views: Array[Dictionary] = []
 	var pickup_range := float(growth_def.get("pickup_range_m", 1.8))
+	var drops: Dictionary = connection.drops if online else {}
 	for id: String in drops:
 		var entry: Dictionary = drops[id]
 		var item_id := String(entry.get("item", ""))
@@ -4216,7 +4069,7 @@ func _update_hud(_delta: float) -> void:
 		var owner := String(entry.get("owner", ""))
 		drop_views.append({
 			"id": id, "item": item_id,
-			"name": String(definition.get("display_name", "武器")),
+			"name": String(definition.get("display_name", "物品")),
 			"rarity": String(definition.get("rarity", "common")),
 			"attack_bonus": int(definition.get("attack_bonus", 0)),
 			"world_pos": Vector3(drop_x, 0.0, drop_z),

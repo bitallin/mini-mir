@@ -708,7 +708,7 @@ func draw_header(bag, rects: Dictionary, scale: float) -> void:
             if icon_name.is_empty():
                 icon_name = "coin_gold" if currency_id == "gold" else "coin_moon"
             var coin_rect := Rect2(chip_rect.position + Vector2(4.0, 5.0) * scale, Vector2(16.0, 16.0) * scale)
-            if not bool(bag.call("_draw_badge_icon", bag, icon_name, coin_rect)):
+            if not UI.item_icon(bag, icon_name, coin_rect):
                 UI.glyph(bag, "diamond", coin_rect, UI.GOLD)
             UI.text(bag, bag.call("_fs", 8), chip_rect.position + Vector2(23.0, 11.0) * scale,
                 String(currency_def.get("display_name", currency_id)), UI.MUTED)
@@ -2142,7 +2142,7 @@ func _draw_fashion(bag, rects: Dictionary, scale: float) -> void:
             var rarity := String(def.get("rarity", "common"))
             var tint := UI.rarity_color(rarity)
             var icon_rect := Rect2(rect.position + Vector2(6.0, 5.0) * scale, Vector2(28.0, 28.0) * scale)
-            if not bool(bag.call("_draw_item_icon", bag, item_id, icon_rect)):
+            if not UI.item_icon(bag, item_id, icon_rect):
                 UI.glyph(bag, "shield", icon_rect, tint)
             UI.text(bag, bag.call("_fs", 10), rect.position + Vector2(40.0, 17.0) * scale,
                 String(def.get("display_name", item_id)), tint, HORIZONTAL_ALIGNMENT_LEFT, 190.0 * scale, true)

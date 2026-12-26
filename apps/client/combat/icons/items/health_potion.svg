@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f27a63"/><stop offset="0.45" stop-color="#a8323a"/><stop offset="1" stop-color="#4d161c"/></linearGradient><linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f27a63"/><stop offset="1" stop-color="#4d161c"/></linearGradient><radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff7a5c" stop-opacity="0.85"/><stop offset="1" stop-color="#ff7a5c" stop-opacity="0"/></radialGradient></defs>
+<circle cx="64" cy="76" r="46" fill="url(#g)"/>
+<polygon points="52.0,16.0 76.0,16.0 76.0,34.0 52.0,34.0" fill="#6b4a2f" stroke="140f12" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="48.0,32.0 80.0,32.0 80.0,44.0 48.0,44.0" fill="#d9b26a" stroke="140f12" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64.0" cy="76.0" r="34.0" fill="#4d161c" stroke="140f12" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64.0" cy="76.0" r="34.0" fill="#a8323a" stroke="140f12" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="64.0" cy="82.0" rx="27.0" ry="24.0" fill="#a8323a" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="64.0" cy="86.0" rx="25.0" ry="20.0" fill="#ff8f7a" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64.0" cy="76.0" r="34.0" fill="none" stroke="140f12" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M42,66 C46,54 56,48 68,48" fill="none" stroke="#f27a63" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="54.0" cy="74.0" r="5.0" fill="#f27a63" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="76.0" cy="88.0" r="4.0" fill="#f27a63" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64.0" cy="78.0" r="12.0" fill="none" stroke="#d9b26a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64,70 C58,78 58,84 62,86 C66,88 70,86 70,82 C70,78 66,74 64,70 Z" fill="#f27a63" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

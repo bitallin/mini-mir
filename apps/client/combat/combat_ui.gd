@@ -29,6 +29,23 @@ const BAG_ICON := preload("res://combat/icons/bag_icon.svg")
 
 static var _fonts: Dictionary = {}
 static var _boxes: Dictionary = {}
+static var _item_icons: Dictionary = {}
+
+
+static func item_texture(item_id: String) -> Texture2D:
+	var slug := item_id.trim_prefix("item.")
+	if not _item_icons.has(slug):
+		var path := "res://combat/icons/items/" + slug + ".svg"
+		_item_icons[slug] = load(path) if ResourceLoader.exists(path) else null
+	return _item_icons[slug] as Texture2D
+
+
+static func item_icon(canvas: CanvasItem, item_id: String, rect: Rect2, tint := Color.WHITE) -> bool:
+	var texture := item_texture(item_id)
+	if texture == null:
+		return false
+	canvas.draw_texture_rect(texture, rect, false, tint)
+	return true
 
 
 static func fonts() -> Dictionary:

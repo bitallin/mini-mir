@@ -14,8 +14,8 @@
 | `apps/server/combat.go`、`world.go`、`world_socket.go`、`postgres.go`、`migrations/003_growth.sql` | 攻击读取成长攻击力、击杀回调、`action` 的 `pickup`/`equip`/`discard`、`growth`/`drops`/事件字段、拾取检查点组合与事务写入、启动恢复、空世界暂停归属计时 |
 | `shared/schemas/item.schema.json`、`growth.schema.json`、`content/items/*.json`、`content/growth/ashroad_slice.json` | 两档武器与成长/掉落规则源数据 |
 | `tools/content_pipeline/build_maps.py`、`sync_runtime.py` | 校验 Schema/引用/数值关系/初始武器/首次掉落/权重并编译客户端公开与服务端权威视图；运行时音频白名单新增 `sfx.loot`/`sfx.pickup`/`sfx.levelup` |
-| `apps/client/combat/combat_stage.gd`、`combat_actor.gd`、`combat_audio.gd` | 掉落节点与光柱→悬浮武器/品质环揭示、拾取/升级环、按 `equipped` 切换角色武器模型、事件到浮字/横幅/音频、掉落视图 |
-| `apps/client/combat/combat_hud.gd`、`combat_bag.gd`、`combat_ui.gd`、`combat_ring.gdshader`、`combat/icons/*.svg` | 身份区（等级/经验条/攻击/武器）、掉落品质印与拾取按钮/命中测试、行囊模态面板（槽位/比较/穿戴/两步丢弃）、统一色板与 SVG 图标纹理、地面/拾取/升级环 shader |
+| `apps/client/combat/combat_stage.gd`、`combat_actor.gd`、`combat_audio.gd` | 拾取/升级环、按 `equipped` 切换角色武器模型、事件到浮字/横幅/音频、掉落视图 |
+| `apps/client/combat/combat_hud.gd`、`combat_bag.gd`、`combat_ui.gd`、`combat_ring.gdshader`、`combat/icons/*.svg` | 身份区（等级/经验条/攻击/武器）、掉落图标、名称与拾取按钮/命中测试、行囊模态面板（槽位/比较/穿戴/两步丢弃）、统一色板与 SVG 图标纹理、地面/拾取/升级环 shader |
 | `apps/client/networking/world_connection.gd`、`world/online_world.gd` | 严格解析 `growth`/`drops`/事件新字段；稳定 `request_id` 的拾取重发与超时清理；把 `growth` 公开配置传入舞台 |
 
 ## Data and config
@@ -32,25 +32,24 @@
 2. 拾取：`action:"pickup",drop_id,request_id` 入队；`growth.step` 每 Tick 至多启动一个请求。已有领取记录：若该请求仍在途（`pendingPickup`）则不提前发确认，仅在事务提交后发一次；已提交的同 `drop_id` 重发原 `pickup` 确认，不同则 `denied.request_conflict`；玩家已有待处理请求：同键忽略、异键 `denied.busy`。校验顺序为存活 → 掉落存在 → 1.8 m 距离 → 归属 → 行囊容量 → 物品存在，失败发 `denied` 并附原因。成功预留后若为内存模式立即确认；持久化模式等待检查点提交回调 `confirmPickup` 或失败回调 `rollbackPickup`。该角色更早在途检查点终态失败时同样释放预留并回滚，避免单个拾取槽阻塞整张地图；`pickup_claims` 约束冲突按终态拒绝，不进入重试循环。
 3. 装备/丢弃：`action:"equip"`/`"discard"` 携带行囊实例 ID；装备校验持有并广播 `equip`，已穿戴同件为幂等无操作；丢弃拒绝初始武器（`protected`）、已穿戴（`equipped`）与未持有（`not_owned`），成功后广播 `discard` 并移除实例。
 4. 快照与事件：`combat.players[]` 与位置玩家一一对应，每人带 `growth:{level,xp,xp_next,attack,equipped,bag:[{id,item}]}`；`combat.drops[]` 仅包含观察者 8 m 兴趣半径内 `{id,item,x,z,owner?}`；事件新增 `xp/loot/pickup/equip/discard/levelup`，字段扩展 `item/drop/request/reason/level`，`denied` 仅对当事人可见。单连接待发通道覆盖旧快照时，把旧快照尚未送达的事件合并进新快照，避免合并省流丢失确认或反馈。
-5. 客户端：`world_connection.gd` 严格校验成长/掉落字段（含 `alive` 与 `hp` 一致、`xp_next=0` 时 `xp=0`、未满级 `xp<xp_next`）并在重连后以新 `action_seq` 重发同一 `request_id`，收到匹配 `request` 的 `pickup`/`denied` 或 8 秒超时清理待确认状态。`combat_stage.gd` 按事件驱动音频、横幅、浮字与环；掉落节点先播放光柱（稀有 1.35 s/普通 0.75 s）再显示悬浮武器与品质环，全部关闭投影以控制绘制。`combat_hud.gd` 在行囊打开时隐藏战斗 HUD 并拦截移动/攻击输入，玩家倒地或离线时自动关闭行囊面板；固定攻击/摇杆控件优先于重叠的世界掉落命中区，倒地时不发送拾取请求；拾取优先选择范围内归属自己的最近掉落，否则回退到归属他人的掉落（由服务端拒绝并反馈）。`combat_bag.gd` 在快照切换选中槽位时重置两步丢弃确认，点按空槽位只播放取消音、不改变选中槽位；图标按物品品质选择，不硬编码物品 ID。
+5. 客户端：`world_connection.gd` 严格校验成长/掉落字段（含 `alive` 与 `hp` 一致、`xp_next=0` 时 `xp=0`、未满级 `xp<xp_next`）并在重连后以新 `action_seq` 重发同一 `request_id`，收到匹配 `request` 的 `pickup`/`denied` 或 8 秒超时清理待确认状态。`combat_stage.gd` 按事件驱动音频、横幅、浮字与环；地面物品从快照直接生成 HUD 视图，复用行囊图标。`combat_hud.gd` 在行囊打开时隐藏战斗 HUD 并拦截移动/攻击输入，玩家倒地或离线时自动关闭行囊面板；固定攻击/摇杆控件优先于重叠的世界掉落命中区，倒地时不发送拾取请求；拾取优先选择范围内归属自己的最近掉落，否则回退到归属他人的掉落（由服务端拒绝并反馈）。`combat_bag.gd` 在快照切换选中槽位时重置两步丢弃确认，点按空槽位只播放取消音、不改变选中槽位；图标按物品 ID 加载并缓存。
 
 ## Deviations from design
 
 - 设计稿的“首次引导奖励确保完成比较、拾取和穿戴”实现为首次击杀必掉稀有武器并需手动打开行囊穿戴，不做自动换装；这样可以观测换装前后伤害与模型差异。
-- 光柱为复用 `asset.feedback_pickup` 的有限时长揭示（稀有约 1.35 s），之后保留悬浮武器与贴地品质环，而不是持续光柱；稀有掉落用横幅+音效+光柱，不再叠加世界浮字，减少遮挡和绘制调用。
 - 行囊容量上限 6 同时写入 Schema 与 Go 校验；丢弃初始/已穿戴武器由服务端拒绝，客户端按钮置灰并二次确认非穿戴物品。
 - 归属到期后 `owner` 清空，任何玩家可拾取；击杀者离线不释放归属，归属倒计时在空世界暂停。
 
 ## Performance
 
-- 图标、品质印、身份徽记与行囊按钮改为预载 SVG 纹理；行囊面板按“平铺形状 → 分组纹理 → 按字体/字号排序文本”分阶段绘制，打开时隐藏战斗 HUD；有地面掉落时隐藏底部操作提示；掉落武器与品质环在光柱结束后才显示，掉落节点不投射阴影。掉落标签使用深色底牌与品质色描边提高怪物群中的可读性；升级与经验在同一快照到达时抑制 `+经验` 浮字，只保留升级浮字与横幅避免重叠；浮字遇到活动横幅时自动下移避让，多条浮字重叠时向上错开。命中/拾取/升级火花池改为单个 `MultiMeshInstance3D`（28 个实例一次绘制）。两档 960×540 软件渲染峰值绘制与帧时见 [成长评审](../../../reports/PHASE_4_GROWTH.md)，门禁断言标准 ≤180 draw calls/200k 图元、低档 ≤130/120k；Phase 3 战斗回归预算不变。
+- 图标、品质印、身份徽记与行囊按钮改为预载 SVG 纹理；行囊面板按“平铺形状 → 分组纹理 → 按字体/字号排序文本”分阶段绘制，打开时隐藏战斗 HUD；地面物品以 14 px 图标和带描边的名称显示，点击区域跟随避让后的标签；升级与经验在同一快照到达时抑制 `+经验` 浮字，只保留升级浮字与横幅避免重叠；浮字遇到活动横幅时自动下移避让，多条浮字重叠时向上错开。命中/拾取/升级火花池改为单个 `MultiMeshInstance3D`（28 个实例一次绘制）。两档 960×540 软件渲染峰值绘制与帧时见 [成长评审](../../../reports/PHASE_4_GROWTH.md)，门禁断言标准 ≤180 draw calls/200k 图元、低档 ≤130/120k；Phase 3 战斗回归预算不变。
 
 ## Known limits
 
 - 只有两件武器、单武器槽与 6 格行囊，没有强化/词条/交易/金币；掉落池为固定权重且随机源来自进程级 RNG，未做保底或防脸黑。
 - 拾取每实例同一时刻只处理一个在途检查点；其他玩家请求排队等待下一 Tick，高并发下可能短暂 `busy`。领取记录仅保留最近 16 条，更早请求键重放会按新请求校验（掉落已不存在则 `drop_gone`）。
 - 地面掉落与行囊以地图/角色 JSONB 保存，适合当前单实例与低并发；多实例地图、交易或大行囊需拆表与迁移。未提交的最多约一个检查点窗口的进度/掉落随进程崩溃回退到最后提交状态。
-- 无真机触控/帧时/发热与 5 位首次体验者数据；数值、光柱时长与音量为首轮候选，需外部评审调参。
+- 无真机触控/帧时/发热与 5 位首次体验者数据；数值与音量为首轮候选，需外部评审调参。
 
 ## Phase 6 补充：重复拾取确认显式标识（2026-12-21）
 

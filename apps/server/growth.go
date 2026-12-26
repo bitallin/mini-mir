@@ -950,7 +950,7 @@ func (g *growth) validateOwnedAffixes(item itemRules, affixes []ownedAffix, perf
 }
 
 func (g *growth) snapshotDrops(w *instance, viewer *player) []dropView {
-	radius := w.layout.InterestRadiusM
+	radius := w.snapshotRadius(viewer)
 	views := make([]dropView, 0, len(g.drops))
 	for _, drop := range g.drops {
 		if radius > 0 && math.Hypot(drop.X-viewer.X, drop.Z-viewer.Z) > radius {

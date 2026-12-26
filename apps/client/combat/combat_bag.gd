@@ -46,7 +46,6 @@ const GRID_ORIGIN := Vector2(513.0, 102.0)
 const MAX_CAPACITY := 400
 const CONFIRM_MS := 3000
 const TOAST_MS := 2400
-const ICON_ROOT := "res://combat/icons/items/"
 
 const SLOT_ORDER := [
 	"weapon", "helmet", "armor", "necklace", "bracelet_1", "bracelet_2",
@@ -148,7 +147,6 @@ var _preview_actor: Node3D
 var _preview_built := false
 var _preview_signature := ""
 var _preview_materials: Dictionary = {}
-var _icon_cache: Dictionary = {}
 var _set_totals: Dictionary = {}
 var _view_cache: Array[Dictionary] = []
 var _state_signature := ""
@@ -2255,41 +2253,6 @@ func _sync_preview(force := false) -> void:
 	_preview_actor.set_gear_assets(entries, gear_assets, false, _preview_materials)
 
 
-# --- icon textures -----------------------------------------------------------
-
-func _icon_texture(name: String) -> Texture2D:
-	if name.is_empty():
-		return null
-	if _icon_cache.has(name):
-		var cached: Variant = _icon_cache[name]
-		return cached as Texture2D
-	var path := ICON_ROOT + name + ".svg"
-	var texture: Texture2D = null
-	if ResourceLoader.exists(path):
-		var loaded: Resource = load(path)
-		if loaded is Texture2D:
-			texture = loaded as Texture2D
-	_icon_cache[name] = texture
-	return texture
-
-
-func _draw_item_icon(canvas: CanvasItem, item_id: String, rect: Rect2, tint := Color.WHITE) -> bool:
-	var slug := item_id.trim_prefix("item.")
-	var texture := _icon_texture(slug)
-	if texture == null:
-		return false
-	canvas.draw_texture_rect(texture, rect, false, tint)
-	return true
-
-
-func _draw_badge_icon(canvas: CanvasItem, name: String, rect: Rect2, tint := Color.WHITE) -> bool:
-	var texture := _icon_texture(name)
-	if texture == null:
-		return false
-	canvas.draw_texture_rect(texture, rect, false, tint)
-	return true
-
-
 # --- drawing -----------------------------------------------------------------
 
 func _wrap_width(text: String, max_units: int) -> Array[String]:
@@ -2569,7 +2532,7 @@ func _draw() -> void:
 		var icon_tint := Color.WHITE
 		if salvage_mode and not _can_batch_select(cell_entry) and not salvage_selection.has(String(cell_entry.get("id", ""))):
 			icon_tint = Color(1, 1, 1, 0.5)
-		if not _draw_item_icon(self, String(slot_def.get("id", cell_entry.get("item", ""))), icon_rect, icon_tint):
+		if not UI.item_icon(self, String(slot_def.get("id", cell_entry.get("item", ""))), icon_rect, icon_tint):
 			UI.glyph(self, _fallback_glyph(slot_def), icon_rect.grow(-2.0 * scale), UI.alpha(UI.rarity_color(rarity), icon_tint.a))
 		_draw_cell_badges(cell_entry, slot_def, slot_rect, scale)
 
@@ -2581,7 +2544,7 @@ func _draw() -> void:
 		var row_icon := Rect2(row.position + Vector2(4.0, 4.0) * scale, Vector2(22.0, 22.0) * scale)
 		if not slot_entry.is_empty():
 			var rarity := String(slot_def.get("rarity", "common"))
-			if not _draw_item_icon(self, String(slot_def.get("id", slot_entry.get("item", ""))), row_icon):
+			if not UI.item_icon(self, String(slot_def.get("id", slot_entry.get("item", ""))), row_icon):
 				UI.glyph(self, _fallback_glyph(slot_def), row_icon, UI.rarity_color(rarity))
 			UI.text(self, _fs(8), Vector2(row.position.x + 30.0 * scale, row.position.y + 11.0 * scale), _slot_label(slot_key), UI.MUTED)
 			UI.text(self, _fs(10), Vector2(row.position.x + 30.0 * scale, row.position.y + 24.0 * scale), String(slot_def.get("display_name", "")), UI.rarity_color(rarity), HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 62.0 * scale, true)
@@ -2605,7 +2568,7 @@ func _draw() -> void:
 		var detail_rarity := String(definition.get("rarity", "common"))
 		UI.plate(self, detail_icon_rect, UI.rarity_fill(detail_rarity), UI.alpha(UI.rarity_color(detail_rarity), 0.85), 5, 1, false)
 		var detail_inner := detail_icon_rect.grow(-3.0 * scale)
-		if not _draw_item_icon(self, String(definition.get("id", entry.get("item", ""))), detail_inner):
+		if not UI.item_icon(self, String(definition.get("id", entry.get("item", ""))), detail_inner):
 			UI.glyph(self, _fallback_glyph(definition), detail_inner, UI.rarity_color(detail_rarity))
 	else:
 		UI.plate(self, detail_icon_rect, Color("#14151b"), Color("#343038"), 5, 1, false)
@@ -2798,9 +2761,9 @@ func _draw_cell_badges(entry: Dictionary, def: Dictionary, rect: Rect2, scale: f
 		var seal_center := rect.position + Vector2(rect.size.x - (18.0 if locked else 8.0) * scale, 8.0 * scale)
 		UI.quality_seal(self, seal_center, 5.0 * scale, rarity)
 	if locked:
-		_draw_badge_icon(self, "badge_lock", Rect2(rect.position + Vector2(rect.size.x - 13.0 * scale, 2.0 * scale), Vector2(11.0, 11.0) * scale), UI.GOLD)
+		UI.item_icon(self, "badge_lock", Rect2(rect.position + Vector2(rect.size.x - 13.0 * scale, 2.0 * scale), Vector2(11.0, 11.0) * scale), UI.GOLD)
 	if _is_equipment(def) and bool(_enhance_status(entry).get("ok", false)):
-		_draw_badge_icon(self, "badge_upgrade", Rect2(rect.position + Vector2(2.0 * scale, rect.size.y - 13.0 * scale), Vector2(11.0, 11.0) * scale), UI.GOLD)
+		UI.item_icon(self, "badge_upgrade", Rect2(rect.position + Vector2(2.0 * scale, rect.size.y - 13.0 * scale), Vector2(11.0, 11.0) * scale), UI.GOLD)
 	var enhance := _entry_enhance(entry)
 	if enhance > 0:
 		UI.text(self, _fs(9), Vector2(rect.position.x + 2.0 * scale, rect.end.y - 3.0 * scale), "+%d" % enhance, UI.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 4.0 * scale, true, 2)

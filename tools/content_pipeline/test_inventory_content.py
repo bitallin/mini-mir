@@ -27,14 +27,13 @@ class InventoryContentTests(unittest.TestCase):
             path = REPO / "content/items" / f"{slug}.json"
             self.assertTrue(path.is_file(), f"missing generated item {slug}")
             self.assertEqual(json.loads(path.read_text(encoding="utf-8")), record)
-        equipment = {
+        inventory = {
             item_id.removeprefix("item."): record
             for item_id, record in self.items.items()
-            if record.get("kind", "equipment") == "equipment"
+            if "travel" not in record.get("use", {})
         }
-        expected_icons = item_icons.all_icons(equipment)
-        self.assertEqual(len(equipment), 40)
-        self.assertEqual(len(expected_icons), 50)
+        expected_icons = item_icons.all_icons(inventory)
+        self.assertEqual(len(expected_icons), len(inventory) + len(item_icons.UI_ICONS))
         icon_dir = REPO / "apps/client/combat/icons/items"
         for name, svg in expected_icons.items():
             path = icon_dir / name

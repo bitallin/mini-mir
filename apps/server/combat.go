@@ -2059,7 +2059,7 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 			}
 		}
 	}
-	radius := w.layout.InterestRadiusM
+	radius := w.snapshotRadius(viewer)
 	for _, m := range c.monsters {
 		if radius > 0 && math.Hypot(m.x-viewer.X, m.z-viewer.Z) > radius {
 			continue

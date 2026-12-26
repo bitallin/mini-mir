@@ -24,6 +24,9 @@ func _initialize() -> void:
 			notch = "left"
 		elif option == "--notch-right":
 			notch = "right"
+	# The headless display driver can keep a square viewport despite --resolution.
+	root.size = Vector2i(size)
+	await process_frame
 	var bundle: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MAPS))
 	var record: Dictionary = bundle["maps"][MAP_ID]
 	canvas = CanvasLayer.new()
@@ -42,6 +45,7 @@ func _initialize() -> void:
 	await process_frame
 	_check_layout()
 	await _check_interaction()
+	_check_world_labels()
 	await _check_targeting()
 	await _check_growth_interaction()
 	await _check_equipment_panel_extras()
@@ -310,6 +314,53 @@ func _check_interaction() -> void:
 		_fail("offline transition did not reset HUD inputs")
 	if hud.status_text != "重新连接中…":
 		_fail("offline status text was not retained")
+
+
+func _check_world_labels() -> void:
+	hud.set_online(true)
+	hud.set_crowd_count(32)
+	hud.set_self_state({"id": "self", "hp": 120, "max_hp": 120, "alive": true},
+		18, 60, Vector2(0, 19), Vector2.RIGHT, false)
+	# Frame a group 30 m from the player, beyond every old label cutoff.
+	var center := Vector3(-30, 0, 19)
+	var actor := {"world_pos": center, "height_m": 1.6, "hp": 100, "max_hp": 100, "name": "守夜人"}
+	var actors: Array[Dictionary] = [actor]
+	var monsters: Array[Dictionary] = [actor, {"world_pos": center, "hp": 0},
+		{"world_pos": Vector3(100, 0, 19), "hp": 100}]
+	hud.set_npcs(actors)
+	hud.set_portals(actors)
+	hud.set_entities(monsters, actors)
+	var drops: Array[Dictionary] = []
+	for i in 8:
+		drops.append({"id": str(i), "name": "失落月脊", "item": "item.lost_moonspine",
+			"world_pos": center, "distance": 30.0, "owned_by_self": i % 2 == 0})
+	drops.append({"id": "offscreen", "world_pos": Vector3(100, 0, 19)})
+	hud.set_drops(drops)
+	var area: Rect2 = hud.layout_rects()["area"]
+	var labels: Array = hud.call("_layout_world_labels", area)
+	_check(hud.label_stats["by_kind"] == {"npc": 1, "portal": 1, "remote": 1, "monster": 1, "drop": 8},
+		"on-screen names were lost, or off-screen/dead targets included: %s" % [hud.label_stats])
+	for entry: Dictionary in labels:
+		var rect: Rect2 = entry["rect"]
+		_check(area.encloses(rect), "label escaped safe area")
+		if entry["kind"] == "drop":
+			_check(entry["label"] == "失落月脊" and rect.size.y <= 16.0, "expected only a small icon and item name")
+			_check(hud.drop_at(rect.get_center()) == entry["view"]["id"], "stacked labels lost their own tap targets")
+	_check(not hud.call("_pickup_button_active"), "distant visible loot became pickup-ready")
+	if notch != "none":
+		var edge := Vector2(2 if notch == "left" else size.x - 2, 280)
+		drops[0]["world_pos"] = hud.camera.project_position(edge, 25.0)
+		hud.call("_layout_world_labels", area)
+		_check(area.has_point(hud.drop_anchor(drops[0])), "screen-edge loot should shift inside the safe area")
+	# The head may leave the screen a few frames before the body.
+	actor["world_pos"] = hud.camera.project_position(Vector2(area.get_center().x, 3), 25.0)
+	_check(hud.call("_body_anchor", actor, area, 0.2) != Vector2.INF, "partly visible actor lost its label")
+	hud.set_crowd_count(0)
+	var empty: Array[Dictionary] = []
+	hud.set_npcs(empty)
+	hud.set_portals(empty)
+	hud.set_entities(empty, empty)
+	hud.set_drops(empty)
 
 
 func _check_targeting() -> void:
@@ -588,12 +639,13 @@ func _check_growth_interaction() -> void:
 	var projected: Vector3 = hud.camera.project_position(attack_center, 5.0)
 	var button_drop := drop_view.duplicate(true)
 	button_drop["id"] = "drop.9"
-	button_drop["world_pos"] = projected - Vector3.UP * 1.45
+	button_drop["world_pos"] = projected
 	var button_views: Array[Dictionary] = [button_drop]
 	hud.set_drops(button_views)
 	await process_frame
-	if hud.drop_at(attack_center) != "drop.9":
-		_fail("could not place a drop badge over the attack button for the priority check")
+	var shifted_drop: Vector2 = hud.drop_anchor(button_drop)
+	_check(hud.drop_at(shifted_drop) == "drop.9" and not hud.layout_rects()["attack"].has_point(shifted_drop),
+		"drop badge must move out from under the attack button and remain tappable")
 	var presses: int = int(hud.attack_press_count)
 	_tap(attack_center, 57)
 	await process_frame

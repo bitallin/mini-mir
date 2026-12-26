@@ -8,6 +8,7 @@ extends SceneTree
 #   reconnect one player loses TCP mid-encounter and resumes from the same world
 #   visual    windowed evidence capture and frame-time sampling
 
+const UI := preload("res://combat/combat_ui.gd")
 const WORLD := preload("res://world/online_world.tscn")
 const AZIMUTH_DEG := 35.0
 const RETURN_ANCHOR := Vector2(-32.0, 20.5)
@@ -806,7 +807,7 @@ func _run_duo() -> void:
 	var file := FileAccess.open(ready_file, FileAccess.WRITE)
 	file.store_string(self_id)
 	file.close()
-	_check(await _wait_until(func() -> bool: return FileAccess.file_exists(other_file), 15000), "other player never became ready")
+	_check(await _wait_until(func() -> bool: return _peer_ready(other_file), 15000), "other player never became ready")
 	var other_id := FileAccess.get_file_as_string(other_file).strip_edges()
 	notes["other_id"] = other_id
 	await _wait_until(func() -> bool: return link.positions.has(other_id), 5000)
@@ -1204,9 +1205,17 @@ func _hud_drop_view(drop_id: String) -> Dictionary:
 	return {}
 
 
+func _drop_label_visible(drop_id: String) -> bool:
+	var view := _hud_drop_view(drop_id)
+	if view.is_empty() or UI.item_texture(String(view.get("item", ""))) == null:
+		return false
+	var rects: Dictionary = hud.get("_drop_label_rects")
+	return rects.has(drop_id) and hud.drop_at(rects[drop_id].get_center()) == drop_id
+
+
 func _wait_drop_ready(drop_id: String, timeout_ms := 3000) -> bool:
 	return await _wait_until(func() -> bool:
-		return link.drops.has(drop_id) and stage.drops.has(drop_id) and not _hud_drop_view(drop_id).is_empty()
+		return link.drops.has(drop_id) and not _hud_drop_view(drop_id).is_empty()
 	, timeout_ms)
 
 
@@ -1466,8 +1475,6 @@ func _run_growth() -> void:
 	var first_drop_id := ""
 	var first_loot_event: Dictionary = {}
 	var first_death_event: Dictionary = {}
-	var beam_visible_at_loot := false
-	var loot_banner_seen := false
 	for index in 3:
 		if not _self_alive():
 			break
@@ -1503,21 +1510,17 @@ func _run_growth() -> void:
 			first_drop_id = String(loot.get("drop", ""))
 			_check(first_drop_id != "" and String(loot.get("item", "")) == "item.lost_moonspine",
 				"first drop was not the guaranteed lost_moonspine: %s" % [loot])
-			_check(await _wait_drop_ready(first_drop_id, 2000), "first drop did not appear in snapshot/stage/HUD")
+			_check(await _wait_drop_ready(first_drop_id, 2000), "first drop did not appear in snapshot/HUD")
 			await process_frame
-			if stage.drops.has(first_drop_id):
-				var entry: Dictionary = stage.drops[first_drop_id]
-				var beam: Node3D = entry.get("beam")
-				beam_visible_at_loot = beam != null and is_instance_valid(beam) and beam.visible
-				_check(String(entry.get("rarity", "")) == "rare", "first drop node is not rare")
-			_check(beam_visible_at_loot, "feedback_pickup light pillar was not visible on drop spawn")
+			var drop_view := _hud_drop_view(first_drop_id)
+			_check(drop_view.get("rarity") == "rare" and drop_view.get("name") == "失落月脊", "first drop name/rarity mismatch")
+			var label_visible := _drop_label_visible(first_drop_id)
+			_check(label_visible, "first drop name and icon missing")
 			_check(_history_has("loot"), "loot audio cue did not play")
-			loot_banner_seen = _banner_count() > 0
-			_check(loot_banner_seen, "rare loot banner is missing")
 			notes["loot"] = {
 				"drop_id": first_drop_id, "item": String(loot.get("item", "")),
 				"kill_to_loot_ms": int(loot.get("arrival_ms", 0)) - int(first_death_event.get("arrival_ms", 0)),
-				"beam_visible": beam_visible_at_loot, "banner_seen": loot_banner_seen,
+				"label_visible": label_visible,
 				"loot_audio": _history_has("loot"),
 				"hud_drop_in_range": bool(_hud_drop_view(first_drop_id).get("in_range", false)),
 			}
@@ -1579,7 +1582,7 @@ func _run_growth() -> void:
 		_check(String(pickup.get("request", "")) != "", "pickup confirmation is missing its request id")
 	await process_frame
 	await process_frame
-	_check(not link.drops.has(first_drop_id) and not stage.drops.has(first_drop_id), "picked drop is still rendered")
+	_check(not link.drops.has(first_drop_id) and _hud_drop_view(first_drop_id).is_empty(), "picked drop is still rendered")
 	_check(_bag_ids() == ["starter", first_drop_id], "bag does not contain the picked instance: %s" % [_bag_ids()])
 	_check(_history_has("pickup"), "pickup audio cue did not play")
 	_check(_floater_has("获得 · 失落月脊"), "pickup float text is missing")
@@ -1588,7 +1591,7 @@ func _run_growth() -> void:
 		"request_id": String(pickup.get("request", "")),
 		"item": String(pickup.get("item", "")),
 		"bag_size": _bag_ids().size(),
-		"drop_removed": not link.drops.has(first_drop_id) and not stage.drops.has(first_drop_id),
+		"drop_removed": not link.drops.has(first_drop_id) and _hud_drop_view(first_drop_id).is_empty(),
 		"pickup_audio": _history_has("pickup"),
 		"float_seen": _floater_has("获得 · 失落月脊"),
 		"confirmations": _count_events("pickup", pickup_from, self_id),
@@ -1737,6 +1740,11 @@ func _run_growth() -> void:
 	notes["audio_history"] = stage.audio.history.duplicate()
 
 
+func _peer_ready(path: String) -> bool:
+	# The flag exists as soon as the writer opens it, before the ID is flushed.
+	return FileAccess.file_exists(path) and not FileAccess.get_file_as_string(path).strip_edges().is_empty()
+
+
 func _run_growth_duo() -> void:
 	var other := "b" if role == "a" else "a"
 	var ready_file := shared_dir.path_join("g-ready-%s.flag" % role)
@@ -1746,7 +1754,7 @@ func _run_growth_duo() -> void:
 	var file := FileAccess.open(ready_file, FileAccess.WRITE)
 	file.store_string(self_id)
 	file.close()
-	_check(await _wait_until(func() -> bool: return FileAccess.file_exists(other_file), 15000),
+	_check(await _wait_until(func() -> bool: return _peer_ready(other_file), 15000),
 		"growth duo %s: teammate never became ready" % role)
 	var other_id := FileAccess.get_file_as_string(other_file).strip_edges()
 	notes["other_id"] = other_id
@@ -1813,7 +1821,7 @@ func _run_growth_duo() -> void:
 		_check(await _wait_until(func() -> bool: return FileAccess.file_exists(other_picked), 8000),
 			"growth duo %s: owner never picked up the drop" % role)
 		_check(await _wait_until(func() -> bool:
-			return not link.drops.has(drop_id) and not stage.drops.has(drop_id)
+			return not link.drops.has(drop_id) and _hud_drop_view(drop_id).is_empty()
 		, 2500), "growth duo %s: drop was not removed after owner pickup" % role)
 		var gone_from := _events.size()
 		link.request_pickup(drop_id)
@@ -1917,7 +1925,7 @@ func _run_growth_retry() -> void:
 			drop_count += 1
 	_check(bag.size() == 2 and drop_count == 1, "retry duplicated or lost the item: %s" % [bag])
 	_check(not link.pickup_pending, "pickup pending flag stayed set after confirmation")
-	_check(not link.drops.has(drop_id) and not stage.drops.has(drop_id), "retried drop is still present")
+	_check(not link.drops.has(drop_id) and _hud_drop_view(drop_id).is_empty(), "retried drop is still present")
 	if not pickup.is_empty():
 		_check(String(pickup.get("request", "")) == request_id, "confirmation request id differs from the retried request")
 	notes["retry"] = {
@@ -1951,14 +1959,10 @@ func _run_growth_visual() -> void:
 	var drop_id := String(loot.get("drop", ""))
 	_check(drop_id != "" and await _wait_drop_ready(drop_id, 2000), "growth visual drop missing")
 	await _sleep_ms(140)
-	var beam_visible := false
-	if stage.drops.has(drop_id):
-		var beam: Node3D = stage.drops[drop_id].get("beam")
-		beam_visible = beam != null and is_instance_valid(beam) and beam.visible
-	notes["beam_visible"] = beam_visible
+	notes["label_visible"] = _drop_label_visible(drop_id)
 	timeline["loot"] = Time.get_ticks_msec()
-	_check(beam_visible, "loot light pillar is not visible for capture")
-	var shot := "01_loot_beam"
+	_check(notes["label_visible"], "loot label is not visible for capture")
+	var shot := "01_loot_label"
 	if await _capture(shot):
 		(notes["shots"] as Array).append(shot)
 	var prep_kills := 0

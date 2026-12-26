@@ -678,21 +678,35 @@ func buildInterestGrid(positions []position, cell float64) map[gridCell][]positi
 	return grid
 }
 
-// visible returns the viewer and players inside the map's interest radius.
-// Grid cells are one radius wide, so every point in range lies in the 3x3 neighborhood.
+// At map edges the camera moves inward to keep terrain in frame. Bound
+// that displacement by the distance to the inset map rectangle and the
+// camera's 24% hero safe margin (combat_camera.gd). Keep the normal AOI in
+// the interior and never enlarge interaction or auto-combat ranges.
+func (w *instance) snapshotRadius(viewer *player) float64 {
+	r := w.layout.InterestRadiusM
+	if r <= 0 || w.combat == nil {
+		return r
+	}
+	const heroSafeFraction = 0.24
+	dx := max(0, math.Abs(viewer.X)+r-w.layout.Bounds[0]/2)
+	dz := max(0, math.Abs(viewer.Z)+r-w.layout.Bounds[1]/2)
+	return r + min(math.Hypot(dx, dz), (1-2*heroSafeFraction)*r)
+}
+
+// The shared grid uses the base cell size even when a viewer needs extra cells.
 func (w *instance) visible(player *player, positions []position, grid map[gridCell][]position) []position {
-	radius := w.layout.InterestRadiusM
-	if radius <= 0 || len(positions) == 0 {
+	cell := w.layout.InterestRadiusM
+	if cell <= 0 || len(positions) == 0 {
 		return positions
 	}
 	if grid == nil {
-		grid = buildInterestGrid(positions, radius)
+		grid = buildInterestGrid(positions, cell)
 	}
-	cellX := int(math.Floor(player.X / radius))
-	cellZ := int(math.Floor(player.Z / radius))
-	subset := make([]position, 0, len(grid[gridCell{cellX, cellZ}]))
-	for x := cellX - 1; x <= cellX+1; x++ {
-		for z := cellZ - 1; z <= cellZ+1; z++ {
+	radius := w.snapshotRadius(player)
+	index := func(v float64) int { return int(math.Floor(v / cell)) }
+	subset := make([]position, 0, len(grid[gridCell{index(player.X), index(player.Z)}]))
+	for x := index(player.X - radius); x <= index(player.X+radius); x++ {
+		for z := index(player.Z - radius); z <= index(player.Z+radius); z++ {
 			for _, point := range grid[gridCell{x, z}] {
 				if point.ID == player.ID || math.Hypot(point.X-player.X, point.Z-player.Z) <= radius {
 					subset = append(subset, point)

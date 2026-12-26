@@ -68,3 +68,26 @@ func TestInterestScopesPlayersMonstersDropsAndEvents(t *testing.T) {
 	_ = idA
 	_ = idB
 }
+
+func TestMapEdgeCameraInterest(t *testing.T) {
+	layout := testCombatLayout([]spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: -17}})
+	layout.Bounds = [2]float64{96, 72}
+	layout.Growth = testGrowthProfile()
+	w := newInstance(layout)
+	h := &combatHarness{t: t, world: w, now: time.Now()}
+	viewer, _, _ := h.join()
+	peer, _, _ := h.join()
+	// Two cells apart, 24 m away along the map's inward axis.
+	h.place(viewer, -41, 0)
+	h.place(peer, -17, 0)
+	w.growth.drops = []*groundDrop{{dropState{ID: "item.1", X: -17}}}
+	edge := w.snapshotFor(w.players[viewer])
+	if len(edge.Players) != 2 || len(edge.Combat.Monsters) != 1 || len(edge.Combat.Drops) != 1 {
+		t.Fatalf("edge camera lost a visible target: %+v %+v", edge.Players, edge.Combat)
+	}
+	h.place(viewer, 7, 0)
+	center := w.snapshotFor(w.players[viewer])
+	if len(center.Players) != 1 || len(center.Combat.Monsters) != 0 || len(center.Combat.Drops) != 0 {
+		t.Fatal("interior camera should retain the map's normal interest radius")
+	}
+}

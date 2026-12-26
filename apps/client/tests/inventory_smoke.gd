@@ -1660,7 +1660,7 @@ func _hud_drop_view(drop_id: String) -> Dictionary:
 
 func _wait_drop_ready(drop_id: String, timeout_ms := 3000) -> bool:
 	return await _wait_until(func() -> bool:
-		return link.drops.has(drop_id) and stage.drops.has(drop_id) and not _hud_drop_view(drop_id).is_empty()
+		return link.drops.has(drop_id) and not _hud_drop_view(drop_id).is_empty()
 	, timeout_ms)
 
 

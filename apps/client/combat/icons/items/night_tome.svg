@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c7d1e8"/><stop offset="0.45" stop-color="#7b86a8"/><stop offset="1" stop-color="#3d4560"/></linearGradient><linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7d1e8"/><stop offset="1" stop-color="#3d4560"/></linearGradient><radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#b48cff" stop-opacity="0.85"/><stop offset="1" stop-color="#b48cff" stop-opacity="0"/></radialGradient></defs>
+<circle cx="64" cy="64" r="55" fill="none" stroke="#82cdff" stroke-width="2" opacity="0.28"/>
+<circle cx="64" cy="66" r="46" fill="url(#g)"/>
+<polygon points="26.0,22.0 92.0,14.0 106.0,30.0 104.0,102.0 38.0,110.0 22.0,94.0" fill="#3d4560" stroke="140f12" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="30.0,26.0 90.0,18.0 100.0,32.0 98.0,96.0 40.0,104.0 26.0,92.0" fill="#7b86a8" stroke="140f12" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="40.0,28.0 88.0,22.0 94.0,34.0 92.0,94.0 44.0,100.0 34.0,90.0" fill="#59627f" stroke="140f12" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="76.0" y1="24.0" x2="82.0" y2="94.0" stroke="#d6c38a" stroke-width="6" stroke-linecap="round"/>
+<polygon points="22.0,94.0 38.0,102.0 38.0,110.0 22.0,102.0" fill="#d6c38a" stroke="140f12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="44.0,44.0 68.0,42.0 70.0,76.0 46.0,78.0" fill="#3d4560" stroke="140f12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M62,50 C52,50 46,58 48,66 C50,72 58,74 66,70 C58,70 54,66 54,60 C54,56 58,52 62,50 Z" fill="#b48cff" stroke="140f12" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="30.0" y1="34.0" x2="30.0" y2="86.0" stroke="#c7d1e8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="82.0" cy="76.0" r="3.5" fill="#b48cff" stroke="140f12" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

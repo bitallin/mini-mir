@@ -3,7 +3,7 @@
 Scenarios share one installed client build and freshly launched servers:
 
 * hud       growth HUD/bag layout and input matrix across aspect and notch cases
-* solo      kill, loot beam, too_far denial, atomic pickup, bag compare/equip,
+* solo      kill, loot label, too_far denial, atomic pickup, bag compare/equip,
             weapon damage difference, discard denials, respawn kill and level-up
 * duo       two clients share a kill; ownership denial, owner pickup, drop_gone
 * retry     a proxy drops the confirmation of a committed pickup, the client
@@ -192,10 +192,10 @@ def validate_solo(result: dict) -> dict:
             "solo: initial growth state unexpected")
     require(initial.get("weapon_asset") == "asset.moss_iron_spear", "solo: starter weapon mesh missing")
     loot = notes.get("loot", {})
-    require(loot.get("item") == "item.lost_moonspine" and loot.get("beam_visible") is True,
-            "solo: first drop did not reveal the lost_moonspine light pillar")
-    require(loot.get("loot_audio") is True and loot.get("banner_seen") is True,
-            "solo: loot audiovisual feedback incomplete")
+    require(loot.get("item") == "item.lost_moonspine" and loot.get("label_visible") is True,
+            "solo: first drop did not reveal the lost_moonspine label")
+    require(loot.get("loot_audio") is True,
+            "solo: loot audio missing")
     require(loot.get("kill_to_loot_ms", -1) >= 0, "solo: kill-to-loot timing missing")
     too_far = notes.get("too_far", {})
     require(too_far.get("reason") == "too_far" and too_far.get("drop_kept") is True
@@ -662,9 +662,9 @@ async def scenario_visual(args, output: Path) -> dict:
                         f"visual-{label}: {name} is {width}x{height}, expected 960x540")
                 images.append({"name": name, "bytes": path.stat().st_size, "size": [width, height]})
             names = [image["name"] for image in images]
-            for required in ("01_loot_beam", "02_bag_compare", "03_equipped_world", "04_level_up"):
+            for required in ("01_loot_label", "02_bag_compare", "03_equipped_world", "04_level_up"):
                 require(required in names, f"visual-{label}: missing shot {required}")
-            require(notes.get("beam_visible") is True, f"visual-{label}: loot light pillar was not visible")
+            require(notes.get("label_visible") is True, f"visual-{label}: loot label was not visible")
             require(notes.get("bag_open") is True, f"visual-{label}: bag panel was not open for capture")
             require(notes.get("ring_seen") is True and notes.get("banner_seen") is True,
                     f"visual-{label}: level-up effects were not visible")
@@ -689,7 +689,7 @@ async def scenario_visual(args, output: Path) -> dict:
                 "draw_calls": notes.get("draw_calls"), "primitives": notes.get("primitives"),
                 "objects": notes.get("objects"), "peak_draw_calls": peak_draw_calls,
                 "peak_primitives": peak_primitives, "peak_objects": notes.get("peak_objects"),
-                "beam_visible": notes.get("beam_visible"), "bag_open": notes.get("bag_open"),
+                "label_visible": notes.get("label_visible"), "bag_open": notes.get("bag_open"),
                 "ring_seen": notes.get("ring_seen"), "banner_seen": notes.get("banner_seen"),
                 "growth_final": notes.get("growth_final"),
                 "audio_cues": notes.get("audio_history", []),

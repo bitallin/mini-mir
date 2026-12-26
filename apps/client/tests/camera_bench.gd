@@ -406,7 +406,7 @@ func _sample_and_capture(label: String) -> void:
 		"players": stage.players.size(), "monsters": stage.monsters.size(),
 		"total": stage.players.size() + stage.monsters.size(),
 		"npcs": (stage.get("_npc_nodes") as Dictionary).size(),
-		"drops": stage.drops.size(),
+		"drops": hud.drop_views.size(),
 	}
 
 
