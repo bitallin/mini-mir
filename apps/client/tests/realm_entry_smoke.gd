@@ -82,7 +82,8 @@ func _initialize() -> void:
 		errors.append("invalid password did not stay on the auth panel with feedback")
 	page.password.text = "nightfall1"
 	page.login_button.pressed.emit()
-	var deadline := Time.get_ticks_msec() + 6000
+	# Windows loopback connection-refused can take a few seconds; AccountClient times out at 8 s.
+	var deadline := Time.get_ticks_msec() + 12000
 	while page.busy and Time.get_ticks_msec() < deadline:
 		await process_frame
 	if page.busy:

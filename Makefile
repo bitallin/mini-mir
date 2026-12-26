@@ -1,7 +1,8 @@
 GODOT_BIN ?= godot
 BLENDER_BIN ?= blender
 GO_BIN ?= go
-PYTHON_BIN ?= .venv/bin/python
+PYTHON_BIN ?= $(if $(wildcard .venv/Scripts/python.exe),.venv/Scripts/python.exe,.venv/bin/python)
+EXE := $(if $(filter Windows_NT,$(OS)),.exe,)
 RENDERER ?= gl_compatibility
 OUT ?= build
 SERVER_ADDR ?= 127.0.0.1:8080
@@ -17,17 +18,17 @@ PHASE8_ARGS ?=
 WEAK_NETWORK_ARGS ?=
 WORLD_LOAD_ARGS ?=
 WORLD_LOAD_POSTGRES_ARGS ?=
-WORLDLOAD := $(abspath $(OUT)/bin/worldload)
-PHASE7PROBE := $(abspath $(OUT)/bin/phase7probe)
-CONTINENTPROBE := $(abspath $(OUT)/bin/continentprobe)
+WORLDLOAD := $(abspath $(OUT)/bin/worldload)$(EXE)
+PHASE7PROBE := $(abspath $(OUT)/bin/phase7probe)$(EXE)
+CONTINENTPROBE := $(abspath $(OUT)/bin/continentprobe)$(EXE)
 CONTINENT_ARGS ?=
-OPSADMIN := $(abspath $(OUT)/bin/opsadmin)
+OPSADMIN := $(abspath $(OUT)/bin/opsadmin)$(EXE)
 ANDROID_JAVA ?= $(JAVA_HOME)
 ANDROID_SDK ?= $(ANDROID_HOME)
 ANDROID_TEMPLATES ?= $(HOME)/.local/share/godot/export_templates/4.7.2.stable
 GRADLE_ARCHIVE ?=
 CLIENT := apps/client
-SERVER := $(abspath $(OUT)/bin/mini-legend-server)
+SERVER := $(abspath $(OUT)/bin/mini-legend-server)$(EXE)
 SERVER_CONTENT := $(abspath $(OUT)/server-content/maps.json)
 ASSET_DIR := $(CLIENT)/assets/generated
 ASSET := $(ASSET_DIR)/phase0_beacon.glb
@@ -50,7 +51,7 @@ asset:
 map-scene:
 	mkdir -p "$(ASSET_DIR)/maps" "$(OUT)/phase2-map"
 	for map in $(MAPS); do \
-		gen=$$("$(PYTHON_BIN)" -c "import json; print(json.load(open('production/art/maps/$$map.json'))['generator'])"); \
+		gen=$$("$(PYTHON_BIN)" -c "import json; print(json.load(open('production/art/maps/$$map.json', encoding='utf-8'))['generator'])"); \
 		"$(BLENDER_BIN)" --background --factory-startup --python-exit-code 1 --python "$$gen" -- \
 			"content/maps/$$map.json" "production/art/maps/$$map.json" \
 			"$(ASSET_DIR)/maps/$$map.glb" "$(OUT)/phase2-map/$$map-report.json" || exit 1; \

@@ -14,7 +14,7 @@ import asset_toolkit as kit
 import monster
 from continent_weapon import WeaponBuilder, add_grip
 
-SPEC = json.loads((ROOT / "production/art/atelier/kit.json").read_text())
+SPEC = json.loads((ROOT / "production/art/atelier/kit.json").read_text(encoding="utf-8"))
 OUTPUT = ROOT / "apps/client/addons/art_atelier/generated"
 TEXTURES = ROOT / "build/phase2-assets/textures"
 
@@ -131,7 +131,7 @@ def spire():
 
 
 def wolf():
-    spec = json.loads((ROOT/"production/art/assets/ash_hound.json").read_text())
+    spec = json.loads((ROOT/"production/art/assets/ash_hound.json").read_text(encoding="utf-8"))
     spec["materials"] = ["CinderFur","CinderBone"]
     spec["palette"].update(SPEC["palette"], hide="242338", moss="54303c", eye="ff951f")
     spec["features"].update(back_plates=5,side_antler_branches=2,forelimb_scale=1.23,shoulder_hump=.15)

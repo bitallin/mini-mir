@@ -2,9 +2,11 @@
   "mcpServers": {
     "blender": {
       "type": "stdio",
-      "command": "./scripts/blender-mcp/mcp-server.sh",
-      "args": [],
-      "env": {}
+      "command": ".venv/Scripts/python.exe",
+      "args": ["-m", "blender_mcp"],
+      "env": {
+        "DISABLE_TELEMETRY": "1"
+      }
     }
   }
 }

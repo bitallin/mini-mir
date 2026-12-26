@@ -195,7 +195,7 @@ class CombatContentTests(unittest.TestCase):
         record = copy.deepcopy(self.combat_record)
         record["extra"] = True
         self.write_combat(record)
-        with self.assertRaisesRegex(ValueError, "combat/ashroad_slice.json"):
+        with self.assertRaisesRegex(ValueError, r"combat[\\/]ashroad_slice\.json"):
             self.compile()
 
     def test_invalid_monsters_and_blocked_slot_are_rejected(self):
@@ -220,7 +220,7 @@ class CombatContentTests(unittest.TestCase):
         records = copy.deepcopy(self.monster_records)
         records["ash_hound"]["extra"] = 1
         self.write_monsters(records)
-        with self.assertRaisesRegex(ValueError, "monsters/ash_hound.json"):
+        with self.assertRaisesRegex(ValueError, r"monsters[\\/]ash_hound\.json"):
             self.compile()
 
         records = copy.deepcopy(self.monster_records)

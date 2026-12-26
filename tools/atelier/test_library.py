@@ -24,7 +24,7 @@ class LibraryTests(unittest.TestCase):
         for path in [library.CLIENT/"assets", library.CLIENT/"generated", library.CLIENT/"combat"]:
             for file in path.rglob("*"):
                 if file.suffix in (".png", ".glb", ".wav", ".svg", ".gdshader"):
-                    files.add("res://"+str(file.relative_to(library.CLIENT)))
+                    files.add("res://"+file.relative_to(library.CLIENT).as_posix())
         self.assertFalse(files-{row["path"] for row in self.rows.values()})
 
     def test_source_and_usage(self):
@@ -34,7 +34,7 @@ class LibraryTests(unittest.TestCase):
         self.assertTrue(any("combat_stage.gd:" in ref for ref in hero["refs"]))
         self.assertTrue(self.rows["icon.items.eclipse_shardblade"]["same"])
         self.assertEqual(self.rows["candidate.cinder_wolf"]["status"], "candidate")
-        self.assertNotIn("candidate.", (library.CLIENT/"generated/assets.json").read_text())
+        self.assertNotIn("candidate.", (library.CLIENT/"generated/assets.json").read_text(encoding="utf-8"))
 
     def test_cross_slot_and_missing_action(self):
         for key, value in [("weapon","asset.ash_hound"),("action","bad"),("monster","asset.waywatcher"),

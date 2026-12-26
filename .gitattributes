@@ -1,0 +1,5 @@
+# Vendored source files are validated byte-for-byte (SHA-256); never apply EOL conversion.
+production/art/external/** -text
+production/art/prototypes/warrior/external/** -text
+# Godot rewrites .import metadata with LF on Windows too; keep the index and worktree LF.
+*.import text eol=lf

@@ -1118,3 +1118,37 @@
 - `make art-bench` 和 `make art-video`（预设 0/1/2）生成[对照板、三段声画短片和报告](reports/ART_ATELIER.md)。Godot 4.7.2，Linux x86_64 Xvfb / llvmpipe，960×540 每组采 24 帧。A/B/C 近战平均 9.2/12.4/12.3 FPS。50 标准档与 100 低档帧时 P95 141.67/95.47 ms，峰值 516/654 调用、196.0/201.1 MiB 静态内存。该样本用于软件渲染回归。
 - `xvfb-run -a .venv/bin/python tools/atelier/live.py --godot "$GODOT_BIN" --check` 通过本机真实服出招、命中与武器路径验证。另跑 `build/bin/worldload -server "$PWD/build/bin/mini-legend-server" -content "$PWD/build/server-content/maps.json" -map map.embermoon_wilds -sessions 24 -pattern auto -duration 15s -output "$PWD/build/atelier/load.json"`，Tick P95 11.218 ms、1 次超时、RSS 峰值 24,304 KiB。下行 P95 64.81 KiB/s 超出 20 KiB/s 参考线。下一步分项排查密集自动战斗快照，负责人评选 A/B/C 后再考虑发布。真机帧时、内存、发热、多人可读性、声画听感与人工审美尚待验收。
 - 追加原生「素材入库」表单与后台执行，复用 CLI，串行校验版本、原件和授权摘要后重建索引。隔离目录中验证新增条目可查、重复写入拒绝、许可被改动后停止索引。三段 MP4 经 Blender 读回，均为 103 帧画面和等长音轨。
+
+## 2026-12-26 · Windows 11 开发、试玩与 Blender MCP 环境
+
+- **改动原因**：本机为 Windows 11（i7-14700KF、32 GiB、RTX 4070 SUPER、2048×1152 桌面），需要在本机开发/测试、试玩客户端并查看资产库。开工前只有 Godot 4.7.2 标准版（`D:\godot\Godot_v4.7.2-stable_win64(_console).exe`）、Git Bash 与 Python 3.13.14（Store）；Blender、Go、GNU make、gcc、ripgrep 均缺失，`.mcp.json` 的 `scripts/blender-mcp/mcp-server.sh` 依赖 Linux `/opt/blender` 与 `uvx` 而连接失败（CONNECTION_CLOSED）。
+- **安装与登记（只改用户级环境，不写系统级）**：
+  - Blender 4.5.17 LTS 官方 zip，SHA-256 `282b9bfc14065d6341c0d70d83992f80bde09d99e0099bff260c94bbec93803d` 与官方 `blender-4.5.17.sha256` 一致 → `D:\blender\blender-4.5.17-windows-x64`（内置 Python 3.11.15）。
+  - Go 1.27.5 windows-amd64，SHA-256 `d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847` 与 go.dev 元数据一致 → `D:\go\1.27.5\go`。
+  - w64devkit 2.12.1 → `D:\tools\w64devkit`（GNU Make 4.4.1、GCC 16.2.0；提供 `make` 与 `go test -race` 所需 cgo 编译器）。
+  - ripgrep 16.0.0 windows-msvc，SHA-256 `f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931` 与官方 `.sha256` 一致 → `D:\tools\ripgrep`，`rg.exe` 放入 `D:\tools\bin`（Claude 会话中的 `rg` 是 shell 函数，脚本内 `command -v rg` 找不到，`godot-check.sh` 最初因此无输出失败）。
+  - `python -m venv .venv`（`.venv/Scripts/python.exe`）安装 `tools/content_pipeline/requirements.txt`（jsonschema 4.26.0 等）与 `mcp-for-blender==2.7.0`。
+  - `D:\tools\bin`：`godot`/`godot.cmd` 指向 console 版 Godot；`xvfb-run` 为直通包装（跳过 `-a`/`-s` 等选项后直接执行命令；本机有真实桌面与 GPU，用来兼容调用 `xvfb-run` 的既有脚本）。用户 PATH 追加 `D:\tools\bin;D:\tools\w64devkit\bin;D:\go\1.27.5\go\bin;D:\blender\blender-4.5.17-windows-x64;D:\godot`。
+  - 用户环境变量（HKCU\Environment）：`GODOT_BIN`、`BLENDER_BIN`、`GO_BIN`、`PYTHON_BIN=D:\projects\mini-mir\.venv\Scripts\python.exe`、`PYTHONUTF8=1`（中文 Windows 默认 GBK，`open()` 读 UTF-8 内容会 `UnicodeDecodeError`）、`DISABLE_TELEMETRY=1`。
+- **Blender MCP**：
+  - 将 `mcp-for-blender 2.7.0` 包内 `bundled/addon.py` 安装为 `%APPDATA%\Blender Foundation\Blender\4.5\scripts\addons\blender_mcp.py`，在 `userpref.blend` 中启用（`addon_utils.enable('blender_mcp', default_set=True, persistent=True)` + `save_userpref`）；`start-blender.cmd` 启动时兜底启用，插件随 GUI 启动自动监听 `127.0.0.1:9876`（`--background` 无头任务不占端口）。
+  - `.mcp.json` 的 `blender` 改为 `command: .venv/Scripts/python.exe`、`args: ["-m", "blender_mcp"]`、`env.DISABLE_TELEMETRY=1`；`scripts/blender-mcp/mcp-server.sh` 改为多平台（项目 venv → `uvx mcp-for-blender` 回退），新增 `mcp-server.cmd`、`start-blender.cmd`、`stop-blender.cmd`（只停非 `--background` 的 Blender GUI）与 `README.md`。
+  - 实测：真实 MCP stdio 客户端（`mcp` 1.30.0 `ClientSession`）分别经 `.venv/Scripts/python.exe -m blender_mcp` 与 `cmd /c scripts\blender-mcp\mcp-server.cmd` 连接，均列出 14 个工具，`get_scene_info` 返回默认场景（Cube/Light/Camera），`execute_blender_code` 返回 `PROBE_OK 4.5.17 LTS Scene`。会话截图中桌面客户端连接器已显示 Blender 并触发 `get_addon_info`，Blender 控制台可见该处理器执行；若客户端仍显示旧连接错误，重启/重连客户端即可加载新 `.mcp.json`。
+- **最小跨平台修正**：
+  - `.gitattributes`：`production/art/external/**` 与 `production/art/prototypes/warrior/external/**` 标 `-text`（Windows `core.autocrlf=true` 把 `LICENSE_*.txt` 检出为 CRLF，导致 `asset.waywatcher` 生成器报 `external source hash mismatch: LICENSE_MIRROR.txt`）；重新检出后 15/9 个源文件哈希与各自 `SOURCE.json` 全部一致。`*.import text eol=lf` 固定 Godot 重导入后的行尾，避免索引脏。
+  - `Makefile`：`PYTHON_BIN` 探测 `.venv/Scripts/python.exe`；`EXE=.exe` 后缀用于 `SERVER`/`WORLDLOAD`/`PHASE7PROBE`/`CONTINENTPROBE`/`OPSADMIN`（Python/Godot 无法启动无扩展名的 Windows PE）；`map-scene` 内联 `open(..., encoding='utf-8')`。
+  - `tools/atelier/`：`intake.py` 文件锁在 Windows 使用 `msvcrt.locking`（原实现仅 `fcntl`）；`library.py` 的 `res://`、来源与引用路径统一 `as_posix()` 并显式 UTF-8；`library.gd`/`workbench.gd`/`intake.gd` 选择 venv 的 Windows 路径与 `mini-legend-server.exe`；`live.py` 选择 `mini-legend-server.exe` 或无后缀二进制；`production/generators/atelier.py` 显式 UTF-8；`test_library.py` 同步路径/编码断言。
+  - 测试可移植性：`test_combat_content.py`、`test_phase6_content.py` 对含目录分隔符的错误信息正则接受 `\` 或 `/`；`realm_entry_smoke.gd` 离线登录等待 6→12 s（Windows 回环拒绝连接耗时约 2 s 且 `AccountClient` 超时为 8 s）；`world_metrics_test.go` 允许空世界极快 Tick 的 `P99Ms == 0`（原 `>0` 在快机失败）。
+- **命令与实测结果（本机 Windows，Git Bash；`build/logs/` 下留存原始日志，构建目录不入库）**：
+  - `make doctor` PASS：Godot `4.7.2.stable.official.ed1daf0bf`、Blender `4.5.17 LTS`、Go `1.27.5 windows/amd64`、Python `3.13.14`、jsonschema `4.26.0`；按注册表重建环境模拟新终端同样 PASS。
+  - `make content` PASS（2m15.6 s）：73 件资产（`content fe4e7f781f42`，纹理 34.4 s、生成 81.4 s、校验 2.8 s）、20 张地图 GLB、编译 21 图 `content_version b593951323dfab5e48c78e57dd82dd7e70f9aeaa4a6b902c59227d0841930d33`、27 个 atlas 图标、4 张底图、49 段运行时音频。本机重建哈希与文档中 Linux 记录不同（assets `fe4e7f78…` vs `c75e14db…`，maps `b5939513…` vs `103ac720…`）；本机客户端与服务端一致，跨平台哈希差异尚未根因核对。
+  - `make content-test` PASS：69 tests OK（109.4 s）+ 7 音频 tests OK（1.1 s）。
+  - `make server-check` PASS（8.1 s）：Go `-race` `ok mini-legend/server 6.68s`、`go vet` 通过。
+  - `make client-check` PASS（4m1.6 s）：Godot headless 导入与 13 项客户端冒烟全 PASS（含 `realm entry validation, offline login and layout`）。
+  - `make phase2-asset-test` PASS：37 tests OK（174.75 s，Blender 资产管线）。
+  - `make art-prepare` PASS（15.3 s）：`atelier.py` 生成候选、Godot 导入、`library.py` 1,366 条索引、99 张缩略图；`make art-check` PASS（13.6 s：9 项 Python、`Art workbench test PASS`、`PASS camera bench mode=atelier units=3`）；GPU 为 `OpenGL API 3.3.0 NVIDIA 610.88 / NVIDIA GeForce RTX 4070 SUPER`（非 llvmpipe 基线）。
+  - `make art-live ART_LIVE_ARGS=--check` PASS（10.7 s）：`Go review true ticks 26..198 weapon res://addons/art_atelier/generated/vigil_halberd.glb`。
+  - 直接运行 `tools/multiplayer/check.py`（真实 Go 服务端 + 双 Godot 无头客户端 + 代理断线）PASS 4.9 s：`disconnect observed in 89 ms, resume observed in 403 ms`。
+  - `make android-export-test` PASS（3 tests）。
+  - 桌面实测（`build/logs/desktop-client.png`、`desktop-atelier.png`）：`RealmEntry` 窗口显示「Mini Legend · 烬月大陆（本机）· 同服在线」与 `http://127.0.0.1:8080`；美术工坊窗口显示资产库（角色 守门人/守月人、武器 巡夜·双月戟、动作/试场与来源授权面板），`60 FPS / 215 calls / 82.85 MiB`。本机回环内存服 `-map map.embermoon_city -maps map.embermoon_city,map.embermoon_wilds,map.nightfall_ashroad` 的 `/healthz` 与 `/api/v1/realms` 正常。
+- **缺口与下一步**：本机未安装 Docker 与 PostgreSQL 16，依赖它们的 `make persistence-check`、`realm-check`、`phase6/7/8-e2e`、`combat/growth/equipment/inventory/character/warrior/travel` e2e、`weak-network-check` 与完整 `make check` 未运行；Android SDK/JDK/导出模板未装，`make android-pack-check`、`make android-debug` 未跑；真机、真实 WSS/弱网、人工美术/声画与产品评审仍为外部项。本地试玩可直接运行 `build/bin/mini-legend-server.exe -addr 127.0.0.1:8080 -content build/server-content/maps.json -map map.embermoon_city -maps map.embermoon_city,map.embermoon_wilds,map.nightfall_ashroad` 与 `godot --path apps/client res://bootstrap/realm_entry.tscn -- --server-url http://127.0.0.1:8080`（或 `make server-run`/`make client-realm`，后者会按依赖重建内容）。若需本机持久化测试，先安装 Docker Desktop（WSL2）或 PostgreSQL 16 再跑 `make persistence-check`；如需与 Linux 产物混用，先核对内容版本哈希差异。

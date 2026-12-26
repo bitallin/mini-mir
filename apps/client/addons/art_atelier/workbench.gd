@@ -679,10 +679,11 @@ func _restore_view(framing: Dictionary) -> void:
 func _launch() -> void:
 	if units.selected == 3 and not selected.begins_with("ui."):
 		var repo := ProjectSettings.globalize_path("res://").path_join("../../").simplify_path()
-		if not FileAccess.file_exists(repo.path_join("build/bin/mini-legend-server")):
+		var server := LIBRARY.server_bin(repo)
+		if not FileAccess.file_exists(server):
 			status.text = "请先运行 make server-build"
 			return
-		var child := OS.create_process(repo.path_join(".venv/bin/python"),[repo.path_join("tools/atelier/live.py"),
+		var child := OS.create_process(LIBRARY.python_bin(repo),[repo.path_join("tools/atelier/live.py"),
 			"--godot",OS.get_executable_path(),"--look",JSON.stringify(look)])
 		status.text = "本地 Go 边关  ·  初始武器 / 角色 / 同源怪物 / 命中音" if child>0 else "联机试装启动失败"
 		return

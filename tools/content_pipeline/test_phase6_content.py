@@ -159,7 +159,7 @@ class Phase6ContentTests(unittest.TestCase):
             records = copy.deepcopy(self.npc_records)
             mutate(records["waywatcher"])
             self.write_records(self.npcs, records)
-            with self.assertRaisesRegex(ValueError, pattern):
+            with self.assertRaisesRegex(ValueError, pattern.replace("/", r"[\\/]")):
                 self.compile()
             self.write_records(self.npcs, self.npc_records)
 
@@ -167,7 +167,7 @@ class Phase6ContentTests(unittest.TestCase):
             records = copy.deepcopy(self.quest_records)
             mutate(records["ashroad_vigil"])
             self.write_records(self.quests, records)
-            with self.assertRaisesRegex(ValueError, pattern):
+            with self.assertRaisesRegex(ValueError, pattern.replace("/", r"[\\/]")):
                 self.compile()
             self.write_records(self.quests, self.quest_records)
 
@@ -175,7 +175,7 @@ class Phase6ContentTests(unittest.TestCase):
             records = copy.deepcopy(self.skill_records)
             mutate(records["flame_wheel"])
             self.write_records(self.skills, records)
-            with self.assertRaisesRegex(ValueError, pattern):
+            with self.assertRaisesRegex(ValueError, pattern.replace("/", r"[\\/]")):
                 self.compile()
             self.write_records(self.skills, self.skill_records)
 

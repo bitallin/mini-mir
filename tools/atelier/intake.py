@@ -1,6 +1,7 @@
 """Append an immutable candidate revision after review of the source and its license."""
 import argparse
 from contextlib import contextmanager
+import os
 import sys
 
 from jsonschema import ValidationError
@@ -60,11 +61,28 @@ def register(path, evidence, fields, directory=None):
 @contextmanager
 def exclusive_intake():
     # Independent workbench windows share one catalog. Serialize duplicate checks and writes.
-    import fcntl
     OUT.mkdir(parents=True,exist_ok=True)
-    with (OUT/"intake.lock").open("a") as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
-        yield
+    with (OUT/"intake.lock").open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0, os.SEEK_END)
+            if lock.tell() == 0:
+                lock.write(b"\0")
+                lock.flush()
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(lock, fcntl.LOCK_UN)
 
 
 def main():

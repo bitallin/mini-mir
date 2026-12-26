@@ -8,6 +8,14 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def server_binary() -> Path:
+    for name in ("mini-legend-server.exe", "mini-legend-server"):
+        candidate = ROOT / "build/bin" / name
+        if candidate.exists():
+            return candidate
+    return ROOT / "build/bin/mini-legend-server"
+
+
 def run():
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", required=True)
@@ -18,7 +26,7 @@ def run():
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     host = f"127.0.0.1:{port}"
-    server = ROOT / "build/bin/mini-legend-server"
+    server = server_binary()
     command = [server, "-addr", host, "-content", ROOT/"build/server-content/maps.json",
                "-map", "map.embermoon_wilds"]
     with subprocess.Popen(command, cwd=ROOT) as world:

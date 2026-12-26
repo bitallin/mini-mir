@@ -11,6 +11,20 @@ var history: Array
 var thumbs: Dictionary
 
 
+static func python_bin(repo_path: String) -> String:
+	for relative in [".venv/Scripts/python.exe", ".venv/bin/python"]:
+		if FileAccess.file_exists(repo_path.path_join(relative)):
+			return repo_path.path_join(relative)
+	return repo_path.path_join(".venv/Scripts/python.exe" if OS.get_name() == "Windows" else ".venv/bin/python")
+
+
+static func server_bin(repo_path: String) -> String:
+	for name in ["mini-legend-server.exe", "mini-legend-server"]:
+		if FileAccess.file_exists(repo_path.path_join("build/bin/" + name)):
+			return repo_path.path_join("build/bin/" + name)
+	return repo_path.path_join("build/bin/mini-legend-server")
+
+
 func open() -> bool:
 	var data := read(folder+"library.json")
 	if data.get("schema") != 1 or not data.get("rows") is Dictionary or not data.get("looks") is Array or not data.get("additions") is Dictionary:

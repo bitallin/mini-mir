@@ -78,10 +78,10 @@ def reference_lines():
     for directory in ["combat", "world", "map", "bootstrap"]:
         paths.extend((CLIENT / directory).glob("*.gd"))
     for path in sorted(paths):
-        for n, line in enumerate(path.read_text().splitlines(), 1):
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             for token in re.findall(r'"([\w./:-]+)"', line):
                 if token != "asset." + path.stem or path.parent.name != "assets":
-                    refs[token].add(f"{path.relative_to(ROOT)}:{n}")
+                    refs[token].add(f"{path.relative_to(ROOT).as_posix()}:{n}")
     return refs
 
 
@@ -103,13 +103,13 @@ def build():
         source = source or path
         if not source.is_file():
             raise ValueError(f"missing source {source}")
-        uri = "res://" + str(path.relative_to(CLIENT)) if path.is_relative_to(CLIENT) else str(path.relative_to(ROOT))
+        uri = "res://" + path.relative_to(CLIENT).as_posix() if path.is_relative_to(CLIENT) else path.relative_to(ROOT).as_posix()
         uses = sorted(refs[key] | refs[uri])
         sha = digest(path)
         if not extra.get("owner") and status != "source":
             duplicates[sha].append(key)
         rows[key] = dict(id=key, kind=kind, name=name, path=uri, bytes=path.stat().st_size,
-                         sha=sha, source=str(source.relative_to(ROOT)), rights=rights,
+                         sha=sha, source=source.relative_to(ROOT).as_posix(), rights=rights,
                          tags=list(tags), deps=list(deps), refs=uses, status=status, version=version,
                          quality="已签收" if status == "approved" else "待评审", **extra)
         return rows[key]
@@ -169,7 +169,7 @@ def build():
         path = kit_path/(slug+".glb")
         report = metrics[slug]
         verify(path, report["sha256"])
-        model = dict(entries[base], display_name=spec["name"], model="res://"+str(path.relative_to(CLIENT)),
+        model = dict(entries[base], display_name=spec["name"], model="res://"+path.relative_to(CLIENT).as_posix(),
                      bounds_m=report["bounds_m"], lods=report["lods"], textures=[])
         data = gltf(path)
         if set(model.get("animations", [])) != {a["name"] for a in data.get("animations", [])}:
@@ -230,7 +230,7 @@ def build():
         name = read_json(item)["display_name"] if group == "items" and item.exists() else path.stem
         row = add(f"icon.{group}.{path.stem}", "物品" if group=="items" else "图标", name, path, tags=[group])
         if group == "items" and item.exists():
-            row["refs"].append(str(item.relative_to(ROOT)))
+            row["refs"].append(item.relative_to(ROOT).as_posix())
             if read_json(item).get("asset"):
                 row["deps"].append(read_json(item)["asset"])
     for path in sorted((CLIENT/"combat").glob("*.gdshader")):

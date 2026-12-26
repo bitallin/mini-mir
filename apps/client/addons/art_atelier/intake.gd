@@ -1,5 +1,7 @@
 extends ColorRect
 
+const LIBRARY = preload("library.gd")
+
 signal indexed(asset_id: String)
 
 var fields := {}
@@ -135,7 +137,7 @@ func _submit() -> void:
 			args.append("--"+key+"="+value)
 	submitted = fields.id.text.strip_edges()+".v"+str(int(version.value))
 	args.append_array(["--version",str(int(version.value)),"--kind",category.text])
-	if worker.start(_register.bind(repo.path_join(".venv/bin/python"),args)) != OK:
+	if worker.start(_register.bind(LIBRARY.python_bin(repo),args)) != OK:
 		result.text = "无法启动入库任务。"
 		return
 	submit.disabled = true
