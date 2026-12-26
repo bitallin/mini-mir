@@ -847,8 +847,21 @@ func _bag_select_item(item_id: String) -> String:
 		await process_frame
 		cell = int(bag.call("_cell_of_entry", instance))
 	if cell < 0:
-		_fail("bag entry %s is not visible on the current page" % instance)
-		return ""
+		var equipped_slot := String(bag.call("_equipped_slot_of", instance))
+		var order := ["weapon", "helmet", "armor", "necklace", "bracelet_1", "bracelet_2",
+			"ring_1", "ring_2", "belt", "boots", "medal"]
+		var slot_index := order.find(equipped_slot)
+		if slot_index < 0:
+			_fail("bag entry %s is not visible on the current page" % instance)
+			return ""
+		var slot_rows: Array = bag.layout_rects()["slot_rows"]
+		_tap_rect(slot_rows[slot_index] as Rect2)
+		await process_frame
+		await process_frame
+		if String(bag.get("selected_id")) != instance:
+			_fail("bag selection did not land on %s (got %s)" % [instance, str(bag.get("selected_id"))])
+			return ""
+		return instance
 	var rects: Dictionary = bag.layout_rects()
 	_tap_rect((rects["slots"] as Array)[cell] as Rect2)
 	await process_frame

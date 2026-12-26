@@ -868,7 +868,7 @@ func _check_equipment_panel_extras() -> void:
 	# Targeting an empty paired slot and cancelling with a second tap.
 	_tap((slot_rows[6] as Rect2).get_center(), 61)
 	await process_frame
-	if String(bag.get("selected_slot")) != "ring_1" or int(bag.get("selected")) != -1:
+	if String(bag.get("selected_slot")) != "ring_1":
 		_fail("empty paired slot did not enter target prompt state")
 	_tap((slot_rows[6] as Rect2).get_center(), 62)
 	await process_frame
@@ -988,15 +988,15 @@ func _check_inventory_panel() -> void:
 		return
 	var rects: Dictionary = bag.layout_rects()
 	_check(int(bag.get("capacity")) == 200, "bag capacity rule not applied: %d" % int(bag.get("capacity")))
-	_check(int((bag.get("_view_cache") as Array).size()) == 40,
+	_check(int((bag.get("_view_cache") as Array).size()) == 38,
 		"all tab view size mismatch: %d" % int((bag.get("_view_cache") as Array).size()))
-	_check(int(bag.call("_pager_count")) == 2, "pagination should have 2 pages for 40 items")
+	_check(int(bag.call("_pager_count")) == 2, "pagination should have 2 pages for 38 items")
 	# Pagination.
 	_tap((rects["pager_next"] as Rect2).get_center(), 301)
 	await process_frame
 	_check(int(bag.get("page")) == 1, "pager next did not move to page 2")
 	_check(not (bag.call("_entry_at_cell", 0) as Dictionary).is_empty(), "page 2 first cell is empty")
-	_check((bag.call("_entry_at_cell", 4) as Dictionary).is_empty(), "page 2 should hold 4 items")
+	_check((bag.call("_entry_at_cell", 2) as Dictionary).is_empty(), "page 2 should hold 2 items")
 	_tap((rects["pager_prev"] as Rect2).get_center(), 302)
 	await process_frame
 	_check(int(bag.get("page")) == 0, "pager prev did not return to page 1")
@@ -1015,10 +1015,10 @@ func _check_inventory_panel() -> void:
 	_check(int((bag.get("_view_cache") as Array).size()) == 1, "special tab filter mismatch")
 	_tap((tabs[1] as Rect2).get_center(), 306)
 	await process_frame
-	_check(int((bag.get("_view_cache") as Array).size()) == 34, "equipment tab filter mismatch: %d" % int((bag.get("_view_cache") as Array).size()))
+	_check(int((bag.get("_view_cache") as Array).size()) == 32, "equipment tab filter mismatch: %d" % int((bag.get("_view_cache") as Array).size()))
 	_tap((tabs[0] as Rect2).get_center(), 307)
 	await process_frame
-	_check(int((bag.get("_view_cache") as Array).size()) == 40, "all tab did not restore view")
+	_check(int((bag.get("_view_cache") as Array).size()) == 38, "all tab did not restore view")
 	# Quality / slot / level filters.
 	var quality_chips: Array = rects["quality_chips"]
 	_tap((quality_chips[3] as Rect2).get_center(), 308)
@@ -1038,7 +1038,7 @@ func _check_inventory_panel() -> void:
 	await process_frame
 	_check(String(bag.get("filter_slot")) == "armor", "slot filter did not reach armor: %s" % String(bag.get("filter_slot")))
 	cache = bag.get("_view_cache")
-	_check(cache.size() == 3, "armor filter should show 3 vests: %d" % cache.size())
+	_check(cache.size() == 2, "armor filter should show 2 carried vests: %d" % cache.size())
 	for tap_index in 7:
 		_tap((rects["slot_filter"] as Rect2).get_center(), 320 + tap_index)
 	await process_frame
@@ -1056,7 +1056,7 @@ func _check_inventory_panel() -> void:
 	_check(int((bag.get("_view_cache") as Array).size()) == 0, "high level filter should be empty")
 	_tap((rects["level_filter"] as Rect2).get_center(), 333)
 	await process_frame
-	_check(String(bag.get("filter_level")) == "all" and int((bag.get("_view_cache") as Array).size()) == 40,
+	_check(String(bag.get("filter_level")) == "all" and int((bag.get("_view_cache") as Array).size()) == 38,
 		"level filter reset failed")
 	# Sorting.
 	var sort_button_rect: Rect2 = rects["sort_button"]
@@ -1278,7 +1278,7 @@ func _check_inventory_panel() -> void:
 	await process_frame
 	_check(salvage_requests.size() == 2 and salvage_requests[1][0] == ["perfect.vest"] \
 		and salvage_requests[1][1] == true, "perfect salvage did not pass include_perfect: %s" % str(salvage_requests))
-	for protected_id in ["locked.plate", "eq.armor", "starter"]:
+	for protected_id in ["locked.plate"]:
 		if not await _select_panel_entry(bag, protected_id):
 			_fail("protected selection failed: %s" % protected_id)
 			continue
@@ -1289,6 +1289,19 @@ func _check_inventory_panel() -> void:
 		await process_frame
 		_check(salvage_requests.size() == before_size and not bool(bag.get("confirm_salvage")),
 			"protected item was salvageable: %s" % protected_id)
+	# Equipped gear is carried on its slot rather than in the bag grid.
+	_check(int(bag.call("_cell_of_entry", "eq.armor")) < 0 and int(bag.call("_cell_of_entry", "starter")) < 0,
+		"equipped gear is still listed in the bag grid")
+	_tap(((rects["slot_rows"] as Array)[2] as Rect2).get_center(), 376)
+	await process_frame
+	_check(String(bag.get("selected_id")) == "eq.armor", "equipped armor slot did not select the item")
+	var equipped_salvage_from := salvage_requests.size()
+	_tap((rects["action_salvage"] as Rect2).get_center(), 377)
+	await process_frame
+	_tap((rects["action_salvage"] as Rect2).get_center(), 378)
+	await process_frame
+	_check(salvage_requests.size() == equipped_salvage_from and not bool(bag.get("confirm_salvage")),
+		"equipped item was salvageable")
 
 	# Batch salvage mode: exclusions, quick select, preview, two-step confirm and auto exit.
 	_reset_bag_view(bag)
@@ -1304,7 +1317,7 @@ func _check_inventory_panel() -> void:
 	_tap((slots[_cell_for(bag, "rare.bracer")] as Rect2).get_center(), 382)
 	await process_frame
 	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "batch cell toggle did not deselect bracer")
-	for excluded_id in ["perfect.vest", "locked.plate", "eq.armor", "starter"]:
+	for excluded_id in ["perfect.vest", "locked.plate"]:
 		_tap((slots[_cell_for(bag, excluded_id)] as Rect2).get_center(), 383)
 		await process_frame
 	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "protected items entered batch selection")

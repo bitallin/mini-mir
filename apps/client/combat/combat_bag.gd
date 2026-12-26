@@ -363,17 +363,11 @@ func open_panel(state: Dictionary) -> void:
 	alive = bool(state.get("alive", true))
 	capacity = _effective_capacity()
 	_state_signature = _compute_state_signature()
-	var bag := _bag()
 	selected_id = ""
-	if not bag.is_empty():
-		var equipped := String(_growth().get("equipped", ""))
-		var weapon_instance := String(_equipment_map().get("weapon", equipped))
-		if not weapon_instance.is_empty() and _bag_index_of(weapon_instance) >= 0:
-			selected_id = weapon_instance
-		elif bag[0] is Dictionary:
-			selected_id = String((bag[0] as Dictionary).get("id", ""))
-	_sync_selected_index()
 	_refresh_view()
+	if not _view_cache.is_empty():
+		selected_id = String(_view_cache[0].get("id", ""))
+	_sync_selected_index()
 	_ensure_selected_visible()
 	visible = true
 	_ensure_preview()
@@ -579,6 +573,15 @@ func _growth() -> Dictionary:
 func _bag() -> Array:
 	var raw: Variant = _growth().get("bag", [])
 	return raw if raw is Array else []
+
+
+# Owned items actually carried in the bag (equipped gear lives on its slot only).
+func _bag_item_count() -> int:
+	var count := 0
+	for value: Variant in _bag():
+		if value is Dictionary and not _is_equipped(String((value as Dictionary).get("id", ""))):
+			count += 1
+	return count
 
 
 func _effective_capacity() -> int:
@@ -1317,6 +1320,8 @@ func _entry_passes_filters(entry: Dictionary) -> bool:
 	var def := _item_def(entry)
 	if def.is_empty():
 		return false
+	if _is_equipped(String(entry.get("id", ""))):
+		return false
 	var kind := _item_kind(def)
 	if filter_kind != "all" and kind != filter_kind:
 		return false
@@ -1726,7 +1731,7 @@ func _tap_slot(slot: String) -> void:
 	confirm_salvage = false
 	split_mode = false
 	_confirm_deadline_ms = 0
-	if slot == selected_slot and _selected_entry().is_empty():
+	if slot == selected_slot:
 		selected_slot = ""
 		return
 	selected_slot = slot
@@ -2771,7 +2776,7 @@ func _draw() -> void:
 	# Shared header: title, five main tabs, currencies and close.
 	_character_panel.draw_header(self, rects, scale)
 	var capacity_rect: Rect2 = rects["capacity"]
-	UI.text(self, _fs(10), capacity_rect.position + Vector2(0.0, 17.0) * scale, "行囊 %d/%d" % [bag.size(), capacity], UI.PAPER if bag.size() >= capacity else UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, capacity_rect.size.x, true)
+	UI.text(self, _fs(10), capacity_rect.position + Vector2(0.0, 17.0) * scale, "行囊 %d/%d" % [_bag_item_count(), capacity], UI.PAPER if _bag_item_count() >= capacity else UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, capacity_rect.size.x, true)
 	if capacity >= expand_max:
 		UI.text(self, _fs(10), expand_rect.position + Vector2(0.0, 18.0) * scale, "容量已满", UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, expand_rect.size.x, true)
 	else:
@@ -2922,8 +2927,8 @@ func _draw() -> void:
 	if _view_cache.is_empty():
 		var grid_center_x := _pt(513.0, 0.0).x + 201.0 * scale
 		var grid_center_y := _pt(0.0, 102.0).y + 88.0 * scale
-		UI.text(self, _fs(12), Vector2(grid_center_x - 150.0 * scale, grid_center_y), "行囊空空如也" if bag.is_empty() else "没有符合条件的物品", UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 300.0 * scale, true)
-		UI.text(self, _fs(9), Vector2(grid_center_x - 150.0 * scale, grid_center_y + 18.0 * scale), "去野外击败怪物获取战利品" if bag.is_empty() else "调整分类、筛选或排序条件", UI.alpha(UI.MUTED, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 300.0 * scale)
+		UI.text(self, _fs(12), Vector2(grid_center_x - 150.0 * scale, grid_center_y), "行囊空空如也" if _bag_item_count() == 0 else "没有符合条件的物品", UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 300.0 * scale, true)
+		UI.text(self, _fs(9), Vector2(grid_center_x - 150.0 * scale, grid_center_y + 18.0 * scale), "去野外击败怪物获取战利品" if _bag_item_count() == 0 else "调整分类、筛选或排序条件", UI.alpha(UI.MUTED, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 300.0 * scale)
 
 	# Detail card content and toast.
 	_draw_detail(card, entry, definition, has_entry, scale, now)
@@ -2932,8 +2937,6 @@ func _draw() -> void:
 
 func _draw_cell_badges(entry: Dictionary, def: Dictionary, rect: Rect2, scale: float) -> void:
 	var instance := String(entry.get("id", ""))
-	var equipped := _is_equipped(instance)
-	var is_new := _entry_new(entry)
 	var perfect := bool(entry.get("perfect", false))
 	var locked := _entry_locked(entry)
 	var rarity := String(def.get("rarity", "common"))
@@ -2943,9 +2946,6 @@ func _draw_cell_badges(entry: Dictionary, def: Dictionary, rect: Rect2, scale: f
 	if salvaged:
 		UI.text(self, _fs(12), Vector2(badge_x, cursor_y + 2.0 * scale), "✓", UI.RED_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
 	else:
-		if equipped:
-			UI.text(self, _fs(9), Vector2(badge_x, cursor_y), "穿", UI.GREEN, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
-			cursor_y += 9.0 * scale
 		if _upgrade_map.has(instance):
 			# Bobbing, glowing up-arrow marks gear that beats what is equipped.
 			var phase := _anim_time * TAU / 1000.0
@@ -2961,9 +2961,6 @@ func _draw_cell_badges(entry: Dictionary, def: Dictionary, rect: Rect2, scale: f
 				UI.glyph(self, "chevron", arrow_rect.grow(-2.0 * scale),
 					UI.GOLD, -PI * 0.5)
 			cursor_y += 10.0 * scale
-		if is_new:
-			UI.text(self, _fs(9), Vector2(badge_x, cursor_y), "新", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
-			cursor_y += 9.0 * scale
 		if perfect:
 			UI.text(self, _fs(9), Vector2(badge_x, cursor_y), "极", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
 	if rarity != "common":
@@ -3017,8 +3014,6 @@ func _draw_detail(card: Rect2, entry: Dictionary, definition: Dictionary, has_en
 		status_parts.append("已锁定")
 	if bool(entry.get("perfect", false)):
 		status_parts.append("极品")
-	if _entry_new(entry):
-		status_parts.append("新获得")
 	if _upgrade_map.has(String(entry.get("id", ""))):
 		status_parts.append("更优推荐")
 	if not status_parts.is_empty():

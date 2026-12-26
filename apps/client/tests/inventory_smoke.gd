@@ -965,8 +965,19 @@ func _select_panel_item(bag: Control, instance_id: String) -> bool:
 		await process_frame
 		cell = int(bag.call("_cell_of_entry", instance_id))
 	if cell < 0:
-		_fail("instance %s is not visible in the bag" % instance_id)
-		return false
+		# Equipped gear is only reachable through its paper-doll slot.
+		var equipped_slot := String(bag.call("_equipped_slot_of", instance_id))
+		var order := ["weapon", "helmet", "armor", "necklace", "bracelet_1", "bracelet_2",
+			"ring_1", "ring_2", "belt", "boots", "medal"]
+		var slot_index := order.find(equipped_slot)
+		if slot_index < 0:
+			_fail("instance %s is not visible in the bag" % instance_id)
+			return false
+		var slot_rows: Array = bag.layout_rects()["slot_rows"]
+		_tap_rect(slot_rows[slot_index] as Rect2)
+		await process_frame
+		await process_frame
+		return String(bag.get("selected_id")) == instance_id
 	var slots: Array = bag.layout_rects()["slots"]
 	_tap_rect(slots[cell] as Rect2)
 	await process_frame
@@ -1093,7 +1104,10 @@ func _run() -> void:
 	_check((rects["slot_rows"] as Array).size() == 11, "paper-doll should expose 11 rows")
 	_check((rects["tabs"] as Array).size() == 5, "category tabs missing")
 	_check(int(bag.get("capacity")) == 200, "panel capacity is not 200")
-	_check(int((bag.get("_view_cache") as Array).size()) == 15, "initial all-tab view size is not 15")
+	var carried := _bag_items().size() - _equipment().size()
+	_check(int((bag.get("_view_cache") as Array).size()) == carried,
+		"initial all-tab view should list only carried items: %d vs %d" % [int((bag.get("_view_cache") as Array).size()), carried])
+	_check(int(bag.call("_cell_of_entry", "starter")) < 0, "equipped starter weapon is listed in the bag")
 	await _capture("03_bag_initial")
 	# Category filters.
 	var tabs: Array = rects["tabs"]
@@ -1111,7 +1125,7 @@ func _run() -> void:
 	_check(int((bag.get("_view_cache") as Array).size()) == 1, "special tab mismatch")
 	_tap_rect(tabs[1] as Rect2)
 	await process_frame
-	_check(int((bag.get("_view_cache") as Array).size()) == 11, "equipment tab mismatch")
+	_check(int((bag.get("_view_cache") as Array).size()) == carried - 4, "equipment tab mismatch")
 	var quality_chips: Array = rects["quality_chips"]
 	_tap_rect(quality_chips[2] as Rect2) # rare
 	await process_frame
@@ -1120,7 +1134,7 @@ func _run() -> void:
 	_tap_rect(quality_chips[0] as Rect2) # all qualities
 	_tap_rect(tabs[0] as Rect2)
 	await process_frame
-	_check(String(bag.get("filter_quality")) == "all" and int((bag.get("_view_cache") as Array).size()) == 15,
+	_check(String(bag.get("filter_quality")) == "all" and int((bag.get("_view_cache") as Array).size()) == carried,
 		"filter reset mismatch")
 	# Sorting cycles.
 	var sort_rect: Rect2 = rects["sort_button"]

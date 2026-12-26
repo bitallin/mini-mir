@@ -367,7 +367,15 @@ func _bag_index_of_item(item_id: String) -> int:
 func _tap_instance(bag: Control, panel_rects: Dictionary, instance_id: String) -> void:
 	var cell := int(bag.call("_cell_of_entry", instance_id))
 	if cell < 0:
-		_fail("instance %s is not visible on the current bag page" % instance_id)
+		# Equipped gear is only reachable through its paper-doll slot.
+		var equipped_slot := String(bag.call("_equipped_slot_of", instance_id))
+		var order := ["weapon", "helmet", "armor", "necklace", "bracelet_1", "bracelet_2",
+			"ring_1", "ring_2", "belt", "boots", "medal"]
+		var slot_index := order.find(equipped_slot)
+		if slot_index < 0:
+			_fail("instance %s is not visible on the current bag page" % instance_id)
+			return
+		_tap_rect((panel_rects["slot_rows"] as Array)[slot_index] as Rect2)
 		return
 	_tap_rect((panel_rects["slots"] as Array)[cell])
 
@@ -891,7 +899,8 @@ func _run() -> void:
 		"panel is outside the 960x540 viewport: %s" % str(panel))
 	_check((panel_rects["slot_rows"] as Array).size() == 11, "paper-doll slot count is not 11")
 	_check((panel_rects["slots"] as Array).size() == 36, "bag grid slot count is not 36")
-	_check(int(bag.get("selected")) == 0, "panel should open on equipped starter weapon")
+	_check(String(bag.get("selected_id")) != "starter" and int(bag.call("_cell_of_entry", "starter")) < 0,
+		"panel should list carried gear instead of the equipped starter weapon")
 	var preview_actor := _preview_actor()
 	_check(preview_actor != null, "3D preview actor missing")
 	_check(preview_actor != null and String(preview_actor.get("weapon_asset")) == "asset.moss_iron_spear",

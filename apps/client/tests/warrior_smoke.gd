@@ -1027,8 +1027,19 @@ func _select_panel_item(bag: Control, instance_id: String) -> bool:
 		await process_frame
 		cell = int(bag.call("_cell_of_entry", instance_id))
 	if cell < 0:
-		_fail("instance %s is not visible in the bag" % instance_id)
-		return false
+		# Equipped gear is only reachable through its paper-doll slot.
+		var equipped_slot := String(bag.call("_equipped_slot_of", instance_id))
+		var order := ["weapon", "helmet", "armor", "necklace", "bracelet_1", "bracelet_2",
+			"ring_1", "ring_2", "belt", "boots", "medal"]
+		var slot_index := order.find(equipped_slot)
+		if slot_index < 0:
+			_fail("instance %s is not visible in the bag" % instance_id)
+			return false
+		var slot_rows: Array = bag.layout_rects()["slot_rows"]
+		_tap_rect(slot_rows[slot_index] as Rect2)
+		await process_frame
+		await process_frame
+		return String(bag.get("selected_id")) == instance_id
 	var slots: Array = bag.layout_rects()["slots"]
 	_tap_rect(slots[cell] as Rect2)
 	await process_frame
