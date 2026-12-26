@@ -7,6 +7,7 @@ extends SceneTree
 const ACTOR = preload("res://combat/combat_actor.gd")
 const STAGE = preload("res://combat/combat_stage.gd")
 const FEEL = preload("res://combat/combat_feel.gd")
+const ATTACK_CATALOG = preload("res://combat/combat_attack_catalog.gd")
 const ASSETS := "res://generated/assets.json"
 
 var _out_dir := "/tmp/warrior_feel_preview"
@@ -98,17 +99,24 @@ func _build_actor() -> void:
 			break
 
 
-func _pose(action: String, fraction: float) -> void:
-	_actor.play_action(action, 1.0, true)
-	if _actor.anim != null and _actor.anim.has_animation(action):
-		var length: float = _actor.anim.get_animation(action).length
-		_actor.anim.seek(clampf(fraction * length, 0.0, maxf(0.0, length - 0.001)), true)
+# Poses the actor on the unified overhead slash at `fraction` of the authored
+# clip (0..1). Every attack skill shares this clip; only the VFX differ.
+func _pose(fraction: float) -> void:
+	_actor.set_manual_mode(true)
+	var profile: Dictionary = ATTACK_CATALOG.profile_for("", {}, 24, 4, 0)
+	_actor.begin_attack_cycle(profile)
+	var target := clampf(fraction, 0.0, 1.0) * ATTACK_CATALOG.CLIP_END_S
+	var elapsed := 0.0
+	while elapsed < target:
+		var step := minf(1.0 / 120.0, target - elapsed)
+		_actor.manual_advance(step)
+		elapsed += step
 	await process_frame
 	await process_frame
 
 
 func _capture_arc_trail() -> void:
-	await _pose("skill_half_moon", 0.58)
+	await _pose(0.58)
 	var colors := [Color("#6fd2ff"), Color("#f2fbff"), Color("#1f6c9f")]
 	_stage.call("_launch_trail", {
 		"kind": "arc", "origin": _actor.position, "dir": Vector2(1, 0),
@@ -121,7 +129,7 @@ func _capture_arc_trail() -> void:
 
 
 func _capture_line_trail() -> void:
-	await _pose("skill_pierce_thrust", 0.55)
+	await _pose(0.55)
 	var colors := [Color("#8fe6ff"), Color("#ffffff"), Color("#247dab")]
 	_stage.call("_launch_trail", {
 		"kind": "line", "origin": _actor.position, "dir": Vector2(1, 0),
@@ -134,7 +142,7 @@ func _capture_line_trail() -> void:
 
 
 func _capture_impact() -> void:
-	await _pose("attack_combo_c", 0.30)
+	await _pose(0.30)
 	var colors := [Color("#ffb066"), Color("#fff3d2"), Color("#b8451c")]
 	_stage.call("_spawn_impact_flash", Vector3(1.35, 1.15, 0.0), colors, 1.15, 0.22, 1.3, 0.6)
 	var impacts: Array = _stage.get("_impacts")
@@ -148,7 +156,7 @@ func _capture_impact() -> void:
 
 
 func _capture_afterimage() -> void:
-	await _pose("skill_sky_cleave", 0.55)
+	await _pose(0.55)
 	var made: Dictionary = _actor.create_afterimage(Color("#ffe1a8"))
 	if made.is_empty():
 		_fail("afterimage missing")

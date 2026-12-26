@@ -118,7 +118,9 @@ func _check_assets() -> bool:
 				if players.size() != 1:
 					return _fail("character lacks an AnimationPlayer")
 				var player := players[0] as AnimationPlayer
-				for action in ["idle", "move", "attack", "hit", "death", "interact"]:
+				for action in ["idle", "combat_idle", "move", "run", "turn", "attack_overhead", "hit",
+						"knockback", "stun", "death", "revive", "interact", "skill_iron_vow",
+						"skill_battle_trance", "skill_wild_charge"]:
 					if not player.has_animation(action):
 						return _fail("character is missing action " + action)
 					if not entry["action_lengths_s"].has(action):
@@ -205,7 +207,10 @@ func _check_assets() -> bool:
 			if players.size() != 1:
 				return _fail(String(asset_id) + " lacks an AnimationPlayer")
 			var player := players[0] as AnimationPlayer
-			for action in ["idle", "move", "attack", "hit", "death"]:
+			var required_clips: Array = ["idle", "move", "hit", "death"]
+			var unified_warrior := String(asset_id) in ["asset.waywatcher", "asset.waywatcher_female"]
+			required_clips.append("attack_overhead" if unified_warrior else "attack")
+			for action: String in required_clips:
 				if not player.has_animation(action):
 					return _fail(String(asset_id) + " is missing action " + action)
 				if not entry.get("action_lengths_s", {}).has(action):

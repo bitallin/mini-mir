@@ -1,0 +1,134 @@
+{
+  "action_log_tail": [
+    "",
+    "",
+    "skill.flame_wheel",
+    "",
+    "skill.pierce_thrust",
+    "",
+    "skill.half_moon",
+    "",
+    "skill.fire_sword",
+    "",
+    "skill.sky_cleave",
+    "",
+    "skill.moon_cleave",
+    "",
+    "skill.sun_chase"
+  ],
+  "actions_by_skill": {
+    "": {
+      "attack_overhead": 8
+    },
+    "skill.fire_sword": {
+      "attack_overhead": 1
+    },
+    "skill.flame_wheel": {
+      "attack_overhead": 1
+    },
+    "skill.half_moon": {
+      "attack_overhead": 1
+    },
+    "skill.moon_cleave": {
+      "attack_overhead": 1
+    },
+    "skill.pierce_thrust": {
+      "attack_overhead": 1
+    },
+    "skill.sky_cleave": {
+      "attack_overhead": 1
+    },
+    "skill.sun_chase": {
+      "attack_overhead": 1
+    }
+  },
+  "aim_drift_max_deg": 0.0,
+  "attack_speed": 0,
+  "cycles_aborted_before_impact": 0,
+  "cycles_completed": 2,
+  "cycles_replaced": 13,
+  "cycles_replaced_after_impact": 13,
+  "cycles_started": 15,
+  "duplicate_starts": 0,
+  "impact_error_max_abs_ms": 16.67,
+  "impact_error_mean_ms": 15.64,
+  "perf": {
+    "adapter": "NVIDIA GeForce RTX 4070 SUPER",
+    "draw_calls_avg": 71.9,
+    "fps_avg": 59.2,
+    "fps_min": 40.0,
+    "objects_avg": 71.9,
+    "os": "Windows",
+    "primitives_avg": 72279.0,
+    "samples": 26,
+    "static_memory_peak_mb": 57.3,
+    "vsync_mode": 1,
+    "window": "960x540"
+  },
+  "result": "pass",
+  "sample_impact_errors": [
+    {
+      "error_ms": -16.67,
+      "seq": 4,
+      "skill": ""
+    },
+    {
+      "error_ms": -16.67,
+      "seq": 5,
+      "skill": "skill.pierce_thrust"
+    },
+    {
+      "error_ms": -16.67,
+      "seq": 6,
+      "skill": ""
+    },
+    {
+      "error_ms": -16.67,
+      "seq": 7,
+      "skill": "skill.half_moon"
+    },
+    {
+      "error_ms": -16.67,
+      "seq": 8,
+      "skill": ""
+    },
+    {
+      "error_ms": -16.67,
+      "seq": 9,
+      "skill": "skill.fire_sword"
+    },
+    {
+      "error_ms": -16.67,
+      "seq": 10,
+      "skill": ""
+    },
+    {
+      "error_ms": -16.67,
+      "seq": 11,
+      "skill": "skill.sky_cleave"
+    },
+    {
+      "error_ms": -16.67,
+      "seq": 12,
+      "skill": ""
+    },
+    {
+      "error_ms": -16.67,
+      "seq": 13,
+      "skill": "skill.moon_cleave"
+    },
+    {
+      "error_ms": -16.67,
+      "seq": 14,
+      "skill": ""
+    },
+    {
+      "error_ms": -16.67,
+      "seq": 15,
+      "skill": "skill.sun_chase"
+    }
+  ],
+  "vfx": false,
+  "violations": [],
+  "weapon": "asset.lost_moonspine"
+}

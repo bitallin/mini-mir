@@ -1087,6 +1087,22 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 		var skill_value: Variant = record.get("skill", "")
 		if not skill_value is String or String(skill_value).length() > 64:
 			return -1
+		# Additive protocol fields: exact authoritative swing length/impact in
+		# 20 Hz ticks (needed to time the Attack Cycle under attack-speed buffs).
+		var swing_ticks := maxi(0, int(record.get("swing", 0)))
+		var swing_total := 0
+		var swing_impact := 0
+		if record.has("swing_total") or record.has("swing_impact"):
+			var raw_total: Variant = record.get("swing_total")
+			var raw_impact: Variant = record.get("swing_impact")
+			if (not raw_total is int and not raw_total is float) or (not raw_impact is int and not raw_impact is float):
+				return -1
+			swing_total = int(raw_total)
+			swing_impact = int(raw_impact)
+			if swing_total < 1 or swing_total > 120 or swing_impact < 1 or swing_impact >= swing_total:
+				return -1
+			if swing_ticks > 0 and swing_ticks > swing_total:
+				return -1
 		var raw_skill_cd: Variant = record.get("skill_cd", 0)
 		if not raw_skill_cd is int and not raw_skill_cd is float:
 			return -1
@@ -1194,7 +1210,7 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			"id": id, "hp": hp, "max_hp": maximum, "mp": mp, "max_mp": max_mp,
 			"alive": bool(alive_value),
 			"target": String(target_value),
-			"swing": maxi(0, int(record.get("swing", 0))),
+			"swing": swing_ticks, "swing_total": swing_total, "swing_impact": swing_impact,
 			"respawn": maxi(0, int(record.get("respawn", 0))),
 			"aim_x": float(record.get("aim_x", 0.0)), "aim_z": float(record.get("aim_z", 0.0)),
 			"skill": String(skill_value), "skill_cd": skill_cd, "skill_cds": skill_cds,

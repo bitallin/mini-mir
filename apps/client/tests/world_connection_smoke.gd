@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_check_phase8_bulletin()
 	_check_character_protocol()
 	_check_warrior_protocol()
+	_check_swing_window_protocol()
 	if errors.is_empty():
 		print("PASS world connection validation")
 		quit(0)
@@ -856,3 +857,47 @@ func _check_warrior_protocol() -> void:
 			_fail("malformed warrior snapshot mutated state: " + String(entry["label"]))
 	reject_link.free()
 
+
+func _check_swing_window_protocol() -> void:
+	# Additive swing_total / swing_impact drive the Attack Cycle under
+	# attack-speed buffs; absent fields fall back to zero (client default).
+	var link = _new_link()
+	var plain := _snapshot(1)
+	if not bool(link.call("_accept_snapshot", plain, 0)):
+		_fail("baseline snapshot without swing fields rejected")
+	else:
+		var base: Dictionary = link.combat_players["1"]
+		if int(base.get("swing_total", -1)) != 0 or int(base.get("swing_impact", -1)) != 0:
+			_fail("absent swing fields should parse as 0: %s" % str(base))
+	var with_window := _snapshot(2)
+	with_window["combat"]["players"][0]["swing"] = 6
+	with_window["combat"]["players"][0]["swing_total"] = 9
+	with_window["combat"]["players"][0]["swing_impact"] = 4
+	if not bool(link.call("_accept_snapshot", with_window, 0)):
+		_fail("snapshot with valid swing window rejected")
+	else:
+		var player: Dictionary = link.combat_players["1"]
+		if int(player.get("swing_total", 0)) != 9 or int(player.get("swing_impact", 0)) != 4:
+			_fail("swing window fields were not parsed: %s" % str(player))
+	link.free()
+	for label in ["impact_eq_total", "impact_gt_total", "swing_gt_total", "zero_total", "huge_total"]:
+		var bad_link = _new_link()
+		var bad := _snapshot(1)
+		var record: Dictionary = bad["combat"]["players"][0]
+		record["swing"] = 6
+		record["swing_total"] = 9
+		record["swing_impact"] = 4
+		match label:
+			"impact_eq_total":
+				record["swing_impact"] = 9
+			"impact_gt_total":
+				record["swing_impact"] = 11
+			"swing_gt_total":
+				record["swing"] = 10
+			"zero_total":
+				record["swing_total"] = 0
+			"huge_total":
+				record["swing_total"] = 999
+		if bool(bad_link.call("_accept_snapshot", bad, 0)):
+			_fail("malformed swing window accepted: " + label)
+		bad_link.free()

@@ -5,7 +5,7 @@ extends SceneTree
 # one-shot flinch lock and the 10-voice spatial audio pool.
 
 const FEEL = preload("res://combat/combat_feel.gd")
-const FX = preload("res://combat/combat_skill_fx.gd")
+const ATTACK_CATALOG = preload("res://combat/combat_attack_catalog.gd")
 const AUDIO = preload("res://combat/combat_audio.gd")
 const ACTOR = preload("res://combat/combat_actor.gd")
 const STAGE = preload("res://combat/combat_stage.gd")
@@ -29,7 +29,7 @@ func _initialize() -> void:
 	if _failed:
 		quit(1)
 		return
-	print("PASS combat feel smoke: clips, tuning tables, afterimage, flinch lock, spatial audio")
+	print("PASS combat feel smoke: unified clip set, attack cycle, tuning tables, afterimage, flinch lock, spatial audio")
 	quit(0)
 
 
@@ -50,28 +50,32 @@ func _check_clips(entries: Dictionary) -> void:
 	var way: Dictionary = entries["asset.waywatcher"]
 	var animations: Array = way.get("animations", [])
 	var lengths: Dictionary = way.get("action_lengths_s", {})
-	var expected := ["attack_combo_a", "attack_combo_b", "attack_combo_c", "hit", "stun",
-		"combat_idle", "run", "turn", "knockback", "revive", "idle", "move", "death"]
-	for skill_id: String in FX.ANIMATIONS.keys():
-		expected.append(String(FX.ANIMATIONS[skill_id]))
+	# Unified warrior clip set: one overhead slash shared by basics and every
+	# non-displacement attack skill, plus locomotion, reactions and three
+	# dedicated gestures (dash + two utility stances).
+	var expected := ["idle", "combat_idle", "move", "run", "turn", "attack_overhead", "hit",
+		"knockback", "stun", "death", "revive", "interact", "skill_iron_vow",
+		"skill_battle_trance", "skill_wild_charge"]
+	_require(animations.size() == expected.size(), "catalog animation count changed: %d" % animations.size())
 	for action in expected:
 		_require(action in animations, "catalog animation missing: " + action)
 		_require(float(lengths.get(action, 0.0)) > 0.0, "catalog action length missing: " + action)
-	# Each active skill clip should last exactly as long as the server cast window
-	# at the authored 30 fps (cast_ticks * 0.05 s), so playback speed is 1.0.
+	# No combo chain or per-skill attack clips may survive in the formal asset.
+	for retired in ["attack_combo_a", "attack_combo_b", "attack_combo_c", "skill_flame_wheel",
+			"skill_half_moon", "skill_pierce_thrust", "skill_fire_sword", "skill_sky_cleave",
+			"skill_sun_chase", "skill_moon_cleave"]:
+		_require(not (retired in animations), "retired clip still authored: " + retired)
 	var expected_lengths := {
-		"attack_combo_a": 0.9, "attack_combo_b": 0.9, "attack_combo_c": 0.9,
-		"skill_flame_wheel": 1.1, "skill_half_moon": 0.9, "skill_pierce_thrust": 0.7,
-		"skill_fire_sword": 0.7, "skill_wild_charge": 0.7, "skill_sky_cleave": 1.3,
-		"skill_sun_chase": 1.4, "skill_moon_cleave": 0.8, "skill_iron_vow": 0.5,
-		"skill_battle_trance": 0.5, "stun": 0.6, "hit": 0.4,
-		"combat_idle": 1.0, "run": 0.6, "turn": 0.4, "knockback": 0.4667, "revive": 1.0,
+		"attack_overhead": 0.9, "skill_wild_charge": 0.7, "skill_iron_vow": 0.5,
+		"skill_battle_trance": 0.5, "stun": 0.6, "hit": 0.4, "combat_idle": 1.0,
+		"run": 0.6, "turn": 0.4, "knockback": 0.4667, "revive": 1.0, "move": 0.8,
+		"idle": 2.5, "death": 2.4, "interact": 2.0,
 	}
 	for action: String in expected_lengths.keys():
 		var actual := float(lengths.get(action, 0.0))
 		_require(absf(actual - float(expected_lengths[action])) <= 0.035,
 			"clip %s length %.3f != %.2f" % [action, actual, expected_lengths[action]])
-	# Female variant shares the 24-bone socket contract and retargeted clip set.
+	# Female variant shares the same clip set and weapon socket contract.
 	_require(entries.has("asset.waywatcher_female"), "asset.waywatcher_female missing from catalog")
 	if entries.has("asset.waywatcher_female"):
 		var female: Dictionary = entries["asset.waywatcher_female"]
@@ -95,9 +99,9 @@ func _check_tables() -> void:
 	_require(FEEL.weapon_family("asset.lost_moonspine") == "light", "moonspine family mismatch")
 	_require(FEEL.weapon_family("asset.unknown_blade") == "light", "blade keyword mismatch")
 	_require(FEEL.weapon_family("asset.plain_stick") == "standard", "fallback family mismatch")
-	_require(FEEL.COMBO_ACTIONS == ["attack_combo_a", "attack_combo_b", "attack_combo_c"], "combo order mismatch")
-	_require(FEEL.combo_is_finisher(2) and not FEEL.combo_is_finisher(1), "finisher index mismatch")
-	for skill_id: String in FX.ANIMATIONS.keys():
+	for skill_id: String in ATTACK_CATALOG.SKILL_LABELS.keys():
+		if skill_id.is_empty():
+			continue
 		var feel := FEEL.skill_feel(skill_id)
 		var trail := String(feel.get("trail", ""))
 		_require(trail in ["", "arc", "line"], "invalid trail kind for " + skill_id)
@@ -112,16 +116,16 @@ func _check_tables() -> void:
 	var light := FEEL.weapon_profile("asset.lost_moonspine")
 	_require(float(polearm.trail_range) > float(heavy.trail_range) and float(heavy.trail_range) > float(light.trail_range),
 		"weapon trail reach ordering mismatch")
-	var normal := FEEL.hit_feedback("", false, false, polearm)
-	var crit := FEEL.hit_feedback("", true, false, polearm)
-	var finisher := FEEL.hit_feedback("", false, true, polearm)
-	var sky := FEEL.hit_feedback("skill.sky_cleave", false, false, polearm)
+	var normal := FEEL.hit_feedback("", false, polearm)
+	var crit := FEEL.hit_feedback("", true, polearm)
+	var sky := FEEL.hit_feedback("skill.sky_cleave", false, polearm)
 	_require(float(crit.hitstop) > float(normal.hitstop), "crit hit-stop should exceed normal")
 	_require(float(crit.shake) > float(normal.shake), "crit shake should exceed normal")
-	_require(float(finisher.shake) > float(normal.shake), "finisher shake should exceed normal")
 	_require(float(sky.hitstop) > float(normal.hitstop), "sky_cleave hit-stop should exceed basic")
-	_require(int(FEEL.hit_feedback("", true, false, heavy).sparks) > int(FEEL.hit_feedback("", false, false, heavy).sparks),
+	_require(int(FEEL.hit_feedback("", true, heavy).sparks) > int(FEEL.hit_feedback("", false, heavy).sparks),
 		"crit sparks should exceed normal")
+	# The old three-hit finisher table is retired: basics share one swing.
+	_require(not FEEL.new().has_method("combo_is_finisher"), "combo finisher API still present")
 
 
 func _check_actor(entries: Dictionary) -> void:
@@ -132,7 +136,8 @@ func _check_actor(entries: Dictionary) -> void:
 		_fail("actor has no AnimationPlayer")
 		actor.queue_free()
 		return
-	_require(actor.has_action("skill_sky_cleave"), "actor missing skill clip")
+	_require(actor.has_action("attack_overhead"), "actor missing unified overhead clip")
+	_require(not actor.has_action("attack_combo_a"), "actor still carries retired combo clip")
 	for loop_clip in ["idle", "combat_idle", "move", "run"]:
 		_require(actor.has_action(loop_clip), "actor missing loop clip: " + loop_clip)
 		_require(actor.anim.get_animation(loop_clip).loop_mode == Animation.LOOP_LINEAR,
@@ -146,11 +151,36 @@ func _check_actor(entries: Dictionary) -> void:
 	actor.play_death()
 	actor.revive()
 	_require(actor.has_action("revive"), "revive state lost action")
-	actor.play_action("skill_sky_cleave", 1.0)
-	await process_frame
-	await process_frame
-	_require(actor.anim.current_animation == "skill_sky_cleave", "skill clip did not start")
-	_require(absf(actor.action_length("skill_sky_cleave") - 1.3) <= 0.035, "skill clip action length mismatch")
+	# Attack Cycle: a skill attack and a basic share the same overhead clip state.
+	actor.set_manual_mode(true)
+	var skill_def: Dictionary = {"cast_ticks": 14, "impact_ticks": 6, "effect": "damage", "shape": "line"}
+	var skill_profile: Dictionary = ATTACK_CATALOG.profile_for("skill.sky_cleave", skill_def)
+	_require(actor.begin_attack_cycle(skill_profile), "skill attack cycle failed to start")
+	_require(String(actor.attack_profile.get("action", "")) == "attack_overhead",
+		"sky_cleave must reuse attack_overhead")
+	_require(actor.current_tree_state() == "AttackRaise", "cycle did not enter AttackRaise")
+	var t := 0.0
+	var impacted := false
+	while t < 0.78:
+		actor.manual_advance(1.0 / 120.0)
+		t += 1.0 / 120.0
+		if actor.attack_cycle.impact_count > 0:
+			impacted = true
+	_require(impacted, "skill cycle never reached impact")
+	_require(int(actor.attack_cycle.impact_count) == 1, "skill cycle impacted more than once")
+	_require(actor.attack_cycle.started_count == 1, "skill cycle restarted its animation")
+	_require(not actor.attack_active, "skill cycle did not finish on its tick window")
+	var basic_profile: Dictionary = ATTACK_CATALOG.profile_for("", {}, 18, 4, 100)
+	_require(actor.begin_attack_cycle(basic_profile), "basic attack cycle failed to start")
+	actor.manual_advance(1.0 / 120.0)
+	# play_loop / play_action must never cut an active attack cycle.
+	actor.play_loop("idle")
+	actor.play_action("hit", 1.0)
+	_require(actor.attack_active and actor.current_tree_state().begins_with("Attack"),
+		"locomotion or reaction pre-empted the active attack cycle")
+	actor.cancel_attack("test")
+	_require(not actor.attack_active, "cancel_attack did not release the cycle")
+	actor.set_manual_mode(false)
 	# One-shot flinch should hold locomotion and release after its lock.
 	_require(actor.play_oneshot("hit", 1.0, 0.18), "hit one-shot failed")
 	_require(actor.current_action == "hit" and float(actor.action_lock) > 0.0, "flinch did not lock action")
@@ -190,7 +220,7 @@ func _check_actor(entries: Dictionary) -> void:
 	root.add_child(female_actor)
 	_require(female_actor.build(entries, "asset.waywatcher_female", false, {}), "female actor build failed")
 	if female_actor.anim != null:
-		_require(female_actor.has_action("combat_idle") and female_actor.has_action("skill_sun_chase"),
+		_require(female_actor.has_action("combat_idle") and female_actor.has_action("attack_overhead"),
 			"female actor missing retargeted clips")
 		_require(female_actor.height_m > 1.0, "female actor height invalid")
 	female_actor.queue_free()

@@ -31,13 +31,13 @@ float grain(vec2 p) {
 void fragment() {
 	float v = clamp(UV.x, 0.0, 1.0);
 	float age = clamp(UV.y, 0.0, 1.0);
-	float fade = pow(1.0 - age, 1.55);
+	float fade = pow(1.0 - age, 1.35);
 	float band = smoothstep(0.0, 0.62, v) * (1.0 - smoothstep(0.975, 1.0, v));
-	float edge = smoothstep(0.82, 0.975, v) * (1.0 - smoothstep(0.975, 1.0, v));
+	float edge = smoothstep(0.80, 0.975, v) * (1.0 - smoothstep(0.975, 1.0, v));
 	float detail = low_quality > 0.5 ? 0.8 : 0.62 + 0.38 * grain(vec2(v * 11.0, age * 22.0));
-	vec3 col = mix(accent.rgb, tint_a.rgb, smoothstep(0.04, 0.72, v));
-	col = mix(col, tint_b.rgb, clamp(edge * 0.55, 0.0, 1.0));
-	float alpha = (band * 0.18 + edge * 0.55) * detail * fade;
-	ALBEDO = col * (1.0 + 0.14 * edge);
+	vec3 col = mix(accent.rgb, tint_a.rgb, smoothstep(0.04, 0.68, v));
+	col = mix(col, tint_b.rgb, clamp(edge * 0.62, 0.0, 1.0));
+	float alpha = (band * 0.34 + edge * 0.85) * detail * fade;
+	ALBEDO = col * (1.0 + 0.22 * edge);
 	ALPHA = clamp(alpha * intensity, 0.0, 1.0);
 }

@@ -72,9 +72,6 @@ const SKILL_TRAIL_GEOMETRY := {
     "skill.sun_chase": {"range": 5.05, "half_angle": 0.24, "life": 0.62, "width": 0.70, "tilt": 0.0},
 }
 
-const COMBO_ACTIONS := ["attack_combo_a", "attack_combo_b", "attack_combo_c"]
-
-
 static func weapon_family(asset_id: String) -> String:
     var key := asset_id.to_lower()
     for token in WEAPON_POLEARM_KEYS:
@@ -104,29 +101,39 @@ static func skill_feel(skill_id: String) -> Dictionary:
     return merged
 
 
-static func combo_action(step: int) -> String:
-    return COMBO_ACTIONS[posmod(step, COMBO_ACTIONS.size())]
+# Hit feedback scale for a confirmed hit. Every basic attack uses the same
 
+# overhead slash, so weight now comes from weapon family, crit and the skill
 
-static func combo_is_finisher(step: int) -> bool:
-    return posmod(step, COMBO_ACTIONS.size()) == COMBO_ACTIONS.size() - 1
+# VFX/SFX layer rather than artificial combo-step escalation.
 
+static func hit_feedback(skill_id: String, crit: bool, weapon: Dictionary) -> Dictionary:
 
-# Hit feedback scale for a confirmed hit. `finisher` marks the third combo cut.
-static func hit_feedback(skill_id: String, crit: bool, finisher: bool, weapon: Dictionary) -> Dictionary:
     var skill := skill_feel(skill_id)
+
     var stop := float(weapon.get("hitstop", 0.036))
+
     if not skill_id.is_empty():
+
         stop = float(skill.get("hitstop", stop))
-    elif finisher:
-        stop += 0.022
+
     if crit:
+
         stop += 0.018
+
     return {
+
         "hitstop": clampf(stop, 0.02, 0.11),
-        "shake": float(weapon.get("shake", 0.05)) + (0.05 if crit else 0.0) + (0.04 if finisher else 0.0),
-        "recoil": float(weapon.get("recoil", 1.0)) * (1.25 if crit else 1.0) * (1.15 if finisher else 1.0),
-        "zoom": float(weapon.get("zoom", 0.03)) * (1.6 if crit else 1.0) * (1.25 if finisher else 1.0),
-        "sparks": int(weapon.get("sparks", 1)) + (1 if crit else 0) + (1 if finisher else 0),
-        "flash": float(skill.get("flash", 0.85)) * (1.35 if crit else 1.0) * (1.2 if finisher else 1.0),
+
+        "shake": float(weapon.get("shake", 0.05)) + (0.05 if crit else 0.0),
+
+        "recoil": float(weapon.get("recoil", 1.0)) * (1.25 if crit else 1.0),
+
+        "zoom": float(weapon.get("zoom", 0.03)) * (1.6 if crit else 1.0),
+
+        "sparks": int(weapon.get("sparks", 1)) + (1 if crit else 0),
+
+        "flash": float(skill.get("flash", 0.85)) * (1.35 if crit else 1.0),
+
     }
+

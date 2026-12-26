@@ -3,7 +3,7 @@
   "id": "asset.waywatcher_female",
   "display_name": "守月人",
   "category": "character",
-  "version": 2,
+  "version": 3,
   "generator": "production/generators/character.py",
   "source": "production/art/assets/waywatcher_female.json",
   "model": "waywatcher_female.glb",
@@ -25,7 +25,7 @@
     "status": "pending",
     "reviewer": null,
     "date": null,
-    "notes": "2026-12-25 重构：Quaternius CC0 65 骨骼基底 + 12 根武器/披风/战袍/护裙/羽饰骨骼（共 77），3 材质 / 6 张 256² 贴图，6,779/6,853 三角面（LOD0 0.36 减面）+ 0.42 LOD1（2,823/2,851），25 条 30fps 动作（三连击 f6 命中、10 主动技能命中帧对齐 impact_ticks、8 方向可读），采样刀刃拖尾、骨骼挂载装备；美术评审待签收"
+    "notes": "2026-12-26 统一攻击：单一 attack_overhead（27f/30fps，举刀顶点 f3-f4、命中 f6=0.20s）供普攻与全部非位移攻击技能复用；仅保留辅助姿态 skill_iron_vow/skill_battle_trance 与位移 skill_wild_charge；技能差异由 VFX/SFX/时序表达"
   },
   "preview": "docs/reports/phase-2/assets/weapon-tiers.png",
   "import": {

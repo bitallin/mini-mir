@@ -13,21 +13,12 @@ const SAMPLES := {
 	"turn": [0.25, 0.5, 0.8],
 	"knockback": [0.2, 0.45, 0.75],
 	"revive": [0.15, 0.45, 0.8],
-	"attack_combo_a": [0.15, 0.24, 0.52],
-	"attack_combo_b": [0.15, 0.24, 0.52],
-	"attack_combo_c": [0.18, 0.24, 0.48],
+	"attack_overhead": [0.06, 0.11, 0.155, 0.185, 0.21, 0.30, 0.55, 0.82],
 	"hit": [0.25, 0.42, 0.75],
 	"stun": [0.2, 0.45, 0.75],
-	"skill_flame_wheel": [0.15, 0.30, 0.55],
-	"skill_moon_cleave": [0.12, 0.27, 0.48],
 	"skill_iron_vow": [0.27, 0.43, 0.72],
 	"skill_battle_trance": [0.22, 0.42, 0.72],
-	"skill_half_moon": [0.40, 0.74, 0.88],
-	"skill_pierce_thrust": [0.35, 0.67, 0.85],
-	"skill_fire_sword": [0.32, 0.60, 0.80],
-	"skill_wild_charge": [0.25, 0.55, 0.80],
-	"skill_sky_cleave": [0.40, 0.67, 0.84],
-	"skill_sun_chase": [0.38, 0.65, 0.84],
+	"skill_wild_charge": [0.25, 0.55, 0.8],
 }
 
 var _out_dir := "/tmp/warrior_animation_preview"
@@ -68,6 +59,7 @@ func _initialize() -> void:
 		if String(fit.get("asset", "")) == "asset.moss_iron_spear":
 			actor.attach_weapon(entries, "asset.moss_iron_spear", fit, false, cache)
 			break
+	actor.set_process(false)
 	await process_frame
 	await process_frame
 	var camera := Camera3D.new()
@@ -95,12 +87,14 @@ func _initialize() -> void:
 		if not actor.has_action(name):
 			_fail("missing action " + name)
 			continue
+		if actor.anim_tree != null:
+			actor.anim_tree.active = false
 		for index in (SAMPLES[name] as Array).size():
-			var fraction := float((SAMPLES[name] as Array)[index])
-			actor.play_action(name, 1.0, true)
-			if actor.anim != null:
-				var length := actor.anim.get_animation(name).length
-				actor.anim.seek(clampf(fraction * length, 0.0, maxf(0.0, length - 0.001)), true)
+			var time_s := float((SAMPLES[name] as Array)[index])
+			actor.anim.stop()
+			actor.anim.play(name)
+			actor.anim.seek(clampf(time_s, 0.0, maxf(0.0, actor.anim.get_animation(name).length - 0.001)), true)
+			actor.anim.pause()
 			await process_frame
 			await process_frame
 			await RenderingServer.frame_post_draw

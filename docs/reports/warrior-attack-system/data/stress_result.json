@@ -1,0 +1,143 @@
+{
+  "action_log_tail": [
+    "skill.pierce_thrust",
+    "",
+    "skill.half_moon",
+    "",
+    "skill.fire_sword",
+    "",
+    "skill.sky_cleave",
+    "",
+    "skill.moon_cleave",
+    "",
+    "skill.sun_chase",
+    "",
+    "skill.wild_charge",
+    "",
+    "",
+    "",
+    "skill.flame_wheel",
+    ""
+  ],
+  "actions_by_skill": {
+    "": {
+      "attack_overhead": 23
+    },
+    "skill.fire_sword": {
+      "attack_overhead": 2
+    },
+    "skill.flame_wheel": {
+      "attack_overhead": 3
+    },
+    "skill.half_moon": {
+      "attack_overhead": 2
+    },
+    "skill.moon_cleave": {
+      "attack_overhead": 2
+    },
+    "skill.pierce_thrust": {
+      "attack_overhead": 2
+    },
+    "skill.sky_cleave": {
+      "attack_overhead": 2
+    },
+    "skill.sun_chase": {
+      "attack_overhead": 2
+    },
+    "skill.wild_charge": {
+      "skill_wild_charge": 2
+    }
+  },
+  "aim_drift_max_deg": 0.0,
+  "attack_speed": 25,
+  "cycles_aborted_before_impact": 0,
+  "cycles_completed": 3,
+  "cycles_replaced": 37,
+  "cycles_replaced_after_impact": 37,
+  "cycles_started": 40,
+  "duplicate_starts": 0,
+  "impact_error_max_abs_ms": 8.33,
+  "impact_error_mean_ms": 8.13,
+  "mode": "stress",
+  "perf": {},
+  "result": "pass",
+  "sample_impact_errors": [
+    {
+      "error_ms": -8.33,
+      "seq": 29,
+      "skill": "skill.sky_cleave"
+    },
+    {
+      "error_ms": -8.33,
+      "seq": 30,
+      "skill": ""
+    },
+    {
+      "error_ms": -8.33,
+      "seq": 31,
+      "skill": "skill.moon_cleave"
+    },
+    {
+      "error_ms": -8.33,
+      "seq": 32,
+      "skill": ""
+    },
+    {
+      "error_ms": -8.33,
+      "seq": 33,
+      "skill": "skill.sun_chase"
+    },
+    {
+      "error_ms": -8.33,
+      "seq": 34,
+      "skill": ""
+    },
+    {
+      "error_ms": -8.33,
+      "seq": 35,
+      "skill": "skill.wild_charge"
+    },
+    {
+      "error_ms": -8.33,
+      "seq": 36,
+      "skill": ""
+    },
+    {
+      "error_ms": -8.33,
+      "seq": 37,
+      "skill": ""
+    },
+    {
+      "error_ms": -8.33,
+      "seq": 38,
+      "skill": ""
+    },
+    {
+      "error_ms": -8.33,
+      "seq": 39,
+      "skill": "skill.flame_wheel"
+    },
+    {
+      "error_ms": -8.33,
+      "seq": 40,
+      "skill": ""
+    }
+  ],
+  "sim_seconds": 30.008,
+  "sim_ticks": 629,
+  "started_by_skill": {
+    "": 23,
+    "skill.fire_sword": 2,
+    "skill.flame_wheel": 3,
+    "skill.half_moon": 2,
+    "skill.moon_cleave": 2,
+    "skill.pierce_thrust": 2,
+    "skill.sky_cleave": 2,
+    "skill.sun_chase": 2,
+    "skill.wild_charge": 2
+  },
+  "steps": 3601,
+  "vfx": true,
+  "violations": [],
+  "weapon": "asset.lost_moonspine"
+}

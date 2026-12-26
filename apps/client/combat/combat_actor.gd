@@ -6,7 +6,17 @@ extends Node3D
 
 const AFTERIMAGE_SHADER = preload("res://combat/combat_afterimage.gdshader")
 const BLADE_TRAIL = preload("res://combat/combat_blade_trail.gd")
+const ATTACK_CATALOG = preload("res://combat/combat_attack_catalog.gd")
+const ATTACK_CYCLE = preload("res://combat/combat_attack_cycle.gd")
 const VISUAL_FLIP := Basis(Vector3(0.0, 1.0, 0.0), PI)
+
+# Emitted by the unified Attack Cycle. The stage uses these for HUD/debug
+# diagnostics; hit-stop and damage still follow authoritative server events.
+signal attack_started(action: String)
+signal attack_phase_changed(phase: String)
+signal attack_impact(action: String)
+signal attack_finished(action: String)
+signal attack_aborted(action: String, reason: String)
 
 # Equipped gear is authored in the legacy 1.66 m character space. Each style
 # maps rigidly onto a production bone (split pairs attach per side) with a
@@ -28,6 +38,13 @@ const GEAR_TINT := Color(0.6, 0.64, 0.76, 1.0)
 var asset_id := ""
 var model: Node3D
 var anim: AnimationPlayer
+var anim_tree: AnimationTree
+var _playback: AnimationNodeStateMachinePlayback
+var _state_speeds: Dictionary = {}
+var attack_cycle: RefCounted
+var attack_profile: Dictionary = {}
+var attack_active := false
+var manual_mode := false
 var height_m := 1.6
 var current_action := ""
 var current_speed := 1.0
@@ -36,6 +53,7 @@ var recoil := 0.0
 var lunge_distance := 0.0
 var lunge_elapsed := 0.0
 var lunge_duration := 0.0
+var lunge_peak_s := -1.0
 var action_lock := 0.0
 var action_lengths: Dictionary = {}
 var weapon_asset := ""
@@ -54,6 +72,9 @@ var _far_lod := false
 var _shadow_on := true
 var _freeze_left := 0.0
 var _frozen := false
+var _freeze_state := ""
+var _freeze_prev_speed := 1.0
+var _deferred_freeze_s := 0.0
 
 
 func _collect_lod_nodes(root: Node) -> void:
@@ -128,7 +149,9 @@ func build(entries: Dictionary, asset: String, low: bool, material_cache: Dictio
 				if anim.has_animation(name):
 					var mode := Animation.LOOP_LINEAR if name in ["idle", "combat_idle", "move", "run"] else Animation.LOOP_NONE
 					anim.get_animation(name).loop_mode = mode
+			_build_animation_tree()
 	blade_trail = BLADE_TRAIL.new()
+	blade_trail.process_priority = 20
 	blade_trail.name = "BladeTrail"
 	add_child(blade_trail)
 	if low and shadow_material != null:
@@ -236,17 +259,38 @@ func clear_blade_trail() -> void:
 
 
 # Freezes the animation briefly on confirmed contact (presentation hit-stop).
+# Implemented by zeroing only the active AnimationTree state's TimeScale so the
+# state machine never resets and resumes at its exact planned speed.
 func freeze_animation(seconds: float) -> void:
 	if seconds <= 0.0 or anim == null:
 		return
 	_freeze_left = maxf(_freeze_left, seconds)
+	if _frozen:
+		return
 	_frozen = true
-	anim.speed_scale = 0.0
+	_freeze_state = _current_state
+	_freeze_prev_speed = float(_state_speeds.get(_freeze_state, 1.0))
+	_apply_state_speed(_freeze_state, 0.0)
 
 
 func _release_freeze() -> void:
+	if _frozen and not _freeze_state.is_empty() and anim_tree != null and _current_state == _freeze_state:
+		_apply_state_speed(_freeze_state, _freeze_prev_speed)
 	_frozen = false
 	_freeze_left = 0.0
+	_freeze_state = ""
+	_deferred_freeze_s = 0.0
+
+
+# Hit-stop requested at authoritative impact: if the Attack Cycle has not
+# emitted its impact boundary yet, freeze exactly on that boundary.
+func freeze_animation_at_impact(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	if attack_active and attack_cycle != null and attack_cycle.active and attack_cycle.impact_pending():
+		_deferred_freeze_s = maxf(_deferred_freeze_s, seconds)
+		return
+	freeze_animation(seconds)
 
 
 # Swaps the visible weapon mesh in place. The authoritative equipped item drives
@@ -567,6 +611,112 @@ static func add_contact_shadow(parent: Node3D, center: Vector3, footprint: Vecto
 	parent.add_child(decal)
 
 
+# --- Unified animation control (AnimationTree + Attack Cycle) ---------------
+# Every clip lives in one AnimationTree state machine. Locomotion, reactions and
+# utility/dash gestures are states wrapped in a TimeScale node; the unified
+# overhead slash is split into four phase states that reference sub-ranges of the
+# same authored clip, so the Attack Cycle can stretch Wind-up / Recovery onto the
+# authoritative tick window without restarting or duplicating the action.
+
+func _clip_state(action: String, start_s: float, length_s: float) -> AnimationNodeBlendTree:
+	var blend := AnimationNodeBlendTree.new()
+	var clip := AnimationNodeAnimation.new()
+	clip.animation = action
+	if length_s > 0.0:
+		clip.use_custom_timeline = true
+		# Godot stretches the whole source clip onto timeline_length when
+		# stretch_time_scale is on (its default); keep the authored frame rate
+		# and play only the [start_offset, start_offset + timeline_length] range.
+		clip.stretch_time_scale = false
+		clip.start_offset = start_s
+		clip.timeline_length = length_s
+	var speed := AnimationNodeTimeScale.new()
+	blend.add_node("clip", clip, Vector2(0, 0))
+	blend.add_node("speed", speed, Vector2(220, 0))
+	blend.connect_node("speed", 0, "clip")
+	blend.connect_node("output", 0, "speed")
+	return blend
+
+
+func _build_animation_tree() -> void:
+	if anim == null:
+		return
+	anim_tree = AnimationTree.new()
+	anim_tree.name = "AttackTree"
+	# Run after the actor advances its Attack Cycle so state changes take effect
+	# in the same frame as their authoritative tick.
+	anim_tree.process_priority = 10
+	add_child(anim_tree)
+	# AnimationTree resolves anim_player relative to itself, not to the actor.
+	anim_tree.anim_player = anim_tree.get_path_to(anim)
+	var machine := AnimationNodeStateMachine.new()
+	for action in anim.get_animation_list():
+		machine.add_node(action, _clip_state(action, 0.0, 0.0))
+	if anim.has_animation(ATTACK_CATALOG.BASIC_ACTION):
+		machine.add_node("AttackRaise", _clip_state(ATTACK_CATALOG.BASIC_ACTION,
+			0.0, ATTACK_CATALOG.CLIP_RAISE_END_S))
+		machine.add_node("AttackHold", _clip_state(ATTACK_CATALOG.BASIC_ACTION,
+			ATTACK_CATALOG.CLIP_RAISE_END_S, ATTACK_CATALOG.CLIP_STRIKE_START_S - ATTACK_CATALOG.CLIP_RAISE_END_S))
+		machine.add_node("AttackStrike", _clip_state(ATTACK_CATALOG.BASIC_ACTION,
+			ATTACK_CATALOG.CLIP_STRIKE_START_S, ATTACK_CATALOG.CLIP_CONTACT_S - ATTACK_CATALOG.CLIP_STRIKE_START_S))
+		machine.add_node("AttackRecover", _clip_state(ATTACK_CATALOG.BASIC_ACTION,
+			ATTACK_CATALOG.CLIP_CONTACT_S, ATTACK_CATALOG.CLIP_RECOVER_END_S - ATTACK_CATALOG.CLIP_CONTACT_S))
+	anim_tree.tree_root = machine
+	anim_tree.active = true
+	_playback = anim_tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
+	attack_cycle = ATTACK_CYCLE.new()
+	attack_cycle.segment_started.connect(_on_attack_segment)
+	attack_cycle.phase_changed.connect(_on_attack_phase)
+	attack_cycle.impact_reached.connect(_on_attack_impact)
+	attack_cycle.finished.connect(_on_attack_finished)
+	attack_cycle.aborted.connect(_on_attack_aborted)
+	var initial := "idle" if anim.has_animation("idle") else String(anim.get_animation_list()[0])
+	_current_state = initial
+	_playback.start(initial)
+	_apply_state_speed(initial, 1.0)
+
+
+func _apply_state_speed(state: String, speed: float) -> void:
+	if anim_tree == null or state.is_empty():
+		return
+	_state_speeds[state] = speed
+	anim_tree.set("parameters/%s/speed/scale" % state, speed)
+
+
+func _start_state(state: String, speed: float, restart := true) -> void:
+	if _playback == null or state.is_empty():
+		return
+	speed = maxf(0.01, speed)
+	if not restart and _current_state == state:
+		if not _frozen:
+			_apply_state_speed(state, speed)
+		return
+	_current_state = state
+	_playback.start(state)
+	_apply_state_speed(state, speed)
+
+
+var _current_state := ""
+
+
+func current_tree_state() -> String:
+	return _current_state
+
+
+func set_manual_mode(enabled: bool) -> void:
+	manual_mode = enabled
+	set_process(not enabled)
+	if anim_tree != null:
+		anim_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if enabled else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	if blade_trail != null:
+		blade_trail.set_manual(enabled)
+
+
+# Manual stepping entry point for the standalone debug lab (paused/slow-mo).
+func manual_advance(delta: float) -> void:
+	_advance(delta)
+
+
 func action_length(action: String) -> float:
 	return maxf(0.1, float(action_lengths.get(action, 0.8)))
 
@@ -575,52 +725,129 @@ func has_action(action: String) -> bool:
 	return anim != null and anim.has_animation(action)
 
 
+# Starts the one authoritative swing animation. `profile` comes from
+# combat_attack_catalog.profile_for() and already encodes the server timing.
+func begin_attack_cycle(profile: Dictionary) -> bool:
+	if anim == null or dead or profile.is_empty():
+		return false
+	var prepared: Dictionary = profile.duplicate(true)
+	var action := String(prepared.get("action", ATTACK_CATALOG.BASIC_ACTION))
+	if not has_action(action):
+		action = ATTACK_CATALOG.BASIC_ACTION
+		if not has_action(action):
+			return false
+		prepared["action"] = action
+	prepared = ATTACK_CATALOG.with_clip_length(prepared, action_length(action))
+	_release_freeze()
+	action_lock = 0.0
+	attack_profile = prepared
+	attack_active = true
+	current_action = action
+	current_speed = 1.0
+	# attack_cycle.start() emits aborted("replaced") for an in-flight cycle and
+	# then segment_started for the new one. Re-assert attack_active afterwards so
+	# the replacement's abort signal cannot leave the fresh cycle un-driven.
+	attack_cycle.start(prepared)
+	attack_active = true
+	attack_started.emit(action)
+	return true
+
+
+func cancel_attack(reason := "cancelled") -> void:
+	if attack_active or (attack_cycle != null and attack_cycle.active):
+		attack_cycle.abort(reason)
+
+
+func _on_attack_segment(_index: int, segment: Dictionary) -> void:
+	var state := String(segment.get("state", ""))
+	if state.is_empty():
+		return
+	_start_state(state, float(segment.get("speed", 1.0)), true)
+
+
+func _on_attack_phase(phase: String) -> void:
+	attack_phase_changed.emit(phase)
+
+
+func _on_attack_impact() -> void:
+	# Hit-stop is applied exactly when the downward cut reaches the impact tick,
+	# so it freezes the contact pose/recovery instead of delaying the impact.
+	var deferred := _deferred_freeze_s
+	_deferred_freeze_s = 0.0
+	if deferred > 0.0:
+		freeze_animation(deferred)
+	attack_impact.emit(String(attack_profile.get("action", current_action)))
+
+
+func _on_attack_finished() -> void:
+	attack_active = false
+	attack_finished.emit(String(attack_profile.get("action", current_action)))
+
+
+func _on_attack_aborted(reason: String) -> void:
+	attack_active = false
+	_deferred_freeze_s = 0.0
+	attack_aborted.emit(String(attack_profile.get("action", current_action)), reason)
+
+
 func play_loop(action: String, speed_scale := 1.0) -> void:
 	if anim == null or dead or action_lock > 0.0:
 		return
-	if not anim.has_animation(action):
+	# An active Attack Cycle owns the pose; locomotion/idle cannot steal it.
+	if attack_active:
 		return
-	if current_action == action and anim.is_playing():
+	if not has_action(action):
+		return
+	if _current_state == action:
 		if _frozen:
+			_state_speeds[action] = maxf(0.01, speed_scale)
 			current_speed = speed_scale
 		else:
-			anim.speed_scale = speed_scale
+			_apply_state_speed(action, maxf(0.01, speed_scale))
 		return
 	_release_freeze()
+	_start_state(action, speed_scale, true)
 	current_action = action
 	current_speed = speed_scale
-	anim.play(action)
-	anim.speed_scale = speed_scale
 
 
-func play_action(action: String, speed_scale := 1.0, restart := true) -> void:
+func play_action(action: String, speed_scale := 1.0, restart := true, interrupt_attack := false) -> void:
 	if anim == null or dead:
 		return
-	if not anim.has_animation(action):
+	if attack_active and not interrupt_attack:
+		return
+	if attack_active:
+		cancel_attack("play_action")
+	if not has_action(action):
 		return
 	action_lock = 0.0
-	if not restart and current_action == action and anim.is_playing():
-		return
 	_release_freeze()
+	var eff := maxf(0.01, speed_scale)
+	if not restart and _current_state == action and (anim_tree != null):
+		_apply_state_speed(action, eff)
+		current_action = action
+		current_speed = eff
+		return
+	_current_state = action
+	_start_state(action, eff, true)
 	current_action = action
-	current_speed = speed_scale
-	anim.play(action)
-	anim.seek(0.0, true)
-	anim.speed_scale = speed_scale
+	current_speed = eff
 
 
 # Short one-shot reaction (toggle stance, stun, flinch) that holds the idle /
-# move state machine for `hold_s` before locomotion resumes.
+# move state machine for `hold_s` before locomotion resumes. Reactions abort an
+# in-flight Attack Cycle (authoritative hit-stun/death wins over the attack).
 func play_oneshot(action: String, speed_scale := 1.0, hold_s := -1.0) -> bool:
-	if anim == null or dead or not anim.has_animation(action):
+	if anim == null or dead or not has_action(action):
 		return false
+	if attack_active:
+		cancel_attack("interrupted:" + action)
 	var length := anim.get_animation(action).length / maxf(0.05, speed_scale)
 	_release_freeze()
+	var eff := maxf(0.05, speed_scale)
+	_start_state(action, eff, true)
 	current_action = action
-	current_speed = speed_scale
-	anim.play(action)
-	anim.seek(0.0, true)
-	anim.speed_scale = speed_scale
+	current_speed = eff
 	action_lock = maxf(0.05, length if hold_s <= 0.0 else hold_s)
 	return true
 
@@ -674,15 +901,16 @@ func play_death() -> void:
 	lunge_distance = 0.0
 	lunge_elapsed = 0.0
 	lunge_duration = 0.0
+	lunge_peak_s = -1.0
 	action_lock = 0.0
-	current_action = ""
+	if attack_active:
+		cancel_attack("death")
 	_release_freeze()
 	clear_blade_trail()
 	if anim != null and anim.has_animation("death"):
-		anim.play("death")
-		anim.seek(0.0, true)
-		anim.speed_scale = 1.0
+		_start_state("death", 1.0, true)
 		current_action = "death"
+		current_speed = 1.0
 
 
 func revive() -> void:
@@ -691,8 +919,11 @@ func revive() -> void:
 	lunge_distance = 0.0
 	lunge_elapsed = 0.0
 	lunge_duration = 0.0
+	lunge_peak_s = -1.0
 	action_lock = 0.0
 	current_action = ""
+	if attack_active:
+		cancel_attack("revive")
 	_release_freeze()
 	if model != null:
 		model.rotation = Vector3.ZERO
@@ -704,10 +935,14 @@ func kick_recoil(amount := 1.0) -> void:
 	recoil = maxf(recoil, amount)
 
 
-func lunge(distance_m: float, duration: float) -> void:
+# Forward weight shift. With `peak_s <= 0` keeps the legacy ease-out/ease-back
+# envelope; an explicit peak_s reaches full stride on the authoritative impact
+# tick and recovers smoothly afterwards (used by the unified Attack Cycle).
+func lunge(distance_m: float, duration: float, peak_s := -1.0) -> void:
 	lunge_distance = maxf(0.0, distance_m)
 	lunge_duration = maxf(0.05, duration)
 	lunge_elapsed = 0.0
+	lunge_peak_s = peak_s if peak_s > 0.0 else -1.0
 
 
 func snap_facing(direction: Vector2) -> void:
@@ -721,17 +956,33 @@ func face(direction: Vector2, delta: float, rate := 16.0) -> void:
 
 
 func _process(delta: float) -> void:
+	if manual_mode:
+		return
+	_advance(delta)
+
+
+func _advance(delta: float) -> void:
 	if _frozen:
 		_freeze_left -= delta
 		if _freeze_left <= 0.0:
-			_frozen = false
-			_freeze_left = 0.0
-			if anim != null:
-				anim.speed_scale = current_speed
+			_release_freeze()
 	if action_lock > 0.0:
 		action_lock = maxf(0.0, action_lock - delta)
-		if action_lock <= 0.0 and not dead:
+		if action_lock <= 0.0 and not dead and not attack_active:
 			current_action = ""
+	# Advance the Attack Cycle first so a phase change starts its AnimationTree
+	# state before the tree samples this step (normal mode: tree priority 10).
+	if attack_active and attack_cycle != null and attack_cycle.active and not _frozen:
+		attack_cycle.advance(delta)
+	if manual_mode:
+		if anim_tree != null:
+			anim_tree.advance(delta)
+		if blade_trail != null:
+			blade_trail.advance_trail(delta)
+	_advance_motion(delta)
+
+
+func _advance_motion(delta: float) -> void:
 	var had_recoil := recoil > 0.0
 	if had_recoil:
 		recoil = move_toward(recoil, 0.0, delta * 5.5)
@@ -739,12 +990,20 @@ func _process(delta: float) -> void:
 	if lunge_duration > 0.0:
 		lunge_elapsed += delta
 		var t := clampf(lunge_elapsed / lunge_duration, 0.0, 1.0)
-		var out := 1.0 - pow(1.0 - clampf(t / 0.35, 0.0, 1.0), 2.0)
-		var back := 1.0 - smoothstep(0.55, 1.0, t)
-		lunge_progress = out * back
+		if lunge_peak_s > 0.0:
+			var peak := clampf(lunge_peak_s / lunge_duration, 0.05, 0.9)
+			if t <= peak:
+				lunge_progress = 1.0 - pow(1.0 - t / peak, 2.0)
+			else:
+				lunge_progress = 1.0 - smoothstep(peak, 1.0, t)
+		else:
+			var out := 1.0 - pow(1.0 - clampf(t / 0.35, 0.0, 1.0), 2.0)
+			var back := 1.0 - smoothstep(0.55, 1.0, t)
+			lunge_progress = out * back
 		if t >= 1.0:
 			lunge_duration = 0.0
 			lunge_progress = 0.0
+			lunge_peak_s = -1.0
 	if not had_recoil and lunge_duration <= 0.0:
 		if recoil <= 0.001 and model != null and (absf(model.rotation.x) > 0.0001 or absf(model.position.z) > 0.0001):
 			model.rotation.x = 0.0

@@ -16,6 +16,7 @@ const RING_SHADER = preload("res://combat/combat_ring.gdshader")
 const SKILL_FX = preload("res://combat/combat_skill_fx.gd")
 const SKILL_FX_SHADER = preload("res://combat/combat_skill_fx.gdshader")
 const FEEL = preload("res://combat/combat_feel.gd")
+const ATTACK_CATALOG = preload("res://combat/combat_attack_catalog.gd")
 const TRAIL_SHADER = preload("res://combat/combat_weapon_trail.gdshader")
 const IMPACT_SHADER = preload("res://combat/combat_impact.gdshader")
 const UI = preload("res://combat/combat_ui.gd")
@@ -29,7 +30,7 @@ const NON_CUTAWAY_KEYS := [
 	"Cloth", "WarnGround", "Soil", "Water", "Lava", "Rune", "Mist",
 	"Flame", "Ember", "Star", "Brass",
 ]
-const PLAYER_ANIM := "attack"
+const PLAYER_ANIM := "attack_overhead"
 const SPARK_POOL := 28
 const SLASH_LIFE := 0.24
 const RARE := Color("#82cdff")
@@ -111,10 +112,10 @@ var _afterimages: Array[Dictionary] = []
 var _trail_meshes: Dictionary = {}
 var _impact_mesh: QuadMesh
 var _hitstop := 0.0
-var _combo_window_s := 1.65
 var feel_stats: Dictionary = {
 	"hitstop": 0, "trails": 0, "afterimages": 0, "impacts": 0,
 	"combo_actions": [], "skill_actions": [], "spatial_audio": 0, "trail_delays": [],
+	"attack_cycles": 0, "cycle_replacements": 0, "overhead_skills": 0,
 }
 var _self_auras: Dictionary = {}
 var _fx_counter := 0
@@ -1826,52 +1827,80 @@ func _update_player_transition(id: String, entry: Dictionary, first: bool) -> vo
 		var aim := Vector2(float(state.get("aim_x", 0.0)), float(state.get("aim_z", 0.0)))
 		if aim.length_squared() > 0.01:
 			entry["facing"] = aim.normalized()
+			# Aim is locked for the whole cycle; later state updates cannot twist
+			# an in-flight cut toward a different target.
+			entry["locked_facing"] = entry["facing"]
 			actor.snap_facing(entry["facing"])
-		var swing_skill := skill_now
-		var skill_def := _character_skill(swing_skill)
-		var cast_ticks := float(combat_def.get("player", {}).get("swing_ticks", 18))
-		if not skill_def.is_empty():
-			cast_ticks = maxf(1.0, float(skill_def.get("cast_ticks", cast_ticks)))
-		var cycle := maxf(0.1, cast_ticks * 0.05)
-		var action := PLAYER_ANIM
-		var combo_step := 0
-		if swing_skill.is_empty():
-			var last_basic := float(entry.get("combo_at", -10.0))
-			if _elapsed - last_basic <= _combo_window_s:
-				combo_step = posmod(int(entry.get("combo_step", 0)) + 1, FEEL.COMBO_ACTIONS.size())
-			entry["combo_step"] = combo_step
-			entry["combo_at"] = _elapsed
-			action = FEEL.combo_action(combo_step)
+		var profile := _attack_profile_for(entry, state, skill_now)
+		entry["attack_profile"] = profile
+		entry["attack_skill"] = skill_now
+		entry["attack_started_at"] = _elapsed
+		var replacements_before := 0
+		if actor.attack_cycle != null:
+			replacements_before = int(actor.attack_cycle.replaced_count)
+		if actor.begin_attack_cycle(profile):
+			feel_stats["attack_cycles"] = int(feel_stats["attack_cycles"]) + 1
+			if skill_now.is_empty():
+				_log_action("combo_actions", String(profile.get("action", PLAYER_ANIM)))
+			else:
+				_log_action("skill_actions", String(profile.get("action", PLAYER_ANIM)))
+				if bool(profile.get("uses_overhead", false)):
+					feel_stats["overhead_skills"] = int(feel_stats["overhead_skills"]) + 1
+			_apply_attack_lunge(actor, profile)
 		else:
-			entry["combo_step"] = -1
-			action = SKILL_FX.animation_for(swing_skill)
-		if not actor.has_action(action):
-			action = PLAYER_ANIM
-		# Skill clips are authored for cast_ticks at 30 fps, so this is 1.0 for
-		# the formal asset while still adapting to any attack-speed variant.
-		actor.play_action(action, actor.action_length(action) / cycle)
-		var logged: Array = feel_stats["combo_actions"] if swing_skill.is_empty() else feel_stats["skill_actions"]
-		logged.append(action)
-		if logged.size() > 32:
-			logged.pop_front()
-		var effect := String(skill_def.get("effect", "damage"))
-		var shape := String(skill_def.get("shape", "cone"))
-		if effect != "toggle" and effect != "buff" and effect != "imbue":
-			var lunge_dist := 0.14
-			if swing_skill.is_empty():
-				lunge_dist = 0.16 + 0.06 * float(maxi(0, combo_step))
-			elif shape == "line":
-				lunge_dist = 0.28
-			elif shape == "dash":
-				lunge_dist = 0.0
-			if swing_skill == "skill.sky_cleave":
-				lunge_dist = 0.34
-			elif swing_skill == "skill.sun_chase":
-				lunge_dist = 0.26
-			actor.lunge(lunge_dist, maxf(0.12, minf(cycle * 0.62, 0.9)))
+			actor.play_action(PLAYER_ANIM, 1.0)
+			_log_action("combo_actions" if skill_now.is_empty() else "skill_actions", PLAYER_ANIM)
+		if actor.attack_cycle != null:
+			feel_stats["cycle_replacements"] = int(feel_stats["cycle_replacements"]) \
+				+ maxi(0, int(actor.attack_cycle.replaced_count) - replacements_before)
 	if id == self_id and not alive:
 		_focus_id = ""
 	entry["alive"] = alive
+
+
+func _log_action(key: String, action: String) -> void:
+	var logged: Array = feel_stats[key]
+	logged.append(action)
+	if logged.size() > 48:
+		logged.pop_front()
+
+
+func _attack_profile_for(_entry: Dictionary, state: Dictionary, skill_id: String) -> Dictionary:
+	var skill_def: Dictionary = {} if skill_id.is_empty() else _character_skill(skill_id)
+	var player_rules: Dictionary = combat_def.get("player", {})
+	var base_swing := int(player_rules.get("swing_ticks", 18))
+	var base_impact := int(player_rules.get("impact_ticks", 4))
+	var speed := 0
+	var growth: Variant = state.get("growth", {})
+	if growth is Dictionary:
+		var stats: Variant = (growth as Dictionary).get("stats", {})
+		if stats is Dictionary:
+			speed = maxi(0, int((stats as Dictionary).get("attack_speed", 0)))
+	var auth_total := int(state.get("swing_total", 0))
+	var auth_impact := int(state.get("swing_impact", 0))
+	return ATTACK_CATALOG.profile_for(skill_id, skill_def, base_swing, base_impact, speed, auth_total, auth_impact)
+
+
+func _apply_attack_lunge(actor: Variant, profile: Dictionary) -> void:
+	if actor == null or not is_instance_valid(actor) or not actor.has_method("lunge"):
+		return
+	if not bool(profile.get("uses_overhead", false)):
+		return
+	var skill_id := String(profile.get("skill_id", ""))
+	if skill_id == "skill.fire_sword":
+		return
+	var distance_m := 0.10
+	var shape := String(profile.get("shape", "cone"))
+	if shape == "line":
+		distance_m = 0.18
+	if skill_id == "skill.sky_cleave":
+		distance_m = 0.24
+	elif skill_id == "skill.sun_chase":
+		distance_m = 0.18
+	var impact_s := float(profile.get("impact_s", 0.2))
+	var recovery_s := float(profile.get("recovery_s", 0.5))
+	var total_s := impact_s + clampf(recovery_s * 0.42, 0.12, 0.45)
+	actor.lunge(distance_m, total_s, impact_s)
 
 
 func _growth_items() -> Dictionary:
@@ -2808,16 +2837,28 @@ func _on_skill_swing(source: String, target: String, point: Vector3, aim: Vector
 		dir = entry.get("facing", Vector2(1, 0))
 	if dir.length_squared() > 0.01:
 		dir = dir.normalized()
-		entry["facing"] = dir
+		if not entry.has("locked_facing"):
+			entry["locked_facing"] = dir
+			entry["facing"] = dir
+			var actor_ref: Variant = entry.get("actor")
+			if actor_ref != null and is_instance_valid(actor_ref) and not actor_ref.attack_active:
+				actor_ref.snap_facing(dir)
 	else:
 		dir = Vector2(1, 0)
+	# The animation is owned by the snapshot transition -> Attack Cycle. This
+	# handler only stages the skill's distinct VFX/SFX on that shared timeline.
 	var skill_def := _character_skill(skill_id)
 	var visual := SKILL_FX.visual(skill_id)
 	var effect := String(skill_def.get("effect", "damage"))
-	var impact_ticks := int(skill_def.get("impact_ticks", 6))
+	var profile: Dictionary = entry.get("attack_profile", {})
+	if profile.is_empty() or String(profile.get("skill_id", "")) != skill_id:
+		var rules: Dictionary = combat_def.get("player", {})
+		var state: Dictionary = entry.get("state", {})
+		profile = ATTACK_CATALOG.profile_for(skill_id, skill_def, int(rules.get("swing_ticks", 18)),
+			int(rules.get("impact_ticks", 4)), 0, int(state.get("swing_total", 0)), int(state.get("swing_impact", 0)))
 	# Server convention: impact_ticks counts ticks from cast start to the hit;
-	# the remaining cast ticks are recovery.
-	var delay := clampf(float(maxi(0, impact_ticks)) * 0.05, 0.0, 3.0)
+	# the remaining cast ticks are recovery. The profile already carries it.
+	var delay := clampf(float(profile.get("impact_s", float(maxi(0, int(skill_def.get("impact_ticks", 6)))) * 0.05)), 0.0, 3.0)
 	var origin := Vector3(display.x, 0.0, display.z)
 	if point.distance_to(origin) <= 4.0:
 		origin = Vector3(point.x, 0.0, point.z)
@@ -2835,33 +2876,28 @@ func _on_skill_swing(source: String, target: String, point: Vector3, aim: Vector
 			feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 	var feel := FEEL.skill_feel(skill_id)
 	var trail_kind := String(feel.get("trail", ""))
-	if not trail_kind.is_empty():
-		var geo: Dictionary = FEEL.SKILL_TRAIL_GEOMETRY.get(skill_id, {})
-		var trail_delay := 0.0 if effect == "imbue" else delay * float(feel.get("delay", 0.72))
+	if bool(profile.get("uses_overhead", false)):
+		# Every non-displacement attack skill reuses the shared overhead slash.
+		# Its VFX layer adds a skill-coloured sampled blade trail on the same cut,
+		# peaking at impact; no separate skill swing animation exists.
+		var weapon := _weapon_profile_for(source)
+		var window := ATTACK_CATALOG.blade_trail_window(profile, weapon)
 		var skill_trail_colors := _skill_trail_colors(skill_id)
-		var skill_trail_life := clampf(float(geo.get("life", 0.36)) * 0.6, 0.18, 0.24)
-		var skill_start := maxf(0.0, delay - 0.085)
-		var skill_span := 0.19
-		if skill_id == "skill.flame_wheel":
-			skill_start = 0.06
-			skill_span = 0.78
-		elif effect == "imbue":
-			skill_start = 0.0
-			skill_span = 0.46
-		var trailed := false
-		if players.has(source):
-			trailed = _player_blade_trail(players[source], skill_trail_colors, skill_span,
-				1.12, skill_trail_life, trail_delay, skill_start)
+		var trailed := _player_blade_trail(entry, skill_trail_colors, float(window["duration_s"]),
+			float(window["intensity"]) + 0.08, float(window["life_s"]), delay, float(window["start_s"]))
 		if not trailed:
+			var geo: Dictionary = FEEL.SKILL_TRAIL_GEOMETRY.get(skill_id, {})
+			var shape := String(skill_def.get("shape", "cone"))
+			var kind := trail_kind if not trail_kind.is_empty() else ("line" if shape == "line" else "arc")
 			_schedule_trail({
-				"kind": trail_kind, "origin": origin, "dir": dir,
-				"half_angle": float(geo.get("half_angle", 1.1)),
-				"range": float(geo.get("range", 2.0)),
-				"width": float(geo.get("width", 0.5)),
+				"kind": kind, "origin": origin, "dir": dir,
+				"half_angle": deg_to_rad(float(skill_def.get("half_angle_deg", 70.0))) if shape != "line" else float(geo.get("half_angle", 0.2)),
+				"range": float(skill_def.get("range_m", geo.get("range", 2.2))),
+				"width": float(skill_def.get("line_width_m", geo.get("width", 0.5))),
 				"life": float(geo.get("life", 0.36)),
 				"tilt": float(geo.get("tilt", 0.2)),
 				"flip": 0.0, "colors": skill_trail_colors,
-				"intensity": 1.08, "delay": trail_delay, "height": 1.10,
+				"intensity": 1.08, "delay": float(window["start_s"]), "height": 1.10,
 			})
 	if effect == "dash":
 		# The rush lane is laid down at cast start while the server advances the
@@ -2907,15 +2943,32 @@ func _launch_skill_impact(pending: Dictionary) -> void:
 		var params := {"length_m": range_m, "width_m": width}
 		_spawn_skill_quad(SKILL_FX.MODE_LINE, style, center, dir, width * 1.35, range_m * 0.5, params, life, 0.0, visual)
 		if skill_id == "skill.sky_cleave":
+			# A tall vertical gold-white cleave ribbon rises from the same aim
+			# axis and length the server hit test uses; layered over the shared
+			# overhead slash, never replacing it.
+			var sky_colors := _skill_trail_colors(skill_id)
+			_launch_trail({
+				"kind": "line", "origin": origin, "dir": dir,
+				"half_angle": 0.12, "range": range_m, "width": width * 1.12,
+				"life": 0.42, "tilt": 0.0, "flip": 0.0, "colors": sky_colors,
+				"intensity": 1.6, "height": 0.06,
+			})
 			_spawn_skill_burst(origin, SKILL_FX.BURST_WARD, float(visual.get("burst_radius", 1.6)), 0.55, visual, 0)
-			_spawn_fx_sparks_along(origin, dir, range_m * 0.6, int(visual.get("sparks", 8)))
+			_spawn_fx_sparks_along(origin, dir, range_m * 0.6, int(visual.get("sparks", 8)) + 4)
 			_spawn_ring(origin, Color("#ffd58a"), 0.7, 3.8, 0.42, true, 0.16)
 		elif skill_id == "skill.sun_chase":
-			var far := origin + forward * range_m * 0.88
+			# Forward linear sword-qi lane along the full server range.
+			_launch_trail({
+				"kind": "line", "origin": origin, "dir": dir,
+				"half_angle": 0.10, "range": range_m, "width": width * 0.9,
+				"life": 0.52, "tilt": 0.0, "flip": 0.0, "colors": _skill_trail_colors(skill_id),
+				"intensity": 1.5, "height": 0.05,
+			})
+			var far := origin + forward * range_m * 0.92
 			var far_radius := float(visual.get("burst_radius", 1.5))
-			_spawn_skill_quad(SKILL_FX.MODE_BURST, SKILL_FX.BURST_FIRE, far, dir, far_radius * 1.16, far_radius * 1.16,
-				{"radius_m": far_radius, "inner_ratio": 0.2}, 0.62, 0.0, visual)
-			_spawn_fx_sparks_along(origin, dir, range_m * 0.85, int(visual.get("sparks", 8)))
+			_spawn_skill_quad(SKILL_FX.MODE_BURST, SKILL_FX.BURST_FIRE, far, dir, far_radius * 0.78, far_radius * 0.78,
+				{"radius_m": far_radius * 0.62, "inner_ratio": 0.2}, 0.62, 0.0, visual)
+			_spawn_fx_sparks_along(origin, dir, range_m * 0.85, int(visual.get("sparks", 8)) + 4)
 		else:
 			_spawn_fx_sparks_along(origin, dir, range_m * 0.75, int(visual.get("sparks", 5)))
 			_spawn_skill_burst(origin, SKILL_FX.BURST_WARD, 0.85, 0.28,
@@ -3040,9 +3093,12 @@ func _on_skill_toggle(source: String, skill_id: String, enabled: bool, _point: V
 	var source_entry: Dictionary = players[source]
 	var display := _actor_world(source)
 	var source_actor = source_entry["actor"]
-	if int(source_entry.get("state", {}).get("swing", 0)) == 0 and source_actor.action_lock <= 0.05:
+	# Stance toggles never interrupt an in-flight Attack Cycle; the aura/HUD/SFX
+	# feedback still fires immediately and the stance pose plays when idle.
+	if int(source_entry.get("state", {}).get("swing", 0)) == 0 and source_actor.action_lock <= 0.05 \
+			and not source_actor.attack_active:
 		var toggle_action := SKILL_FX.animation_for(skill_id)
-		if source_actor.has_action(toggle_action):
+		if toggle_action != ATTACK_CATALOG.BASIC_ACTION and source_actor.has_action(toggle_action):
 			source_actor.play_oneshot(toggle_action, 1.0, 0.5)
 	var pos := Vector3(display.x, 0.0, display.z)
 	if enabled:
@@ -3393,36 +3449,42 @@ func _on_swing(source: String, target: String, _point: Vector3, aim: Vector2) ->
 		dir = entry.get("facing", Vector2(1, 0))
 	if dir.length_squared() > 0.01:
 		dir = dir.normalized()
-		entry["facing"] = dir
+		if not entry.has("locked_facing"):
+			entry["locked_facing"] = dir
+		entry["facing"] = entry["locked_facing"]
 	else:
 		dir = Vector2(1, 0)
+	# VFX only: the Attack Cycle itself was started from the snapshot transition
+	# (_update_player_transition -> actor.begin_attack_cycle), so events can never
+	# restart or double-play the swing animation.
+	var profile: Dictionary = entry.get("attack_profile", {})
+	if profile.is_empty() or String(profile.get("skill_id", "")) != "":
+		var state: Dictionary = entry.get("state", {})
+		var rules: Dictionary = combat_def.get("player", {})
+		profile = ATTACK_CATALOG.profile_for("", {}, int(rules.get("swing_ticks", 18)),
+			int(rules.get("impact_ticks", 4)), 0, int(state.get("swing_total", 0)), int(state.get("swing_impact", 0)))
 	var weapon := _weapon_profile_for(source)
-	var step := int(entry.get("combo_step", 0))
-	if step < 0:
-		step = 0
-	var finisher := FEEL.combo_is_finisher(step)
 	var colors := [weapon.get("tint_a", Color("#ffb066")), weapon.get("tint_b", Color("#fff2cc")),
 		weapon.get("accent", Color("#b8451c"))]
-	var impact_delay := float(combat_def.get("player", {}).get("impact_ticks", 4)) * 0.05
-	# The ribbon is sampled from the real blade path; the swing window runs
-	# from wind-up through follow-through so it peaks exactly at contact.
-	var action_len := actor_action_length(entry, 0.9)
-	var trail_start := maxf(0.0, impact_delay - 0.08)
-	var trail_duration := maxf(0.12, minf(action_len - trail_start, impact_delay - trail_start + 0.16))
-	var trail_life := minf(0.26, float(weapon.get("trail_life", 0.24)) * 0.85 + (0.03 if finisher else 0.0))
-	var trailed := _player_blade_trail(entry, colors, trail_duration,
-		1.18 if finisher else 1.0, trail_life, maxf(0.0, impact_delay - 0.16), trail_start)
+	# Fire-blade imbue recolours the next basic swing and adds fire spark feedback.
+	var burning_blade := _has_fire_blade(entry)
+	entry["burning_swing"] = burning_blade
+	if burning_blade:
+		colors = [Color("#ff8a2e"), Color("#ffe6a0"), Color("#b2330f")]
+	var impact_delay := float(profile.get("impact_s", 0.2))
+	var window := ATTACK_CATALOG.blade_trail_window(profile, weapon)
+	var trailed := _player_blade_trail(entry, colors, float(window["duration_s"]),
+		float(window["intensity"]), float(window["life_s"]), impact_delay, float(window["start_s"]))
 	if not trailed:
 		_schedule_trail({
 			"kind": "arc", "origin": Vector3(display.x, 0.0, display.z), "dir": dir,
-			"half_angle": float(weapon.get("trail_half_angle", 1.16)) * (1.05 if finisher else 1.0),
-			"range": float(weapon.get("trail_range", 1.95)) * (1.14 if finisher else 1.0),
-			"width": float(weapon.get("trail_width", 0.52)) * (1.12 if finisher else 1.0),
-			"life": float(weapon.get("trail_life", 0.26)) + (0.06 if finisher else 0.0),
-			"tilt": float(weapon.get("trail_tilt", 0.22)) * (1.0 if posmod(step, 2) == 0 else -1.0),
-			"flip": 0.0 if posmod(step, 2) == 0 else 1.0,
-			"colors": colors, "intensity": 1.15 if finisher else 1.0,
-			"delay": maxf(0.0, impact_delay - 0.16), "height": 1.08,
+			"half_angle": float(weapon.get("trail_half_angle", 1.16)),
+			"range": float(weapon.get("trail_range", 1.95)),
+			"width": float(weapon.get("trail_width", 0.52)),
+			"life": float(weapon.get("trail_life", 0.26)),
+			"tilt": float(weapon.get("trail_tilt", 0.22)),
+			"flip": 0.0, "colors": colors, "intensity": 1.0,
+			"delay": float(window["start_s"]), "height": 1.08,
 		})
 	var origin := Vector3(display.x, 1.05, display.z)
 	if source == self_id:
@@ -3432,15 +3494,29 @@ func _on_swing(source: String, target: String, _point: Vector3, aim: Vector2) ->
 		feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 
 
+func _has_fire_blade(entry: Dictionary) -> bool:
+	var state: Dictionary = entry.get("state", {})
+	var buffs: Variant = state.get("buffs", [])
+	if buffs is Array:
+		for buff: Variant in buffs:
+			if buff is Dictionary and String((buff as Dictionary).get("id", "")) == "buff.fire_blade":
+				return true
+	return false
+
+
 func _on_hit(source: String, target: String, amount: int, point: Vector3, crit := false,
 		skill_id := "", reason := "") -> void:
 	var display := point
 	var height := 1.2
 	var source_entry: Dictionary = players.get(source, {})
 	var weapon := _weapon_profile_for(source)
-	var finisher := skill_id.is_empty() and int(source_entry.get("combo_step", -1)) == 2
-	var feedback := FEEL.hit_feedback(skill_id, crit, finisher, weapon)
+	var burning_hit := reason == "fire_blade" or (skill_id.is_empty() and bool(source_entry.get("burning_swing", false)))
+	if skill_id.is_empty() and reason.is_empty():
+		source_entry["burning_swing"] = false
+	var feedback := FEEL.hit_feedback(skill_id, crit, weapon)
 	var recoil_amount := float(feedback.recoil)
+	if burning_hit:
+		recoil_amount *= 1.18
 	if skill_id == "skill.sky_cleave":
 		recoil_amount *= 1.45
 	elif skill_id == "skill.sun_chase":
@@ -3466,7 +3542,7 @@ func _on_hit(source: String, target: String, amount: int, point: Vector3, crit :
 	else:
 		display = _actor_world(target)
 	var tint := Color("#ffb45c") if crit else Color("#f3cd7c")
-	if skill_id in ["skill.fire_sword", "skill.sun_chase", "skill.flame_wheel"]:
+	if burning_hit or skill_id in ["skill.fire_sword", "skill.sun_chase", "skill.flame_wheel"]:
 		tint = Color("#ff9b54")
 	elif skill_id == "skill.moon_cleave":
 		tint = Color("#cdb8ff")
@@ -3484,6 +3560,8 @@ func _on_hit(source: String, target: String, amount: int, point: Vector3, crit :
 	var colors := _skill_trail_colors(skill_id) if not skill_id.is_empty() else [
 		weapon.get("tint_a", Color("#ffb066")), weapon.get("tint_b", Color("#fff2cc")),
 		weapon.get("accent", Color("#b8451c"))]
+	if burning_hit:
+		colors = [Color("#ff8a2e"), Color("#ffe6a0"), Color("#b2330f")]
 	var impact_point := Vector3(display.x, height * 0.62, display.z)
 	_spawn_impact_flash(impact_point, colors, 0.62 + 0.46 * float(feedback.flash),
 		0.27 if crit else 0.22, 1.0 + (0.18 if crit else 0.0), _elapsed * 5.3 + float(_debug_events.size()))
@@ -3497,11 +3575,11 @@ func _on_hit(source: String, target: String, amount: int, point: Vector3, crit :
 		_hitstop_request(float(feedback.hitstop))
 		if players.has(source):
 			var attacker: Variant = players[source].get("actor")
-			if attacker != null and is_instance_valid(attacker) and attacker.has_method("freeze_animation"):
+			if attacker != null and is_instance_valid(attacker) and attacker.has_method("freeze_animation_at_impact"):
+				attacker.freeze_animation_at_impact(float(feedback.hitstop))
+			elif attacker != null and is_instance_valid(attacker) and attacker.has_method("freeze_animation"):
 				attacker.freeze_animation(float(feedback.hitstop))
 		_kick_camera(direction, minf(0.1, float(feedback.shake)), float(feedback.zoom))
-		if finisher:
-			_spawn_afterimage(source, Color("#ffe1a8"), 0.28, Vector3(-direction.x * 0.5, 0.0, -direction.y * 0.5))
 		audio.play("hit", (1.0 if crit else 0.0) + (-4.0 if reason == "splash" else 0.0))
 	elif players.has(source):
 		audio.play_at("hit", impact_point, -3.0 + (1.0 if crit else 0.0) + (-4.0 if reason == "splash" else 0.0))
@@ -3509,7 +3587,9 @@ func _on_hit(source: String, target: String, amount: int, point: Vector3, crit :
 	else:
 		audio.play("hit", (1.0 if crit else 0.0) + (-4.0 if reason == "splash" else 0.0))
 	var spark_waves := 1 + (1 if crit else 0)
-	if finisher or skill_id in ["skill.sky_cleave", "skill.sun_chase", "skill.wild_charge", "skill.half_moon"]:
+	if burning_hit:
+		spark_waves += 1
+	if skill_id in ["skill.sky_cleave", "skill.sun_chase", "skill.wild_charge", "skill.half_moon"]:
 		spark_waves += 1
 	if low:
 		spark_waves = maxi(1, spark_waves - 1)
@@ -3700,10 +3780,14 @@ func _animate_entities(delta: float) -> void:
 		var swing := int(state.get("swing", 0))
 		if alive and not actor.dead:
 			if swing > 0:
-				var aim := Vector2(float(state.get("aim_x", 0.0)), float(state.get("aim_z", 0.0)))
-				if aim.length_squared() > 0.01:
-					entry["facing"] = aim.normalized()
-					actor.face(entry["facing"], delta, 22.0)
+				# Facing is snapped once at cast start (locked_facing) and held for
+				# the whole Wind-up/Strike/Recovery cycle; snapshot aim cannot twist
+				# an in-flight cut mid-swing.
+				if not entry.has("locked_facing"):
+					var aim := Vector2(float(state.get("aim_x", 0.0)), float(state.get("aim_z", 0.0)))
+					entry["locked_facing"] = aim.normalized() if aim.length_squared() > 0.01 else entry.get("facing", Vector2(1, 0))
+				entry["facing"] = entry["locked_facing"]
+				actor.snap_facing(entry["facing"])
 				if String(state.get("skill", "")) == "skill.wild_charge":
 					var ghost_timer := float(entry.get("dash_ghost_timer", 0.0)) - delta
 					if ghost_timer <= 0.0:
@@ -3714,6 +3798,7 @@ func _animate_entities(delta: float) -> void:
 					entry["dash_ghost_timer"] = 0.0
 			else:
 				entry["dash_ghost_timer"] = 0.0
+				entry.erase("locked_facing")
 				if moved > 0.004:
 					var velocity := Vector2(display.x - previous.x, display.z - previous.z)
 					if velocity.length_squared() > 1e-8:
@@ -3732,7 +3817,7 @@ func _animate_entities(delta: float) -> void:
 					var idle_action := "combat_idle" if in_combat and actor.has_action("combat_idle") else "idle"
 					# A large aim change while planted plays the short pivot clip.
 					var aim := Vector2(float(state.get("aim_x", 0.0)), float(state.get("aim_z", 0.0)))
-					if actor.action_lock <= 0.0 and aim.length_squared() > 0.01 and actor.has_action("turn"):
+					if actor.action_lock <= 0.0 and not actor.attack_active and aim.length_squared() > 0.01 and actor.has_action("turn"):
 						var aim_dir := aim.normalized()
 						if entry["facing"].angle_to(aim_dir) > 1.15:
 							entry["facing"] = aim_dir

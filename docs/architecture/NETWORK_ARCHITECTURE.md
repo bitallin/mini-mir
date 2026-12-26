@@ -167,7 +167,7 @@ WebSocket 的 TCP 有序交付在丢包时会延迟后续状态。用同一套�
 ## 战士动作战斗（2026-12-24，无协议变更）
 
 - **不新增动作/事件/快照字段与数据库迁移**：输入缓冲与后摇取消完全在服务端 `combat.go` 的 fighter transient 状态内（`swingHit`/`bufferedSkill`，6 Tick 缓冲窗口、命中后 2 Tick 后摇取消），客户端继续只发送既有 `skill`/`attack` 动作并从既有 `swing`/`skill_swing`/`hit`/`skill_proc`/`stun`/`hurt` 事件与快照 `swing`/`skill` 状态观察；过早按键仍返回既有 `denied.reason="casting"`。
-- **客户端表现与权威边界**：三连击动画与片段切换、3D 拖尾、命中闪光、残影、hit-stop、镜头轻推、暴击浮字均由客户端根据权威快照/事件驱动；hit-stop 以 `motion_delta = delta×0.05` 仅放慢本地表现层，移动输入泵、网络与镜头仍用真实 `delta`，不改变服务端 Tick/命中/伤害/冷却/魔法结算。10 声部 `AudioStreamPlayer3D` 空间池仅用于客户端本地声像，服务器不传输音频事件之外的新字段。
+- **客户端表现与权威边界**：2026-12-27 起（ADR-023）普攻与全部非位移攻击技能共用唯一 `attack_overhead` 与 Attack Cycle（`combat_attack_catalog.gd` 数据驱动档案 + `combat_attack_cycle.gd` 纯时钟 + `combat_actor.gd` 单棵 AnimationTree 四相位状态机，删除了三连击 a/b/c 与每技能独立片段），技能差异只存在于 VFX/SFX/受击反馈；快照加法字段 `swing_total/swing_impact` 驱动攻速下的动作窗口。3D 拖尾采样真实刃口、命中闪光、残影、hit-stop、镜头轻推、暴击浮字均由客户端根据权威快照/事件驱动；命中定格只冻结当前动作的 AnimationTree 状态并暂停其 Attack Cycle 时钟（延迟到命中边界生效，`combat_actor.freeze_animation_at_impact`），网络、输入与镜头仍用真实 `delta`，不改变服务端 Tick/命中/伤害/冷却/魔法结算。10 声部 `AudioStreamPlayer3D` 空间池仅用于客户端本地声像，服务器不传输音频事件之外的新字段。
 - **验证**：Go `action_buffer_test.go` 校验缓冲起手 Tick、资源/冷却、早期拒绝与眩晕打断清空；`world_connection_smoke.gd`/既有协议校验测试与 `tools/warrior/check.py` 确认旧消息闭包不变；详见 [ADR-017](../decisions/README.md) 与 [动作战斗验收](../reports/WARRIOR_ACTION_COMBAT.md)。
 ## 战士双体型与 locomotion（2026-12-24，协议 2 加法 + Schema v9）
 

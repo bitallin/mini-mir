@@ -1,11 +1,12 @@
 extends SceneTree
 
-# Close-up studio capture for the sampled blade trail and the A/B/C vertical
-# chop beats. Uses the real imported GLB, AnimationPlayer and combat_actor
+# Close-up studio capture for the sampled blade trail across repeated beats of
+# the unified overhead slash. Uses the real imported GLB, AnimationTree and combat_actor
 # blade-trail node; intended for Godot Movie Maker:
 #   --write-movie out/movie.avi --fixed-fps 30 --script res://tests/warrior_trail_preview.gd
 
 const ACTOR = preload("res://combat/combat_actor.gd")
+const ATTACK_CATALOG = preload("res://combat/combat_attack_catalog.gd")
 const ASSETS := "res://generated/assets.json"
 const WEAPON := "asset.lost_moonspine"
 const TINT := [Color("#b9dcff"), Color("#ffffff"), Color("#4d7fb5")]
@@ -69,19 +70,23 @@ func _initialize() -> void:
 	actor.play_loop("combat_idle")
 	await process_frame
 	await process_frame
-	actor.play_action("attack_combo_a", 1.0, true)
-	actor.begin_blade_trail(TINT, 0.24, 1.0, 0.20, 0.12)
+	_swing(1.0)
 
 
 func _process(_delta: float) -> bool:
 	frame += 1
 	match frame:
-		34:
-			actor.play_action("attack_combo_b", 1.0, true)
-			actor.begin_blade_trail(TINT, 0.24, 1.0, 0.20, 0.12)
-		68:
-			actor.play_action("attack_combo_c", 1.0, true)
-			actor.begin_blade_trail(TINT, 0.24, 1.18, 0.20, 0.12)
-		104:
+		40:
+			_swing(1.0)
+		80:
+			_swing(1.16)
+		124:
 			quit(0)
 	return false
+
+
+func _swing(intensity: float) -> void:
+	var profile: Dictionary = ATTACK_CATALOG.profile_for("", {}, 24, 4, 0)
+	actor.begin_attack_cycle(profile)
+	var window: Dictionary = ATTACK_CATALOG.blade_trail_window(profile, {})
+	actor.begin_blade_trail(TINT, float(window["duration_s"]), intensity, float(window["life_s"]), float(window["start_s"]))

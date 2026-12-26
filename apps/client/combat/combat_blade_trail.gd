@@ -16,6 +16,7 @@ var local_tip := Vector3(0.0, 1.0, 0.0)
 var local_base := Vector3(0.0, 0.3, 0.0)
 var life := 0.2
 var low_quality := false
+var manual_mode := false
 var _samples: Array[Dictionary] = []
 var _delay_left := 0.0
 var _emit_left := 0.0
@@ -85,7 +86,18 @@ func is_emitting() -> bool:
 	return _emit_left + _delay_left > 0.0 and weapon_node != null and is_instance_valid(weapon_node)
 
 
+func set_manual(enabled: bool) -> void:
+	manual_mode = enabled
+	set_process(not enabled)
+
+
 func _process(delta: float) -> void:
+	if manual_mode:
+		return
+	advance_trail(delta)
+
+
+func advance_trail(delta: float) -> void:
 	if _material == null:
 		return
 	if _delay_left > 0.0:

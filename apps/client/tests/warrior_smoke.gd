@@ -1881,8 +1881,8 @@ func _run() -> void:
 	await _wait_swing_idle()
 	_record_audio()
 	buffer_actions = ((stage.get("feel_stats") as Dictionary).get("skill_actions", []) as Array).duplicate()
-	_check("skill_half_moon" in buffer_actions and "skill_pierce_thrust" in buffer_actions,
-		"buffered cast animation missing: " + str(buffer_actions))
+	_check(buffer_actions.count("attack_overhead") >= 2,
+		"buffered attack skills must reuse attack_overhead: " + str(buffer_actions))
 
 	# Farm to level 3. 攻杀剑术 rolls on every basic hit; with a 20% chance per
 	# hit we collect the proc receipt over the whole playthrough instead of
@@ -2089,9 +2089,8 @@ func _run() -> void:
 			"basic combo swing never active: %d" % combo_index)
 		await _wait_swing_idle()
 	combo_actions = ((stage.get("feel_stats") as Dictionary).get("combo_actions", []) as Array).duplicate()
-	for expected_action in ["attack_combo_a", "attack_combo_b", "attack_combo_c"]:
-		_check(expected_action in combo_actions,
-			"combo animation not observed: missing %s in %s" % [expected_action, str(combo_actions)])
+	_check(combo_actions.size() == 3 and combo_actions.all(func(action: Variant) -> bool: return String(action) == "attack_overhead"),
+		"three basic swings must all play attack_overhead: " + str(combo_actions))
 	await _heal_if_low(80)
 	var sun_escape := Vector2(-27.0, -12.0) - _self_pos()
 	if sun_escape.length() > 0.1:

@@ -2,9 +2,9 @@
   "id": "asset.waywatcher_female",
   "display_name": "守月人",
   "category": "character",
-  "version": 2,
+  "version": 3,
   "seed": 331,
-  "purpose": "warrior_art_animation_rebuild_female",
+  "purpose": "warrior_unified_overhead_attack",
   "generator": "character",
   "rig_variant": "female",
   "rights": "Internal original armor, cloth, textures and animation clips built on Quaternius CC0 female base character and animation library; see production/art/external/quaternius/SOURCE.json",
@@ -82,19 +82,7 @@
       "frames": 12,
       "loop": false
     },
-    "attack": {
-      "frames": 27,
-      "loop": false
-    },
-    "attack_combo_a": {
-      "frames": 27,
-      "loop": false
-    },
-    "attack_combo_b": {
-      "frames": 27,
-      "loop": false
-    },
-    "attack_combo_c": {
+    "attack_overhead": {
       "frames": 27,
       "loop": false
     },
@@ -122,14 +110,6 @@
       "frames": 60,
       "loop": false
     },
-    "skill_flame_wheel": {
-      "frames": 33,
-      "loop": false
-    },
-    "skill_moon_cleave": {
-      "frames": 24,
-      "loop": false
-    },
     "skill_iron_vow": {
       "frames": 15,
       "loop": false
@@ -138,28 +118,8 @@
       "frames": 15,
       "loop": false
     },
-    "skill_half_moon": {
-      "frames": 27,
-      "loop": false
-    },
-    "skill_pierce_thrust": {
-      "frames": 21,
-      "loop": false
-    },
-    "skill_fire_sword": {
-      "frames": 21,
-      "loop": false
-    },
     "skill_wild_charge": {
       "frames": 21,
-      "loop": false
-    },
-    "skill_sky_cleave": {
-      "frames": 39,
-      "loop": false
-    },
-    "skill_sun_chase": {
-      "frames": 42,
       "loop": false
     }
   },
@@ -170,7 +130,8 @@
     "impact_ms": 255,
     "total_ms": 510,
     "client_impact_ticks": 4,
-    "client_tick_ms": 50
+    "client_tick_ms": 50,
+    "note": "impact frame f6 = 0.20 s at 30 fps; apex f3-f4 (0.10-0.133 s); single clip reused by all non-displacement attacks"
   },
   "budget": {
     "triangles": 30000,

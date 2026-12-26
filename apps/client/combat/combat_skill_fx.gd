@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ATTACK_CATALOG = preload("res://combat/combat_attack_catalog.gd")
+
 # Visual grammar for warrior skills. The server owns hit geometry and timing;
 # this table only maps skill ids to palettes, arc/line styles, sound cues and
 # impact weight so every ability reads distinctly without hardcoding play logic
@@ -25,21 +27,6 @@ const BURST_WARD := 1
 
 const AURA_FIRE := 0
 const AURA_TRANCE := 1
-
-# Every active skill owns a cast-timed clip in the formal character asset.
-# Clip durations equal cast_ticks * 0.05 s (30 fps) so playback speed is 1.0.
-const ANIMATIONS := {
-    "skill.flame_wheel": "skill_flame_wheel",
-    "skill.moon_cleave": "skill_moon_cleave",
-    "skill.iron_vow": "skill_iron_vow",
-    "skill.battle_trance": "skill_battle_trance",
-    "skill.half_moon": "skill_half_moon",
-    "skill.pierce_thrust": "skill_pierce_thrust",
-    "skill.fire_sword": "skill_fire_sword",
-    "skill.wild_charge": "skill_wild_charge",
-    "skill.sky_cleave": "skill_sky_cleave",
-    "skill.sun_chase": "skill_sun_chase",
-}
 
 const DEFAULT_VISUAL := {
     "style": ARC_SWEEP,
@@ -127,7 +114,8 @@ static func burst_params(visual_def: Dictionary, style: int, radius: float, life
     }
 
 
+# Skills do not own baked animation clips. Every basic attack and every
+# non-displacement attack skill resolves to the single shared overhead slash;
+# only utility stances and the dash have dedicated gestures.
 static func animation_for(skill_id: String) -> String:
-    if ANIMATIONS.has(skill_id):
-        return String(ANIMATIONS[skill_id])
-    return "attack"
+    return ATTACK_CATALOG.action_for(skill_id)

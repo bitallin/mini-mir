@@ -114,7 +114,7 @@
 - **角色动作与武器外显**：沿用 960×540 横屏布局与既有装备外显，正式角色 `asset.waywatcher` 在 8.4 切片新增 20 条原创片段，8.5 扩至 25 条（新增 `combat_idle/run/turn/knockback/revive`）并与女性 `asset.waywatcher_female` 共享片段名；片段与武器握点 `weapon_r` 一同渲染；动作预览见 `docs/reports/warrior-action/animation-preview/` 与 `docs/reports/warrior-battlefield/animation/`。
 - **战斗画面反馈**：`combat_feel.gd` 按武器族（长兵/重兵/轻刃/标准）选择拖尾轮廓、色板与 hit-stop/震屏/变焦；弧扫 3D 新月拖尾与直线渐尖光带叠加在既有地面范围提示之上（不遮挡命中范围/怪物预警）；命中闪光为面向相机星芒环，暴击/击倒/溅射浮字 22/16 px 弹出缩放与粗描边；野蛮冲撞与重击身后出现轮廓残影；重招与暴击轻推镜头并触发短 hit-stop（遵守“屏幕震动”设置）；低档关闭残影、降低火花/噪声/闪光并保留范围与色相编码。
 - **技能输入反馈**：合法按键仍立即有音效/冷却显示；施放剩余 ≤6 Tick 时提前按下的技能由服务端缓冲并在命中后 2 Tick 内自动衔接（客户端从快照观察到新 `skill_swing` 后切换动作/拖尾），过早按键仍显示原有 `casting` 拒绝；死亡/眩晕/断线清空缓冲。
-- **验证**：`warrior_smoke.gd`/`tools/warrior/check.py` 校验三连击 a/b/c、真实输入路径缓冲取消（节省 2 Tick 与双技能片段记录）与 `feel` 计数，输出 [13b_combo_finisher.png](../reports/warrior-action/screenshots/13b_combo_finisher.png) 等 960×540 截图；`warrior_animation_preview.gd` 渲染 15 片段 × 3 关键帧接触表，`warrior_feel_preview.gd` 渲染弧/线拖尾、命中闪光与残影单图；`combat_feel_smoke.gd` 无头校验片段/参数表/残影/低档/空间音频；低档真实战斗帧时与真机/人工声画评审仍待外部采集。
+- **验证**：`warrior_smoke.gd`/`tools/warrior/check.py` 校验三连击 a/b/c、真实输入路径缓冲取消（节省 2 Tick 与双技能片段记录）与 `feel` 计数，输出 [13b_combo_finisher.png](../reports/warrior-action/screenshots/13b_combo_finisher.png) 等 960×540 截图；`warrior_animation_preview.gd` 渲染 15 片段 × 3 关键帧接触表，`warrior_feel_preview.gd` 渲染弧/线拖尾、命中闪光与残影单图；`combat_feel_smoke.gd` 无头校验片段/参数表/残影/低档/空间音频；低档真实战斗帧时与真机/人工声画评审仍待外部采集。（2026-12-27 更新：三连击 a/b/c 与每技能独立片段已删除，由统一 `attack_overhead` 与调试实验室 `combat_attack_lab.tscn` 取代，见 [ADR-023](../decisions/README.md) 与 [warrior_attack_cycle.md](../design/features/combat/warrior_attack_cycle.md)。）
 
 
 ## 战士双体型、体型选择与 locomotion 表现（2026-12-24）

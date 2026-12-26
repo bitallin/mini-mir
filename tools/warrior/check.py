@@ -291,30 +291,33 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
     combo = initial.get("combo", {})
     require(len(combo.get("swings", [])) == 3, f"basic combo swings missing: {combo}")
     combo_actions = combo.get("actions", [])
-    for action in ["attack_combo_a", "attack_combo_b", "attack_combo_c"]:
-        require(action in combo_actions, f"basic combo animation {action} missing: {combo_actions}")
+    require(len(combo_actions) == 3 and all(action == "attack_overhead" for action in combo_actions),
+            f"basic swings must all play the unified attack_overhead clip: {combo_actions}")
     buffered = initial.get("buffer_follow_up", {})
     require(buffered.get("second", {}).get("skill") == "skill.pierce_thrust",
             f"buffered follow-up swing missing: {buffered}")
     require(int(buffered.get("hit", {}).get("tick", 0)) > 0, f"buffered setup impact missing: {buffered}")
     require(int(buffered.get("saved_ticks", 0)) >= 1, f"buffered follow-up did not cut recovery: {buffered}")
-    for action in ["skill_half_moon", "skill_pierce_thrust"]:
-        require(action in buffered.get("actions", []), f"buffered follow-up animation {action} missing: {buffered.get('actions')}")
+    buffered_actions = buffered.get("actions", [])
+    require(len(buffered_actions) == 2 and all(action == "attack_overhead" for action in buffered_actions),
+            f"buffered attack skills must reuse attack_overhead: {buffered_actions}")
     feel = initial.get("feel", {})
     require(int(feel.get("hitstop", 0)) > 0, f"hit-stop never requested: {feel}")
     require(int(feel.get("trails", 0)) > 0, f"3D weapon trails never spawned: {feel}")
     require(int(feel.get("impacts", 0)) > 0, f"impact flashes never spawned: {feel}")
     require(int(feel.get("afterimages", 0)) > 0, f"afterimages never spawned: {feel}")
     require(len(feel.get("trail_delays", [])) > 0, f"trail timing samples missing: {feel}")
-    for action in ["attack_combo_a", "attack_combo_b", "attack_combo_c"]:
-        require(action in feel.get("combo_actions", []), f"feel log missing {action}: {feel.get('combo_actions')}")
+    feel_combo_actions = feel.get("combo_actions", [])
+    require(len(feel_combo_actions) == 3 and all(action == "attack_overhead" for action in feel_combo_actions),
+            f"feel log basic swings must all be attack_overhead: {feel_combo_actions}")
     skill_actions = set(feel.get("skill_actions", []))
-    required_skill_actions = {
-        "skill_flame_wheel", "skill_half_moon", "skill_pierce_thrust", "skill_fire_sword",
-        "skill_wild_charge", "skill_sky_cleave", "skill_sun_chase",
-    }
+    required_skill_actions = {"attack_overhead", "skill_wild_charge"}
     missing_actions = sorted(required_skill_actions - skill_actions)
     require(not missing_actions, f"feel log missing skill clips: {missing_actions} (seen {sorted(skill_actions)})")
+    retired = {"attack_combo_a", "attack_combo_b", "attack_combo_c", "skill_flame_wheel", "skill_half_moon",
+               "skill_pierce_thrust", "skill_fire_sword", "skill_sky_cleave", "skill_sun_chase", "skill_moon_cleave"}
+    leaked = sorted(retired & (skill_actions | set(feel_combo_actions)))
+    require(not leaked, f"retired per-skill/combo clips still played: {leaked}")
     proc = initial.get("slaughter_proc", {})
     require(proc.get("skill") == "skill.slaughter_sword" and proc.get("reason") == "proc" and int(proc.get("amount", 0)) > 0,
             f"slaughter proc evidence mismatch: {proc}")

@@ -124,54 +124,58 @@ type combatProfile struct {
 }
 
 type combatPlayerState struct {
-	ID         string             `json:"id"`
-	HP         int                `json:"hp"`
-	MaxHP      int                `json:"max_hp"`
-	MP         int                `json:"mp,omitempty"`
-	MaxMP      int                `json:"max_mp,omitempty"`
-	Alive      bool               `json:"alive"`
-	Target     string             `json:"target,omitempty"`
-	Swing      int                `json:"swing,omitempty"`
-	AimX       float64            `json:"aim_x,omitempty"`
-	AimZ       float64            `json:"aim_z,omitempty"`
-	Respawn    int                `json:"respawn,omitempty"`
-	Skill      string             `json:"skill,omitempty"`
-	SkillCD    int                `json:"skill_cd,omitempty"`
-	SkillCDs   map[string]int     `json:"skill_cds,omitempty"`
-	Buffs      []buffView         `json:"buffs,omitempty"`
-	ArtifactCD int                `json:"artifact_cd,omitempty"`
-	Auto       bool               `json:"auto,omitempty"`
-	Quest      *questView         `json:"quest,omitempty"`
-	Duel       string             `json:"duel,omitempty"`
-	Nav        *navView           `json:"nav,omitempty"`
-	TravelCD   int                `json:"travel_cd,omitempty"`
-	Growth     *playerGrowthState `json:"-"`
-	Brief      *playerGrowthBrief `json:"-"`
+	ID          string             `json:"id"`
+	HP          int                `json:"hp"`
+	MaxHP       int                `json:"max_hp"`
+	MP          int                `json:"mp,omitempty"`
+	MaxMP       int                `json:"max_mp,omitempty"`
+	Alive       bool               `json:"alive"`
+	Target      string             `json:"target,omitempty"`
+	Swing       int                `json:"swing,omitempty"`
+	SwingTotal  int                `json:"swing_total,omitempty"`
+	SwingImpact int                `json:"swing_impact,omitempty"`
+	AimX        float64            `json:"aim_x,omitempty"`
+	AimZ        float64            `json:"aim_z,omitempty"`
+	Respawn     int                `json:"respawn,omitempty"`
+	Skill       string             `json:"skill,omitempty"`
+	SkillCD     int                `json:"skill_cd,omitempty"`
+	SkillCDs    map[string]int     `json:"skill_cds,omitempty"`
+	Buffs       []buffView         `json:"buffs,omitempty"`
+	ArtifactCD  int                `json:"artifact_cd,omitempty"`
+	Auto        bool               `json:"auto,omitempty"`
+	Quest       *questView         `json:"quest,omitempty"`
+	Duel        string             `json:"duel,omitempty"`
+	Nav         *navView           `json:"nav,omitempty"`
+	TravelCD    int                `json:"travel_cd,omitempty"`
+	Growth      *playerGrowthState `json:"-"`
+	Brief       *playerGrowthBrief `json:"-"`
 }
 
 type combatPlayerWire struct {
-	ID         string          `json:"id"`
-	HP         int             `json:"hp"`
-	MaxHP      int             `json:"max_hp"`
-	MP         int             `json:"mp,omitempty"`
-	MaxMP      int             `json:"max_mp,omitempty"`
-	Alive      bool            `json:"alive"`
-	Target     string          `json:"target,omitempty"`
-	Swing      int             `json:"swing,omitempty"`
-	AimX       float64         `json:"aim_x,omitempty"`
-	AimZ       float64         `json:"aim_z,omitempty"`
-	Respawn    int             `json:"respawn,omitempty"`
-	Skill      string          `json:"skill,omitempty"`
-	SkillCD    int             `json:"skill_cd,omitempty"`
-	SkillCDs   map[string]int  `json:"skill_cds,omitempty"`
-	Buffs      []buffView      `json:"buffs,omitempty"`
-	ArtifactCD int             `json:"artifact_cd,omitempty"`
-	Auto       bool            `json:"auto,omitempty"`
-	Quest      *questView      `json:"quest,omitempty"`
-	Duel       string          `json:"duel,omitempty"`
-	Nav        *navView        `json:"nav,omitempty"`
-	TravelCD   int             `json:"travel_cd,omitempty"`
-	Growth     json.RawMessage `json:"growth,omitempty"`
+	ID          string          `json:"id"`
+	HP          int             `json:"hp"`
+	MaxHP       int             `json:"max_hp"`
+	MP          int             `json:"mp,omitempty"`
+	MaxMP       int             `json:"max_mp,omitempty"`
+	Alive       bool            `json:"alive"`
+	Target      string          `json:"target,omitempty"`
+	Swing       int             `json:"swing,omitempty"`
+	SwingTotal  int             `json:"swing_total,omitempty"`
+	SwingImpact int             `json:"swing_impact,omitempty"`
+	AimX        float64         `json:"aim_x,omitempty"`
+	AimZ        float64         `json:"aim_z,omitempty"`
+	Respawn     int             `json:"respawn,omitempty"`
+	Skill       string          `json:"skill,omitempty"`
+	SkillCD     int             `json:"skill_cd,omitempty"`
+	SkillCDs    map[string]int  `json:"skill_cds,omitempty"`
+	Buffs       []buffView      `json:"buffs,omitempty"`
+	ArtifactCD  int             `json:"artifact_cd,omitempty"`
+	Auto        bool            `json:"auto,omitempty"`
+	Quest       *questView      `json:"quest,omitempty"`
+	Duel        string          `json:"duel,omitempty"`
+	Nav         *navView        `json:"nav,omitempty"`
+	TravelCD    int             `json:"travel_cd,omitempty"`
+	Growth      json.RawMessage `json:"growth,omitempty"`
 }
 
 // MarshalJSON emits the full growth object only for the viewer (stored in
@@ -179,7 +183,8 @@ type combatPlayerWire struct {
 func (s combatPlayerState) MarshalJSON() ([]byte, error) {
 	wire := combatPlayerWire{
 		ID: s.ID, HP: s.HP, MaxHP: s.MaxHP, MP: s.MP, MaxMP: s.MaxMP, Alive: s.Alive, Target: s.Target,
-		Swing: s.Swing, AimX: s.AimX, AimZ: s.AimZ, Respawn: s.Respawn,
+		Swing: s.Swing, SwingTotal: s.SwingTotal, SwingImpact: s.SwingImpact,
+		AimX: s.AimX, AimZ: s.AimZ, Respawn: s.Respawn,
 		Skill: s.Skill, SkillCD: s.SkillCD, SkillCDs: s.SkillCDs, Buffs: s.Buffs, ArtifactCD: s.ArtifactCD,
 		Auto: s.Auto, Quest: s.Quest, Duel: s.Duel, Nav: s.Nav, TravelCD: s.TravelCD,
 	}
@@ -207,6 +212,7 @@ func (s *combatPlayerState) UnmarshalJSON(data []byte) error {
 	}
 	s.ID, s.HP, s.MaxHP, s.MP, s.MaxMP, s.Alive = wire.ID, wire.HP, wire.MaxHP, wire.MP, wire.MaxMP, wire.Alive
 	s.Target, s.Swing, s.AimX, s.AimZ, s.Respawn = wire.Target, wire.Swing, wire.AimX, wire.AimZ, wire.Respawn
+	s.SwingTotal, s.SwingImpact = wire.SwingTotal, wire.SwingImpact
 	s.Skill, s.SkillCD, s.SkillCDs, s.Buffs, s.ArtifactCD = wire.Skill, wire.SkillCD, wire.SkillCDs, wire.Buffs, wire.ArtifactCD
 	s.Auto, s.Quest, s.Duel = wire.Auto, wire.Quest, wire.Duel
 	s.Nav, s.TravelCD = wire.Nav, wire.TravelCD
@@ -322,6 +328,8 @@ type fighter struct {
 	mp, maxMP      int
 	alive          bool
 	swing          int
+	swingTotal     int
+	swingImpact    int
 	swingTarget    string
 	swingDamage    int
 	swingSkill     string
@@ -1045,7 +1053,7 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 			}
 		}
 		if !f.alive {
-			f.swing = 0
+			f.swing, f.swingTotal, f.swingImpact = 0, 0, 0
 			f.swingTarget = ""
 			f.swingSkill = ""
 			f.swingHit = false
@@ -1062,7 +1070,7 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 			continue
 		}
 		if c.isStunned(f) {
-			f.swing = 0
+			f.swing, f.swingTotal, f.swingImpact = 0, 0, 0
 			f.swingTarget = ""
 			f.swingSkill = ""
 			f.swingHit = false
@@ -1074,7 +1082,7 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 			continue
 		}
 		if p.connection == nil || p.connection.ctx.Err() != nil {
-			f.swing = 0
+			f.swing, f.swingTotal, f.swingImpact = 0, 0, 0
 			f.swingTarget = ""
 			f.swingSkill = ""
 			f.swingHit = false
@@ -1099,14 +1107,16 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 				if f.swing == 0 {
 					f.swingSkill = ""
 					f.swingHit = false
+					f.swingTotal, f.swingImpact = 0, 0
 				}
 			} else {
-				if f.swing == c.effectiveSwingTicks(p, c.rules.SwingTicks)-c.rules.ImpactTicks {
+				if f.swing == f.swingTotal-f.swingImpact {
 					c.resolvePlayerSwing(w, p, f)
 					f.swingHit = true
 				}
 				if f.swing == 0 {
 					f.swingHit = false
+					f.swingTotal, f.swingImpact = 0, 0
 				}
 			}
 		}
@@ -1114,7 +1124,7 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 		// ticks of recovery once the current swing has already resolved. The
 		// authoritative impact, damage and resource cost are unchanged.
 		if f.bufferedSkill != "" && f.swing > 0 && f.swingHit && f.swing <= recoveryCancelTicks {
-			f.swing = 0
+			f.swing, f.swingTotal, f.swingImpact = 0, 0, 0
 			f.swingTarget = ""
 			f.swingSkill = ""
 			f.swingHit = false
@@ -1224,7 +1234,17 @@ func (c *combat) startPlayerSwing(w *instance, p *player, f *fighter) {
 	if c.growth != nil {
 		damage = c.growth.attack(p)
 	}
-	f.swing = c.effectiveSwingTicks(p, c.rules.SwingTicks)
+	swingTicks := c.effectiveSwingTicks(p, c.rules.SwingTicks)
+	impactTicks := c.rules.ImpactTicks
+	if impactTicks >= swingTicks {
+		impactTicks = swingTicks - 1
+	}
+	if impactTicks < 1 {
+		impactTicks = 1
+	}
+	f.swing = swingTicks
+	f.swingTotal = swingTicks
+	f.swingImpact = impactTicks
 	f.swingTarget = targetID
 	f.swingDamage = damage
 	f.swingSkill = ""
@@ -1375,6 +1395,8 @@ func (c *combat) startPlayerSkill(w *instance, p *player, f *fighter, skillID st
 		damage = max(1, base*percent/100)
 	}
 	f.swing = skill.CastTicks
+	f.swingTotal = skill.CastTicks
+	f.swingImpact = skill.ImpactTicks
 	f.swingTarget = targetID
 	f.swingDamage = damage
 	f.swingSkill = skillID
@@ -1605,7 +1627,7 @@ func (c *combat) hurtPlayerPen(w *instance, target *player, amount int, source s
 		return
 	}
 	f.alive = false
-	f.swing, f.swingTarget, f.swingSkill = 0, "", ""
+	f.swing, f.swingTotal, f.swingImpact, f.swingTarget, f.swingSkill = 0, 0, 0, "", ""
 	f.swingHit, f.bufferedSkill = false, ""
 	f.dashTicks = 0
 	c.setSelectedTarget(f, "")
@@ -1646,7 +1668,7 @@ func (c *combat) hurtPlayerPen(w *instance, target *player, amount int, source s
 func (c *combat) respawnPlayer(p *player, f *fighter) {
 	p.X, p.Z = c.nav.ReturnXZ[0], c.nav.ReturnXZ[1]
 	f.hp, f.mp, f.alive, f.respawn = f.maxHP, f.maxMP, true, 0
-	f.swing, f.swingTarget, f.swingSkill = 0, "", ""
+	f.swing, f.swingTotal, f.swingImpact, f.swingTarget, f.swingSkill = 0, 0, 0, "", ""
 	f.swingHit, f.bufferedSkill = false, ""
 	f.dashTicks = 0
 	f.skillCDs = make(map[string]int)
@@ -1982,6 +2004,10 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 				Target: pf.selectedTarget, Swing: pf.swing, AimX: pf.aimX, AimZ: pf.aimZ,
 				Respawn: pf.respawn, Skill: pf.swingSkill,
 			}
+			if pf.swing > 0 {
+				state.SwingTotal = pf.swingTotal
+				state.SwingImpact = pf.swingImpact
+			}
 			if p.ID == viewer.ID {
 				state.SkillCD = c.skillCooldown(pf, c.primarySkillID(p))
 				if len(pf.skillCDs) > 0 {
@@ -2143,7 +2169,7 @@ func (c *combat) exportPlayerCombat(p *player) *playerCombatState {
 
 func (c *combat) restorePlayerCombat(p *player, saved *playerCombatState) {
 	f := c.ensureFighter(p)
-	f.swing, f.swingTarget, f.swingSkill = 0, "", ""
+	f.swing, f.swingTotal, f.swingImpact, f.swingTarget, f.swingSkill = 0, 0, 0, "", ""
 	f.swingHit, f.bufferedSkill = false, ""
 	f.dashTicks = 0
 	f.skillCDs = make(map[string]int)

@@ -377,6 +377,72 @@ func TestWarriorBattleTranceToggleStatsAndPersistence(t *testing.T) {
 	}
 }
 
+func combatPlayerSnapshot(t *testing.T, state snapshot, id string) combatPlayerState {
+	t.Helper()
+	if state.Combat != nil {
+		for _, player := range state.Combat.Players {
+			if player.ID == id {
+				return player
+			}
+		}
+		// Single-player harnesses expose the player under its character id.
+		if len(state.Combat.Players) == 1 {
+			return state.Combat.Players[0]
+		}
+	}
+	t.Fatalf("player %s missing from snapshot", id)
+	return combatPlayerState{}
+}
+
+// The client Attack Cycle is driven by the additive swing_total / swing_impact
+// snapshot fields: they must report the effective (attack-speed compressed)
+// swing window for basics, the cast window for skills, and clear when idle.
+func TestWarriorSwingWindowAuthoritativeFields(t *testing.T) {
+	h := newWarriorHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
+	token, peer, _ := h.join()
+	h.place(token, 6.4, 0)
+	// Basic attack at zero attack speed: full authored swing window.
+	h.world.applyAction(token, peer, actionInput{Seq: 1, Action: "attack", Held: true})
+	h.step(2)
+	player := combatPlayerSnapshot(t, h.snap(token), token)
+	if player.SwingTotal != 18 || player.SwingImpact != 4 || player.Swing <= 0 || player.Swing >= player.SwingTotal {
+		t.Fatalf("basic swing window mismatch: %+v", player)
+	}
+	h.world.applyAction(token, peer, actionInput{Seq: 2, Action: "attack", Held: false})
+	h.step(24)
+	player = combatPlayerSnapshot(t, h.snap(token), token)
+	if player.SwingTotal != 0 || player.SwingImpact != 0 || player.Swing != 0 {
+		t.Fatalf("swing window not cleared after idle: %+v", player)
+	}
+	// Battle Trance (+8 attack speed): swing compresses to 17 ticks, impact stays 4.
+	learnWarriorSkill(h, token, "skill.battle_trance", 1)
+	h.place(token, 0, 0)
+	h.world.applyAction(token, peer, actionInput{Seq: 3, Action: "skill", SkillID: "skill.battle_trance"})
+	h.step(2)
+	h.place(token, 6.4, 0)
+	h.world.applyAction(token, peer, actionInput{Seq: 4, Action: "attack", Held: true})
+	h.step(2)
+	player = combatPlayerSnapshot(t, h.snap(token), token)
+	if player.SwingTotal != 17 || player.SwingImpact != 4 || player.Swing <= 0 || player.Swing >= 17 {
+		t.Fatalf("haste swing window mismatch: %+v", player)
+	}
+	h.world.applyAction(token, peer, actionInput{Seq: 5, Action: "attack", Held: false})
+	h.step(24)
+	// Skill cast window comes from the skill's cast_ticks / impact_ticks.
+	learnWarriorSkill(h, token, "skill.half_moon", 1)
+	h.world.applyAction(token, peer, actionInput{Seq: 6, Action: "skill", SkillID: "skill.half_moon"})
+	h.step(2)
+	player = combatPlayerSnapshot(t, h.snap(token), token)
+	if player.SwingTotal != 18 || player.SwingImpact != 13 || player.Skill != "skill.half_moon" {
+		t.Fatalf("skill cast window mismatch: %+v", player)
+	}
+	h.step(30)
+	player = combatPlayerSnapshot(t, h.snap(token), token)
+	if player.SwingTotal != 0 || player.SwingImpact != 0 {
+		t.Fatalf("skill window not cleared after cast: %+v", player)
+	}
+}
+
 func TestWarriorHalfMoonConeAndPierceLine(t *testing.T) {
 	// Half Moon: 230 degree arc hits front and flank but not behind.
 	h := newWarriorHarness(t, []spawnDef{
@@ -808,4 +874,3 @@ func TestWarriorMonsterDebuffs(t *testing.T) {
 		t.Fatalf("sun_scorch physical vulnerability mismatch: dealt %d want 104", before-m2.hp)
 	}
 }
-
