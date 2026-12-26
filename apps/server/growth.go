@@ -1886,17 +1886,17 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 		return fmt.Errorf("saved pickup log is too long")
 	}
 	seenRequests := make(map[string]bool, len(saved.Pickups))
-	seenDrops := make(map[string]bool, len(saved.Pickups))
 	for _, record := range saved.Pickups {
-		if !validActionID(record.RequestID) || !validActionID(record.DropID) || seenRequests[record.RequestID] ||
-			seenDrops[record.DropID] {
+		// Drop IDs are per-map namespaces (drop.1 on each map), so a character
+		// that picks up loot on several maps legitimately repeats them here.
+		// Request IDs are the globally unique idempotency key.
+		if !validActionID(record.RequestID) || !validActionID(record.DropID) || seenRequests[record.RequestID] {
 			return fmt.Errorf("saved pickup log is invalid")
 		}
 		if _, ok := g.profile.Items[record.Item]; !ok {
 			return fmt.Errorf("saved pickup log references unknown item %s", record.Item)
 		}
 		seenRequests[record.RequestID] = true
-		seenDrops[record.DropID] = true
 	}
 	knownCurrencies := make(map[string]bool, len(g.profile.Currencies))
 	for _, currency := range g.profile.Currencies {

@@ -911,9 +911,9 @@ func TestProgressAndMapStateRestoreValidation(t *testing.T) {
 	for name, records := range map[string][]pickupRecord{
 		"overlong request": {{RequestID: strings.Repeat("r", 65), DropID: "drop.1", Item: "item.lost_moonspine"}},
 		"invalid drop id":  {{RequestID: "r-1", DropID: "drop/1", Item: "item.lost_moonspine"}},
-		"duplicate drop": {
+		"duplicate request": {
 			{RequestID: "r-1", DropID: "drop.1", Item: "item.lost_moonspine"},
-			{RequestID: "r-2", DropID: "drop.1", Item: "item.lost_moonspine"},
+			{RequestID: "r-1", DropID: "drop.2", Item: "item.lost_moonspine"},
 		},
 	} {
 		bad = *progress
@@ -921,6 +921,15 @@ func TestProgressAndMapStateRestoreValidation(t *testing.T) {
 		if err := world.growth.restoreProgress(p, &bad); err == nil {
 			t.Errorf("%s pickup log accepted", name)
 		}
+	}
+	// Drop IDs restart per map, so picking up drop.1 on two maps is valid.
+	shared := *progress
+	shared.Pickups = []pickupRecord{
+		{RequestID: "r-1", DropID: "drop.1", Item: "item.lost_moonspine"},
+		{RequestID: "r-2", DropID: "drop.1", Item: "item.lost_moonspine"},
+	}
+	if err := world.growth.restoreProgress(p, &shared); err != nil {
+		t.Fatalf("cross-map duplicate drop id rejected: %v", err)
 	}
 }
 
