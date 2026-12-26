@@ -757,6 +757,78 @@ func TestNavigationCollisionAndSliding(t *testing.T) {
 	}
 }
 
+func TestPlayerPassesMonstersButIsBlockedByPlayers(t *testing.T) {
+	h := newCombatHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 6, Z: 0}})
+	tokenA, _, _ := h.join()
+	tokenB, _, _ := h.join()
+	h.place(tokenA, 4, 0)
+	h.place(tokenB, 16, 0)
+	pA, pB := h.world.players[tokenA], h.world.players[tokenB]
+
+	// Monsters never block player movement: walk straight through the standoff.
+	pA.dx, pA.dz = 1, 0
+	for range 6 {
+		h.world.combat.movePlayer(h.world, pA, 0.4)
+	}
+	if pA.X < 6.4 {
+		t.Fatalf("monster blocked player movement: x=%v", pA.X)
+	}
+
+	// Another living player blocks: stop before the 2*radius (0.8 m) gap.
+	pA.X, pA.Z = 9.5, 0
+	pB.X, pB.Z = 10.8, 0
+	pA.dx, pA.dz = 1, 0
+	for range 5 {
+		h.world.combat.movePlayer(h.world, pA, 0.3)
+	}
+	if gap := math.Hypot(pB.X-pA.X, pB.Z-pA.Z); gap < 0.8-1e-9 || pA.X <= 9.5 {
+		t.Fatalf("player body did not block movement: x=%v gap=%v", pA.X, gap)
+	}
+
+	// An overlapping body (shared spawn) must not lock the mover in place.
+	pA.X, pA.Z = 10.0, 0
+	pB.X, pB.Z = 10.2, 0
+	pA.dx, pA.dz = -1, 0
+	h.world.combat.movePlayer(h.world, pA, 0.4)
+	if pA.X >= 10.0 {
+		t.Fatalf("overlapping player locked movement: x=%v", pA.X)
+	}
+}
+
+func TestAutoHuntYieldsToManualMovementThenResumes(t *testing.T) {
+	h := newCombatHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 14, Z: 0}})
+	token, peer, _ := h.join()
+	p := h.world.players[token]
+	h.place(token, 4, 0)
+	h.world.applyAction(token, peer, actionInput{Seq: 1, Action: "auto", Enabled: true})
+	if !p.autoHunt {
+		t.Fatal("auto action did not enable auto hunt")
+	}
+	h.step(2)
+	if p.X <= 4 {
+		t.Fatalf("auto hunt did not move toward monster: x=%v", p.X)
+	}
+	xBeforeManual := p.X
+
+	// Manual movement takes priority while the input is held; auto stays on.
+	h.world.applyInput(token, peer, 1, 0, -1, h.now)
+	h.step(4)
+	if !p.autoHunt {
+		t.Fatal("manual movement stopped auto hunt")
+	}
+	if p.X != xBeforeManual || p.Z >= -0.5 {
+		t.Fatalf("manual movement did not override auto hunt: %v,%v (auto stopped at %v)", p.X, p.Z, xBeforeManual)
+	}
+
+	// Releasing the stick (zero input) hands control back to auto.
+	h.world.applyInput(token, peer, 2, 0, 0, h.now)
+	zStopped := p.Z
+	h.step(4)
+	if p.X <= xBeforeManual || math.Abs(p.Z-zStopped) < 1e-9 {
+		t.Fatalf("auto hunt did not resume after manual stop: %v,%v", p.X, p.Z)
+	}
+}
+
 func TestCombatOutputIsDeterministic(t *testing.T) {
 	run := func() []combatEvent {
 		h := newCombatHarness(t, []spawnDef{
@@ -807,9 +879,11 @@ func TestCombatProtocolOverWebSocket(t *testing.T) {
 	if joined.MapID != "map.test" || joined.Baseline.Combat == nil || joined.Baseline.Combat.Players[0].HP != 120 {
 		t.Fatalf("unexpected combat welcome: %+v", joined)
 	}
-	// The fixture spawn is in the safe zone; walk east out of it, then attack.
+	// The fixture spawn is in the safe zone; walk east just past its edge and
+	// stop short of the monster (players pass through monsters, so overshooting
+	// would leave it behind the attack cone), then attack.
 	one, zero := 1.0, 0.0
-	for seq := uint64(1); seq <= 20; seq++ {
+	for seq := uint64(1); seq <= 6; seq++ {
 		if err := writeMessage(ctx, client, move{Type: "move", InputSeq: seq, DX: &one, DZ: &zero}); err != nil {
 			t.Fatal(err)
 		}

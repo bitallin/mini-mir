@@ -5,6 +5,7 @@ import (
 	crand "crypto/rand"
 	"math"
 	"slices"
+	"time"
 )
 
 const (
@@ -409,13 +410,38 @@ func (a *automation) drive(w *instance) {
 		f := w.combat.ensureFighter(p)
 		p.autoWantAttack = false
 		p.autoWantSkill = ""
-		p.dx, p.dz = 0, 0
 		if !f.alive {
+			p.dx, p.dz = 0, 0
 			p.auto.lastMoving = false
 			continue
 		}
+		if manualMoveActive(p, w.now) {
+			// Manual movement wins while held; keep the player's input intact
+			// and reset path/stuck state so auto re-plans once the player stops.
+			a.yieldToManual(p)
+			continue
+		}
+		p.dx, p.dz = 0, 0
 		a.drivePlayer(w, p, f)
 	}
+}
+
+// manualMoveActive reports whether the player is currently steering by hand.
+// Zero input (stick released) or an expired input hands control back to auto.
+func manualMoveActive(p *player, now time.Time) bool {
+	return p != nil && p.connection != nil && p.connection.ctx.Err() == nil &&
+		now.Sub(p.lastInputAt) < inputLifetime && (p.dx != 0 || p.dz != 0)
+}
+
+func (a *automation) yieldToManual(p *player) {
+	state := &p.auto
+	state.path = nil
+	state.pathIndex = 0
+	state.goalKey = ""
+	state.stuck = 0
+	state.lastMoving = false
+	state.sidestepUntil = 0
+	state.lastX, state.lastZ = p.X, p.Z
 }
 
 func (a *automation) drivePlayer(w *instance, p *player, f *fighter) {

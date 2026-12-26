@@ -36,9 +36,8 @@ func (c *combat) isStunned(f *fighter) bool {
 }
 
 // movePlayerAlong advances a player along a fixed direction. A dash ignores
-// monster standoff circles so the charge actually reaches and hits the target
-// in front (real monsters keep a 1.45-1.6 m standoff, wider than the 1.3 m
-// charge hit radius); walls and blockers still stop it through navigation.
+// other bodies so the charge reaches the target in front; walls and blockers
+// still stop it through navigation.
 func (c *combat) movePlayerAlong(w *instance, p *player, dx, dz, distance float64) {
 	if p == nil || distance <= 0 {
 		return

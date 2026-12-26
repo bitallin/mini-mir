@@ -3612,7 +3612,7 @@ func _hint_text() -> String:
 	if not self_alive:
 		return "倒下后将在营地余烬旁重生"
 	if auto_active:
-		return "自动战斗中 · 移动或普攻可手动接管"
+		return "自动战斗中 · 移动可手动接管，松开后继续自动"
 	if _pickup_button_active():
 		return "发现掉落 · 点击光柱或按 F 拾取"
 	if in_safe_zone:

@@ -919,19 +919,30 @@ func (c *combat) validateSelectedTarget(p *player, f *fighter) {
 	}
 }
 
+// movePlayer advances a player with axis sliding. Monsters never block player
+// movement so dense packs stay passable; other living, connected players keep
+// a body-to-body gap of twice the character radius.
 func (c *combat) movePlayer(w *instance, p *player, distance float64) {
 	f := p.fighter
 	if f != nil && (!f.alive || c.isStunned(f)) {
 		return
 	}
 	extra := make([]circle, 0, 4)
-	if c != nil {
-		for _, m := range c.monsters {
-			if m.hp <= 0 {
+	if w != nil && c.nav != nil {
+		body := c.nav.CharacterRadiusM * 2
+		for _, other := range w.players {
+			if other == nil || other == p || other.connection == nil || other.connection.ctx.Err() != nil || other.transferring != nil {
 				continue
 			}
-			rules := c.profile.Monsters[m.template]
-			extra = append(extra, circle{x: m.x, z: m.z, r: rules.Stats.StandoffRadiusM})
+			if other.fighter != nil && !other.fighter.alive {
+				continue
+			}
+			// A mover already overlapping another body (e.g. shared spawn)
+			// ignores that circle so it can walk free instead of locking up.
+			if math.Hypot(p.X-other.X, p.Z-other.Z) < body-1e-9 {
+				continue
+			}
+			extra = append(extra, circle{x: other.X, z: other.Z, r: body})
 		}
 	}
 	p.X, p.Z = c.nav.resolveStep(p.X, p.Z, p.dx*distance, p.dz*distance, extra)

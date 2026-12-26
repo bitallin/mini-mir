@@ -17,4 +17,4 @@
 ## Phase 6 战技与任务/自动联动（2026-12-21）
 
 - 首个可配置战技「焰轮斩」沿用同一 20 Hz 权威 Tick 与事件流：`action:"skill" skill_id` 在安全区外且无冷却/施放中时起手，朝锁定目标或朝向结算 2.4 m / 半角 75° 扇形，22 Tick 施放后第 6 Tick 落点，100 Tick 冷却，伤害为攻击力的 150%；`skill_swing` 事件（`skill`、`amount`）驱动斩击/环形声画，快照增加施放中 `skill` 与本人 `skill_cd`。拒绝原因 `cooldown`/`casting`/`unknown_skill`（安全区沿用营地拒绝）。数值/时序来自 `content/skills/flame_wheel.json`，技能说明见 [Phase 6 计划](../../../production/PHASE_6_PLAN.md)。
-- 任务、NPC 与服务端自动战斗中复用本切片的锁定、攻击/战技起手、扇形/目标结算与 `death`/`hit`/`miss` 事件；自动玩家在 Tick 内按服务端寻敌/寻路结果设置攻击/战技意图并可在战技范围与冷却就绪时自动施放，手动输入仍可随时停止自动。详细规则见 [任务](../quests/design.md) 与 [自动化](../automation/design.md)。
+- 任务、NPC 与服务端自动战斗中复用本切片的锁定、攻击/战技起手、扇形/目标结算与 `death`/`hit`/`miss` 事件；自动玩家在 Tick 内按服务端寻敌/寻路结果设置攻击/战技意图并可在战技范围与冷却就绪时自动施放，手动移动输入优先执行（自动暂停寻路/攻击），松开停下后自动从当前位置继续；背包、装备等其余指令不影响自动。详细规则见 [任务](../quests/design.md) 与 [自动化](../automation/design.md)。
