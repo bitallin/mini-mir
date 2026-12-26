@@ -722,19 +722,6 @@ type actionInput struct {
 	NavX, NavZ        float64
 }
 
-func manualTakeoverAction(input actionInput) bool {
-	switch input.Action {
-	case "attack":
-		return input.Held
-	case "target":
-		return input.Target != ""
-	case "pickup", "equip", "unequip", "discard", "skill", "portal", "duel", "navigate", "travel":
-		return true
-	default:
-		return false
-	}
-}
-
 func (c *combat) applyAction(w *instance, token string, source *peer, input actionInput) {
 	p := w.players[token]
 	if p == nil || p.connection != source || source.ctx.Err() != nil || input.Seq == 0 {
@@ -746,9 +733,6 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 	}
 	f.actionSeq = input.Seq
 	f.ackActionSeq = input.Seq
-	if p.autoHunt && input.Action != "auto" && manualTakeoverAction(input) {
-		w.stopAuto(p, "manual")
-	}
 	if p.nav != nil && input.Action != "navigate" && input.Action != "nav_cancel" &&
 		input.Action != "target" && navTakeoverAction(input.Action) {
 		w.stopNav(p, "manual")

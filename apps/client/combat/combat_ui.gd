@@ -157,6 +157,8 @@ static func denial_text(reason: String) -> String:
 			return "传送门暂不可用"
 		"duel_active":
 			return "决斗进行中"
+		"auto_active":
+			return "自动战斗中，请先停止自动"
 		"invalid_target":
 			return "目标无效"
 		"safe_zone":

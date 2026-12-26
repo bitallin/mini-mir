@@ -335,7 +335,8 @@ func (w *instance) applyNavigate(p *player, f *fighter, targetMap string, x, z f
 		}
 	}
 	if p.autoHunt {
-		w.stopAuto(p, "manual")
+		deny("auto_active")
+		return
 	}
 	w.clearNavSilent(p)
 	level := 1

@@ -338,30 +338,48 @@ func TestAutoHuntFindsTargetsCastsPicksAndStops(t *testing.T) {
 		t.Fatalf("auto hunt did not approach the target: %.2f, %.2f", player.X, player.Z)
 	}
 
-	// A fresh manual move takes control back and emits the manual stop event.
+	// Manual movement, attacks, skills, pickups, equip/discard and target
+	// selection do not cancel auto hunt; only the auto toggle (or death) does.
 	h.world.applyInput(token, peer, 1, 1, 0, h.now)
-	if player.autoHunt {
-		t.Fatal("manual movement did not stop auto hunt")
+	if !player.autoHunt {
+		t.Fatal("manual movement stopped auto hunt")
+	}
+	h.world.applyAction(token, peer, actionInput{Seq: 2, Action: "attack", Held: true})
+	if !player.autoHunt {
+		t.Fatal("manual attack stopped auto hunt")
+	}
+	h.world.applyAction(token, peer, actionInput{Seq: 3, Action: "attack", Held: false})
+	for seq, input := range []actionInput{
+		{Action: "skill", SkillID: "skill.flame_wheel"},
+		{Action: "pickup", DropID: "drop.1", RequestID: "req.1"},
+		{Action: "equip", ItemID: "starter"},
+		{Action: "discard", ItemID: "starter"},
+		{Action: "target", Target: "actor.dummy"},
+		{Action: "navigate", NavX: 0, NavZ: 0},
+	} {
+		input.Seq = uint64(seq + 4)
+		h.world.applyAction(token, peer, input)
+		if !player.autoHunt {
+			t.Fatalf("manual action stopped auto hunt: %+v", input.Action)
+		}
 	}
 	h.step(2)
 	state = h.snap(token)
-	if ev, ok := findEvent(state.Combat.Events, eventAuto); !ok || ev.Reason != "manual" {
-		t.Fatalf("manual takeover event missing: %+v", state.Combat.Events)
+	if findAutoReason(state.Combat.Events, "manual") {
+		t.Fatalf("non-auto actions emitted manual auto stop: %+v", state.Combat.Events)
 	}
-	// A manual attack also takes over, and stale release input cannot re-enable it.
-	h.world.applyAction(token, peer, actionInput{Seq: 2, Action: "auto", Enabled: true})
-	h.world.applyAction(token, peer, actionInput{Seq: 3, Action: "attack", Held: true})
-	if player.autoHunt || !player.fighter.attackHeld {
-		t.Fatalf("manual attack did not take over: auto=%v held=%v", player.autoHunt, player.fighter.attackHeld)
+	// Tapping the auto button again is the explicit stop.
+	h.world.applyAction(token, peer, actionInput{Seq: 10, Action: "auto", Enabled: false})
+	if player.autoHunt || player.autoWantAttack || player.autoWantSkill != "" {
+		t.Fatalf("auto disable did not stop auto hunt: %+v", player)
 	}
-	h.world.applyAction(token, peer, actionInput{Seq: 4, Action: "attack", Held: false})
 	h.step(2)
 	state = h.snap(token)
-	if !findAutoReason(state.Combat.Events, "manual") {
-		t.Fatalf("manual attack takeover event missing: %+v", state.Combat.Events)
+	if !findAutoReason(state.Combat.Events, "disabled") {
+		t.Fatalf("auto disable event missing: %+v", state.Combat.Events)
 	}
 	// Death stops automation with an explicit reason.
-	h.world.applyAction(token, peer, actionInput{Seq: 5, Action: "auto", Enabled: true})
+	h.world.applyAction(token, peer, actionInput{Seq: 11, Action: "auto", Enabled: true})
 	h.world.combat.hurtPlayer(h.world, player, 999, "monster.test")
 	if player.autoHunt {
 		t.Fatal("death did not stop auto hunt")
@@ -370,22 +388,6 @@ func TestAutoHuntFindsTargetsCastsPicksAndStops(t *testing.T) {
 	state = h.snap(token)
 	if !findAutoReason(state.Combat.Events, "dead") {
 		t.Fatalf("death auto stop event missing: %+v", state.Combat.Events)
-	}
-	// Manual pickup/equip/discard and target selection are takeover actions too.
-	for _, input := range []actionInput{
-		{Action: "skill", SkillID: "skill.flame_wheel"},
-		{Action: "pickup", DropID: "drop.1", RequestID: "req.1"},
-		{Action: "equip", ItemID: "starter"},
-		{Action: "discard", ItemID: "starter"},
-		{Action: "target", Target: "actor.dummy"},
-	} {
-		if !manualTakeoverAction(input) {
-			t.Fatalf("manual action did not count as takeover: %+v", input)
-		}
-	}
-	if manualTakeoverAction(actionInput{Action: "attack", Held: false}) ||
-		manualTakeoverAction(actionInput{Action: "target", Target: ""}) {
-		t.Fatal("stale release or clear-target input should not count as takeover")
 	}
 }
 

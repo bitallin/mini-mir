@@ -127,6 +127,11 @@ class GrowthContentTests(unittest.TestCase):
         self.assertEqual(authority["monsters"]["monster.ash_hound"]["xp"], 25)
         self.assertEqual(authority["monsters"]["monster.ash_hound"]["drops"][0]["weight"], 12)
         self.assertEqual(authority["player"]["xp_to_next"], [100, 140, 180, 220, 260, 300, 340, 380, 420])
+        # Clients receive only the ordered drop item IDs for the preview UI.
+        self.assertEqual(
+            client["combat"]["map.nightfall_ashroad"]["monsters"]["monster.ash_hound"]["drops"],
+            ["item.lost_moonspine"])
+        self.assertNotIn("weight", json.dumps(client["combat"]["map.nightfall_ashroad"]))
 
         # Without growth sources the legacy shape and content fingerprint stay intact.
         legacy_client, legacy_server = self.compile(growth=False)

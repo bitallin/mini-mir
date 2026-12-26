@@ -2093,6 +2093,14 @@ def compile_maps(schema_path, source, manifest_path, asset_dir, combat_dir=None,
         growth_client, growth_server = load_growth_content(
             Path(schema_path).parent, item_dir, growth_dir, manifests, asset_dir, source_records,
             combat_server, monsters, affix_dir=affix_dir)
+        # Public drop preview: clients only need the ordered item IDs for each
+        # monster, never the authoritative weights or XP values.
+        for map_id, profile in growth_server.items():
+            client_monsters = combat_client.get(map_id, {}).get("monsters", {})
+            for monster_id, reward in profile["monsters"].items():
+                drop_ids = [drop["item"] for drop in reward["drops"]]
+                if drop_ids and monster_id in client_monsters:
+                    client_monsters[monster_id]["drops"] = drop_ids
     if (npc_dir is None) != (quest_dir is None):
         raise ValueError("npc and quest sources must be provided together")
     npc_client = {}

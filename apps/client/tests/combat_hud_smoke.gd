@@ -47,6 +47,7 @@ func _initialize() -> void:
 	await _check_interaction()
 	_check_world_labels()
 	await _check_targeting()
+	await _check_target_drops()
 	await _check_growth_interaction()
 	await _check_equipment_panel_extras()
 	await _check_inventory_panel()
@@ -460,6 +461,93 @@ func _check_targeting() -> void:
 	hud.set_target({}, "")
 	var no_monsters: Array[Dictionary] = []
 	hud.set_entities(no_monsters, remotes)
+
+
+func _check_target_drops() -> void:
+	hud.set_online(true)
+	var drops := [
+		"item.ember_dust", "item.health_potion", "item.crown_moonspine", "item.ashbead_amulet",
+		"item.moon_shard", "item.greater_potion", "item.night_tome", "item.eclipse_shardblade",
+		"item.lost_moonspine", "item.random_scroll", "item.return_scroll",
+	]
+	hud.set_target({
+		"name": "灰烬猎犬", "hp": 120, "max_hp": 150, "distance": 1.5, "warning": 0,
+		"selected": true, "drops": drops,
+	}, "monster.near")
+	await process_frame
+	var preview: Dictionary = hud.target_drop_preview()
+	var items: Array = preview["items"]
+	var ids: Array[String] = []
+	for item in items:
+		ids.append(String(item["id"]))
+	var expected := [
+		"item.crown_moonspine", "item.eclipse_shardblade", "item.lost_moonspine",
+		"item.ashbead_amulet", "item.moon_shard", "item.ember_dust",
+		"item.greater_potion", "item.health_potion",
+	]
+	_check(ids == expected, "drop preview order mismatch: %s" % [ids])
+	_check(int(preview["hidden"]) == 3, "drop preview hidden count mismatch: %s" % [str(preview)])
+	var rects: Dictionary = hud.layout_rects()
+	var slots: Array = rects["target_drops"]
+	var more: Rect2 = rects["target_drop_more"]
+	var bar: Rect2 = rects["target_drop_bar"]
+	var target_rect: Rect2 = rects["target"]
+	_check(slots.size() == 8, "drop preview did not cap at 8 icons: %d" % slots.size())
+	_check(more.has_area(), "drop preview question-mark affordance missing")
+	_check(bar.position.y >= target_rect.end.y - 0.5, "drop preview bar overlaps the target card")
+	_check(_rect_inside(bar, rects["safe"]), "drop preview bar leaves the safe frame")
+	for index in slots.size():
+		_check(_rect_inside(slots[index], bar), "drop icon %d is outside the drop bar" % index)
+		_check(not _overlaps(slots[index], target_rect), "drop icon %d overlaps the target card" % index)
+	_check(_rect_inside(more, bar), "question-mark slot is outside the drop bar")
+	# Tap toggles a pinned detail card; tapping elsewhere dismisses it.
+	_tap((slots[0] as Rect2).get_center(), 52)
+	await process_frame
+	_check(hud.target_drop_active() == 0, "tapping a drop icon did not open its detail card")
+	_tap((slots[0] as Rect2).get_center(), 53)
+	await process_frame
+	_check(hud.target_drop_active() == -1, "tapping the active drop icon did not close its detail card")
+	_tap((slots[1] as Rect2).get_center(), 54)
+	await process_frame
+	_check(hud.target_drop_active() == 1, "tapping a second drop icon did not switch the detail card")
+	var padding := Rect2(bar.position, Vector2(4.0, bar.size.y))
+	_tap(padding.get_center(), 55)
+	await process_frame
+	_check(hud.target_drop_active() == -1, "tapping outside drop icons did not dismiss the detail card")
+	# Hover previews a drop icon and clears when the pointer leaves.
+	var motion := InputEventMouseMotion.new()
+	motion.position = (slots[3] as Rect2).get_center()
+	root.push_input(motion, true)
+	await process_frame
+	_check(hud.target_drop_active() == 3, "hovering a drop icon did not show its detail card")
+	motion = InputEventMouseMotion.new()
+	motion.position = padding.get_center()
+	root.push_input(motion, true)
+	await process_frame
+	_check(hud.target_drop_active() == -1, "leaving drop icons did not hide the hover detail card")
+	_tap(more.get_center(), 56)
+	await process_frame
+	_check(hud.target_drop_active() == HUD.TARGET_DROP_MORE,
+		"tapping the question mark did not show the extra-drop hint")
+	# Fewer than 8 drops never show a hidden count and switching targets closes the card.
+	hud.set_target({
+		"name": "蚀骨守林兽", "hp": 200, "max_hp": 300, "distance": 2.0, "warning": 0,
+		"selected": false, "drops": ["item.ember_dust", "item.health_potion", "item.boss_missing"],
+	}, "monster.far")
+	await process_frame
+	preview = hud.target_drop_preview()
+	_check((preview["items"] as Array).size() == 2 and int(preview["hidden"]) == 0,
+		"unknown or small drop lists were not handled: %s" % [str(preview)])
+	rects = hud.layout_rects()
+	_check((rects["target_drops"] as Array).size() == 2, "few drops did not lay out exactly")
+	_check((rects["target_drop_more"] as Rect2).has_area(), "question-mark icon missing for small drop lists")
+	_check(hud.target_drop_active() == -1, "switching target did not close the drop detail card")
+	var detail: Dictionary = hud.call("_target_drop_lines",
+		(hud.get("_target_drops") as Array)[0] as Dictionary)
+	_check(String(detail.get("sub", "")).contains("材料"), "material detail subtitle missing: %s" % [str(detail)])
+	hud.set_target({}, "")
+	hud.set_online(false)
+	await process_frame
 
 
 func _key(code: int, pressed := true) -> void:

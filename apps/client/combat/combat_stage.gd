@@ -4008,12 +4008,14 @@ func _update_hud(_delta: float) -> void:
 		var display: Vector3 = monsters[focus]["display"]
 		var config: Dictionary = monsters[focus]["config"]
 		focus_id = focus
+		var monster_drops: Variant = config.get("drops", [])
 		target_view = {
 			"name": String(config.get("display_name", "魔物")),
 			"hp": int(state.get("hp", 0)), "max_hp": int(state.get("max_hp", 1)),
 			"distance": Vector2(display.x - self_display.x, display.z - self_display.z).length(),
 			"warning": int(state.get("warning", 0)),
 			"selected": selected == focus, "boss": config.has("boss"),
+			"drops": monster_drops if monster_drops is Array else [],
 		}
 	elif not views.is_empty() and players.has(self_id):
 		# Prefer the nearest visible monster even before the HUD focus range.

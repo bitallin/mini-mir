@@ -952,35 +952,35 @@ func _run() -> void:
 	_check(saw_auto_battle_capture, "auto battle screenshot was not captured")
 	_check(saw_auto_pickup_capture, "auto pickup screenshot was not captured")
 
-	# Manual movement takes over and stops auto hunt.
-	_check(link.auto_active and bool(hud.get("auto_active")), "auto hunt was not active before manual takeover")
+	# Manual inputs no longer cancel auto hunt; only the auto button toggles it off.
+	_check(link.auto_active and bool(hud.get("auto_active")), "auto hunt was not active before manual input")
 	var takeover_from := _events.size()
-	var before_takeover := _self_pos()
-	var takeover_at := Time.get_ticks_msec()
 	_stick_begin()
 	_stick_to_world(Vector2(-1, 0))
-	var manual_event := await _wait_event("auto", takeover_from, self_id, "", "reason", "manual", 2500)
-	_check(not manual_event.is_empty(), "manual movement did not stop auto hunt")
-	await _sleep_ms(320)
+	await _sleep_ms(280)
 	_stick_end()
 	await process_frame
-	await _sleep_ms(200)
-	var takeover_moved := _self_pos().distance_to(before_takeover)
-	_check(takeover_moved > 0.25, "manual takeover movement was not applied: %.2f" % takeover_moved)
-	_check(not link.auto_active and not bool(hud.get("auto_active")), "auto flag stayed active after takeover")
-	_check(_banner_count() > 0, "manual takeover banner is missing")
-	_check(_history_has("tap"), "manual takeover audio cue is missing")
+	_check(_find_event("auto", takeover_from, self_id, "", "reason", "manual").is_empty(),
+		"manual movement stopped auto hunt")
+	_check(link.auto_active and bool(hud.get("auto_active")), "auto flag stopped after manual input")
+	var stop_from := _events.size()
+	var stop_at := Time.get_ticks_msec()
+	_tap_rect((hud.layout_rects() as Dictionary)["auto"])
+	var disabled_event := await _wait_event("auto", stop_from, self_id, "", "reason", "disabled", 2500)
+	_check(not disabled_event.is_empty(), "auto button did not stop auto hunt")
+	await process_frame
+	await process_frame
+	_check(not link.auto_active and not bool(hud.get("auto_active")), "auto flag stayed active after stopping")
 	var stopped_pos := _self_pos()
 	await _sleep_ms(350)
-	_check(_self_pos().distance_to(stopped_pos) < 0.12, "character kept moving after releasing the stick")
+	_check(_self_pos().distance_to(stopped_pos) < 0.12, "character kept moving after stopping auto")
 	notes["takeover"] = {
-		"latency_ms": int(manual_event.get("arrival_ms", 0)) - takeover_at if not manual_event.is_empty() else null,
-		"moved_m": snappedf(takeover_moved, 0.01),
+		"stop_latency_ms": int(disabled_event.get("arrival_ms", 0)) - stop_at if not disabled_event.is_empty() else null,
 		"auto_active": link.auto_active,
 		"hud_auto_active": bool(hud.get("auto_active")),
 	}
 	_check(_quest_count() == 3 and String(link.quest.get("status", "")) == "active",
-		"manual takeover did not preserve ready quest state")
+		"stopping auto did not preserve ready quest state")
 
 	# Walk back to the giver through the camp gate.
 	var return_waypoints := _return_waypoints()

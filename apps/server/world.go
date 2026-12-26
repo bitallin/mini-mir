@@ -549,9 +549,6 @@ func (w *instance) applyInput(token string, source *peer, seq uint64, dx, dz flo
 	if length := math.Hypot(dx, dz); length > 1 {
 		dx, dz = dx/length, dz/length
 	}
-	if p.autoHunt && math.Hypot(dx, dz) > 1e-6 {
-		w.stopAuto(p, "manual")
-	}
 	if p.nav != nil && math.Hypot(dx, dz) > 1e-6 {
 		w.stopNav(p, "manual")
 	}

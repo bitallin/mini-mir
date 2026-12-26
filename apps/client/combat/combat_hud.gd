@@ -70,6 +70,20 @@ const SAFE_MARGIN := 12.0
 const HEADER_WIDTH := 936.0
 const IDENTITY_SIZE := Vector2(344, 101)
 const TARGET_SIZE := Vector2(226, 45)
+const TARGET_DROP_MAX := 8
+const TARGET_DROP_SLOT := 22.0
+const TARGET_DROP_GAP := 2.0
+const TARGET_DROP_BAR_HEIGHT := 26.0
+const TARGET_DROP_MORE := TARGET_DROP_MAX
+const TARGET_DROP_KIND_RANK := {"equipment": 0, "material": 1, "title": 2, "consumable": 3, "special": 4}
+const TARGET_DROP_RARITY_RANK := {"epic": 0, "rare": 1, "common": 2}
+const TARGET_DROP_KIND_LABELS := {
+	"equipment": "装备", "material": "材料", "title": "称号", "consumable": "消耗品", "special": "特殊物品",
+}
+const TARGET_DROP_SLOT_LABELS := {
+	"weapon": "武器", "helmet": "头盔", "armor": "衣服", "necklace": "项链",
+	"bracelet": "手镯", "ring": "戒指", "belt": "腰带", "boots": "靴子", "medal": "勋章",
+}
 const MINIMAP_SIZE := Vector2(103, 114)
 const NAV_SIZE := Vector2(244, 43)
 const BAG_SIZE := Vector2(34, 40)
@@ -152,6 +166,9 @@ var select_range_m := 7.5
 var target_id := ""
 var hurt := 0.0
 var target_view: Dictionary = {}
+var _target_drops: Array[Dictionary] = []
+var _target_drop_hover := -1
+var _target_drop_pinned := -1
 var monster_views: Array[Dictionary] = []
 var remote_views: Array[Dictionary] = []
 var drop_views: Array[Dictionary] = []
@@ -409,6 +426,7 @@ func configure(layout_data: Dictionary, map_label: String, texture: Texture2D, v
 
 func configure_growth(growth_def: Dictionary) -> void:
 	growth_items = growth_def.get("items", {}) if growth_def.get("items") is Dictionary else {}
+	_rebuild_target_drops()
 	pickup_range_m = float(growth_def.get("pickup_range_m", 1.8))
 	bag_capacity = clampi(int(growth_def.get("bag_capacity", 200)), 1, 400)
 	if _bag != null:
@@ -679,6 +697,9 @@ func set_online(value: bool, text := "") -> void:
 		drop_views.clear()
 		_drop_label_rects.clear()
 		target_view = {}
+		_target_drops.clear()
+		_target_drop_hover = -1
+		_target_drop_pinned = -1
 		self_swing = 0
 		self_growth = {}
 		has_growth = false
@@ -714,6 +735,9 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 	if state.is_empty():
 		has_self = false
 		target_view = {}
+		_target_drops.clear()
+		_target_drop_hover = -1
+		_target_drop_pinned = -1
 		self_growth = {}
 		has_growth = false
 		duel_opponent_id = ""
@@ -897,9 +921,71 @@ func set_entities(monsters: Array[Dictionary], remotes: Array[Dictionary]) -> vo
 
 
 func set_target(view: Dictionary, focus_id: String) -> void:
+	var changed := focus_id != target_id or String(view.get("template", "")) != String(target_view.get("template", ""))
+	var previous_drops: Array[String] = []
+	for entry in _target_drops:
+		previous_drops.append(String(entry["id"]))
 	target_view = view
 	target_id = focus_id
+	_rebuild_target_drops()
+	var current_drops: Array[String] = []
+	for entry in _target_drops:
+		current_drops.append(String(entry["id"]))
+	if changed or previous_drops != current_drops:
+		_target_drop_hover = -1
+		_target_drop_pinned = -1
 	queue_redraw()
+
+
+func _rebuild_target_drops() -> void:
+	_target_drops.clear()
+	var raw: Variant = target_view.get("drops", [])
+	if not raw is Array:
+		return
+	var order := 0
+	for value: Variant in raw:
+		var item_id := String(value)
+		var definition: Variant = growth_items.get(item_id, {})
+		if not definition is Dictionary or (definition as Dictionary).is_empty():
+			continue
+		var def: Dictionary = definition
+		_target_drops.append({
+			"id": item_id, "definition": def, "order": order,
+			"kind": String(def.get("kind", "equipment")),
+			"rarity": String(def.get("rarity", "common")),
+		})
+		order += 1
+	_target_drops.sort_custom(_target_drop_less)
+
+
+func _target_drop_less(a: Dictionary, b: Dictionary) -> bool:
+	var kind_a := int(TARGET_DROP_KIND_RANK.get(String(a["kind"]), 5))
+	var kind_b := int(TARGET_DROP_KIND_RANK.get(String(b["kind"]), 5))
+	if kind_a != kind_b:
+		return kind_a < kind_b
+	var rarity_a := int(TARGET_DROP_RARITY_RANK.get(String(a["rarity"]), 3))
+	var rarity_b := int(TARGET_DROP_RARITY_RANK.get(String(b["rarity"]), 3))
+	if rarity_a != rarity_b:
+		return rarity_a < rarity_b
+	return int(a["order"]) < int(b["order"])
+
+
+func target_drop_preview() -> Dictionary:
+	var shown: Array[Dictionary] = []
+	for index in mini(TARGET_DROP_MAX, _target_drops.size()):
+		var entry: Dictionary = _target_drops[index]
+		var def: Dictionary = entry["definition"]
+		shown.append({
+			"id": String(entry["id"]), "name": String(def.get("display_name", entry["id"])),
+			"kind": String(entry["kind"]), "rarity": String(entry["rarity"]),
+		})
+	return {"items": shown, "hidden": maxi(0, _target_drops.size() - TARGET_DROP_MAX)}
+
+
+func target_drop_active() -> int:
+	if _target_drop_pinned >= 0:
+		return _target_drop_pinned
+	return _target_drop_hover
 
 
 func note_hurt() -> void:
@@ -1121,6 +1207,15 @@ func layout_rects() -> Dictionary:
 		return Rect2(origin + local.position * scale, local.size * scale)
 	var identity: Rect2 = hr.call(Rect2(Vector2.ZERO, IDENTITY_SIZE))
 	var target: Rect2 = hr.call(Rect2(Vector2((header_w - TARGET_SIZE.x) * 0.5, 2.0), TARGET_SIZE))
+	var drop_layout := _target_drop_local_layout(header_w)
+	var target_drop_bar := Rect2()
+	var target_drops: Array[Rect2] = []
+	var target_drop_more := Rect2()
+	if not drop_layout.is_empty():
+		target_drop_bar = hr.call(drop_layout["bar"])
+		for slot_rect: Rect2 in drop_layout["slots"]:
+			target_drops.append(hr.call(slot_rect))
+		target_drop_more = hr.call(drop_layout["more"])
 	var map_local := Rect2(Vector2(header_w - MINIMAP_SIZE.x, 0.0), MINIMAP_SIZE)
 	var minimap_rect: Rect2 = hr.call(map_local)
 	var nav_local := Rect2(Vector2(map_local.position.x - NAV_SIZE.x - 1.0, 0.0), NAV_SIZE)
@@ -1167,6 +1262,7 @@ func layout_rects() -> Dictionary:
 	return {
 		"area": frame, "safe": safe, "header_scale": scale, "header_width": header_w,
 		"identity": identity, "target": target, "nav": nav, "minimap": minimap_rect,
+		"target_drop_bar": target_drop_bar, "target_drops": target_drops, "target_drop_more": target_drop_more,
 		"change_server": change_server, "event": event_rect, "bag": bag,
 		"bag_size": BAG_SIZE, "nav_slots": nav_slots,
 		"quest": quest_rect, "quest_heading": quest_heading,
@@ -1178,6 +1274,160 @@ func layout_rects() -> Dictionary:
 		"pickup": pickup, "interact": interact, "hint": chat, "chat": chat,
 		"network": network, "dialogue": dialogue, "duel": duel_rect,
 	}
+
+
+func _target_drop_local_layout(header_w: float) -> Dictionary:
+	if _target_drops.is_empty():
+		return {}
+	var shown: Array[Dictionary] = []
+	for index in mini(TARGET_DROP_MAX, _target_drops.size()):
+		shown.append(_target_drops[index])
+	var count := shown.size() + 1
+	var bar := Rect2(Vector2((header_w - TARGET_SIZE.x) * 0.5, 50.0), Vector2(TARGET_SIZE.x, TARGET_DROP_BAR_HEIGHT))
+	var pitch := TARGET_DROP_SLOT + TARGET_DROP_GAP
+	var total_w := float(count) * TARGET_DROP_SLOT + float(count - 1) * TARGET_DROP_GAP
+	var start_x := bar.position.x + (bar.size.x - total_w) * 0.5
+	var slot_y := bar.position.y + (bar.size.y - TARGET_DROP_SLOT) * 0.5
+	var slots: Array[Rect2] = []
+	for index in shown.size():
+		slots.append(Rect2(Vector2(start_x + float(index) * pitch, slot_y), Vector2(TARGET_DROP_SLOT, TARGET_DROP_SLOT)))
+	var more := Rect2(Vector2(start_x + float(shown.size()) * pitch, slot_y), Vector2(TARGET_DROP_SLOT, TARGET_DROP_SLOT))
+	return {
+		"bar": bar, "slots": slots, "more": more, "entries": shown,
+		"hidden": maxi(0, _target_drops.size() - TARGET_DROP_MAX),
+	}
+
+
+func _target_drop_hit(point: Vector2) -> int:
+	if _target_drops.is_empty() or input_blocked() or dialogue_visible:
+		return -1
+	var rects := layout_rects()
+	var more: Rect2 = rects.get("target_drop_more", Rect2())
+	if more.has_area() and more.grow(2.0).has_point(point):
+		return TARGET_DROP_MORE
+	var slots: Array = rects.get("target_drops", [])
+	for index in slots.size():
+		if (slots[index] as Rect2).grow(1.5).has_point(point):
+			return index
+	return -1
+
+
+func _target_drop_lines(entry: Dictionary) -> Dictionary:
+	var def: Dictionary = entry["definition"]
+	var kind := String(entry["kind"])
+	var rarity := String(entry["rarity"])
+	var sub_parts: Array[String] = [UI.rarity_label(rarity), String(TARGET_DROP_KIND_LABELS.get(kind, "物品"))]
+	if kind == "equipment":
+		var slot_label := String(TARGET_DROP_SLOT_LABELS.get(String(def.get("slot", "")), ""))
+		if not slot_label.is_empty():
+			sub_parts.append(slot_label)
+	var lines: Array[String] = []
+	if kind == "equipment":
+		var stats: Array[String] = []
+		var attack := int(def.get("attack_bonus", 0))
+		var defense := int(def.get("defense_bonus", 0))
+		var max_hp := int(def.get("max_hp_bonus", 0))
+		if attack > 0:
+			stats.append("攻击 +%d" % attack)
+		if defense > 0:
+			stats.append("防御 +%d" % defense)
+		if max_hp > 0:
+			stats.append("生命 +%d" % max_hp)
+		lines.append("  ".join(stats) if not stats.is_empty() else "无基础属性")
+		lines.append("T%d · 需 Lv.%d" % [maxi(1, int(def.get("tier", 1))), maxi(1, int(def.get("level_req", 1)))])
+	elif kind == "material":
+		lines.append("强化与制作所需的材料")
+	elif kind == "title":
+		lines.append("佩戴后展示的称号")
+	else:
+		lines.append(_target_drop_use_text(def))
+	return {"sub": " · ".join(sub_parts), "lines": lines}
+
+
+func _target_drop_use_text(def: Dictionary) -> String:
+	var use: Variant = def.get("use", {})
+	if not use is Dictionary:
+		return "特殊物品"
+	var use_map: Dictionary = use
+	if int(use_map.get("heal_hp", 0)) > 0:
+		return "使用：回复 %d 生命" % int(use_map.get("heal_hp", 0))
+	if int(use_map.get("heal_pct", 0)) > 0:
+		return "使用：回复 %d%% 生命" % int(use_map.get("heal_pct", 0))
+	if int(use_map.get("xp", 0)) > 0:
+		return "使用：获得 %d 经验" % int(use_map.get("xp", 0))
+	if String(use_map.get("travel", "")) == "random":
+		return "使用：随机传送至安全落点"
+	if String(use_map.get("travel", "")) == "town":
+		return "使用：传送回城镇"
+	return "特殊物品"
+
+
+func _target_drop_fit(text: String, max_units: int) -> String:
+	var units := 0
+	for index in text.length():
+		var cost := 2 if text.substr(index, 1).unicode_at(0) > 0x2e7f else 1
+		if units + cost > max_units:
+			return text.substr(0, maxi(0, index - 1)) + "…"
+		units += cost
+	return text
+
+
+func _draw_target_drops(header_w: float) -> void:
+	var local := _target_drop_local_layout(header_w)
+	if local.is_empty():
+		return
+	var bar: Rect2 = local["bar"]
+	_plate(bar, Color("#1e1a16b8"), _src_color(Color("#8c6841"), 0.28), 6, 1)
+	var entries: Array = local["entries"]
+	var slots: Array = local["slots"]
+	var active := target_drop_active()
+	for index in slots.size():
+		var slot: Rect2 = slots[index]
+		var entry: Dictionary = entries[index]
+		var rarity := String(entry["rarity"])
+		var inner := slot.grow(-1.0)
+		_plate(inner, UI.rarity_fill(rarity), _src_color(UI.rarity_color(rarity), 0.85), 4, 1, false)
+		var icon_rect := inner.grow(-2.5)
+		if not UI.item_icon(self, String(entry["id"]), icon_rect):
+			UI.glyph(self, "bag", icon_rect, UI.rarity_color(rarity))
+		if active == index:
+			_rect_frame(slot.grow(0.6), GOLD, 1.5)
+	var more: Rect2 = local["more"]
+	_plate(more.grow(-1.0), Color("#272b28"), _src_color(BRASS, 0.85), 4, 1, false)
+	_text(12, Vector2(more.position.x, more.position.y + 16.5), "?", GOLD,
+		HORIZONTAL_ALIGNMENT_CENTER, more.size.x, true)
+	if active == TARGET_DROP_MORE:
+		_rect_frame(more.grow(0.6), GOLD, 1.5)
+	if active < 0 or (active != TARGET_DROP_MORE and active >= entries.size()):
+		return
+	var title := ""
+	var sub := ""
+	var lines: Array[String] = []
+	var tint := GOLD
+	if active == TARGET_DROP_MORE:
+		var hidden := int(local["hidden"])
+		title = "掉落预览"
+		sub = "可能还有更多掉落"
+		if hidden > 0:
+			sub = "另有 %d 种掉落未展示" % hidden
+		lines.append("仅展示前 %d 种高优先级掉落" % mini(TARGET_DROP_MAX, _target_drops.size()))
+	elif active < entries.size():
+		var entry: Dictionary = entries[active]
+		var def: Dictionary = entry["definition"]
+		title = String(def.get("display_name", entry["id"]))
+		tint = UI.rarity_color(String(entry["rarity"]))
+		var detail := _target_drop_lines(entry)
+		sub = String(detail["sub"])
+		for line: String in detail["lines"]:
+			lines.append(line)
+	var card := Rect2(Vector2(bar.position.x, bar.end.y + 4.0), Vector2(TARGET_SIZE.x, 36.0 + float(lines.size()) * 13.0))
+	_plate(card, Color("#15130ff2"), _src_color(tint, 0.72), 6, 1)
+	_text(12, card.position + Vector2(9.0, 17.0), _target_drop_fit(title, 32), tint, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	_text(9, card.position + Vector2(9.0, 30.0), _target_drop_fit(sub, 44), ASH)
+	var line_y := card.position.y + 44.0
+	for line in lines:
+		_text(10, Vector2(card.position.x + 9.0, line_y), _target_drop_fit(line, 38), PAPER)
+		line_y += 13.0
 
 
 func attack_center() -> Vector2:
@@ -1623,7 +1873,16 @@ func _input(event: InputEvent) -> void:
 			_map_panel.handle_drag(motion.position, -1)
 			get_viewport().set_input_as_handled()
 			return
-		if _mouse_stick and not input_blocked():
+		if input_blocked() or dialogue_visible:
+			if _target_drop_hover != -1:
+				_target_drop_hover = -1
+				queue_redraw()
+			return
+		var hover_hit := _target_drop_hit(motion.position)
+		if hover_hit != _target_drop_hover:
+			_target_drop_hover = hover_hit
+			queue_redraw()
+		if _mouse_stick:
 			_update_stick(motion.position)
 
 
@@ -1637,6 +1896,15 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 	if input_blocked():
 		_bag.handle_tap(point)
 		return true
+	var drop_hit := _target_drop_hit(point)
+	if drop_hit >= 0:
+		_target_drop_pinned = -1 if _target_drop_pinned == drop_hit else drop_hit
+		_play_ui("tap")
+		queue_redraw()
+		return true
+	if _target_drop_pinned >= 0:
+		_target_drop_pinned = -1
+		queue_redraw()
 	var upgrade_prompt := _upgrade_prompt()
 	if not upgrade_prompt.is_empty():
 		var prompt_rects := layout_rects()
@@ -2027,6 +2295,8 @@ func _reset_inputs() -> void:
 	_mouse_attack = false
 	_pinch_points.clear()
 	_pinch_active = false
+	_target_drop_hover = -1
+	_target_drop_pinned = -1
 	_set_attack(false)
 
 
@@ -2830,6 +3100,8 @@ func _draw_header(rects: Dictionary) -> void:
 	if not compact_active():
 		_draw_top_nav(Rect2(Vector2(map_local.position.x - NAV_SIZE.x - 1.0, 0.0), NAV_SIZE))
 	_draw_minimap(map_local)
+	if not target_view.is_empty():
+		_draw_target_drops(width)
 	if compact_active():
 		var chip := compact_toggle_rect()
 		_plate(chip, Color("#141a1dec"), _src_color(BRASS, 0.85), 6, 1, false)

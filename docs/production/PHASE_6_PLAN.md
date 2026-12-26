@@ -41,7 +41,7 @@
 ### 自动战斗与手动接管边界
 
 - 自动状态是 `player.autoHunt` + `autoState`（路径、目标、拾取掉落/请求/重试节拍、卡位计数/侧移方向与截止 Tick），仅存在在线玩家内存中，不进入检查点/快照持久字段；`welcome`、票据重连、`prune`/断线、服务重启都以 `clearAuto` 归零，避免离线收益与跨进程残留。
-- `action:"auto" enabled=true|false` 由服务端切换：开启时拒绝倒地 `dead`，已在自动中幂等；关闭时发出 `auto.reason=disabled`。手动接管规则集中在 `manualTakeoverAction`：非零新移动输入（`applyInput`）、`attack held=true`、`skill`、`pickup`、`equip`、`discard`、非空 `target` 都会调用 `stopAuto(reason="manual")` 并清空自动移动/攻击意图；倒地时 `hurtPlayer` 调用 `stopAuto(reason="dead")`。自动事件 `auto` 的 `reason` 为 `enabled/disabled/manual/dead`，客户端显示横幅/浮字/提示。
+- `action:"auto" enabled=true|false` 由服务端切换：开启时拒绝倒地 `dead`，已在自动中幂等；关闭时发出 `auto.reason=disabled`。自动战斗为显式开关模式：只有再次发送 `auto enabled=false` 才会以 `manual`/`disabled` 停止；移动输入、普攻、战技、拾取、穿戴/卸下/丢弃、目标选择等手动操作均不取消自动，自动战斗中发起导航以 `auto_active` 拒绝。倒地时 `hurtPlayer` 调用 `stopAuto(reason="dead")`，传送/切图仍以 `manual` 结束自动，决斗开始、断线/重连/重启也会结束自动。自动事件 `auto` 的 `reason` 为 `enabled/disabled/manual/dead`，客户端显示横幅/浮字/提示。
 - 导航：首次构建 0.5 m `navGrid`（`navigation.canStand` 判定可站立与阻挡余量）并复用带 heap/代次戳的 A*；`followGoal` 先 `lineClear` 直接采样判断直线可达，否则按 10 Tick 间隔重寻路；每 Tick 若检测到连续 8 Tick 位移不足 0.015 m 则触发 12 Tick 垂直侧移（左右交替）避免贴边卡住；自动移动输出 `(dx,dz)` 由既有 `movePlayer` 速度/轴滑动结算。自动目标选择：优先最近存活怪物（按距离与 ID 确定性排序），在目标选择范围内更新服务端锁定，进入普攻距离且不在安全区时设置 `autoWantAttack`；若战技冷却为 0 且目标在战技范围则设置 `autoWantSkill` 交给 `stepPlayers` 权威起手；安全区内不发起攻击/战技。地面掉落：仅扫描 `Owner == self.ID` 且在当前行囊容量内、无在途拾取/排队的掉落（最大 8 m 或地图兴趣半径）；进入拾取范围后生成随机 `request_id` 走既有 `pickup` 原子流程，未成功则按 20 Tick 节流重试，掉落消失/失去归属时清理状态。自动不拾取无归属或他人归属掉落。
 - `step` 在玩家移动前调用 `automation.drive` 统一驱赶所有在线自动玩家（按 token 排序确定性）；`stepPlayers` 对自动玩家优先处理自动战技/攻击意图，自动移动在移动循环中独立于 `lastInputAt` 持续推进；离线/死亡玩家跳过并在复活/重连后保持关闭。
 
