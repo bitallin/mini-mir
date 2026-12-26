@@ -3,7 +3,7 @@
 Pipeline:
   * Quaternius Universal Base Characters (Standard, CC0-1.0) supply the
     realistic 65-bone humanoid body and UVs. Universal Animation Library
-    (Standard, CC0-1.0) supplies gait / idle / hit / death / interact cycles.
+    (Standard, CC0-1.0) supplies gait / idle / death / interact cycles.
   * Mini Legend original work: dark-fantasy plate, layered spiked pauldrons,
     horned / valkyrie helms, knee-length cape, tabard, tassets, bracers,
     greaves and gauntlets, all procedurally built around the actual rest
@@ -1331,6 +1331,34 @@ class PoseEngine:
             "l": self.rest_pos["weapon_l"].copy(),
         }
 
+    def pose_arm(self, delta, side, arm, grip):
+        rest_dir = (-1.0 if side == "r" else 1.0, 0.0, 0.0)
+        # A clenched gauntlet follows the forearm. Aiming the hand itself at
+        # the tip bends the wrist backwards as soon as the blade rises.
+        delta["upperarm_" + side] = aim_delta(rest_dir, arm["upper"])
+        delta["lowerarm_" + side] = aim_delta(rest_dir, arm["lower"])
+        hand_delta = delta["lowerarm_r"] if side == "r" else aim_delta(rest_dir, arm["hand"])
+        delta["hand_" + side] = hand_delta
+        if side == "r":
+            # The weapon socket rest axis is +Z (vertical). The pose gives
+            # the world-space blade direction directly, so the blade stays
+            # planted in the gripping hand while never "floating".
+            delta["weapon_r"] = aim_delta((0.0, 0.0, 1.0), arm["blade"])
+        else:
+            delta["weapon_l"] = hand_delta
+        curl_sign = -1.0 if side == "r" else 1.0
+        for finger in ("index", "middle", "pinky", "ring"):
+            for joint_index, angle in enumerate((46.0, 74.0, 96.0), start=1):
+                bone = f"{finger}_0{joint_index}_{side}"
+                if bone in self.rest_rot:
+                    curl = Quaternion((0.0, 1.0, 0.0), math.radians(curl_sign * angle * grip))
+                    delta[bone] = hand_delta @ curl
+        for joint_index, angle in enumerate((18.0, 26.0, 34.0), start=1):
+            bone = f"thumb_0{joint_index}_{side}"
+            if bone in self.rest_rot:
+                curl = Quaternion((0.0, 1.0, 0.0), math.radians(curl_sign * angle * grip * 0.5))
+                delta[bone] = hand_delta @ curl
+
     def evaluate(self, pose):
         delta = {}
         root_yaw = float(pose.get("root_yaw", 0.0))
@@ -1357,33 +1385,8 @@ class PoseEngine:
         delta["clavicle_r"] = Quaternion((0.0, 1.0, 0.0), math.radians(shrug_r)) @ chest_delta
         delta["clavicle_l"] = Quaternion((0.0, 1.0, 0.0), math.radians(-shrug_l)) @ chest_delta
 
-        for side, rest_sign, hand_key in (("r", -1.0, "blade"), ("l", 1.0, "hand")):
-            arm = pose["arm_" + side]
-            rest_dir = (rest_sign, 0.0, 0.0)
-            hand_delta = aim_delta(rest_dir, arm[hand_key])
-            delta["upperarm_" + side] = aim_delta(rest_dir, arm["upper"])
-            delta["lowerarm_" + side] = aim_delta(rest_dir, arm["lower"])
-            delta["hand_" + side] = hand_delta
-            if side == "r":
-                # The weapon socket rest axis is +Z (vertical). The pose gives
-                # the world-space blade direction directly, so the blade stays
-                # planted in the gripping hand while never "floating".
-                delta["weapon_r"] = aim_delta((0.0, 0.0, 1.0), arm["blade"])
-            else:
-                delta["weapon_l"] = hand_delta
-            grip = float(pose.get("grip_r" if side == "r" else "grip_l", 0.9))
-            curl_sign = -1.0 if side == "r" else 1.0
-            for finger in ("index", "middle", "pinky", "ring"):
-                for joint_index, angle in enumerate((46.0, 74.0, 96.0), start=1):
-                    bone = f"{finger}_0{joint_index}_{side}"
-                    if bone in self.rest_rot:
-                        curl = Quaternion((0.0, 1.0, 0.0), math.radians(curl_sign * angle * grip))
-                        delta[bone] = hand_delta @ curl
-            for joint_index, angle in enumerate((18.0, 26.0, 34.0), start=1):
-                bone = f"thumb_0{joint_index}_{side}"
-                if bone in self.rest_rot:
-                    curl = Quaternion((0.0, 1.0, 0.0), math.radians(curl_sign * angle * grip * 0.5))
-                    delta[bone] = hand_delta @ curl
+        for side in ("r", "l"):
+            self.pose_arm(delta, side, pose["arm_" + side], pose["grip_" + side])
 
         # Two-bone analytic leg IK: feet stay planted in armature space while
         # the pelvis lunges, drops and twists. Positive foot pitch lifts the
@@ -1538,6 +1541,13 @@ class PoseKit:
     def P(self, frame, **kwargs):
         return full_pose(frame, **kwargs)
 
+    @staticmethod
+    def guard_arm(breath=0.0, follow=0.0):
+        return {"upper": [-0.43, 0.10 - 0.035 * breath, -0.90],
+                "lower": [-0.23, -0.78, -0.58 + 0.055 * breath],
+                "blade": [-0.28 - 0.022 * follow, -0.88, 0.38 + 0.055 * follow],
+                "shrug": 3.0 + 0.8 * breath}
+
     def guard(self, frame=0, **overrides):
         a = self.ankle
         s = self.stance
@@ -1549,8 +1559,7 @@ class PoseKit:
             head=[1.0, 2.0, 0.0],
             feet={"l": [0.130 * s, -0.120 * s, a, 0.0, 8.0],
                   "r": [-0.135 * s, 0.140 * s, a, 0.0, -12.0]},
-            arm_r={"upper": [-0.36, -0.08, -0.93], "lower": [-0.12, -0.46, -0.88],
-                   "blade": [-0.20, -0.76, -0.62], "shrug": 4.0},
+            arm_r=self.guard_arm(),
             arm_l={"upper": [0.30, -0.02, -0.95], "lower": [0.16, -0.24, -0.96],
                    "hand": [0.14, -0.28, -0.95], "shrug": 2.0},
             cloth={"cape": [0.0, 2.0, 4.0], "tabard": [1.0, 2.0], "plume": [0.0, 0.0]},
@@ -1561,33 +1570,26 @@ class PoseKit:
 
     def combat_idle_keys(self, frames=30):
         s = self.stance
-        a = self.ankle
-
-        def breath(frame, phase, amp=1.0):
-            # Slow, coiled breathing with a tiny weapon-tip drift and cape sway.
-            inhale = math.sin(phase * math.tau)
+        # Bake a continuous cycle. The wrist follows the chest a few frames
+        # late, returning exactly to the common attack start/end pose at f0.
+        def breath(frame):
+            angle = math.tau * frame / frames
+            inhale = math.sin(angle)
+            follow = math.sin(angle - 0.45) + math.sin(0.45)
             return self.guard(
                 frame,
-                pelvis=[0.0 + 0.004 * s * math.sin(phase * math.tau + 0.4), 0.003 * inhale,
-                        -0.035 + 0.008 * amp * inhale, 3.0 + 0.6 * inhale, -7.0 + 0.4 * inhale, 0.0],
-                torso=[4.0 + 1.0 * amp * inhale, 5.0 + 0.6 * inhale, 0.0],
+                pelvis=[0.004 * s * inhale, 0.003 * inhale,
+                        -0.035 + 0.008 * inhale, 3.0 + 0.6 * inhale, -7.0 + 0.4 * inhale, 0.0],
+                torso=[4.0 + inhale, 5.0 + 0.6 * inhale, 0.0],
                 head=[1.0 - 0.5 * inhale, 2.0 + 0.4 * inhale, 0.0],
-                arm_r={"upper": [-0.36, -0.08 - 0.015 * inhale, -0.93],
-                       "lower": [-0.12, -0.46 - 0.012 * inhale, -0.88],
-                       "blade": [-0.20, -0.76 - 0.018 * inhale, -0.62 + 0.010 * inhale], "shrug": 4.0},
+                arm_r=self.guard_arm(inhale, follow),
                 arm_l={"upper": [0.30, -0.02 - 0.012 * inhale, -0.95],
                        "lower": [0.16, -0.24 - 0.018 * inhale, -0.96],
                        "hand": [0.14, -0.28 - 0.020 * inhale, -0.95], "shrug": 2.0},
                 cloth={"cape": [0.5 * inhale, 2.0 + 1.0 * inhale, 4.0 + 1.6 * inhale],
                        "tabard": [1.0 + 0.4 * inhale, 2.0 + 0.7 * inhale], "plume": [0.8 * inhale, -0.5 * inhale]},
                 ease="smooth")
-        keys = [self.guard(0)]
-        count = 4
-        for index in range(1, count):
-            frame = round(frames * index / count)
-            keys.append(breath(frame, index / count))
-        keys.append(self.guard(frames))
-        return keys
+        return [breath(frame) for frame in range(frames + 1)]
 
     # -- unified overhead slash -----------------------------------------------
     def overhead_slash_keys(self, frames=27):
@@ -1697,7 +1699,7 @@ class PoseKit:
                    feet={"l": [0.155 * s, -0.345 * s, a, 0.0, 8.0],
                          "r": [-0.150 * s, 0.270 * s, a, 34.0, -14.0]},
                    arm_r={"upper": [-0.12, -0.80, -0.59], "lower": [0.00, -0.88, -0.48],
-                          "blade": [0.02, -0.88, -0.47], "shrug": 4.0},
+                          "blade": [0.02, -0.90, -0.43], "shrug": 4.0},
                    arm_l={"upper": [0.50, 0.36, -0.79], "lower": [0.38, 0.62, -0.69],
                           "hand": [0.36, 0.66, -0.66], "shrug": 5.0},
                    cloth={"cape": [34.0, 52.0, 64.0], "tabard": [10.0, 17.0],
@@ -1711,7 +1713,7 @@ class PoseKit:
                    feet={"l": [0.152 * s, -0.335 * s, a, 0.0, 8.0],
                          "r": [-0.150 * s, 0.250 * s, a, 28.0, -14.0]},
                    arm_r={"upper": [-0.18, -0.74, -0.65], "lower": [-0.02, -0.86, -0.51],
-                          "blade": [-0.02, -0.86, -0.51], "shrug": 5.0},
+                          "blade": [-0.02, -0.89, -0.45], "shrug": 5.0},
                    arm_l={"upper": [0.44, 0.22, -0.87], "lower": [0.28, 0.44, -0.85],
                           "hand": [0.26, 0.48, -0.84], "shrug": 4.0},
                    cloth={"cape": [22.0, 34.0, 46.0], "tabard": [6.0, 10.0], "plume": [10.0, -7.0]},
@@ -1724,8 +1726,8 @@ class PoseKit:
                    head=[2.0, 3.0, 0.0],
                    feet={"l": [0.138 * s, -0.235 * s, a + 0.035, 9.0, 8.0],
                          "r": [-0.142 * s, 0.200 * s, a, 10.0, -13.0]},
-                   arm_r={"upper": [-0.32, -0.24, -0.92], "lower": [-0.10, -0.40, -0.91],
-                          "blade": [-0.16, -0.76, -0.60], "shrug": 5.0},
+                   arm_r={"upper": [-0.39, -0.20, -0.90], "lower": [-0.18, -0.73, -0.66],
+                          "blade": [-0.24, -0.97, -0.13], "shrug": 4.0},
                    arm_l={"upper": [0.36, 0.08, -0.93], "lower": [0.20, 0.00, -0.98],
                           "hand": [0.18, -0.04, -0.98], "shrug": 3.0},
                    cloth={"cape": [10.0, 16.0, 22.0], "tabard": [3.0, 5.0], "plume": [5.0, -3.0]},
@@ -1737,8 +1739,8 @@ class PoseKit:
                    head=[1.0, 2.0, 0.0],
                    feet={"l": [0.130 * s, -0.135 * s, a, 0.0, 8.0],
                          "r": [-0.135 * s, 0.150 * s, a, 2.0, -12.0]},
-                   arm_r={"upper": [-0.34, -0.12, -0.93], "lower": [-0.11, -0.46, -0.88],
-                          "blade": [-0.19, -0.75, -0.635], "shrug": 4.0},
+                   arm_r={"upper": [-0.46, 0.06, -0.89], "lower": [-0.24, -0.81, -0.54],
+                          "blade": [-0.30, -0.90, 0.30], "shrug": 3.0},
                    arm_l={"upper": [0.31, 0.00, -0.95], "lower": [0.17, -0.18, -0.97],
                           "hand": [0.15, -0.22, -0.96], "shrug": 2.0},
                    cloth={"cape": [3.0, 5.0, 8.0], "tabard": [1.0, 2.0], "plume": [1.0, 0.0]},
@@ -1760,7 +1762,7 @@ class PoseKit:
                    feet={"l": [0.165 * s, -0.180 * s, a, 0.0, 12.0],
                          "r": [-0.178 * s, 0.215 * s, a, 16.0, -18.0]},
                    arm_r={"upper": [-0.44, 0.30, -0.84], "lower": [-0.28, 0.34, -0.90],
-                          "blade": [-0.30, 0.52, -0.80], "shrug": 4.0},
+                          "blade": [-0.48, -0.86, 0.10], "shrug": 4.0},
                    arm_l={"upper": [0.30, -0.55, -0.78], "lower": [-0.30, -0.86, -0.26],
                           "hand": [-0.42, -0.86, -0.20], "shrug": 6.0},
                    cloth={"cape": [-8.0, -12.0, -16.0], "tabard": [-4.0, -6.0], "plume": [-4.0, 3.0]},
@@ -1772,7 +1774,7 @@ class PoseKit:
                    feet={"l": [0.165 * s, -0.290 * s, a + 0.055, 10.0, 10.0],
                          "r": [-0.170 * s, 0.250 * s, a + 0.020, 26.0, -18.0]},
                    arm_r={"upper": [-0.40, 0.46, -0.76], "lower": [-0.26, 0.50, -0.82],
-                          "blade": [-0.28, 0.64, -0.72], "shrug": 4.0},
+                          "blade": [-0.46, -0.88, -0.04], "shrug": 4.0},
                    arm_l={"upper": [0.10, -0.48, -0.60], "lower": [-0.54, -0.78, 0.12],
                           "hand": [-0.60, -0.78, 0.14], "shrug": 10.0},
                    cloth={"cape": [20.0, 32.0, 44.0], "tabard": [8.0, 12.0], "tasset_l": 3.0, "tasset_r": 2.0, "plume": [7.0, -5.0]},
@@ -1784,7 +1786,7 @@ class PoseKit:
                    feet={"l": [0.165 * s, -0.250 * s, a + 0.020, 8.0, 10.0],
                          "r": [-0.170 * s, 0.285 * s, a + 0.065, 20.0, -18.0]},
                    arm_r={"upper": [-0.42, 0.50, -0.74], "lower": [-0.28, 0.54, -0.80],
-                          "blade": [-0.30, 0.66, -0.70], "shrug": 4.0},
+                          "blade": [-0.40, -0.91, -0.08], "shrug": 4.0},
                    arm_l={"upper": [0.08, -0.50, -0.54], "lower": [-0.56, -0.82, 0.10],
                           "hand": [-0.62, -0.80, 0.12], "shrug": 12.0},
                    cloth={"cape": [26.0, 40.0, 52.0], "tabard": [9.0, 14.0], "tasset_l": 3.0, "tasset_r": 2.0, "plume": [9.0, -6.0]},
@@ -1797,7 +1799,7 @@ class PoseKit:
                    feet={"l": [0.180 * s, -0.350 * s, a, 0.0, 10.0],
                          "r": [-0.178 * s, 0.245 * s, a, 34.0, -20.0]},
                    arm_r={"upper": [-0.44, 0.52, -0.74], "lower": [-0.30, 0.56, -0.80],
-                          "blade": [-0.32, 0.66, -0.70], "shrug": 4.0},
+                          "blade": [-0.45, -0.89, -0.12], "shrug": 4.0},
                    arm_l={"upper": [0.06, -0.54, -0.50], "lower": [-0.60, -0.82, 0.08],
                           "hand": [-0.66, -0.78, 0.10], "shrug": 14.0},
                    cloth={"cape": [38.0, 56.0, 70.0], "tabard": [12.0, 19.0], "tasset_l": 4.0, "tasset_r": 3.0, "plume": [10.0, -8.0]},
@@ -1809,7 +1811,7 @@ class PoseKit:
                    feet={"l": [0.178 * s, -0.340 * s, a, 0.0, 10.0],
                          "r": [-0.176 * s, 0.238 * s, a, 24.0, -19.0]},
                    arm_r={"upper": [-0.40, 0.40, -0.82], "lower": [-0.26, 0.42, -0.88],
-                          "blade": [-0.28, 0.56, -0.78], "shrug": 4.0},
+                          "blade": [-0.48, -0.88, -0.08], "shrug": 4.0},
                    arm_l={"upper": [0.14, -0.42, -0.76], "lower": [-0.42, -0.80, 0.24],
                           "hand": [-0.46, -0.82, 0.22], "shrug": 8.0},
                    cloth={"cape": [22.0, 34.0, 46.0], "tabard": [7.0, 11.0], "plume": [6.0, -4.0]},
@@ -1821,7 +1823,7 @@ class PoseKit:
                    feet={"l": [0.170 * s, -0.270 * s, a, 0.0, 11.0],
                          "r": [-0.174 * s, 0.210 * s, a, 10.0, -17.0]},
                    arm_r={"upper": [-0.36, 0.02, -0.92], "lower": [-0.12, -0.20, -0.96],
-                          "blade": [-0.16, -0.42, -0.88], "shrug": 4.0},
+                          "blade": [-0.36, -0.92, 0.15], "shrug": 4.0},
                    arm_l={"upper": [0.32, -0.30, -0.88], "lower": [-0.14, -0.84, 0.34],
                           "hand": [-0.16, -0.88, 0.28], "shrug": 4.0},
                    cloth={"cape": [10.0, 16.0, 22.0], "tabard": [3.0, 5.0], "plume": [3.0, -2.0]},
@@ -1889,7 +1891,7 @@ class PoseKit:
                    feet={"l": [0.180 * s, -0.190 * s, a, 0.0, 13.0],
                          "r": [-0.184 * s, 0.200 * s, a, 6.0, -18.0]},
                    arm_r={"upper": [-0.42, 0.02, -0.90], "lower": [-0.20, -0.34, -0.92],
-                          "blade": [-0.26, -0.58, -0.77], "shrug": 4.0},
+                          "blade": [-0.41, -0.91, 0.06], "shrug": 4.0},
                    arm_l={"upper": [0.36, -0.16, -0.92], "lower": [-0.06, -0.78, -0.20],
                           "hand": [-0.06, -0.82, -0.24], "shrug": 2.0},
                    cloth={"cape": [-3.0, -5.0, -7.0], "tabard": [-2.0, -3.0], "plume": [-2.0, 2.0]},
@@ -1935,7 +1937,7 @@ class PoseKit:
                    feet={"l": [0.165 * s, -0.190 * s, a, 0.0, 6.0],
                          "r": [-0.175 * s, 0.195 * s, a, 6.0, -22.0]},
                    arm_r={"upper": [-0.36, -0.04, -0.93], "lower": [-0.12, -0.46, -0.88],
-                          "blade": [-0.22, -0.66, -0.72], "shrug": 4.0},
+                          "blade": [-0.48, -0.84, 0.26], "shrug": 4.0},
                    arm_l={"upper": [0.36, -0.26, -0.89], "lower": [-0.10, -0.86, 0.50],
                           "hand": [-0.10, -0.90, 0.42], "shrug": 2.0},
                    cloth={"cape": [-4.0, -6.0, -8.0], "tabard": [-2.0, -3.0], "plume": [-2.0, 2.0]},
@@ -1947,7 +1949,7 @@ class PoseKit:
                    feet={"l": [0.165 * s, -0.190 * s, a, 0.0, 16.0],
                          "r": [-0.175 * s, 0.195 * s, a, 4.0, -12.0]},
                    arm_r={"upper": [-0.34, -0.12, -0.93], "lower": [-0.10, -0.52, -0.85],
-                          "blade": [-0.18, -0.74, -0.65], "shrug": 4.0},
+                          "blade": [-0.18, -0.93, 0.32], "shrug": 4.0},
                    arm_l={"upper": [0.34, -0.24, -0.91], "lower": [-0.08, -0.89, 0.45],
                           "hand": [-0.08, -0.92, 0.38], "shrug": 2.0},
                    cloth={"cape": [6.0, 9.0, 12.0], "tabard": [3.0, 5.0], "plume": [3.0, -2.0]},
@@ -1968,7 +1970,7 @@ class PoseKit:
                    feet={"l": [0.168 * s, -0.180 * s, a, 0.0, 12.0],
                          "r": [-0.180 * s, 0.205 * s, a, 6.0, -18.0]},
                    arm_r={"upper": [-0.48, -0.06, -0.82], "lower": [-0.26, -0.46, -0.78],
-                          "blade": [-0.34, -0.58, -0.70], "shrug": 8.0},
+                          "blade": [-0.46, -0.83, 0.26], "shrug": 8.0},
                    arm_l={"upper": [0.48, -0.22, -0.76], "lower": [0.08, -0.82, 0.32],
                           "hand": [0.08, -0.88, 0.24], "shrug": 6.0},
                    cloth={"cape": [-10.0, -15.0, -20.0], "tabard": [5.0, 8.0], "plume": [-6.0, 5.0]},
@@ -1980,7 +1982,7 @@ class PoseKit:
                    feet={"l": [0.170 * s, -0.200 * s, a, 0.0, 12.0],
                          "r": [-0.186 * s, 0.315 * s, a, 8.0, -19.0]},
                    arm_r={"upper": [-0.56, -0.18, -0.74], "lower": [-0.34, -0.58, -0.66],
-                          "blade": [-0.44, -0.70, -0.56], "shrug": 10.0},
+                          "blade": [-0.58, -0.80, 0.14], "shrug": 10.0},
                    arm_l={"upper": [0.52, -0.34, -0.68], "lower": [0.12, -0.86, 0.24],
                           "hand": [0.12, -0.90, 0.16], "shrug": 8.0},
                    cloth={"cape": [-16.0, -24.0, -32.0], "tabard": [9.0, 14.0], "plume": [-9.0, 7.0]},
@@ -1992,7 +1994,7 @@ class PoseKit:
                    feet={"l": [0.170 * s, -0.205 * s, a, 0.0, 12.0],
                          "r": [-0.186 * s, 0.315 * s, a, 2.0, -19.0]},
                    arm_r={"upper": [-0.40, -0.14, -0.90], "lower": [-0.24, -0.52, -0.82],
-                          "blade": [-0.32, -0.64, -0.70], "shrug": 5.0},
+                          "blade": [-0.46, -0.89, -0.14], "shrug": 5.0},
                    arm_l={"upper": [0.42, -0.26, -0.84], "lower": [-0.02, -0.86, 0.40],
                           "hand": [-0.02, -0.90, 0.32], "shrug": 4.0},
                    cloth={"cape": [-6.0, -9.0, -12.0], "tabard": [4.0, 6.0], "plume": [-3.0, 3.0]},
@@ -2004,7 +2006,7 @@ class PoseKit:
                    feet={"l": [0.166 * s, -0.195 * s, a, 0.0, 12.0],
                          "r": [-0.178 * s, 0.230 * s, a, 2.0, -17.0]},
                    arm_r={"upper": [-0.34, -0.12, -0.93], "lower": [-0.10, -0.52, -0.85],
-                          "blade": [-0.18, -0.74, -0.65], "shrug": 4.0},
+                          "blade": [-0.32, -0.92, 0.13], "shrug": 4.0},
                    arm_l={"upper": [0.34, -0.24, -0.91], "lower": [-0.08, -0.89, 0.45],
                           "hand": [-0.08, -0.92, 0.38], "shrug": 2.0},
                    cloth={"cape": [2.0, 4.0, 6.0], "tabard": [1.0, 2.0], "plume": [1.0, 0.0]},
@@ -2026,7 +2028,7 @@ class PoseKit:
                    feet={"l": [0.166 * s, -0.188 * s, a, 0.0, 12.0],
                          "r": [-0.178 * s, 0.225 * s, a, 4.0, -17.0]},
                    arm_r={"upper": [-0.56, -0.06, -0.79], "lower": [-0.24, -0.42, -0.86],
-                          "blade": [-0.36, -0.48, -0.78], "shrug": 10.0},
+                          "blade": [-0.53, -0.80, 0.20], "shrug": 10.0},
                    arm_l={"upper": [0.50, -0.20, -0.80], "lower": [0.12, -0.76, 0.36],
                           "hand": [0.14, -0.80, 0.30], "shrug": 8.0},
                    cloth={"cape": [-8.0, -12.0, -16.0], "tabard": [4.0, 6.0], "plume": [-6.0, 4.0]},
@@ -2038,7 +2040,7 @@ class PoseKit:
                    feet={"l": [0.168 * s, -0.192 * s, a, 0.0, 12.0],
                          "r": [-0.186 * s, 0.275 * s, a, 9.0, -19.0]},
                    arm_r={"upper": [-0.64, -0.16, -0.69], "lower": [-0.34, -0.56, -0.72],
-                          "blade": [-0.44, -0.62, -0.64], "shrug": 13.0},
+                          "blade": [-0.61, -0.79, 0.06], "shrug": 13.0},
                    arm_l={"upper": [0.56, -0.34, -0.68], "lower": [0.18, -0.84, 0.26],
                           "hand": [0.20, -0.88, 0.18], "shrug": 10.0},
                    cloth={"cape": [-15.0, -22.0, -30.0], "tabard": [8.0, 13.0], "plume": [-10.0, 7.0]},
@@ -2050,7 +2052,7 @@ class PoseKit:
                    feet={"l": [0.168 * s, -0.192 * s, a, 0.0, 12.0],
                          "r": [-0.184 * s, 0.252 * s, a, 2.0, -18.0]},
                    arm_r={"upper": [-0.42, -0.16, -0.88], "lower": [-0.16, -0.52, -0.82],
-                          "blade": [-0.24, -0.68, -0.68], "shrug": 6.0},
+                          "blade": [-0.42, -0.90, -0.04], "shrug": 6.0},
                    arm_l={"upper": [0.40, -0.30, -0.85], "lower": [-0.04, -0.88, 0.38],
                           "hand": [-0.04, -0.92, 0.30], "shrug": 4.0},
                    cloth={"cape": [-4.0, -6.0, -9.0], "tabard": [3.0, 5.0], "plume": [-3.0, 3.0]},
@@ -2062,7 +2064,7 @@ class PoseKit:
                    feet={"l": [0.166 * s, -0.190 * s, a, 0.0, 12.0],
                          "r": [-0.178 * s, 0.218 * s, a, 0.0, -17.0]},
                    arm_r={"upper": [-0.35, -0.12, -0.92], "lower": [-0.10, -0.52, -0.85],
-                          "blade": [-0.18, -0.74, -0.65], "shrug": 4.0},
+                          "blade": [-0.31, -0.93, 0.19], "shrug": 4.0},
                    arm_l={"upper": [0.35, -0.25, -0.90], "lower": [-0.07, -0.89, 0.44],
                           "hand": [-0.07, -0.92, 0.37], "shrug": 2.0},
                    cloth={"cape": [2.0, 4.0, 6.0], "tabard": [1.0, 2.0], "plume": [1.0, 0.0]},
@@ -2083,7 +2085,7 @@ class PoseKit:
                    feet={"l": [0.168 * s, -0.180 * s, a, 0.0, 14.0],
                          "r": [-0.184 * s, 0.196 * s, a, 0.0, -20.0]},
                    arm_r={"upper": [-0.40, -0.08, -0.91], "lower": [-0.18, -0.40, -0.90],
-                          "blade": [-0.26, -0.60, -0.76], "shrug": 3.0},
+                          "blade": [-0.35, -0.93, -0.12], "shrug": 3.0},
                    arm_l={"upper": [0.38, -0.16, -0.91], "lower": [0.0, -0.76, 0.10],
                           "hand": [0.0, -0.82, 0.04], "shrug": 2.0},
                    cloth={"cape": [-4.0, -6.0, -8.0], "tabard": [-2.0, -3.0], "plume": [-4.0, 3.0]},
@@ -2095,7 +2097,7 @@ class PoseKit:
                    feet={"l": [0.172 * s, -0.190 * s, a, 0.0, 14.0],
                          "r": [-0.184 * s, 0.198 * s, a, 0.0, -20.0]},
                    arm_r={"upper": [-0.36, -0.16, -0.92], "lower": [-0.12, -0.38, -0.92],
-                          "blade": [-0.20, -0.55, -0.81], "shrug": 2.0},
+                          "blade": [-0.31, -0.93, -0.23], "shrug": 2.0},
                    arm_l={"upper": [0.36, -0.16, -0.92], "lower": [-0.02, -0.70, -0.04],
                           "hand": [-0.02, -0.76, -0.10], "shrug": 2.0},
                    cloth={"cape": [5.0, 8.0, 11.0], "tabard": [3.0, 5.0], "plume": [5.0, -3.0]},
@@ -2107,7 +2109,7 @@ class PoseKit:
                    feet={"l": [0.174 * s, -0.192 * s, a, 0.0, 14.0],
                          "r": [-0.184 * s, 0.198 * s, a, 0.0, -20.0]},
                    arm_r={"upper": [-0.36, -0.16, -0.92], "lower": [-0.12, -0.38, -0.92],
-                          "blade": [-0.20, -0.55, -0.81], "shrug": 2.0},
+                          "blade": [-0.30, -0.92, -0.25], "shrug": 2.0},
                    arm_l={"upper": [0.36, -0.16, -0.92], "lower": [-0.02, -0.70, -0.04],
                           "hand": [-0.02, -0.76, -0.10], "shrug": 2.0},
                    cloth={"cape": [3.0, 5.0, 7.0], "tabard": [2.0, 3.0], "plume": [2.0, -1.0]},
@@ -2119,7 +2121,7 @@ class PoseKit:
                    feet={"l": [0.172 * s, -0.190 * s, a, 0.0, 14.0],
                          "r": [-0.184 * s, 0.198 * s, a, 0.0, -20.0]},
                    arm_r={"upper": [-0.36, -0.18, -0.92], "lower": [-0.12, -0.40, -0.91],
-                          "blade": [-0.20, -0.56, -0.80], "shrug": 2.0},
+                          "blade": [-0.32, -0.93, -0.21], "shrug": 2.0},
                    arm_l={"upper": [0.36, -0.16, -0.92], "lower": [-0.02, -0.70, -0.04],
                           "hand": [-0.02, -0.76, -0.10], "shrug": 2.0},
                    cloth={"cape": [5.0, 8.0, 11.0], "tabard": [3.0, 5.0], "plume": [5.0, -3.0]},
@@ -2131,7 +2133,7 @@ class PoseKit:
                    feet={"l": [0.172 * s, -0.190 * s, a, 0.0, 14.0],
                          "r": [-0.184 * s, 0.198 * s, a, 0.0, -20.0]},
                    arm_r={"upper": [-0.36, -0.16, -0.92], "lower": [-0.12, -0.38, -0.92],
-                          "blade": [-0.20, -0.55, -0.81], "shrug": 2.0},
+                          "blade": [-0.31, -0.93, -0.23], "shrug": 2.0},
                    arm_l={"upper": [0.36, -0.16, -0.92], "lower": [-0.02, -0.70, -0.04],
                           "hand": [-0.02, -0.76, -0.10], "shrug": 2.0},
                    cloth={"cape": [5.0, 8.0, 11.0], "tabard": [3.0, 5.0], "plume": [5.0, -3.0]},
@@ -2139,7 +2141,7 @@ class PoseKit:
         ]
 
     def revive_keys(self, frames=30):
-        """Push up from a slumped kneel, plant the blade and rise into guard."""
+        """Push up from a slumped kneel, lift the blade and rise into guard."""
         a = self.ankle
         s = self.stance
         return [
@@ -2150,7 +2152,7 @@ class PoseKit:
                    feet={"l": [0.175 * s, -0.260 * s, a, 0.0, 12.0],
                          "r": [-0.180 * s, 0.250 * s, a, 30.0, -18.0]},
                    arm_r={"upper": [-0.26, -0.42, -0.87], "lower": [-0.18, -0.58, -0.80],
-                          "blade": [-0.10, -0.30, -0.95], "shrug": 2.0},
+                          "blade": [-0.42, -0.90, 0.04], "shrug": 2.0},
                    arm_l={"upper": [0.34, -0.52, -0.78], "lower": [-0.22, -0.74, -0.64],
                           "hand": [-0.32, -0.72, -0.60], "shrug": 2.0},
                    cloth={"cape": [16.0, 24.0, 32.0], "tabard": [8.0, 12.0], "plume": [10.0, -6.0]},
@@ -2162,7 +2164,7 @@ class PoseKit:
                    feet={"l": [0.175 * s, -0.260 * s, a, 0.0, 12.0],
                          "r": [-0.180 * s, 0.250 * s, a, 30.0, -18.0]},
                    arm_r={"upper": [-0.26, -0.42, -0.87], "lower": [-0.18, -0.58, -0.80],
-                          "blade": [-0.10, -0.30, -0.95], "shrug": 2.0},
+                          "blade": [-0.42, -0.90, 0.06], "shrug": 2.0},
                    arm_l={"upper": [0.34, -0.52, -0.78], "lower": [-0.22, -0.74, -0.64],
                           "hand": [-0.32, -0.72, -0.60], "shrug": 2.0},
                    cloth={"cape": [12.0, 18.0, 24.0], "tabard": [6.0, 9.0], "plume": [6.0, -4.0]},
@@ -2174,7 +2176,7 @@ class PoseKit:
                    feet={"l": [0.175 * s, -0.250 * s, a, 0.0, 12.0],
                          "r": [-0.180 * s, 0.230 * s, a, 20.0, -18.0]},
                    arm_r={"upper": [-0.28, -0.36, -0.89], "lower": [-0.14, -0.56, -0.82],
-                          "blade": [-0.12, -0.42, -0.90], "shrug": 3.0},
+                          "blade": [-0.38, -0.92, 0.12], "shrug": 3.0},
                    arm_l={"upper": [0.36, -0.42, -0.83], "lower": [-0.12, -0.82, -0.10],
                           "hand": [-0.14, -0.86, -0.16], "shrug": 2.0},
                    cloth={"cape": [8.0, 12.0, 16.0], "tabard": [4.0, 6.0], "plume": [4.0, -3.0]},
@@ -2186,7 +2188,7 @@ class PoseKit:
                    feet={"l": [0.172 * s, -0.220 * s, a, 0.0, 12.0],
                          "r": [-0.178 * s, 0.212 * s, a, 10.0, -17.0]},
                    arm_r={"upper": [-0.31, -0.22, -0.92], "lower": [-0.10, -0.52, -0.85],
-                          "blade": [-0.16, -0.68, -0.72], "shrug": 4.0},
+                          "blade": [-0.33, -0.93, 0.18], "shrug": 4.0},
                    arm_l={"upper": [0.36, -0.26, -0.90], "lower": [-0.08, -0.86, 0.22],
                           "hand": [-0.08, -0.90, 0.16], "shrug": 2.0},
                    cloth={"cape": [4.0, 6.0, 9.0], "tabard": [2.0, 3.0], "plume": [2.0, -1.0]},
@@ -2198,7 +2200,7 @@ class PoseKit:
                    feet={"l": [0.166 * s, -0.200 * s, a, 0.0, 12.0],
                          "r": [-0.176 * s, 0.198 * s, a, 2.0, -16.0]},
                    arm_r={"upper": [-0.33, -0.14, -0.93], "lower": [-0.10, -0.52, -0.85],
-                          "blade": [-0.17, -0.73, -0.66], "shrug": 4.0},
+                          "blade": [-0.30, -0.91, 0.28], "shrug": 4.0},
                    arm_l={"upper": [0.34, -0.23, -0.91], "lower": [-0.08, -0.88, 0.40],
                           "hand": [-0.08, -0.91, 0.33], "shrug": 2.0},
                    cloth={"cape": [2.0, 3.0, 5.0], "tabard": [1.0, 2.0], "plume": [1.0, 0.0]},
@@ -2211,14 +2213,23 @@ class PoseKit:
 # Universal Animation Library retargeting (CC0) onto the production rig
 # ---------------------------------------------------------------------------
 
-UAL_BLADE_DIR = {
-    "idle": (-0.24, -0.26, -0.94),
-    "move": (-0.26, 0.08, -0.96),
-    "run": (-0.28, 0.18, -0.94),
-    "hit": (-0.36, -0.28, -0.89),
-    "death": (-0.42, -0.24, -0.87),
-    "interact": (-0.24, -0.24, -0.94),
-}
+def carry_arm(action, phase, upper_delta):
+    """Retain UAL shoulder and body motion, replacing the empty-hand swing."""
+    if action == "idle":
+        angle = math.tau * phase
+        lift = math.cos(angle)
+        follow = math.cos(angle - 0.55)
+        return {"upper": (-0.53, 0.12 - 0.045 * lift, -0.84),
+                "lower": (-0.43, -0.63, -0.68 + 0.06 * lift),
+                "blade": (-0.24 - 0.025 * follow, -0.83, 0.50 + 0.05 * follow)}
+
+    # Read the source upper arm's fore/aft swing so the weighted hand still
+    # counters the opposite leg at any playback rate. Keep the point low.
+    swing = (upper_delta @ Vector((-1.0, 0.0, 0.0))).y
+    reach = 0.36 if action == "run" else 0.28
+    return {"upper": (-0.46, 0.14 + reach * swing, -0.88),
+            "lower": (-0.34, -0.68 + 0.18 * swing, -0.66 - 0.16 * swing),
+            "blade": (-0.29 - 0.04 * swing, -0.93, -0.10 - 0.11 * swing)}
 
 
 def channelbag_map(action):
@@ -2293,7 +2304,7 @@ def _abs_quat(rest_rot, posed, parent_map, name, delta):
 
 
 def retarget_ual_clips(scene, rig, engine, anim_path, spec):
-    """Retarget the six CC0 UAL clips; add blade hold, cloth and plume motion."""
+    """Retarget the CC0 UAL clips; add blade hold, cloth and plume motion."""
     existing_actions = set(bpy.data.actions.keys())
     result = bpy.ops.import_scene.gltf(filepath=str(anim_path))
     if result != {"FINISHED"}:
@@ -2331,7 +2342,7 @@ def retarget_ual_clips(scene, rig, engine, anim_path, spec):
     source_rest = world_poses(tpose_map, 0.0)
     # Match the source pelvis height to the production rig so UAL translations
     # never lift the character's hips off the legs.
-    def retarget_clip(action_name, source_name, target_frames, loop, blade_dir):
+    def retarget_clip(action_name, source_name, target_frames, loop):
         source_action = bpy.data.actions.get(source_name)
         if source_action is None:
             raise ValueError(f"UAL clip {source_name} is missing")
@@ -2344,6 +2355,14 @@ def retarget_ual_clips(scene, rig, engine, anim_path, spec):
             world = world_poses(cmap, source_frame)
             delta = {name: world[name].to_quaternion() @ source_rest[name].to_quaternion().inverted()
                      for name in base_bones if name in world}
+            phase = frame_index / target_frames
+            if action_name in ("idle", "move", "run"):
+                arm = carry_arm(action_name, phase, delta["upperarm_r"])
+                engine.pose_arm(delta, "r", arm, 1.0)
+            elif action_name == "interact":
+                delta["weapon_r"] = aim_delta((0, 0, 1), (-0.40, -0.90, 0.23))
+            else:  # death
+                delta["weapon_r"] = aim_delta((0, 0, 1), (-0.42, -0.24, -0.87))
             posed = {}
             frame_quats = {}
             for name in target_order:
@@ -2364,13 +2383,9 @@ def retarget_ual_clips(scene, rig, engine, anim_path, spec):
             # place only for the hit/death reactions (which are in-place).
             pelvis_delta = world["pelvis"].translation - source_rest["pelvis"].translation
             pelvis_loc = rest_rot["pelvis"].inverted() @ pelvis_delta
-            # Weapon hold: blade kept at the requested world direction.
-            blade_delta = aim_delta((0.0, 0.0, 1.0), blade_dir)
-            fq, fd = _abs_quat(rest_rot, posed, engine.parent, "weapon_r", blade_delta)
-            frame_quats["weapon_r"] = fq
-            posed["weapon_r"] = fd
+            frame_quats["weapon_r"], posed["weapon_r"] = _abs_quat(
+                rest_rot, posed, engine.parent, "weapon_r", delta["weapon_r"])
             # Cloth / plume secondary motion.
-            phase = (frame_index % target_frames) / target_frames if loop else frame_index / target_frames
             angles = ual_cloth_angles(action_name, phase)
             for index, angle in enumerate(angles["cape"], start=1):
                 name = f"cape_0{index}"
@@ -2408,7 +2423,7 @@ def retarget_ual_clips(scene, rig, engine, anim_path, spec):
 
     created = {}
     for action_name, (source_name, frames, loop) in UAL_CLIPS.items():
-        samples = retarget_clip(action_name, source_name, frames, loop, UAL_BLADE_DIR[action_name])
+        samples = retarget_clip(action_name, source_name, frames, loop)
         created[action_name] = write_action(rig, action_name, samples)
 
     for obj in list(empties.values()):

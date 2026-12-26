@@ -8,6 +8,7 @@ const AFTERIMAGE_SHADER = preload("res://combat/combat_afterimage.gdshader")
 const BLADE_TRAIL = preload("res://combat/combat_blade_trail.gd")
 const ATTACK_CATALOG = preload("res://combat/combat_attack_catalog.gd")
 const ATTACK_CYCLE = preload("res://combat/combat_attack_cycle.gd")
+const LOCOMOTION := ["idle", "combat_idle", "move", "run"]
 const VISUAL_FLIP := Basis(Vector3(0.0, 1.0, 0.0), PI)
 
 # Emitted by the unified Attack Cycle. The stage uses these for HUD/debug
@@ -147,7 +148,7 @@ func build(entries: Dictionary, asset: String, low: bool, material_cache: Dictio
 			anim.playback_default_blend_time = 0.08
 			for name in anim.get_animation_list():
 				if anim.has_animation(name):
-					var mode := Animation.LOOP_LINEAR if name in ["idle", "combat_idle", "move", "run"] else Animation.LOOP_NONE
+					var mode := Animation.LOOP_LINEAR if name in LOCOMOTION else Animation.LOOP_NONE
 					anim.get_animation(name).loop_mode = mode
 			_build_animation_tree()
 	blade_trail = BLADE_TRAIL.new()
@@ -652,6 +653,15 @@ func _build_animation_tree() -> void:
 	var machine := AnimationNodeStateMachine.new()
 	for action in anim.get_animation_list():
 		machine.add_node(action, _clip_state(action, 0.0, 0.0))
+	# Let the sword settle between high and low carry. Attack phases still
+	# start immediately so a blend never delays contact.
+	if machine.has_node("combat_idle"):
+		for source in LOCOMOTION:
+			for target in LOCOMOTION:
+				if source != target and machine.has_node(source) and machine.has_node(target):
+					var transition := AnimationNodeStateMachineTransition.new()
+					transition.xfade_time = 0.14
+					machine.add_transition(source, target, transition)
 	if anim.has_animation(ATTACK_CATALOG.BASIC_ACTION):
 		machine.add_node("AttackRaise", _clip_state(ATTACK_CATALOG.BASIC_ACTION,
 			0.0, ATTACK_CATALOG.CLIP_RAISE_END_S))
@@ -691,8 +701,12 @@ func _start_state(state: String, speed: float, restart := true) -> void:
 		if not _frozen:
 			_apply_state_speed(state, speed)
 		return
+	var machine := anim_tree.tree_root as AnimationNodeStateMachine
+	if machine.has_transition(_current_state, state):
+		_playback.travel(state)
+	else:
+		_playback.start(state)
 	_current_state = state
-	_playback.start(state)
 	_apply_state_speed(state, speed)
 
 

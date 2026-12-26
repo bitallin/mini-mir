@@ -2109,12 +2109,14 @@ func _ensure_preview() -> void:
 	rim.shadow_enabled = false
 	root.add_child(rim)
 	var camera := Camera3D.new()
-	camera.fov = 30.0
+	# Keep long blades in frame as the raised tip swings toward the viewer.
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 2.78
 	camera.near = 0.05
 	camera.far = 20.0
 	root.add_child(camera)
-	camera.position = Vector3(0.6, 1.3, 4.65)
-	camera.look_at(Vector3(0.0, 1.04, 0.0), Vector3.UP)
+	camera.position = Vector3(0.6, 2.15, 4.65)
+	camera.look_at(Vector3(-0.22, 1.26, 0.0), Vector3.UP)
 	camera.current = true
 	var actor := ACTOR.new()
 	actor.name = "PreviewActor"
@@ -2122,7 +2124,7 @@ func _ensure_preview() -> void:
 		actor.queue_free()
 		return
 	root.add_child(actor)
-	actor.rotation.y = PI - 0.32
+	actor.rotation.y = PI
 	actor.play_loop("idle")
 	_preview_actor = actor
 

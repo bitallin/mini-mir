@@ -214,12 +214,46 @@ func _model_pose(actor: Variant) -> Dictionary:
 	return {"hand_y": hand.y, "hand_z": hand.z, "blade": blade}
 
 
+func _check_weapon_carry(entries: Dictionary, asset: String) -> void:
+	var actor := ACTOR.new()
+	root.add_child(actor)
+	if not actor.build(entries, asset, false, {}):
+		_require(false, "could not test weapon carry for " + asset)
+		actor.free()
+		return
+	actor.set_manual_mode(true)
+	var last := Vector3.ZERO
+	for action in ["idle", "move", "run", "combat_idle"]:
+		actor.play_loop(action)
+		var low := 1.0
+		var high := -1.0
+		# Sample a full loop after the transition, including the first frame
+		# of each switch in the continuity check.
+		for frame in 12 + ceili(actor.action_length(action) * 60.0):
+			actor.manual_advance(1.0 / 60.0)
+			var blade: Vector3 = _model_pose(actor).blade
+			if last != Vector3.ZERO:
+				_require(last.angle_to(blade) < deg_to_rad(15.0), asset + " blade snapped in " + action)
+			last = blade
+			if frame >= 12:
+				low = minf(low, blade.y)
+				high = maxf(high, blade.y)
+		_require(high - low > 0.025, asset + " blade locked in " + action)
+		if action in ["idle", "combat_idle"]:
+			_require(low > 0.2, asset + " should hold the blade up in " + action)
+		else:
+			_require(low > -0.3 and high < 0.1, asset + " should carry low in " + action)
+	actor.free()
+
+
 func _check_actor() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ASSETS))
 	_require(parsed is Dictionary, "asset catalog missing")
 	if not parsed is Dictionary:
 		return
 	var entries: Dictionary = (parsed as Dictionary).get("assets", {})
+	for asset in ["asset.waywatcher", "asset.waywatcher_female"]:
+		_check_weapon_carry(entries, asset)
 	var actor: Variant = ACTOR.new()
 	root.add_child(actor)
 	_require(actor.build(entries, "asset.waywatcher", false, {}), "actor build failed")

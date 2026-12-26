@@ -2,7 +2,7 @@
   "id": "asset.waywatcher",
   "display_name": "守门人",
   "category": "character",
-  "version": 3,
+  "version": 4,
   "seed": 241,
   "purpose": "warrior_unified_overhead_attack",
   "generator": "character",

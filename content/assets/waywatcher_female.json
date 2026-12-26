@@ -3,7 +3,7 @@
   "id": "asset.waywatcher_female",
   "display_name": "守月人",
   "category": "character",
-  "version": 3,
+  "version": 4,
   "generator": "production/generators/character.py",
   "source": "production/art/assets/waywatcher_female.json",
   "model": "waywatcher_female.glb",

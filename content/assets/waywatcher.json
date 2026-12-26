@@ -3,7 +3,7 @@
   "id": "asset.waywatcher",
   "display_name": "守门人",
   "category": "character",
-  "version": 3,
+  "version": 4,
   "generator": "production/generators/character.py",
   "source": "production/art/assets/waywatcher.json",
   "model": "waywatcher.glb",
