@@ -1,5 +1,7 @@
 # Mini Legend
 
+**[月陨之境 · 世界观圣经](docs/design/WORLD_BIBLE.md)**　创作前查阅世界法则、文明演进与首卷《长夜人间》十地志。含剧情结局。地图与运行内容见[世界与地图](docs/design/WORLD_DESIGN.md)。
+
 **[烬月美术工坊](docs/reports/ART_ATELIER.md)**　配置好下方工具链后执行 `make art-open`。也可先执行 `make art-prepare`，从 Godot 的「项目 → 工具 → 烬月美术工坊」打开。[三套候选实景](docs/reports/atelier/board.png) · [打击录像](docs/reports/atelier/trial.mp4) · [美术规范](docs/design/ART_ATELIER.md)
 
 Mini Legend 的产品定位是**暗黑魔幻风格的传奇类 MMORPG 手游**，面向 Android 和 iOS，采用横屏、固定斜俯视的 3D 视角。玩家在同服世界里打怪爆装、换装变强，与其他玩家协作或争夺高价值目标。
