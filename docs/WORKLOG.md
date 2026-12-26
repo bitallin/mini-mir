@@ -1094,3 +1094,18 @@
 - **文档与证据**：更新 `docs/decisions/README.md`（ADR-021）、`docs/design/features/warrior/design.md`（8.6 与验收项 9）、`docs/design/GAME_DESIGN.md`（D-015/1.7）、`docs/ROADMAP.md`、`README.md`、`Makefile`（新增 `warrior-showcase` 入口）、`docs/PROJECT_STATUS.md`、`docs/WORKLOG.md`；新增 `docs/reports/WARRIOR_REBUILD.md` 与证据目录 `docs/reports/warrior-rebuild/{showcase,anim,art,e2e,versus,camera}`。
 - **验收后复跑说明**：最终拖尾可视参数调整后，为与最终代码对齐又两次重跑主流程 `tools/warrior/check.py`，均在既有 `sun_chase` 蚀骨守林兽等待段失败（`no surviving barkkin for sun chase` → 无目标连击级联断言；宿主负载约 9–12，角色在灰烬山脊被猎犬围攻死亡，随后截图显示 13_sun_chase_vfx 已在营火重生点；此前 139.94 s PASS 证据采集于同一最终资产/战斗逻辑、拖尾调参前，已保留归档）。两次失败未计为通过；最终代码的拖尾/特效开关/连击/技能/群战由展示四阶段 PASS 与 30 fps 近景复核，e2e 等待点脆弱性列为后续加固项。
 - **缺口与下一步**：`warrior_smoke.gd` 的 `sun_chase` 守林兽等待段在低帧/高负载下易被猎犬围攻致死而级联失败，需把等待点移出猎犬追击圈或先清猎犬；真机 Android/iOS 触控/帧时/发热/PSS 与人工美术/手感/音画/视频评审、产品负责人验收未完成；8 方向由单动作 + 朝向表达，无根运动/逐武器动作集/自由连段/怪物独立受击动画；拖尾每帧采样在 10 fps 软件光栅视频中样本偏少（真机 60 fps 更平滑，低帧可评估子步补采样）；旧装备仍为 1.66 m 角色空间资产经规则挂载与暗钢染色；探索场景 llvmpipe 帧率 12.0 FPS 低于旧方块体基线 17.3 FPS，需真机评估 LOD 0.36 比例与群战 LOD/合批；未重跑 `make check` 全量与其他系统 e2e。
+
+
+## 2026-12-26 · 内网试玩部署更新（战士美术与近战动画重构）
+
+- **改动原因**：把 2026-12-25 战士角色美术与近战战斗动画系统重构（提交 `de6d9b9`）部署到内网试玩入口（容器 80–89 → `10.30.0.25:8580–8589`），让 Mac 客户端直接下载新版体验新铠甲、三连击/主动技能独立动作、真实刃线拖尾与命中定格。
+- **部署与构建**：
+  - 重新编译 `build/bin/mini-legend-server`（`make server-build`）；服务端使用已编译 21 图 `build/server-content/maps.json`（内容版本 `103ac72055917a04d3810defead15244c7781ebe79a5a1b5380d737cb421c86f`，服务端规则/协议 2/Schema v9 均不变），保留 `mini-legend-pg` PostgreSQL 数据与 `realm.embermoon` 18 图实例。生成产物核对：`apps/client/generated/assets.json` 内容版本 `c75e14dbe75b591e4e8689b5c07d81308e0f3caeb3991915a441192f1051e327`（73 件资产），`waywatcher.glb` 2,805,644 B（SHA-256 `aff33b3b…`）、`waywatcher_female.glb` 2,818,296 B（`a006eabb…`），无源文件晚于生成产物。
+  - 重新打包 `apps/client`（排除 `.godot`/`android`/`tests`，1,290 文件，新增 `combat/combat_blade_trail.gd(.gdshader)` 与 `.uid`、6 张 Body/Metal/Ember 贴图，移除旧 `waywatcher_*_cloth_*`）为 `mini-legend-client-mac.zip`/`-windows.zip`（50,788,043 字节，48.4 MB，SHA-256 `caf7bfadc6f1c551e19812f16575c574003e685ed8026589821f524b53277a3c`），更新 `/root/mini-legend-deploy/www/index.html` 与 `README.txt`（新战士美术/25 动作/拖尾/hitstop 说明、新包大小与哈希、资产内容版本、旧客户端必须删目录重下）。
+  - 执行 `bash /root/mini-legend-deploy/start.sh` 重启 `0.0.0.0:81`（游戏 API/WebSocket，映射 `10.30.0.25:8581`）与 `0.0.0.0:82`（下载页，映射 `10.30.0.25:8582`）。
+- **验证**：
+  - `server.log` 记录 `PostgreSQL character persistence enabled (18 map instances across 18 map(s))` 与 `listening on 0.0.0.0:81`；`curl http://10.30.0.25:8581/healthz` 返回 `{"status":"ok"}`；`/api/v1/realms` 中 `realm.embermoon` 为 `open`、`api_base=http://10.30.0.25:8581`、`content_version=103ac720…421c86f`（`realm.ashroad` 保持 `offline`）。
+  - `http://10.30.0.25:8582/` 返回 200（12,560 字节新页面）；`mini-legend-client-mac.zip` 返回 200、50,788,043 字节，SHA-256 与发布值一致。
+  - 经部署地址完成真实账号/角色链路：注册 201 → 创建女性角色 201（`body=female`、`map.embermoon_city`）→ `enter` 200（`/world?slot=0`、`instance_slot=0`）→ WebSocket `hello(protocol=2, content_version=103ac720…)` 收到 `welcome`（`map_id=map.embermoon_city`、`self_id` 一致、`body=female`、`generation=1`、`baseline.combat.players[0].growth` 含装备/行囊）。
+  - 新 zip 解压到隔离目录后包含新拖尾脚本/着色器、新 `waywatcher*.glb` 与 6 张新贴图、`generated/assets.json` 73 件资产（内容版本 `c75e14dbe75b…`）、`generated/maps.json` 21 图（内容版本 `103ac720…`）；`Godot_v4.7.2-stable --headless --import` 退出 0 且无 `ERROR`/`SCRIPT ERROR`/`Parse Error`，`--headless res://bootstrap/realm_entry.tscn --quit-after 5` 退出 0 无脚本错误。
+- **边界**：属于开发环境内网试玩部署，不替代 Mac 实体机/真机触控/帧时/真实网络/人工美术与声画评审；用户需删除旧客户端目录并重新下载解压（首次 `--import`）才能看到新战士模型/动作/拖尾，原账号/角色数据保留。验证脚本创建的临时校验账号/角色（`deployck*`/`deploy*`）留在试玩库中，不计入验收证据。
