@@ -808,15 +808,6 @@
 - **文档与决策**：新增 `PHASE_8_PLAN.md`、`PHASE_8_REALMS_OPS.md`、`PHASE_8_DEVICE_CHECKLIST.md`、`docs/design/features/events/design.md`；更新 ADR-011、ROADMAP、PROJECT_STATUS、README、架构（总体/区服/联网/结构）、内容管线、UI/玩法/性能预算/质量门禁。
 - **缺口与下一步**：真机触控/帧时/发热/PSS、真实 WSS/移动网络、2 vCPU/2 GiB 目标主机与多区服长时容量/故障域、生产发布审批/灰度/回滚与 WAL/PITR/主备演练、运营 Web 后台/排期与审批/公告审计归档清理、更多活动效果与跨服活动、人工美术/声画/体验评审与产品放行均留待外部/后续；`live` 峰值 185 draw calls 高于 160 稳态预算（同类 phase6 182），后续新增 HUD/活动特效前继续优化批处理；`docs/reports/phase-8/` 归档日志已从各场景目录集中到 `logs/`。
 
-## 2026-12-21 · 内网试玩部署（0.0.0.0 监听与 Phase 8 客户端包）
-
-- **改动原因**：需要在同一内网的 Mac 上直接试玩 Phase 8 当前进度。原旧部署（`/root/mini-legend-deploy/`）仍为 Phase 4 内存模式 + 回环监听 + 端口代理，且服务端 `main.go` 对带内容的世界强制只允许回环地址，无法直接绑定容器内网映射端口。
-- **代码改动**：`apps/server/main.go` 新增 `-allow-remote` 参数（默认 false，保持测试/本地默认回环限制；显式开启后允许 `-addr 0.0.0.0:<port>` 配合 `-content` 提供服务）；README `server-run` 行补充该参数与 `-api-base` 的组合用法。重新构建 `build/bin/mini-legend-server` 与 `build/bin/opsadmin`，`go test ./...` 与 `go vet ./...` 通过。
-- **部署结果**：停止旧 Phase 4 进程（旧 binary、proxy 81、旧静态页 82）；启动持久化 PostgreSQL 16 容器 `mini-legend-pg`（named volume `mini-legend-pgdata`）；`/root/mini-legend-deploy/start.sh` 以 `-addr 0.0.0.0:81 -allow-remote -maps map.nightfall_ashroad,map.crown_sanctum -instances 1 -realm-id realm.ashroad -realm-name 灰烬边境 -api-base http://10.30.0.25:8581` 启动最新服务端（容器 81 映射内网 `10.30.0.25:8581`），静态页经 `http.server` 监听 `0.0.0.0:82`（映射 `10.30.0.25:8582`）。
-- **客户端与验证**：重新打包 `apps/client`（不含 `.godot`/`android`，含全部运行时脚本/生成资源/音频，6,859,684 B）为 `mini-legend-client-mac.zip` / `-windows.zip` 放至下载页并更新 `index.html`/`README.txt` 为 Phase 8 `RealmEntry` 流程；解压后 `--headless --import` 与 `realm_entry_smoke.gd` 无头 PASS。线上验证：`GET /api/v1/realms` 返回 `api_base=http://10.30.0.25:8581`、状态 `open`；`opsadmin` 创建管理员 `gmops`、发布 86400 s 欢迎公告；经内网 `10.30.0.25:8581` 完成注册/登录/建角/进入票据、`websocket /world?slot=0` `hello→welcome` 并收到 `welcome.bulletin` 公告；重启 `start.sh` 后公告与账号数据仍保留（PostgreSQL 持久化）。登录凭据存放在容器 `/root/mini-legend-deploy/{db.env,ops-admin.txt}`（600 权限），未写入公开页面或仓库。
-- **边界**：这是当前开发环境的内网试玩部署，不属于 Phase 8 外部验收证据；真机触控/帧时/真实网络等仍按设备清单在外部采集；前端仍为 Godot 编辑器工程 + 客户端需自行下载 Godot 4.7.2，未生成 macOS 签名应用包。
-
-
 ## 2026-12-21 · 正式 HUD 对齐夜幕基准并批量渲染
 
 - **改动原因**：正式联机 HUD 未对齐 `docs/design/UI_UX_DESIGN.md` 唯一布局基准（`nogit/image.png` 与 `docs/reports/phase-2/nightfall/hud.png`）；Phase 3 另起的紧凑平面 HUD 缺少头像、属性/状态栏、顶部与左侧导航、四技能弧形槽、底部聊天与系统状态，且视觉偏离锻铁金边风格。本次按基准重排，不改服务端协议与玩法规则。
@@ -866,14 +857,6 @@
   - `make continent-check`（全量门禁 2026-12-22T16:46:59Z–17:03:26Z，约 987 s，日志 `build/ci/continent-check.log`）与 `make continent-e2e` 通过：端到端总计 574.64s（fresh+resume 97.05s、portals 4.28s、smoke 90.64s、tour 146.51s、bosses 233.65s）；fresh 角色 Lv.5/攻击 110/装备 `item.gravewarden_axe`，smoke Lv.5/装备 `item.cryptbone_blade`/帧 P50 47.90 ms/峰值 166 draw calls，tour 24 张截图/帧 P50 42.42–69.78 ms，bosses 10/10 击杀/审计/竞夺/重生检查通过（含烬牙首领 839 Tick 重生）。
 - **验收中修复的问题**：① `make content` 前客户端 `map_style_*.json` 停留在旧光照参数，重建后与 `production/art/maps` 逐字节一致；② 探针 BOSS 进场客户端被小怪/本体击杀后在营地重生，导致竞夺者从远端步行超时——改为按 `hit` 事件记录贡献者并优先选择距掉落最近且存活的贡献者作为竞夺者，按距离放宽返场预算；③ 野外 BOSS 游荡点可能贴近普通怪营地，按普通怪刷新位置筛选 6 人落位弧段，并在预警规避中同时躲避普通怪扇形；④ 修正 `alive` 排序破坏烬牙首领重生的观察者顺序（改用排序副本）与玩家死亡计数（`death` 事件 source=死者）；⑤ 多副本共用 `actor.boss.0`/`drop.1`，验收 SQL 按 `map_id` 精确匹配审计并等待持久化轮询；⑥ 资产测试按 57 件注册表动态化并修复新 NPC 身高/骨骼预算夹具；⑦ 视觉巡检后将野外/隐藏秘境/墓窟一层截图机位调整为边关月门、隐藏月井战斗与墓窟战斗画面；⑧ 端到端门禁中 `continent_smoke.gd` 到达 NPC 最后一个路径点后偶发直接返回 `arrived` 而 HUD 范围视图尚未刷新（门禁失败日志实测），在末点停步后等待最多 1.2 s 让快照/范围谓词稳定，再报告 stopped/arrived；修复后独立 smoke 与完整门禁均通过。
 - **缺口与下一步**：真机触控/帧时/发热、真实 WSS/移动网络、人工美术/声效签收与产品放行仍属外部验收（llvmpipe 数据仅本地基线）；`supply` 目前与 `heal` 同为满血恢复无消耗品；任务均击杀型、BOSS 无阶段变身/召唤、装备单槽/行囊 6 格、共享实例无匹配/掉落分配；五副本结构语法与部分低模 asset 需人工评审后决定是否引入 Quaternius 战士管线或正式美术外包；后续按评审结论补深度与真机数据后再扩张第二大陆。
-
-## 2026-12-23 · 第一大陆内网试玩部署与客户端更新
-
-- **改动原因**：内网 Mac 试玩需要从 Phase 8 老区服切换到第一大陆「烬月大陆」，并明确老客户端能否热更新。
-- **部署**：更新 `/root/mini-legend-deploy/start.sh`（保留 `start.phase8.sh.bak`），以 `0.0.0.0:81`（映射 `10.30.0.25:8581`）启动 `build/bin/mini-legend-server`：默认 `map.embermoon_city`，`-maps` 17 张第一大陆地图，`-realm-id realm.embermoon -realm-name "烬月大陆" -api-base http://10.30.0.25:8581`，复用 `mini-legend-pg` PostgreSQL 持久化；`0.0.0.0:82`（映射 `10.30.0.25:8582`）提供下载页与新版跨平台客户端 zip（`mini-legend-client-mac.zip` / `-windows.zip`，36,545,234 B，解压约 57 MB，含第一大陆 17 图/57 资产/新着色器与脚本，不含 `.godot`/`android`/`tests`）。旧 `realm.ashroad` 目录状态推导为 `offline`，旧角色数据保留。
-- **验证**：服务端日志 `PostgreSQL character persistence enabled (17 map instances across 17 map(s))`、`listening on 0.0.0.0:81`；经 `10.30.0.25:8581` 查询 `/api/v1/realms` 返回 `realm.embermoon` `open` 且 `content_version=678ef573…`；新账号注册/登录/创建角色返回 `map_id=map.embermoon_city`，`enter` 票据成功；`continentprobe -scenario resume` 经部署地址 WebSocket 进入主城返回 Lv.1 攻击 60/HP 120/任务 `quest.embermoon_01_ash_hunt`。新版 zip 在隔离目录执行 Godot 4.7.2 `--headless --import` 无错误，并以 `res://bootstrap/realm_entry.tscn` 无头启动无脚本错误。
-- **客户端结论**：无远程热更新；老 Phase 8 客户端需删除 `~/mini-legend-client` 后重新下载新版 zip 并执行一次 `--import`，之后直接运行 `realm_entry.tscn -- --server-url http://10.30.0.25:8581`（RealmEntry 选择「烬月大陆」）。
-- **边界**：本次为内网开发试玩部署，不替代真机/真实网络/人工评审等外部验收；未在实体 Mac 上执行新包（仅 Linux 同源 Godot 4.7.2 导入/启动验证）。
 
 ## 2026-12-23 · 装备与成长体系调研、设计、实现与端到端验收
 
@@ -958,7 +941,6 @@
 - **文档与证据**：新增 `docs/design/features/warrior/design.md`、`docs/reports/WARRIOR_COMBAT_KIT.md`、`docs/reports/warrior/`（`result.json`、`summary.json`、客户端/服务端日志、`screenshots/` 20、`screenshots-low/` 4、`fx-preview/` 11 单张 + 带标签 `contact.png`）与 ADR-016；更新 `docs/decisions/README.md`、`docs/design/GAME_DESIGN.md`、`docs/design/UI_UX_DESIGN.md`、`docs/architecture/NETWORK_ARCHITECTURE.md`、`docs/production/CONTENT_PIPELINE.md`、`docs/PROJECT_STATUS.md`、`docs/ROADMAP.md`、`README.md` 与本日志。
 - **缺口与下一步**：外部联网调研受限（未使用外部素材，原创程序化图标/特效/合成音效需人工美术声画评审）；角色复用既有普攻动画（无每技能独立骨骼动画片段）；怪物无基础防御/元素抗性，破甲/日灼为简化易伤映射且怪物减益不跨重启持久化；e2e 为单客户端 Lv1–5 对怪，PvP 破甲/隔位/打断由 Go 集成测试覆盖，双客户端 PvP/Boss 与团战同屏压力 e2e 待补；Lv6–10 与技能升级后的平衡曲线待实机数据调优；性能为 Xvfb llvmpipe 软件光栅基线，真机触控/帧时/发热、真实 WSS/弱网与产品负责人验收待外部采集。下一步先由产品确认技能手感/倍率节奏/姿态取舍与 VFX 方向，再补独立技能动作、双客户端 PvP e2e 与实机性能验证。
 
-
 ## 2026-12-24 · 战士动作战斗与打击感（20 动作片段、权威输入缓冲、3D 拖尾/残影/空间音频与端到端验收）
 
 - **背景与目标**：上一轮 [战士技能套件](reports/WARRIOR_COMBAT_KIT.md) 的记录缺口包括：正式角色复用 `attack` 动画、无三连击动作、无输入缓冲/后摇取消、技能特效以地面四边形为主、无 hit-stop/残影/3D 拖尾/空间音频。本轮按“不新增技能/协议字段/迁移，先补齐动作战斗与打击感”的切片推进，复用既有装备/怪物/地图/HUD/音频账本与 Go 权威。
@@ -1011,20 +993,6 @@
 - **文档与证据**：新增 `docs/design/features/travel/design.md`、`docs/reports/MAP_TRAVEL_SYSTEM.md`、`docs/reports/travel/`（`result.json`、`summary.json`、服务端/客户端日志、`screenshots/` 43、`screenshots-low/` 4、`peer/peer_hold.png`）与 ADR-019；更新 `docs/decisions/README.md`、`docs/design/GAME_DESIGN.md`、`docs/design/UI_UX_DESIGN.md`、`docs/design/WORLD_DESIGN.md`、`docs/architecture/SYSTEM_ARCHITECTURE.md`、`docs/architecture/NETWORK_ARCHITECTURE.md`、`docs/production/CONTENT_PIPELINE.md`、`docs/PROJECT_STATUS.md`、`docs/ROADMAP.md`、`README.md` 与本日志。
 - **缺口与下一步**：WebSearch/WebFetch 受环境限制未做外部在线调研、未使用外部素材（底图/图标/UI 音效为原创程序化实现，待人工美术/声画评审）；无真机触控/软键盘/刘海/帧时/发热/PSS 与真实 WSS/移动网络验证（Xvfb+llvmpipe 960×540 基线；大地图大陆层 398 draw calls、恢复阶段峰值 1,028 draw calls 为软件光栅混合瞬态）；无组队系统（队友以同图同行者呈现）；霜陨北境仅 `frostfall_outpost` 样板、沉星海锁定；随机落点仅保证避开危险圈与 30 s 零受伤，不承诺绝对无怪；`tools/travel/check.py` 高等级场景用 Lv26 夹具，低等级升级链路依赖其他 e2e；未重跑 `make check` 全量、装备/背包/角色/战士 e2e 与资产 Blender 全量重建；`make travel-check` 需 `rg`。下一步先由产品负责人验收地图信息密度、三层交互、传送经济（价格/冷却/解锁）与跨大陆排期，再补真机/弱网/24 人同屏地图负载、组队标记与传送、更多跨大陆内容及正式美术/音效替换评估。
 
-## 2026-12-25 · 内网试玩部署更新（导航/传送 + 战士动作/双体型）
-
-- **改动原因**：上一版内网部署（2026-12-24 10:33 客户端包 / 12-24 启动的旧服务端进程）早于 `e8baf59`（战士动作战斗、双体型、Schema v9）与 `4686f20`（地图/导航/传送、21 图内容与 `map.frostfall_outpost`），Mac 试玩无法看到新地图面板、传送与双体型；本次把容器内网部署同步到当前 HEAD。
-- **部署与构建**：
-  - 重新编译 `build/bin/mini-legend-server`（`make server-build`，GOTOOLCHAIN=go1.27.5）；用 `.venv/bin/python tools/content_pipeline/build_maps.py … --atlas content/atlas` 复核内容编译，21 图 `content_version=c1c1f2a265e13f197748917bde3f17cdc0054f71ff20914ba16cc994293d8d1a` 与已有 `build/server-content/maps.json`、`apps/client/generated/maps.json` 逐字节一致。
-  - 更新 `/root/mini-legend-deploy/start.sh` 的 `MAPS` 增加 `map.frostfall_outpost`，以 `0.0.0.0:81 -allow-remote -instances 1 -realm-id realm.embermoon -realm-name 烬月大陆 -api-base http://10.30.0.25:8581` 复用 `mini-legend-pg` 启动 18 图服务端；`0.0.0.0:82` 仍由 `python3 -m http.server` 提供下载页。
-  - 重打包 `apps/client`（排除 `.godot`/`android`/`tests`，1,274 文件）为 `mini-legend-client-mac.zip`/`-windows.zip`（48,688,053 B，SHA-256 `f3aa29682b4ea36a5513f74738e72ab58c2aec386f278872a10fc54c23aac29b`），更新 `www/index.html`、`www/README.txt` 为 2026-12-25 功能、客户端大小/哈希与 `M` 键大地图/传送说明。
-- **验证**：
-  - 新 zip 解压到隔离目录后 `Godot_v4.7.2-stable_linux.x86_64 --headless --import` 退出 0，无 `ERROR`/`SCRIPT ERROR`/`Parse Error`。
-  - `bash /root/mini-legend-deploy/start.sh` 退出 0，`server.log` 记录 `PostgreSQL character persistence enabled (18 map instances across 18 map(s))`、`listening on 0.0.0.0:81`；经 `10.30.0.25:8581` 查询 `/api/v1/realms` 返回 `realm.embermoon` `open`、`content_version=c1c1f2a2…293d8d1a`、`api_base=http://10.30.0.25:8581`；`10.30.0.25:8582` 下载页与 zip 返回 HTTP 200/48,688,053 B。
-  - 经部署地址完成注册、登录、创建女性角色（`body=female` 回传）、`enter` 票据（`map_id=map.embermoon_city`）并用 `build/bin/continentprobe -scenario resume` 经 WebSocket 进入世界 PASS（Lv1、HP 120/120、位置 0,16、任务 `quest.embermoon_01_ash_hunt`）。
-- **边界**：属于开发环境内网试玩部署，不替代 Mac 实体机/真机触控、真实网络与人工美术/声画验收；客户端仍为 Godot 4.7.2 工程包而非签名 `.app`；部署文件位于 `/root/mini-legend-deploy/`，不在仓库内。
-
-
 ## 2026-12-25 · 游戏镜头与多人战斗视图调研、设计、实现与验收
 
 - **背景与目标**：沿固定斜俯视品类（Diablo IV/Diablo Immortal/传奇/Albion Online 的公开描述）与 Godot `Camera3D` 正交 `KEEP_HEIGHT` 文档，重新设计镜头让单屏玩法空间从 42°/7 m 扩大到 56°/12.6 m（拥挤 14 m），主角占屏 6–9%，同屏容纳 30–50 常规单位与 80–100 团战单位，并同时解决遮挡、世界标签/HUD 噪音、群战 LOD/阴影/VFX 与服务端 AOI 带宽。
@@ -1043,21 +1011,6 @@
   - 回归：内容 69 tests OK（311.44 s）、音频 7 tests OK、Go `go test ./... -count=1` / `-race` / `go vet` 全部 ok、客户端 13 项无头冒烟全 PASS（含 `camera_smoke` 与新增名字保留断言）；`camera_smoke` 输入/紧凑 HUD/双指测试与 `combat_hud_smoke.gd` 布局/命中/触控热区测试均在 960×540/1170×540/1200×540 三比例 PASS、`make server-build worldload-build` 通过。
 - **文档与证据**：更新 `docs/design/CAMERA_SYSTEM.md`、`docs/decisions/README.md`（ADR-020）、`docs/design/GAME_DESIGN.md`（D-014/0.16）、`docs/design/UI_UX_DESIGN.md`、`docs/architecture/NETWORK_ARCHITECTURE.md`、`docs/standards/PERFORMANCE_BUDGET.md`、`docs/ROADMAP.md`、`docs/PROJECT_STATUS.md`、`docs/WORKLOG.md`、`Makefile`；新增 `docs/reports/CAMERA_SYSTEM.md`、`docs/reports/camera/bench/`（20 场景结果、日志与 28 张截图）与 `docs/reports/camera/real_server/`（8 张真实双客户端截图与 result.json）。
 - **缺口与下一步**：真机（Android/iOS）触控/帧时/发热/PSS、真实 WSS/移动网络延迟丢包、人工美术/可读性/遮挡窗口观感/首次体验者评审未进行；100 单位是真实舞台/资产/预览快照渲染压测而非 100 真实网络客户端；Xvfb+llvmpipe 的 7.5–20.8 FPS 与 457–696 draw calls 只作相对对照且高于性能预算 160 calls 初始阈值，需后续材质合批/LOD 减面与真机测量；消隐为合并网格的窗口式抖动而非逐地标淡出；最终完整 `make check` / `go test -race ./...` 与仓库外设备清单仍需在外部验收环境执行。
-
-
-## 2026-12-25 · 内网试玩部署更新（镜头系统）
-
-- **改动原因**：将镜头系统与群战视图更新部署到内网试玩入口（80–89 → `10.30.0.25:8580–8589`），让 Mac 客户端直接下载新版体验正交 35°/56°、12.6/14.0 m 跨度、缩放、遮挡消隐、世界标签与紧凑 HUD。
-- **部署与构建**：
-  - 重新编译 `build/bin/mini-legend-server`（`make server-build`）；服务端使用已编译 21 图 `build/server-content/maps.json`（内容版本 `103ac72055917a04d3810defead15244c7781ebe79a5a1b5380d737cb421c86f`），保留 `mini-legend-pg` PostgreSQL 数据与 `realm.embermoon` 18 图实例。
-  - 重新打包 `apps/client`（排除 `.godot`/`android`/`tests`，1,278 文件，含 `combat/combat_camera.gd`、`combat/map_cutaway.gdshader` 与对应 `.uid`）为 `mini-legend-client-mac.zip`/`-windows.zip`（48,699,418 字节，46.4 MB，SHA-256 `29d465885c8099a0be44beb19f7cc19df0c92073ccc7457aad43565d1bc589be`），更新 `/root/mini-legend-deploy/www/index.html` 与 `README.txt`（新镜头/操作/缩放与 H 紧凑 HUD 说明、新包哈希与内容版本）。
-  - 执行 `bash /root/mini-legend-deploy/start.sh` 重启 `0.0.0.0:81`（游戏 API/WebSocket，映射 `10.30.0.25:8581`）与 `0.0.0.0:82`（下载页，映射 `10.30.0.25:8582`）。
-- **验证**：
-  - `curl http://10.30.0.25:8581/healthz` 返回 `{"status":"ok"}`；`/api/v1/realms` 中 `realm.embermoon` 为 `open`、`api_base=http://10.30.0.25:8581`、`content_version=103ac720…421c86f`；`server.log` 记录 `PostgreSQL character persistence enabled (18 map instances across 18 map(s))` 与 `listening on 0.0.0.0:81`。
-  - `http://10.30.0.25:8582/` 返回 200（10,926 字节新页面）；`mini-legend-client-mac.zip` 返回 200、48,699,418 字节，SHA-256 与发布值一致。
-  - 新 zip 解压到隔离目录后包含新镜头脚本/着色器与 `generated/maps.json` 内容版本 `103ac720…`，`Godot_v4.7.2-stable --headless --import` 退出 0 且无 `SCRIPT ERROR`/`Parse Error`/`ERROR:`。
-- **边界**：属于开发环境内网试玩部署，不替代 Mac 实体机/真机触控/真实网络/人工评审；用户需删除旧客户端目录并重新下载解压（首次 `--import`）才能使用新镜头，原账号/角色数据保留。
-
 
 ## 2026-12-25 · 战士角色美术与近战战斗动画系统重构
 
@@ -1094,21 +1047,6 @@
 - **文档与证据**：更新 `docs/decisions/README.md`（ADR-021）、`docs/design/features/warrior/design.md`（8.6 与验收项 9）、`docs/design/GAME_DESIGN.md`（D-015/1.7）、`docs/ROADMAP.md`、`README.md`、`Makefile`（新增 `warrior-showcase` 入口）、`docs/PROJECT_STATUS.md`、`docs/WORKLOG.md`；新增 `docs/reports/WARRIOR_REBUILD.md` 与证据目录 `docs/reports/warrior-rebuild/{showcase,anim,art,e2e,versus,camera}`。
 - **验收后复跑说明**：最终拖尾可视参数调整后，为与最终代码对齐又两次重跑主流程 `tools/warrior/check.py`，均在既有 `sun_chase` 蚀骨守林兽等待段失败（`no surviving barkkin for sun chase` → 无目标连击级联断言；宿主负载约 9–12，角色在灰烬山脊被猎犬围攻死亡，随后截图显示 13_sun_chase_vfx 已在营火重生点；此前 139.94 s PASS 证据采集于同一最终资产/战斗逻辑、拖尾调参前，已保留归档）。两次失败未计为通过；最终代码的拖尾/特效开关/连击/技能/群战由展示四阶段 PASS 与 30 fps 近景复核，e2e 等待点脆弱性列为后续加固项。
 - **缺口与下一步**：`warrior_smoke.gd` 的 `sun_chase` 守林兽等待段在低帧/高负载下易被猎犬围攻致死而级联失败，需把等待点移出猎犬追击圈或先清猎犬；真机 Android/iOS 触控/帧时/发热/PSS 与人工美术/手感/音画/视频评审、产品负责人验收未完成；8 方向由单动作 + 朝向表达，无根运动/逐武器动作集/自由连段/怪物独立受击动画；拖尾每帧采样在 10 fps 软件光栅视频中样本偏少（真机 60 fps 更平滑，低帧可评估子步补采样）；旧装备仍为 1.66 m 角色空间资产经规则挂载与暗钢染色；探索场景 llvmpipe 帧率 12.0 FPS 低于旧方块体基线 17.3 FPS，需真机评估 LOD 0.36 比例与群战 LOD/合批；未重跑 `make check` 全量与其他系统 e2e。
-
-
-## 2026-12-26 · 内网试玩部署更新（战士美术与近战动画重构）
-
-- **改动原因**：把 2026-12-25 战士角色美术与近战战斗动画系统重构（提交 `de6d9b9`）部署到内网试玩入口（容器 80–89 → `10.30.0.25:8580–8589`），让 Mac 客户端直接下载新版体验新铠甲、三连击/主动技能独立动作、真实刃线拖尾与命中定格。
-- **部署与构建**：
-  - 重新编译 `build/bin/mini-legend-server`（`make server-build`）；服务端使用已编译 21 图 `build/server-content/maps.json`（内容版本 `103ac72055917a04d3810defead15244c7781ebe79a5a1b5380d737cb421c86f`，服务端规则/协议 2/Schema v9 均不变），保留 `mini-legend-pg` PostgreSQL 数据与 `realm.embermoon` 18 图实例。生成产物核对：`apps/client/generated/assets.json` 内容版本 `c75e14dbe75b591e4e8689b5c07d81308e0f3caeb3991915a441192f1051e327`（73 件资产），`waywatcher.glb` 2,805,644 B（SHA-256 `aff33b3b…`）、`waywatcher_female.glb` 2,818,296 B（`a006eabb…`），无源文件晚于生成产物。
-  - 重新打包 `apps/client`（排除 `.godot`/`android`/`tests`，1,290 文件，新增 `combat/combat_blade_trail.gd(.gdshader)` 与 `.uid`、6 张 Body/Metal/Ember 贴图，移除旧 `waywatcher_*_cloth_*`）为 `mini-legend-client-mac.zip`/`-windows.zip`（50,788,043 字节，48.4 MB，SHA-256 `caf7bfadc6f1c551e19812f16575c574003e685ed8026589821f524b53277a3c`），更新 `/root/mini-legend-deploy/www/index.html` 与 `README.txt`（新战士美术/25 动作/拖尾/hitstop 说明、新包大小与哈希、资产内容版本、旧客户端必须删目录重下）。
-  - 执行 `bash /root/mini-legend-deploy/start.sh` 重启 `0.0.0.0:81`（游戏 API/WebSocket，映射 `10.30.0.25:8581`）与 `0.0.0.0:82`（下载页，映射 `10.30.0.25:8582`）。
-- **验证**：
-  - `server.log` 记录 `PostgreSQL character persistence enabled (18 map instances across 18 map(s))` 与 `listening on 0.0.0.0:81`；`curl http://10.30.0.25:8581/healthz` 返回 `{"status":"ok"}`；`/api/v1/realms` 中 `realm.embermoon` 为 `open`、`api_base=http://10.30.0.25:8581`、`content_version=103ac720…421c86f`（`realm.ashroad` 保持 `offline`）。
-  - `http://10.30.0.25:8582/` 返回 200（12,560 字节新页面）；`mini-legend-client-mac.zip` 返回 200、50,788,043 字节，SHA-256 与发布值一致。
-  - 经部署地址完成真实账号/角色链路：注册 201 → 创建女性角色 201（`body=female`、`map.embermoon_city`）→ `enter` 200（`/world?slot=0`、`instance_slot=0`）→ WebSocket `hello(protocol=2, content_version=103ac720…)` 收到 `welcome`（`map_id=map.embermoon_city`、`self_id` 一致、`body=female`、`generation=1`、`baseline.combat.players[0].growth` 含装备/行囊）。
-  - 新 zip 解压到隔离目录后包含新拖尾脚本/着色器、新 `waywatcher*.glb` 与 6 张新贴图、`generated/assets.json` 73 件资产（内容版本 `c75e14dbe75b…`）、`generated/maps.json` 21 图（内容版本 `103ac720…`）；`Godot_v4.7.2-stable --headless --import` 退出 0 且无 `ERROR`/`SCRIPT ERROR`/`Parse Error`，`--headless res://bootstrap/realm_entry.tscn --quit-after 5` 退出 0 无脚本错误。
-- **边界**：属于开发环境内网试玩部署，不替代 Mac 实体机/真机触控/帧时/真实网络/人工美术与声画评审；用户需删除旧客户端目录并重新下载解压（首次 `--import`）才能看到新战士模型/动作/拖尾，原账号/角色数据保留。验证脚本创建的临时校验账号/角色（`deployck*`/`deploy*`）留在试玩库中，不计入验收证据。
 
 ## 2026-12-26 · 烬月美术工坊与余火巡夜候选
 
@@ -1195,7 +1133,6 @@
 - **实测结果（重采）**：资产构建 `PASS Phase 2 assets: 73 assets, content 960c9952af0f`（男性 LOD0 6,779 / LOD1 2,823、女性 6,853 / 2,851 面不变）；`--stress=1` 40 次出刀（23 普攻 / 17 技能）、命中前抢占 0、重复启动 0、命中误差最大 8.33 ms、朝向漂移 0.0000°；录像 4 段（1844 / 1844 / 1041 / 504 帧）`violations=0`；12 s 性能 VFX 开 59.2 FPS / 79.1 calls / 74,033 图元 / 63.0 MB、关 59.2 FPS / 71.9 calls / 72,279 图元 / 57.2 MB（两次实时首跑均因偶发掉帧触发 45–66 ms 命中告警，重跑 0 违规）；`--capture` 133 张 PASS；Go 全量（ok 4.3 s）+ `vet`、内容管线 69 项、无头冒烟（`attack_cycle_smoke`、`combat_feel_smoke`、`assets_smoke`、`world_connection_smoke`）通过；`make art-prepare`（缩略图 2 张、库 1346 条、单测 9 项）与 `field.gd --controls` 通过，`make art-check` 仍停在既有 `icon override` 失败；`tools/asset_pipeline` 37 项仍为既有 1 项失败。
 - **证据**：`docs/reports/warrior-attack-system/` 视频/数据/关键帧全部替换为返工后版本，新增 `zoom_off_apex_8dir.png`、`zoom_off_impact_8dir.png`、`zoom_on_impact_8dir.png`、`silhouette_side_sequence.png`、`silhouette_front_back_views.png`、`preview_beats_3quarter.png`、`slow_motion_swing_sequence.png`、`lab_ui_960x540.png`（Movie Maker `--ui=1` 帧）；设计说明 §3 与验收报告同步改写。
 - **缺口**：真实服务端 E2E、PvP/多人同屏、移动端/低档性能、真机与产品负责人正式验收仍未做；姿态返工依据为试玩口头反馈与本地逐帧检查。
-
 
 ## 2026-12-27 · 提交前清理：命中边界 hit-stop 修复、废弃内容清理与证据对齐
 
