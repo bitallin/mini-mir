@@ -1,2 +1,4 @@
 [mcp_servers.blender]
-command = "/data/nlp/ligen/mini-legend/scripts/blender-mcp/mcp-server.sh"
+command = "D:/projects/mini-mir/.venv/Scripts/python.exe"
+args = ["-m", "blender_mcp"]
+env = { DISABLE_TELEMETRY = "1" }

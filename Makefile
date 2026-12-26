@@ -454,3 +454,9 @@ art-video:
 	xvfb-run -a tools/development/godot-check.sh "$(ART_GODOT)" --path "$(CLIENT)" --fixed-fps 24 --write-movie "$$frames/frame.png" --script $(ART_SCRIPT)/field.gd -- --record --preset=$(ART_PRESET); \
 	"$(BLENDER_BIN)" --background --factory-startup -t 6 --python-exit-code 1 --python tools/warrior/encode_clip.py -- \
 		--frames "$$frames" --audio "$$frames/frame.wav" --out "$(ART_DIR)/$(ART_CLIP).mp4" --fps 24 --width 960 --height 540
+
+.PHONY: skills-sync skills-check
+skills-sync:
+	"$(PYTHON_BIN)" scripts/agent-skills/sync.py
+skills-check:
+	"$(PYTHON_BIN)" scripts/agent-skills/sync.py --check

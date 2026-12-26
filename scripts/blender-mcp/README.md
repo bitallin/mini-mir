@@ -15,6 +15,8 @@ MCP 服务端为 PyPI 包 `mcp-for-blender==2.7.0`（上游 `ahujasid/blender-mc
 - 插件文件：`%APPDATA%\Blender Foundation\Blender\4.5\scripts\addons\blender_mcp.py`
 - 插件启用并写入：`%APPDATA%\Blender Foundation\Blender\4.5\config\userpref.blend`
 - `DISABLE_TELEMETRY=1`（用户环境变量与 `.mcp.json` 的 `env` 均已设置）
+- `.codex/config.toml` 的 `mcp_servers.blender` 同样指向 `D:/projects/mini-mir/.venv/Scripts/python.exe`
+  （`-m blender_mcp`，`DISABLE_TELEMETRY=1`），替换了初始快照里失效的 Linux 路径
 
 ## 使用
 

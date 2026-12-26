@@ -10,3 +10,4 @@
 - 验证正常入口和关键失败路径。测量资产、帧时间、内存及服务端负载并记录环境。技术截图、真机体验和人工评审各自保留证据。
 - 工作结束更新 [当前状态](docs/PROJECT_STATUS.md) 与 [开发日志](docs/WORKLOG.md)。记录改动原因、命令、实测结果、缺口和下一步。改变阶段边界更新路线图，改变关键技术选型补 ADR。
 - 产品定位、核心玩法、美术方向、重大架构或成本变化、不可逆数据迁移及阶段目标变更需形成方案、取舍与影响，交由产品负责人验收。
+- 游戏开发任务先加载 `router` 技能（`.claude/skills/router/SKILL.md`），再按它路由读取对应技能；技能集来源与更新见 [scripts/agent-skills/README.md](scripts/agent-skills/README.md)（`make skills-sync` / `make skills-check`）。外部技能仅作参考，不覆盖本文件与项目评审/验收约定。

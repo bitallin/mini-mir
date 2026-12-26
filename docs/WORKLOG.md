@@ -1152,3 +1152,17 @@
   - `make android-export-test` PASS（3 tests）。
   - 桌面实测（`build/logs/desktop-client.png`、`desktop-atelier.png`）：`RealmEntry` 窗口显示「Mini Legend · 烬月大陆（本机）· 同服在线」与 `http://127.0.0.1:8080`；美术工坊窗口显示资产库（角色 守门人/守月人、武器 巡夜·双月戟、动作/试场与来源授权面板），`60 FPS / 215 calls / 82.85 MiB`。本机回环内存服 `-map map.embermoon_city -maps map.embermoon_city,map.embermoon_wilds,map.nightfall_ashroad` 的 `/healthz` 与 `/api/v1/realms` 正常。
 - **缺口与下一步**：本机未安装 Docker 与 PostgreSQL 16，依赖它们的 `make persistence-check`、`realm-check`、`phase6/7/8-e2e`、`combat/growth/equipment/inventory/character/warrior/travel` e2e、`weak-network-check` 与完整 `make check` 未运行；Android SDK/JDK/导出模板未装，`make android-pack-check`、`make android-debug` 未跑；真机、真实 WSS/弱网、人工美术/声画与产品评审仍为外部项。本地试玩可直接运行 `build/bin/mini-legend-server.exe -addr 127.0.0.1:8080 -content build/server-content/maps.json -map map.embermoon_city -maps map.embermoon_city,map.embermoon_wilds,map.nightfall_ashroad` 与 `godot --path apps/client res://bootstrap/realm_entry.tscn -- --server-url http://127.0.0.1:8080`（或 `make server-run`/`make client-realm`，后者会按依赖重建内容）。若需本机持久化测试，先安装 Docker Desktop（WSL2）或 PostgreSQL 16 再跑 `make persistence-check`；如需与 Linux 产物混用，先核对内容版本哈希差异。
+
+## 2026-12-26 · 游戏开发技能集与 Blender MCP 接入
+
+- **改动原因**：为当前项目安装 [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) 并确认本机 Blender MCP 可供后续开发参考使用。初始快照的 `.agents/skills` 是旧版（与 Release 3.1.0 有 115 处差异，缺 `game-loop`/`game-visuals`/`web-game-playtest`），`.claude/skills` 不存在，`.claude/settings.json` 的上游 marketplace/enabledPlugins 未落地（`~/.claude/plugins/installed_plugins.json` 为空，插件未加载）；`.codex/config.toml` 的 Blender MCP 仍指向失效的 Linux 路径。
+- **技能安装**：
+  - 上游检出位于本机插件市场缓存 `~/.claude/plugins/marketplaces/awesome-gamedev-agent-skills`，修订 `2edd54a2af7234030770e862b155057df79988be`（Release 3.1.0，Apache-2.0）；共 82 个技能 + `router`。
+  - 新增 `scripts/agent-skills/sync.py` 与 [README](scripts/agent-skills/README.md)：校验每个 `SKILL.md` front matter `name` 与文件夹名一致，暂存整树后替换并失败回滚，`--check` 逐文件 SHA-256 与文件集合比对；`Makefile` 添加 `skills-sync`/`skills-check`。
+  - 用 `make skills-sync` 同步 83 个技能到 `.claude/skills`（Claude Code 项目级，官方安装文档的手动拷贝路径）与 `.agents/skills`（Codex/Gemini CLI/Copilot 共享目录）；`AGENTS.md` 添加「游戏开发任务先加载 `router`」路由行；`.claude/settings.json` 未改，不依赖插件启用。
+- **Blender MCP 配置**：`.mcp.json` 保持 `.venv/Scripts/python.exe -m blender_mcp`（`DISABLE_TELEMETRY=1`）；`.codex/config.toml` 的 `mcp_servers.blender` 改为 `D:/projects/mini-mir/.venv/Scripts/python.exe`、`args=["-m","blender_mcp"]`、`env={DISABLE_TELEMETRY="1"}`；`scripts/blender-mcp/README.md` 补记 Codex 路径。
+- **命令与实测结果**：
+  - `make skills-sync` / `make skills-check` PASS：`source ... @ 2edd54a2af72: 83 skills`，`.claude/skills: OK (259 files, 83 skills)`、`.agents/skills: OK (259 files, 83 skills)`。
+  - 负例：向 `.claude/skills/router/SKILL.md` 追加一字节后 `make skills-check` 报 `0 missing, 0 extra, 1 different` 并以非零退出，重新同步后恢复；临时源中 front matter `name` 与目录不符时 `make skills-sync` 报错退出 2 且未改动目标。
+  - Blender MCP 经项目 `.mcp.json` stdio 连接实测：`get_addon_status` 返回 addon 2.11、protocol 23、Blender `4.5.17 LTS`、`telemetry_consent:false`；`get_scene_info` 返回 `Scene`（1 camera、1 light、1 mesh，Cube/Light/Camera）；`execute_blender_code` 返回 `PROBE_OK 4.5.17 LTS Scene 3`。
+- **缺口与下一步**：本会话启动于安装之前，`Skill(router)` 返回 `Unknown skill: router`，需重开会话/客户端确认 `/router` 与 `.claude/skills` 技能列表加载；未运行上游 `scripts/validate-skills.py`、`evals` 或 Game Loop。`.claude/settings.json` 仍保留上游 marketplace/enabledPlugins 配置，若日后启用原生插件会与 `.claude/skills` 重复，届时二选一；外部技能仅作参考，不覆盖 `AGENTS.md`、路线图与评审/验收约定。
