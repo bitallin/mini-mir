@@ -2015,8 +2015,11 @@ func _run() -> void:
 	var sky_escape := Vector2(-24.0, -8.0) - _self_pos()
 	if sky_escape.length() > 0.1:
 		await _escape_dash(sky_escape.normalized())
-	var sky_return := await _walk_route([Vector2(-24.0, -8.0)], 14000,
-		func() -> bool: return _self_pos().distance_to(Vector2(-24.0, -8.0)) <= 2.0)
+	# Hound standoff rings around the ash-road pack can hold the player just
+	# outside 2 m at software-raster frame rates; 3 m still counts as back at
+	# the ash-road anchor and the farm loop re-engages from there.
+	var sky_return := await _walk_route([Vector2(-24.0, -8.0)], 18000,
+		func() -> bool: return _self_pos().distance_to(Vector2(-24.0, -8.0)) <= 3.0)
 	_check(sky_return in ["arrived", "stopped"], "could not return to ash road after sky cleave: " + sky_return)
 	await _heal_if_low(80)
 

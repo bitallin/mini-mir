@@ -1,9 +1,29 @@
 extends Node3D
 
 # One articulated actor in the shared world: formal GLB, optional bone socket
-# attachment, imported animations and lightweight procedural hit recoil.
+# attachment, imported animations, sampled blade trail, bone-attached gear and
+# lightweight procedural hit recoil.
 
 const AFTERIMAGE_SHADER = preload("res://combat/combat_afterimage.gdshader")
+const BLADE_TRAIL = preload("res://combat/combat_blade_trail.gd")
+const VISUAL_FLIP := Basis(Vector3(0.0, 1.0, 0.0), PI)
+
+# Equipped gear is authored in the legacy 1.66 m character space. Each style
+# maps rigidly onto a production bone (split pairs attach per side) with a
+# rest-space fit that matches the 2.03 m body and the new armour volume.
+const GEAR_RULES := {
+	"helm": {"bone": "Head", "scale": Vector3(1.04, 1.04, 1.02), "offset": Vector3(0.0, 0.085, 0.012)},
+	"vest": {"bone": "spine_03", "scale": Vector3(1.03, 1.03, 0.88), "offset": Vector3(0.0, 0.04, 0.012)},
+	"plate": {"bone": "spine_03", "scale": Vector3(1.03, 1.03, 0.88), "offset": Vector3(0.0, 0.04, 0.012)},
+	"belt": {"bone": "spine_01", "scale": Vector3(1.0, 1.0, 0.82), "offset": Vector3(0.0, 0.115, 0.02)},
+	"amulet": {"bone": "spine_03", "scale": Vector3(1.05, 1.05, 1.0), "offset": Vector3(0.0, 0.02, -0.02)},
+	"medal": {"bone": "spine_03", "scale": Vector3(1.05, 1.05, 1.0), "offset": Vector3(0.0, 0.02, -0.035)},
+	"ring": {"bone": "hand_l", "scale": 1.1, "target_offset": Vector3(-0.07, 0.0, 0.02),
+		"source_center": Vector3(-0.33, 0.924, -0.06)},
+	"boots": {"split": true, "scale": 1.0, "offset_y": 0.0, "offset_z": 0.0, "source_x": 0.135},
+	"bracer": {"split": true, "scale": 1.10, "source_center": Vector3(0.335, 1.0, -0.055)},
+}
+const GEAR_TINT := Color(0.6, 0.64, 0.76, 1.0)
 
 var asset_id := ""
 var model: Node3D
@@ -22,10 +42,18 @@ var weapon_asset := ""
 var weapon_attachment: BoneAttachment3D
 var gear_nodes: Array[Node3D] = []
 var gear_signature := ""
+var blade_trail: MeshInstance3D
+var _weapon_model: Node3D
+var _weapon_tip_local := Vector3(0.0, 1.0, 0.0)
+var _weapon_base_local := Vector3(0.0, 0.3, 0.0)
+var _skeleton: Skeleton3D
+var _gear_attachments: Dictionary = {}
 var _lod0_nodes: Array[MeshInstance3D] = []
 var _lod1_nodes: Array[MeshInstance3D] = []
 var _far_lod := false
 var _shadow_on := true
+var _freeze_left := 0.0
+var _frozen := false
 
 
 func _collect_lod_nodes(root: Node) -> void:
@@ -88,6 +116,9 @@ func build(entries: Dictionary, asset: String, low: bool, material_cache: Dictio
 	_far_lod = low
 	_shadow_on = not low
 	_collect_lod_nodes(model)
+	var skeletons := model.find_children("*", "Skeleton3D", true, false)
+	if not skeletons.is_empty():
+		_skeleton = skeletons[0] as Skeleton3D
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		anim = players[0] as AnimationPlayer
@@ -97,6 +128,9 @@ func build(entries: Dictionary, asset: String, low: bool, material_cache: Dictio
 				if anim.has_animation(name):
 					var mode := Animation.LOOP_LINEAR if name in ["idle", "combat_idle", "move", "run"] else Animation.LOOP_NONE
 					anim.get_animation(name).loop_mode = mode
+	blade_trail = BLADE_TRAIL.new()
+	blade_trail.name = "BladeTrail"
+	add_child(blade_trail)
 	if low and shadow_material != null:
 		add_contact_shadow(self, Vector3(0, 0.025, 0), shadow_footprint, shadow_material)
 	return true
@@ -106,10 +140,12 @@ func attach_weapon(entries: Dictionary, weapon_asset: String, fit: Dictionary, l
 		material_cache: Dictionary) -> void:
 	if model == null or not entries.has(weapon_asset):
 		return
-	var skeletons := model.find_children("*", "Skeleton3D", true, false)
-	if skeletons.is_empty():
-		return
-	var skeleton := skeletons[0] as Skeleton3D
+	if _skeleton == null:
+		var skeletons := model.find_children("*", "Skeleton3D", true, false)
+		if skeletons.is_empty():
+			return
+		_skeleton = skeletons[0] as Skeleton3D
+	var skeleton := _skeleton
 	var scene := load(String(entries[weapon_asset]["model"])) as PackedScene
 	if skeleton == null or scene == null:
 		return
@@ -129,6 +165,88 @@ func attach_weapon(entries: Dictionary, weapon_asset: String, fit: Dictionary, l
 	weapon.transform = Transform3D(basis, Vector3(float(position_m[0]), float(position_m[1]), float(position_m[2])))
 	weapon_attachment = attachment
 	self.weapon_asset = weapon_asset
+	_weapon_model = weapon
+	var blade := _weapon_blade_points(weapon)
+	_weapon_tip_local = blade["tip"]
+	_weapon_base_local = blade["base"]
+	if blade_trail != null:
+		blade_trail.configure(weapon, _weapon_tip_local, _weapon_base_local, low)
+
+
+# Blade tip / base in weapon-root space from the actual mesh bounds, so the
+# sampled trail follows whatever weapon is equipped (sword, greatsword, axe,
+# polearm or crescent staff).
+func _weapon_blade_points(weapon: Node3D) -> Dictionary:
+	var box := AABB()
+	var has_box := false
+	for child in weapon.find_children("*", "MeshInstance3D", true, false):
+		var instance := child as MeshInstance3D
+		if instance == null or instance.mesh == null or String(instance.name).ends_with("_LOD1"):
+			continue
+		var local := Transform3D.IDENTITY
+		var node: Node = instance
+		while node != null and node != weapon:
+			if node is Node3D:
+				local = (node as Node3D).transform * local
+			node = node.get_parent()
+		var part: AABB = local * instance.mesh.get_aabb()
+		if not has_box:
+			box = part
+			has_box = true
+		else:
+			box = box.merge(part)
+	if not has_box:
+		return {"tip": Vector3(0.0, 1.0, 0.0), "base": Vector3(0.0, 0.3, 0.0)}
+	var min_y := box.position.y + box.size.y * 0.42
+	var best := Vector3(box.get_center().x, box.end.y, box.get_center().z)
+	var best_len := -1.0
+	for ix in 2:
+		for iy in 2:
+			for iz in 2:
+				var corner := Vector3(
+					box.end.x if ix == 1 else box.position.x,
+					box.end.y if iy == 1 else box.position.y,
+					box.end.z if iz == 1 else box.position.z)
+				if corner.y < min_y:
+					continue
+				var length := corner.length()
+				if length > best_len:
+					best_len = length
+					best = corner
+	var tip := best * 0.98
+	# Ribbon spans the outer ~36% of the weapon so the trail reads as a sharp
+	# edge sweep, not a sheet, on every weapon length.
+	return {"tip": tip, "base": tip * 0.64}
+
+
+# Starts the sampled blade trail for the active clip. Returns false when no
+# weapon or trail is available so callers can fall back.
+func begin_blade_trail(colors: Array, duration: float, intensity := 1.0, sample_life := 0.2,
+		delay := 0.0) -> bool:
+	if blade_trail == null or _weapon_model == null or not is_instance_valid(_weapon_model):
+		return false
+	blade_trail.configure(_weapon_model, _weapon_tip_local, _weapon_base_local, _far_lod)
+	blade_trail.begin(colors, duration, intensity, sample_life, delay)
+	return blade_trail.is_emitting()
+
+
+func clear_blade_trail() -> void:
+	if blade_trail != null:
+		blade_trail.clear()
+
+
+# Freezes the animation briefly on confirmed contact (presentation hit-stop).
+func freeze_animation(seconds: float) -> void:
+	if seconds <= 0.0 or anim == null:
+		return
+	_freeze_left = maxf(_freeze_left, seconds)
+	_frozen = true
+	anim.speed_scale = 0.0
+
+
+func _release_freeze() -> void:
+	_frozen = false
+	_freeze_left = 0.0
 
 
 # Swaps the visible weapon mesh in place. The authoritative equipped item drives
@@ -144,13 +262,16 @@ func set_weapon(entries: Dictionary, next_asset: String, fit: Dictionary, low: b
 		weapon_attachment.queue_free()
 	weapon_attachment = null
 	weapon_asset = ""
+	_weapon_model = null
+	clear_blade_trail()
 	if next_asset.is_empty():
 		return
 	attach_weapon(entries, next_asset, fit, low, material_cache)
 
 
-# Attaches character-space gear meshes (armor, helm, boots, trinkets) as model
-# children so the authoritative equipped set drives the visible silhouette.
+# Attaches character-space gear meshes (armor, helm, boots, trinkets) to the
+# production skeleton. Single pieces ride their bone rigidly; paired pieces
+# (boots, bracers) are split left/right so each half follows its limb.
 func set_gear_assets(entries: Dictionary, asset_ids: Array, low: bool, material_cache: Dictionary) -> void:
 	var sorted_ids: Array[String] = []
 	for value in asset_ids:
@@ -164,12 +285,19 @@ func set_gear_assets(entries: Dictionary, asset_ids: Array, low: bool, material_
 	gear_signature = signature
 	for node in gear_nodes:
 		if node != null and is_instance_valid(node):
+			_lod0_nodes.erase(node as MeshInstance3D)
+			_lod1_nodes.erase(node as MeshInstance3D)
 			if node.get_parent() != null:
 				node.get_parent().remove_child(node)
 			node.queue_free()
 	gear_nodes.clear()
 	if model == null:
 		return
+	if _skeleton == null:
+		var skeletons := model.find_children("*", "Skeleton3D", true, false)
+		if skeletons.is_empty():
+			return
+		_skeleton = skeletons[0] as Skeleton3D
 	for asset_id in sorted_ids:
 		if not entries.has(asset_id):
 			continue
@@ -180,10 +308,229 @@ func set_gear_assets(entries: Dictionary, asset_ids: Array, low: bool, material_
 		if scene == null:
 			continue
 		var gear := scene.instantiate() as Node3D
-		prepare_asset_materials(gear, material_cache, low)
-		model.add_child(gear)
-		_collect_lod_nodes(gear)
-		gear_nodes.append(gear)
+		_prepare_gear_materials(gear, material_cache, low)
+		_attach_gear(gear, asset_id)
+		gear.queue_free()
+	_apply_lod_visibility()
+
+
+# Legacy gear materials were tuned bright for the 1.66 m prototype; tint them
+# toward the production steel/blue palette while keeping their set accents.
+static func _prepare_gear_materials(node: Node, cache: Dictionary, low: bool) -> void:
+	for child in node.find_children("*", "MeshInstance3D", true, false):
+		var instance := child as MeshInstance3D
+		var is_lod1 := String(instance.name).ends_with("_LOD1")
+		instance.visible = is_lod1 if low else not is_lod1
+		if instance.mesh == null:
+			continue
+		for slot in instance.mesh.get_surface_count():
+			var imported := instance.mesh.surface_get_material(slot) as StandardMaterial3D
+			if imported == null:
+				continue
+			var key := "gear_tint:" + imported.resource_name
+			if cache.has(key):
+				instance.set_surface_override_material(slot, cache[key])
+				continue
+			var painted := imported.duplicate() as StandardMaterial3D
+			painted.vertex_color_use_as_albedo = true
+			painted.cull_mode = BaseMaterial3D.CULL_BACK
+			painted.albedo_color = GEAR_TINT
+			painted.metallic = 0.45
+			painted.roughness = 0.62
+			cache[key] = painted
+			instance.set_surface_override_material(slot, painted)
+
+
+func _gear_rule(asset_id: String) -> Dictionary:
+	var key := asset_id.to_lower()
+	for token: String in ["helm", "greathelm", "amulet", "medal", "bracer", "ring", "boots", "belt", "vest", "plate", "cuirass"]:
+		if key.ends_with("_" + token) or key.contains("_" + token + "_"):
+			if token == "greathelm":
+				return GEAR_RULES["helm"]
+			if token == "cuirass":
+				return GEAR_RULES["plate"]
+			return GEAR_RULES[token]
+	return GEAR_RULES["vest"]
+
+
+func _gear_attachment(bone_name: String) -> BoneAttachment3D:
+	if _gear_attachments.has(bone_name):
+		var cached: Variant = _gear_attachments[bone_name]
+		if cached != null and is_instance_valid(cached):
+			return cached as BoneAttachment3D
+	var attachment := BoneAttachment3D.new()
+	_skeleton.add_child(attachment)
+	attachment.bone_name = bone_name
+	_gear_attachments[bone_name] = attachment
+	return attachment
+
+
+func _bone_rest(skeleton: Skeleton3D, bone_name: String) -> Transform3D:
+	var index := skeleton.find_bone(bone_name)
+	if index < 0:
+		return Transform3D.IDENTITY
+	return skeleton.get_bone_global_rest(index)
+
+
+# Visual-space fit -> attachment-local transform. `fit` maps gear-space points
+# (front -Z, feet y=0) onto the rest pose; the skeleton sits under the 180°
+# model root so visual space is rotated back into skeleton space.
+func _attach_transform(skeleton: Skeleton3D, bone_name: String, fit: Transform3D) -> Transform3D:
+	var rest := _bone_rest(skeleton, bone_name)
+	return rest.affine_inverse() * Transform3D(VISUAL_FLIP.inverse(), Vector3.ZERO) * fit
+
+
+func _gear_scale(rule: Dictionary) -> Vector3:
+	var value: Variant = rule.get("scale", 1.0)
+	if value is Vector3:
+		return value
+	return Vector3.ONE * float(value)
+
+
+func _gear_fit(rule: Dictionary, side: float) -> Transform3D:
+	var scale_value := _gear_scale(rule)
+	var scalar := scale_value.x
+	if bool(rule.get("split", false)):
+		if rule.has("source_center"):
+			# Bracer: wrap the forearm, rotating the vertical legacy wrap onto
+			# the horizontal rest arm (right = -X, left = +X in visual space).
+			var source: Vector3 = rule["source_center"]
+			source.x *= side
+			var target_map := {
+				"r": Vector3(0.585, 1.4555, 0.069),
+				"l": Vector3(-0.585, 1.4555, 0.069),
+			}
+			var target: Vector3 = target_map["r" if side > 0.0 else "l"]
+			var angle := -PI * 0.5 if side > 0.0 else PI * 0.5
+			var rotation := Basis(Vector3(0.0, 0.0, 1.0), angle)
+			var basis := Basis.IDENTITY.scaled(scale_value) * rotation
+			var origin := target - basis * source
+			return Transform3D(basis, origin)
+		# Boots: uniform scale around the origin, then nudge each boot onto
+		# the production foot centre.
+		var source_x := float(rule.get("source_x", 0.135))
+		var offset := Vector3(side * (0.114 - source_x * scalar),
+				float(rule.get("offset_y", 0.0)), float(rule.get("offset_z", 0.0)))
+		return Transform3D(Basis.IDENTITY.scaled(scale_value), offset)
+	if rule.has("target_offset"):
+		var bone_name := String(rule["bone"])
+		var hand_rest := _bone_rest(_skeleton, bone_name)
+		var hand_visual := VISUAL_FLIP * hand_rest.origin
+		var target := hand_visual + (rule["target_offset"] as Vector3)
+		var source_box: Vector3 = rule.get("source_center", Vector3.ZERO)
+		var fit_basis := Basis.IDENTITY.scaled(scale_value)
+		return Transform3D(fit_basis, target - fit_basis * source_box)
+	return Transform3D(Basis.IDENTITY.scaled(scale_value), rule.get("offset", Vector3.ZERO))
+
+
+func _attach_gear(gear: Node3D, asset_id: String) -> void:
+	var rule := _gear_rule(asset_id)
+	var split := bool(rule.get("split", false))
+	var pieces: Array[Dictionary] = []
+	for child in gear.find_children("*", "MeshInstance3D", true, false):
+		var instance := child as MeshInstance3D
+		if instance == null or instance.mesh == null:
+			continue
+		pieces.append({"instance": instance, "lod1": String(instance.name).ends_with("_LOD1")})
+	if pieces.is_empty():
+		return
+	if not split:
+		var bone_name := String(rule.get("bone", "spine_03"))
+		var attachment := _gear_attachment(bone_name)
+		var local := _attach_transform(_skeleton, bone_name, _gear_fit(rule, 1.0))
+		var tag := asset_id.get_slice(".", 1) if asset_id.contains(".") else asset_id
+		for item in pieces:
+			var source: MeshInstance3D = item["instance"]
+			var lod1: bool = item["lod1"]
+			var instance := _clone_instance(source, source.mesh, lod1, tag + ("_LOD1" if lod1 else ""))
+			for surface in source.mesh.get_surface_count():
+				var override := source.get_surface_override_material(surface)
+				if override != null:
+					instance.set_surface_override_material(surface, override)
+				elif source.mesh.surface_get_material(surface) != null:
+					instance.set_surface_override_material(surface, source.mesh.surface_get_material(surface))
+			instance.transform = local
+			attachment.add_child(instance)
+			_register_gear_node(instance, lod1)
+		return
+	# Paired pieces: right side (gear x > 0, visual +X) -> *_r bones.
+	for side in [1.0, -1.0]:
+		var suffix := "r" if side > 0.0 else "l"
+		var bone_name := "foot_" + suffix if rule.has("source_x") else "lowerarm_" + suffix
+		var attachment := _gear_attachment(bone_name)
+		var local := _attach_transform(_skeleton, bone_name, _gear_fit(rule, side))
+		var tag := asset_id.get_slice(".", 1) if asset_id.contains(".") else asset_id
+		for item in pieces:
+			var source: MeshInstance3D = item["instance"]
+			var lod1: bool = item["lod1"]
+			var split_mesh := _split_mesh_half(source.mesh, side)
+			if split_mesh == null:
+				continue
+			var instance := _clone_instance(source, split_mesh, lod1,
+				"%s_%s%s" % [tag, suffix.to_upper(), "_LOD1" if lod1 else ""])
+			for surface in split_mesh.get_surface_count():
+				var source_surface := int(split_mesh.get_meta("source_surface_%d" % surface)) if split_mesh.has_meta("source_surface_%d" % surface) else surface
+				var override := source.get_surface_override_material(source_surface)
+				if override != null:
+					instance.set_surface_override_material(surface, override)
+				elif source.mesh.surface_get_material(source_surface) != null:
+					instance.set_surface_override_material(surface, source.mesh.surface_get_material(source_surface))
+			instance.transform = local
+			attachment.add_child(instance)
+			_register_gear_node(instance, lod1)
+
+
+func _clone_instance(source: MeshInstance3D, mesh: Mesh, lod1: bool, node_name: String) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = mesh
+	instance.visible = lod1 if _far_lod else not lod1
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadow_on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return instance
+
+
+func _register_gear_node(instance: MeshInstance3D, lod1: bool) -> void:
+	gear_nodes.append(instance)
+	if lod1:
+		_lod1_nodes.append(instance)
+	else:
+		_lod0_nodes.append(instance)
+
+
+# Builds one half of a paired gear mesh by keeping triangles whose centroid
+# lies on `side` of x=0. Vertex buffers are shared; only the index list is
+# filtered, and per-surface source indices are recorded for material copying.
+func _split_mesh_half(source: Mesh, side: float) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		if arrays.is_empty():
+			continue
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var source_indices: PackedInt32Array = PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			source_indices = arrays[Mesh.ARRAY_INDEX]
+		else:
+			for i in vertices.size():
+				source_indices.append(i)
+		var kept := PackedInt32Array()
+		for i in range(0, source_indices.size(), 3):
+			if i + 2 >= source_indices.size():
+				break
+			var a := vertices[source_indices[i]]
+			var b := vertices[source_indices[i + 1]]
+			var c := vertices[source_indices[i + 2]]
+			if (a.x + b.x + c.x) * side > 0.0:
+				kept.append(source_indices[i])
+				kept.append(source_indices[i + 1])
+				kept.append(source_indices[i + 2])
+		if kept.is_empty():
+			continue
+		var copy: Array = arrays.duplicate()
+		copy[Mesh.ARRAY_INDEX] = kept
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, copy)
+		out.set_meta("source_surface_%d" % (out.get_surface_count() - 1), surface)
+	return out if out.get_surface_count() > 0 else null
 
 
 static func prepare_asset_materials(node: Node, cache: Dictionary, low: bool) -> void:
@@ -234,8 +581,12 @@ func play_loop(action: String, speed_scale := 1.0) -> void:
 	if not anim.has_animation(action):
 		return
 	if current_action == action and anim.is_playing():
-		anim.speed_scale = speed_scale
+		if _frozen:
+			current_speed = speed_scale
+		else:
+			anim.speed_scale = speed_scale
 		return
+	_release_freeze()
 	current_action = action
 	current_speed = speed_scale
 	anim.play(action)
@@ -250,6 +601,7 @@ func play_action(action: String, speed_scale := 1.0, restart := true) -> void:
 	action_lock = 0.0
 	if not restart and current_action == action and anim.is_playing():
 		return
+	_release_freeze()
 	current_action = action
 	current_speed = speed_scale
 	anim.play(action)
@@ -263,6 +615,7 @@ func play_oneshot(action: String, speed_scale := 1.0, hold_s := -1.0) -> bool:
 	if anim == null or dead or not anim.has_animation(action):
 		return false
 	var length := anim.get_animation(action).length / maxf(0.05, speed_scale)
+	_release_freeze()
 	current_action = action
 	current_speed = speed_scale
 	anim.play(action)
@@ -323,6 +676,8 @@ func play_death() -> void:
 	lunge_duration = 0.0
 	action_lock = 0.0
 	current_action = ""
+	_release_freeze()
+	clear_blade_trail()
 	if anim != null and anim.has_animation("death"):
 		anim.play("death")
 		anim.seek(0.0, true)
@@ -338,6 +693,7 @@ func revive() -> void:
 	lunge_duration = 0.0
 	action_lock = 0.0
 	current_action = ""
+	_release_freeze()
 	if model != null:
 		model.rotation = Vector3.ZERO
 		model.position = Vector3.ZERO
@@ -365,6 +721,13 @@ func face(direction: Vector2, delta: float, rate := 16.0) -> void:
 
 
 func _process(delta: float) -> void:
+	if _frozen:
+		_freeze_left -= delta
+		if _freeze_left <= 0.0:
+			_frozen = false
+			_freeze_left = 0.0
+			if anim != null:
+				anim.speed_scale = current_speed
 	if action_lock > 0.0:
 		action_lock = maxf(0.0, action_lock - delta)
 		if action_lock <= 0.0 and not dead:

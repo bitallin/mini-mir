@@ -201,7 +201,7 @@ class AssetCatalogTests(unittest.TestCase):
         self.assertIn("attachments", client["assets"]["asset.waywatcher"])
         self.assertNotIn("attachments", server["assets"]["asset.waywatcher"])
         self.assertEqual(len(client["assets"]["asset.waywatcher"]["lods"]), 2)
-        self.assertEqual(len(client["assets"]["asset.waywatcher"]["textures"]), 4)
+        self.assertEqual(len(client["assets"]["asset.waywatcher"]["textures"]), 6)
         male = self.entries["asset.waywatcher"]
         female = self.entries["asset.waywatcher_female"]
         self.assertEqual(female["category"], "character")
@@ -210,7 +210,7 @@ class AssetCatalogTests(unittest.TestCase):
                          {fit["socket"] for fit in male["attachments"]})
         self.assertEqual(female["attachments"][0]["asset"], "asset.moss_iron_spear")
         self.assertEqual(len(client["assets"]["asset.waywatcher_female"]["lods"]), 2)
-        self.assertEqual(len(client["assets"]["asset.waywatcher_female"]["textures"]), 4)
+        self.assertEqual(len(client["assets"]["asset.waywatcher_female"]["textures"]), 6)
         self.assertTrue((self.root / "staging/glb/waywatcher_female.glb").is_file())
         self.assertEqual(set(client["assets"]["asset.waywatcher_female"]["animations"]),
                          set(client["assets"]["asset.waywatcher"]["animations"]))
@@ -301,11 +301,12 @@ class AssetCatalogTests(unittest.TestCase):
             catalog.validate_staging(self.root, self.root / "staging")
 
     def test_budget_overflow_and_material_mismatch_are_rejected(self):
-        self.edit_manifest("waywatcher", lambda data: data["metrics"].update({"triangles": 5000}))
+        budget = self.spec(self.entries["asset.waywatcher"])["budget"]
+        self.edit_manifest("waywatcher", lambda data: data["metrics"].update({"triangles": budget["triangles"] + 1}))
         with self.assertRaisesRegex(ValueError, "exceeds budget"):
             catalog.validate_staging(self.root, self.root / "staging")
         self.write_staging()
-        self.edit_manifest("waywatcher", lambda data: data["metrics"].update({"materials": 3}))
+        self.edit_manifest("waywatcher", lambda data: data["metrics"].update({"materials": budget["materials"] + 1}))
         with self.assertRaisesRegex(ValueError, "exceeds budget"):
             catalog.validate_staging(self.root, self.root / "staging")
         self.write_staging()
@@ -402,7 +403,8 @@ class AssetCatalogTests(unittest.TestCase):
                 data["lods"][index].update(updates)
             return mutate
         self.edit_manifest("waywatcher", set_lod(1, triangles=96, ratio=0.8))
-        with self.assertRaisesRegex(ValueError, "exceeds budget 0.7"):
+        lod_budget = self.spec(self.entries["asset.waywatcher"])["budget"]["lod1_max_ratio"]
+        with self.assertRaisesRegex(ValueError, f"exceeds budget {lod_budget}"):
             catalog.validate_staging(self.root, self.root / "staging")
         self.write_staging()
         self.edit_manifest("waywatcher", set_lod(1, ratio=0.4))

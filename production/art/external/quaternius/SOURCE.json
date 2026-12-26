@@ -1,0 +1,98 @@
+{
+  "retrieved": "2026-12-25",
+  "note": "Third-party CC0 1.0 assets vendored as pristine production build inputs for the warrior rigs. Male and animation data match the earlier prototype snapshot; Superhero Female and its textures were fetched from the same CC0 mirror. No edits are made to vendored files; the generator patches texture URIs in a temporary copy at build time.",
+  "assets": [
+    {
+      "id": "quaternius.ubc.standard",
+      "title": "Universal Base Characters (Standard) - Superhero Male and Female",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "original_url": "https://quaternius.com/packs/universalbasecharacters.html",
+      "download_url": "https://quaternius.itch.io/universal-base-characters",
+      "mirror_url": "https://github.com/TM-fez/postapoc3-play",
+      "mirror_paths": [
+        "models/char/Superhero_Male_FullBody.gltf",
+        "models/char/Superhero_Male_FullBody.bin",
+        "models/char/Superhero_Female_FullBody.gltf",
+        "models/char/Superhero_Female_FullBody.bin",
+        "models/tex1k/"
+      ],
+      "license_record": "https://github.com/TM-fez/postapoc3-play/blob/main/LICENSES.txt (CC0 1.0), corroborated by https://github.com/xDi8blox/bloodrite/blob/main/ASSETS.md"
+    },
+    {
+      "id": "quaternius.ual.standard",
+      "title": "Universal Animation Library (Standard) - 29 clips",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "original_url": "https://quaternius.com/packs/universalanimationlibrary.html",
+      "download_url": "https://quaternius.itch.io/universal-animation-library",
+      "mirror_url": "https://github.com/TM-fez/postapoc3-play",
+      "mirror_paths": [
+        "models/anims.glb"
+      ],
+      "license_record": "https://github.com/TM-fez/postapoc3-play/blob/main/LICENSES.txt (CC0 1.0)"
+    }
+  ],
+  "files": {
+    "LICENSE_MIRROR.txt": {
+      "bytes": 2033,
+      "sha256": "e65926df627e520ca27dc027963a79ea4a276f5b1a60eb86afd80203b03a5608"
+    },
+    "LICENSE_UAL.txt": {
+      "bytes": 454,
+      "sha256": "dd0e8f80a48fb87a66694e6f22aab07b0ad95555eb0ece97daff9bae9f35eda4"
+    },
+    "LICENSE_UBC.txt": {
+      "bytes": 504,
+      "sha256": "049921edc351c8039156ebdc31660fd2214bda073bf69b69890cac32b132b939"
+    },
+    "ual/anims.glb": {
+      "bytes": 4958616,
+      "sha256": "1e057869dca34304fc2f681085b3fdbfe452690bf1deef5c0f5ef36b24ebf129"
+    },
+    "ubc/models/char/Superhero_Female_FullBody.bin": {
+      "bytes": 990808,
+      "sha256": "3a8220a485b33d05d879115a50697728b45a151781106033afb8b8c243fca208"
+    },
+    "ubc/models/char/Superhero_Female_FullBody.gltf": {
+      "bytes": 24857,
+      "sha256": "ca7a94b5581506632114bc1a8b98ada3fda2c38972772d4fd82dcc2b3bada0f5"
+    },
+    "ubc/models/char/Superhero_Male_FullBody.bin": {
+      "bytes": 720076,
+      "sha256": "459003f9745853ae562a85506a2b94dd56515c1f37728f9fa3d2ce1a3e4cd92f"
+    },
+    "ubc/models/char/Superhero_Male_FullBody.gltf": {
+      "bytes": 24267,
+      "sha256": "15144c3a92bd41fac9af770d57132c530a0684384dc1984b95b2130afe2f6ddd"
+    },
+    "ubc/models/tex1k/T_Eye_Brown.png": {
+      "bytes": 36087,
+      "sha256": "31e18cfa97dd0f9fd9df335f3e400bdf436877aff50f7add7f077debfe84822a"
+    },
+    "ubc/models/tex1k/T_Superhero_Female_Dark_BaseColor.jpg": {
+      "bytes": 57922,
+      "sha256": "f595a52d5d6abd90d44489508a9c26507e154d4f3ed3a1563f02b37d440c9234"
+    },
+    "ubc/models/tex1k/T_Superhero_Female_Normal.jpg": {
+      "bytes": 106682,
+      "sha256": "5b40df63772607a7d672e3a949aac09668c2004703eb1339ed3718731fdc8482"
+    },
+    "ubc/models/tex1k/T_Superhero_Female_Roughness.jpg": {
+      "bytes": 146502,
+      "sha256": "a4efdf1a448348798398cdcf7871ead47960462ce9bc39585d58943db5b2220b"
+    },
+    "ubc/models/tex1k/T_Superhero_Male_Dark.jpg": {
+      "bytes": 59051,
+      "sha256": "64f65956f3f0b754763614dd19458097c4e90cf6c23ca4e51b6bb131ce7535cf"
+    },
+    "ubc/models/tex1k/T_Superhero_Male_Normal.jpg": {
+      "bytes": 132061,
+      "sha256": "263342cbe16cb1d16ca89e141b088745ca0f242672cb95f6172a44c6d883721f"
+    },
+    "ubc/models/tex1k/T_Superhero_Male_Roughness.jpg": {
+      "bytes": 137613,
+      "sha256": "93bd6e0191575958ce24b1ea5d389dae4a3706c8f6120c3bc1ba8694e2f81657"
+    }
+  }
+}

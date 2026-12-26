@@ -1,0 +1,504 @@
+{
+  "result": "pass",
+  "summary": {
+    "character": "展0056",
+    "movie_fps": {
+      "solo": 10,
+      "weapons_light": 9,
+      "wilds": 10,
+      "weapons_heavy": 9
+    },
+    "movie_size": "960x540",
+    "runs": {
+      "solo": {
+        "notes": {
+          "avg_fps": 10.0,
+          "combo_actions": [
+            "attack_combo_a",
+            "attack_combo_a",
+            "attack_combo_a",
+            "attack_combo_b",
+            "attack_combo_a",
+            "attack_combo_b",
+            "attack_combo_c",
+            "attack_combo_a",
+            "attack_combo_a",
+            "attack_combo_a",
+            "attack_combo_a",
+            "attack_combo_a",
+            "attack_combo_a",
+            "attack_combo_a",
+            "attack_combo_a",
+            "attack_combo_a",
+            "attack_combo_a",
+            "attack_combo_b",
+            "attack_combo_c",
+            "attack_combo_a"
+          ],
+          "combo_swings": [
+            {
+              "aim_x": 0.707106572570247,
+              "aim_z": -0.707106989802786,
+              "tick": 931
+            },
+            {
+              "aim_x": 0.707106572570247,
+              "aim_z": -0.707106989802786,
+              "tick": 957
+            },
+            {
+              "aim_x": 0.707106572570247,
+              "aim_z": -0.707106989802786,
+              "tick": 985
+            },
+            {
+              "aim_x": 0.707106572570247,
+              "aim_z": -0.707106989802786,
+              "tick": 1012
+            }
+          ],
+          "directions": [
+            {
+              "aim_x": 0.999999999999999,
+              "aim_z": -4.47484538312892e-08,
+              "dir": [
+                1.0,
+                0.0
+              ],
+              "swing": true
+            },
+            {
+              "aim_x": 0.707106751384223,
+              "aim_z": 0.707106810988871,
+              "dir": [
+                1.0,
+                1.0
+              ],
+              "swing": true
+            },
+            {
+              "aim_x": 4.47484538312892e-08,
+              "aim_z": 0.999999999999999,
+              "dir": [
+                0.0,
+                1.0
+              ],
+              "swing": true
+            },
+            {
+              "aim_x": -0.707106572570247,
+              "aim_z": 0.707106989802786,
+              "dir": [
+                -1.0,
+                1.0
+              ],
+              "swing": true
+            },
+            {
+              "aim_x": -0.999999999999999,
+              "aim_z": 4.47484538312892e-08,
+              "dir": [
+                -1.0,
+                0.0
+              ],
+              "swing": true
+            },
+            {
+              "aim_x": -0.707106751384223,
+              "aim_z": -0.707106810988871,
+              "dir": [
+                -1.0,
+                -1.0
+              ],
+              "swing": true
+            },
+            {
+              "aim_x": -4.47484538312892e-08,
+              "aim_z": -0.999999999999999,
+              "dir": [
+                0.0,
+                -1.0
+              ],
+              "swing": true
+            },
+            {
+              "aim_x": 0.707106572570247,
+              "aim_z": -0.707106989802786,
+              "dir": [
+                1.0,
+                -1.0
+              ],
+              "swing": true
+            }
+          ],
+          "feel": {
+            "afterimages": 0,
+            "hitstop": 0,
+            "impacts": 0,
+            "trails": 12
+          },
+          "frames": 568,
+          "markers": {
+            "combo_end": 567,
+            "combo_start": 509,
+            "directions_end": 363,
+            "directions_start": 226,
+            "portal_end": 173,
+            "portal_start": 45,
+            "solo_start": 38,
+            "vfx_off_end": 506,
+            "vfx_off_start": 365
+          },
+          "peak_draw_calls": 1056,
+          "weapon_asset": "asset.moss_iron_spear"
+        },
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "movie": {
+          "file": "/data/nlp/ligen/mini-legend/build/warrior-showcase/frames/solo/movie.avi",
+          "frames": 571,
+          "width": 960,
+          "height": 540,
+          "wall_s": 53.13,
+          "recorded_s": 52.0,
+          "wall_fps": 10.98,
+          "fixed_fps": 10,
+          "movie_s": 57.1,
+          "real_time_ratio": 1.098
+        }
+      },
+      "weapons_light": {
+        "notes": {
+          "avg_fps": 9.0,
+          "combo_actions": [
+            "attack_combo_a",
+            "attack_combo_b",
+            "attack_combo_c",
+            "attack_combo_a"
+          ],
+          "combo_swings": [
+            {
+              "aim_x": 1.0,
+              "aim_z": 0.0,
+              "tick": 110
+            },
+            {
+              "aim_x": 1.0,
+              "aim_z": 0.0,
+              "tick": 136
+            },
+            {
+              "aim_x": 1.0,
+              "aim_z": 0.0,
+              "tick": 162
+            },
+            {
+              "aim_x": 1.0,
+              "aim_z": 0.0,
+              "tick": 188
+            }
+          ],
+          "feel": {
+            "hitstop": 0,
+            "trails": 4
+          },
+          "frames": 129,
+          "markers": {
+            "combo_end": 96,
+            "combo_start": 38,
+            "skill_end": 128,
+            "skill_start": 100,
+            "weapons_start": 29
+          },
+          "peak_draw_calls": 985,
+          "skill_flame_wheel": true,
+          "skill_half_moon": true,
+          "weapon_asset": "asset.lost_moonspine"
+        },
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "movie": {
+          "file": "/data/nlp/ligen/mini-legend/build/warrior-showcase/frames/weapons_light/movie.avi",
+          "frames": 132,
+          "width": 960,
+          "height": 540,
+          "wall_s": 14.93,
+          "recorded_s": 14.0,
+          "wall_fps": 9.43,
+          "fixed_fps": 9,
+          "movie_s": 14.67,
+          "real_time_ratio": 1.048
+        }
+      },
+      "wilds": {
+        "notes": {
+          "avg_fps": 10.0,
+          "feel": {
+            "afterimages": 3,
+            "combo_actions": [
+              "attack_combo_a",
+              "attack_combo_a",
+              "attack_combo_a",
+              "attack_combo_a",
+              "attack_combo_a"
+            ],
+            "hitstop": 14,
+            "impacts": 8,
+            "skill_actions": [
+              "skill_half_moon",
+              "skill_flame_wheel",
+              "skill_sky_cleave",
+              "skill_pierce_thrust",
+              "skill_half_moon"
+            ],
+            "trails": 10
+          },
+          "frames": 297,
+          "group": {
+            "hits": 8,
+            "skills": [
+              "skill.half_moon",
+              "skill.flame_wheel",
+              "skill.sky_cleave",
+              "skill.pierce_thrust",
+              "skill.half_moon"
+            ],
+            "swings": 5
+          },
+          "markers": {
+            "group_end": 214,
+            "group_start": 90,
+            "pack_start": 33,
+            "return_end": 297,
+            "return_start": 215
+          },
+          "pack_walk": "stopped",
+          "peak_draw_calls": 983,
+          "return_walk": "stopped",
+          "weapon_asset": "asset.lost_moonspine"
+        },
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "movie": {
+          "file": "/data/nlp/ligen/mini-legend/build/warrior-showcase/frames/wilds/movie.avi",
+          "frames": 300,
+          "width": 960,
+          "height": 540,
+          "wall_s": 30.96,
+          "recorded_s": 30.0,
+          "wall_fps": 10.0,
+          "fixed_fps": 10,
+          "movie_s": 30.0,
+          "real_time_ratio": 1.0
+        }
+      },
+      "weapons_heavy": {
+        "notes": {
+          "avg_fps": 9.0,
+          "combo_actions": [
+            "attack_combo_a",
+            "attack_combo_b",
+            "attack_combo_c",
+            "attack_combo_a"
+          ],
+          "combo_swings": [
+            {
+              "aim_x": 1.0,
+              "aim_z": 0.0,
+              "tick": 107
+            },
+            {
+              "aim_x": 1.0,
+              "aim_z": 0.0,
+              "tick": 134
+            },
+            {
+              "aim_x": 1.0,
+              "aim_z": 0.0,
+              "tick": 159
+            },
+            {
+              "aim_x": 1.0,
+              "aim_z": 0.0,
+              "tick": 185
+            }
+          ],
+          "feel": {
+            "hitstop": 0,
+            "trails": 4
+          },
+          "frames": 127,
+          "markers": {
+            "combo_end": 96,
+            "combo_start": 36,
+            "skill_end": 126,
+            "skill_start": 100,
+            "weapons_start": 28
+          },
+          "peak_draw_calls": 983,
+          "skill_flame_wheel": true,
+          "skill_half_moon": true,
+          "weapon_asset": "asset.glacier_greatsword"
+        },
+        "renderer": {
+          "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+          "driver": "opengl3",
+          "method": "gl_compatibility",
+          "viewport": [
+            960.0,
+            540.0
+          ]
+        },
+        "movie": {
+          "file": "/data/nlp/ligen/mini-legend/build/warrior-showcase/frames/weapons_heavy/movie.avi",
+          "frames": 130,
+          "width": 960,
+          "height": 540,
+          "wall_s": 14.99,
+          "recorded_s": 14.0,
+          "wall_fps": 9.29,
+          "fixed_fps": 9,
+          "movie_s": 14.44,
+          "real_time_ratio": 1.032
+        }
+      }
+    },
+    "clips": {
+      "solo": {
+        "frame_offset": 0,
+        "clips": [
+          {
+            "file": "solo_portal_travel.mp4",
+            "bytes": 2503045,
+            "frames": 128,
+            "fps": 10,
+            "start": 45,
+            "name": "solo_portal_travel"
+          },
+          {
+            "file": "solo_directions_vfx_on.mp4",
+            "bytes": 1860796,
+            "frames": 137,
+            "fps": 10,
+            "start": 226,
+            "name": "solo_directions_vfx_on"
+          },
+          {
+            "file": "solo_directions_vfx_off.mp4",
+            "bytes": 1864249,
+            "frames": 141,
+            "fps": 10,
+            "start": 365,
+            "name": "solo_directions_vfx_off"
+          },
+          {
+            "file": "solo_combo_continuous.mp4",
+            "bytes": 482879,
+            "frames": 58,
+            "fps": 10,
+            "start": 509,
+            "name": "solo_combo_continuous"
+          }
+        ]
+      },
+      "weapons_light": {
+        "frame_offset": 0,
+        "clips": [
+          {
+            "file": "weapons_light_combo.mp4",
+            "bytes": 537564,
+            "frames": 58,
+            "fps": 9,
+            "start": 38,
+            "name": "weapons_light_combo"
+          },
+          {
+            "file": "weapons_light_skills.mp4",
+            "bytes": 314492,
+            "frames": 28,
+            "fps": 9,
+            "start": 100,
+            "name": "weapons_light_skills"
+          }
+        ]
+      },
+      "wilds": {
+        "frame_offset": 0,
+        "clips": [
+          {
+            "file": "wilds_pack_approach.mp4",
+            "bytes": 1079123,
+            "frames": 57,
+            "fps": 10,
+            "start": 33,
+            "name": "wilds_pack_approach"
+          },
+          {
+            "file": "wilds_group_combat.mp4",
+            "bytes": 2725429,
+            "frames": 124,
+            "fps": 10,
+            "start": 90,
+            "name": "wilds_group_combat"
+          },
+          {
+            "file": "wilds_return_to_yard.mp4",
+            "bytes": 1978195,
+            "frames": 82,
+            "fps": 10,
+            "start": 215,
+            "name": "wilds_return_to_yard"
+          }
+        ]
+      },
+      "weapons_heavy": {
+        "frame_offset": 0,
+        "clips": [
+          {
+            "file": "weapons_heavy_combo.mp4",
+            "bytes": 555413,
+            "frames": 60,
+            "fps": 9,
+            "start": 36,
+            "name": "weapons_heavy_combo"
+          },
+          {
+            "file": "weapons_heavy_skills.mp4",
+            "bytes": 303670,
+            "frames": 26,
+            "fps": 9,
+            "start": 100,
+            "name": "weapons_heavy_skills"
+          }
+        ]
+      }
+    },
+    "timings_s": {
+      "solo_s": 53.13,
+      "weapons_light_s": 14.93,
+      "wilds_s": 30.96,
+      "weapons_heavy_s": 14.99
+    }
+  }
+}

@@ -129,6 +129,9 @@ var _debug_events: Array[Dictionary] = []
 var _visibility_timer := 0.0
 var _crowd_count := 0
 var _far_lod_active := false
+# When false all attack VFX (trails, slashes, sparks, flashes, skill quads and
+# afterimages) are skipped; animation, hit-stop, camera kick and audio remain.
+var vfx_enabled := true
 
 
 func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary,
@@ -1345,6 +1348,54 @@ func _make_plane_mesh() -> QuadMesh:
 # only by confirmed server events / snapshot timing.
 # ---------------------------------------------------------------------------
 
+func set_combat_vfx_enabled(enabled: bool) -> void:
+	vfx_enabled = enabled
+	if not enabled:
+		_clear_feel_fx()
+		for entry in _skill_fx:
+			if is_instance_valid(entry["node"]):
+				entry["node"].queue_free()
+		_skill_fx.clear()
+		for entry in _slashes:
+			if is_instance_valid(entry["node"]):
+				entry["node"].queue_free()
+		_slashes.clear()
+		for entry in _rings:
+			if is_instance_valid(entry["node"]):
+				entry["node"].queue_free()
+		_rings.clear()
+		for player: Variant in players.values():
+			if player is Dictionary and (player as Dictionary).get("actor") != null:
+				var actor: Variant = (player as Dictionary)["actor"]
+				if actor != null and is_instance_valid(actor) and actor.has_method("clear_blade_trail"):
+					actor.clear_blade_trail()
+
+
+func actor_action_length(entry: Dictionary, fallback: float) -> float:
+	var actor: Variant = entry.get("actor")
+	if actor != null and is_instance_valid(actor) and actor.has_method("action_length"):
+		return float(actor.action_length(String(actor.get("current_action"))))
+	return fallback
+
+
+# Sampled blade trail for a player action. Falls back to the parameterized
+# trail only if the actor has no weapon or trail node.
+func _player_blade_trail(entry: Dictionary, colors: Array, duration: float, intensity: float,
+		life: float, log_delay: float, start_delay := 0.0) -> bool:
+	var delays: Array = feel_stats["trail_delays"]
+	delays.append(snappedf(log_delay, 0.01))
+	if delays.size() > 32:
+		delays.pop_front()
+	if not vfx_enabled:
+		return true
+	var actor: Variant = entry.get("actor")
+	if actor != null and is_instance_valid(actor) and actor.has_method("begin_blade_trail"):
+		if bool(actor.begin_blade_trail(colors, duration, intensity, life, start_delay)):
+			feel_stats["trails"] = int(feel_stats["trails"]) + 1
+			return true
+	return false
+
+
 func _trail_mesh(kind: String, half_angle_rad: float) -> ArrayMesh:
 	var key := "%s_%d" % [kind, roundi(rad_to_deg(half_angle_rad) * 2.0)]
 	if _trail_meshes.has(key):
@@ -1442,6 +1493,8 @@ func _evict_oldest_fx(entries: Array[Dictionary], cap: int) -> void:
 
 
 func _launch_trail(params: Dictionary) -> void:
+	if not vfx_enabled:
+		return
 	var kind := String(params.get("kind", "arc"))
 	var dir: Vector2 = params.get("dir", Vector2(1, 0))
 	if dir.length_squared() < 0.0001:
@@ -1493,7 +1546,7 @@ func _launch_trail(params: Dictionary) -> void:
 
 
 func _spawn_afterimage(source: String, tint: Color, life := 0.30, offset_world := Vector3.ZERO) -> void:
-	if low or not players.has(source):
+	if not vfx_enabled or low or not players.has(source):
 		return
 	if _fx_crowded() and source != self_id:
 		return
@@ -1520,7 +1573,7 @@ func _spawn_afterimage(source: String, tint: Color, life := 0.30, offset_world :
 
 func _spawn_impact_flash(point: Vector3, colors: Array, size := 0.85, life := 0.22,
 		intensity := 1.0, seed_value := 0.0) -> void:
-	if _impact_mesh == null:
+	if not vfx_enabled or _impact_mesh == null:
 		return
 	var node := MeshInstance3D.new()
 	node.mesh = _impact_mesh
@@ -2039,7 +2092,7 @@ func _animate_drops(delta: float) -> void:
 
 func _spawn_ring(world_pos: Vector3, tint: Color, start_scale: float, end_scale: float,
 		life: float, with_pulse := true, fill := 0.0) -> void:
-	if _ring_mesh == null:
+	if not vfx_enabled or _ring_mesh == null:
 		return
 	var material := ShaderMaterial.new()
 	material.shader = RING_SHADER
@@ -2785,16 +2838,31 @@ func _on_skill_swing(source: String, target: String, point: Vector3, aim: Vector
 	if not trail_kind.is_empty():
 		var geo: Dictionary = FEEL.SKILL_TRAIL_GEOMETRY.get(skill_id, {})
 		var trail_delay := 0.0 if effect == "imbue" else delay * float(feel.get("delay", 0.72))
-		_schedule_trail({
-			"kind": trail_kind, "origin": origin, "dir": dir,
-			"half_angle": float(geo.get("half_angle", 1.1)),
-			"range": float(geo.get("range", 2.0)),
-			"width": float(geo.get("width", 0.5)),
-			"life": float(geo.get("life", 0.36)),
-			"tilt": float(geo.get("tilt", 0.2)),
-			"flip": 0.0, "colors": _skill_trail_colors(skill_id),
-			"intensity": 1.08, "delay": trail_delay, "height": 1.10,
-		})
+		var skill_trail_colors := _skill_trail_colors(skill_id)
+		var skill_trail_life := clampf(float(geo.get("life", 0.36)) * 0.6, 0.18, 0.24)
+		var skill_start := maxf(0.0, delay - 0.085)
+		var skill_span := 0.19
+		if skill_id == "skill.flame_wheel":
+			skill_start = 0.06
+			skill_span = 0.78
+		elif effect == "imbue":
+			skill_start = 0.0
+			skill_span = 0.46
+		var trailed := false
+		if players.has(source):
+			trailed = _player_blade_trail(players[source], skill_trail_colors, skill_span,
+				1.12, skill_trail_life, trail_delay, skill_start)
+		if not trailed:
+			_schedule_trail({
+				"kind": trail_kind, "origin": origin, "dir": dir,
+				"half_angle": float(geo.get("half_angle", 1.1)),
+				"range": float(geo.get("range", 2.0)),
+				"width": float(geo.get("width", 0.5)),
+				"life": float(geo.get("life", 0.36)),
+				"tilt": float(geo.get("tilt", 0.2)),
+				"flip": 0.0, "colors": skill_trail_colors,
+				"intensity": 1.08, "delay": trail_delay, "height": 1.10,
+			})
 	if effect == "dash":
 		# The rush lane is laid down at cast start while the server advances the
 		# dash; the burst and hit feedback follow at impact.
@@ -3031,7 +3099,7 @@ func _on_stun_event(source: String, target: String, _point: Vector3, _skill_id: 
 
 func _spawn_skill_quad(mode: int, style: int, center: Vector3, dir: Vector2, half_w: float, half_len: float,
 		params: Dictionary, life: float, delay: float, visual: Dictionary) -> void:
-	if _skill_fx_mesh == null:
+	if not vfx_enabled or _skill_fx_mesh == null:
 		return
 	var node := MeshInstance3D.new()
 	node.mesh = _skill_fx_mesh
@@ -3335,20 +3403,27 @@ func _on_swing(source: String, target: String, _point: Vector3, aim: Vector2) ->
 	var finisher := FEEL.combo_is_finisher(step)
 	var colors := [weapon.get("tint_a", Color("#ffb066")), weapon.get("tint_b", Color("#fff2cc")),
 		weapon.get("accent", Color("#b8451c"))]
-	var slash_scale := 1.72 + float(weapon.get("trail_range", 1.95)) * 0.16 + (0.28 if finisher else 0.0)
-	_spawn_slash(Vector3(display.x, 0.0, display.z), dir, slash_scale, colors)
 	var impact_delay := float(combat_def.get("player", {}).get("impact_ticks", 4)) * 0.05
-	_schedule_trail({
-		"kind": "arc", "origin": Vector3(display.x, 0.0, display.z), "dir": dir,
-		"half_angle": float(weapon.get("trail_half_angle", 1.16)) * (1.05 if finisher else 1.0),
-		"range": float(weapon.get("trail_range", 1.95)) * (1.14 if finisher else 1.0),
-		"width": float(weapon.get("trail_width", 0.52)) * (1.12 if finisher else 1.0),
-		"life": float(weapon.get("trail_life", 0.26)) + (0.06 if finisher else 0.0),
-		"tilt": float(weapon.get("trail_tilt", 0.22)) * (1.0 if posmod(step, 2) == 0 else -1.0),
-		"flip": 0.0 if posmod(step, 2) == 0 else 1.0,
-		"colors": colors, "intensity": 1.15 if finisher else 1.0,
-		"delay": maxf(0.0, impact_delay - 0.16), "height": 1.08,
-	})
+	# The ribbon is sampled from the real blade path; the swing window runs
+	# from wind-up through follow-through so it peaks exactly at contact.
+	var action_len := actor_action_length(entry, 0.9)
+	var trail_start := maxf(0.0, impact_delay - 0.08)
+	var trail_duration := maxf(0.12, minf(action_len - trail_start, impact_delay - trail_start + 0.16))
+	var trail_life := minf(0.26, float(weapon.get("trail_life", 0.24)) * 0.85 + (0.03 if finisher else 0.0))
+	var trailed := _player_blade_trail(entry, colors, trail_duration,
+		1.18 if finisher else 1.0, trail_life, maxf(0.0, impact_delay - 0.16), trail_start)
+	if not trailed:
+		_schedule_trail({
+			"kind": "arc", "origin": Vector3(display.x, 0.0, display.z), "dir": dir,
+			"half_angle": float(weapon.get("trail_half_angle", 1.16)) * (1.05 if finisher else 1.0),
+			"range": float(weapon.get("trail_range", 1.95)) * (1.14 if finisher else 1.0),
+			"width": float(weapon.get("trail_width", 0.52)) * (1.12 if finisher else 1.0),
+			"life": float(weapon.get("trail_life", 0.26)) + (0.06 if finisher else 0.0),
+			"tilt": float(weapon.get("trail_tilt", 0.22)) * (1.0 if posmod(step, 2) == 0 else -1.0),
+			"flip": 0.0 if posmod(step, 2) == 0 else 1.0,
+			"colors": colors, "intensity": 1.15 if finisher else 1.0,
+			"delay": maxf(0.0, impact_delay - 0.16), "height": 1.08,
+		})
 	var origin := Vector3(display.x, 1.05, display.z)
 	if source == self_id:
 		audio.play("swing")
@@ -3420,6 +3495,10 @@ func _on_hit(source: String, target: String, amount: int, point: Vector3, crit :
 			direction = delta.normalized()
 	if source == self_id:
 		_hitstop_request(float(feedback.hitstop))
+		if players.has(source):
+			var attacker: Variant = players[source].get("actor")
+			if attacker != null and is_instance_valid(attacker) and attacker.has_method("freeze_animation"):
+				attacker.freeze_animation(float(feedback.hitstop))
 		_kick_camera(direction, minf(0.1, float(feedback.shake)), float(feedback.zoom))
 		if finisher:
 			_spawn_afterimage(source, Color("#ffe1a8"), 0.28, Vector3(-direction.x * 0.5, 0.0, -direction.y * 0.5))
@@ -3461,10 +3540,12 @@ func _on_hurt(target: String, amount: int) -> void:
 			audio.play("hurt")
 			if can_flinch:
 				actor.play_oneshot(flinch_action, 1.0, flinch_hold)
+				actor.freeze_animation(0.05)
 		else:
 			actor.kick_recoil(0.85)
 			if can_flinch:
 				actor.play_oneshot(flinch_action, 1.0, flinch_hold)
+				actor.freeze_animation(0.05)
 			audio.play_at("hurt", display + Vector3.UP * height * 0.7, -2.0)
 			feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 		hud.add_float(display + Vector3.UP * (height + 0.5), "-%d" % amount, Color("#ff6f5c"), true)
@@ -3497,6 +3578,8 @@ func _on_respawn(source: String) -> void:
 
 
 func _spawn_slash(position_xz: Vector3, direction: Vector2, scale_value := 1.95, colors: Array = []) -> void:
+	if not vfx_enabled:
+		return
 	var node := MeshInstance3D.new()
 	node.mesh = _slash_mesh
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -3517,6 +3600,8 @@ func _spawn_slash(position_xz: Vector3, direction: Vector2, scale_value := 1.95,
 
 
 func _spawn_sparks(point: Vector3) -> void:
+	if not vfx_enabled:
+		return
 	var spawned := 0
 	var limit := 4 if _fx_crowded() else 7
 	for entry in _sparks:

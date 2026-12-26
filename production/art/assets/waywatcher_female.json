@@ -2,33 +2,59 @@
   "id": "asset.waywatcher_female",
   "display_name": "守月人",
   "category": "character",
-  "version": 1,
+  "version": 2,
   "seed": 331,
-  "purpose": "warrior_female_variant_retargeted_locomotion",
+  "purpose": "warrior_art_animation_rebuild_female",
   "generator": "character",
-  "rights": "Internal original geometry generated from this specification; animation clips retargeted from asset.waywatcher canonical 24-bone rig",
+  "rig_variant": "female",
+  "rights": "Internal original armor, cloth, textures and animation clips built on Quaternius CC0 female base character and animation library; see production/art/external/quaternius/SOURCE.json",
   "units": "m",
   "origin": "feet_between",
   "palette": {
-    "deep": "162029",
-    "indigo": "256675",
-    "ivory": "f0e0cb",
-    "leather": "3a2725",
-    "skin": "c49a80",
-    "steel": "edf5fb",
-    "brass": "d4b06a",
-    "hair": "e8cf9f"
+    "deep": "0e1a22",
+    "cloth_dark": "162a35",
+    "trouser": "1c3140",
+    "sole": "141211",
+    "steel_dark": "374b60",
+    "steel": "6887a4",
+    "steel_light": "b2d0e8",
+    "steel_edge": "f0f8ff",
+    "brass_dark": "6f5028",
+    "brass": "c6a15e",
+    "brass_light": "eed28f",
+    "crimson_dark": "5b1d3e",
+    "crimson": "a1315e",
+    "crimson_light": "d05f88",
+    "ivory": "eee2ce",
+    "leather_dark": "271d1b",
+    "leather": "4b3832",
+    "leather_light": "72584a",
+    "teal_dark": "1b4652",
+    "teal": "2b7686",
+    "teal_light": "55a3ad",
+    "skin": "d3a789",
+    "ember": "ff8a3c",
+    "ember_hot": "ffd28a"
   },
   "geometry": {
-    "height_m": 1.66,
-    "boot_spread_m": 0.122,
-    "shoulder_half_width_m": 0.22,
-    "cape_top_width_m": 0.28,
-    "cape_bottom_width_m": 0.78,
-    "cape_length_m": 0.58,
-    "grip_height_m": 0.99,
-    "grip_lateral_m": 0.332,
-    "grip_forward_m": 0.195
+    "height_m": 2.03
+  },
+  "silhouette": {
+    "torso_mul": 0.92,
+    "waist_mul": 0.8,
+    "hip_mul": 0.98,
+    "shoulder_mul": 0.92,
+    "pauldron_mul": 0.86,
+    "cape_mul": 0.96,
+    "helm_style": "valkyrie",
+    "cape_length_mul": 0.94
+  },
+  "source": {
+    "external_root": "production/art/external/quaternius",
+    "manifest": "production/art/external/quaternius/SOURCE.json",
+    "base_gltf": "ubc/models/char/Superhero_Female_FullBody.gltf",
+    "base_bin": "ubc/models/char/Superhero_Female_FullBody.bin",
+    "animations": "ual/anims.glb"
   },
   "sockets": [
     "weapon_r",
@@ -37,7 +63,7 @@
   ],
   "animations": {
     "idle": {
-      "frames": 30,
+      "frames": 75,
       "loop": true
     },
     "combat_idle": {
@@ -57,7 +83,7 @@
       "loop": false
     },
     "attack": {
-      "frames": 24,
+      "frames": 27,
       "loop": false
     },
     "attack_combo_a": {
@@ -85,7 +111,7 @@
       "loop": false
     },
     "death": {
-      "frames": 30,
+      "frames": 72,
       "loop": false
     },
     "revive": {
@@ -93,7 +119,7 @@
       "loop": false
     },
     "interact": {
-      "frames": 24,
+      "frames": 60,
       "loop": false
     },
     "skill_flame_wheel": {
@@ -137,22 +163,25 @@
       "loop": false
     }
   },
+  "attack_reference": {
+    "frames": 6,
+    "frame_time_ms": 85,
+    "impact_frame": 3,
+    "impact_ms": 255,
+    "total_ms": 510,
+    "client_impact_ticks": 4,
+    "client_tick_ms": 50
+  },
   "budget": {
-    "triangles": 4000,
-    "materials": 2,
-    "bones": 40,
-    "bytes": 1048576,
+    "triangles": 30000,
+    "materials": 3,
+    "bones": 80,
+    "bytes": 7200000,
     "texture_max_px": 256,
-    "lod1_max_ratio": 0.7
+    "lod1_max_ratio": 0.58
   },
   "lod": {
-    "decimate_ratio": 0.65
-  },
-  "silhouette": {
-    "torso_mul": 0.86,
-    "hip_mul": 0.99,
-    "pauldron_mul": 0.84
-  },
-  "rig_variant": "female",
-  "retarget_source": "asset.waywatcher"
+    "decimate_ratio": 0.42,
+    "lod0_decimate_ratio": 0.36
+  }
 }

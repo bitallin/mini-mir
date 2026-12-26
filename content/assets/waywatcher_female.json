@@ -3,7 +3,7 @@
   "id": "asset.waywatcher_female",
   "display_name": "守月人",
   "category": "character",
-  "version": 1,
+  "version": 2,
   "generator": "production/generators/character.py",
   "source": "production/art/assets/waywatcher_female.json",
   "model": "waywatcher_female.glb",
@@ -12,16 +12,20 @@
   "units": "m",
   "provenance": {
     "author": "Mini Legend",
-    "license": "internal-original",
+    "license": "CC0-1.0 (Quaternius base/UAL) + internal-original",
     "usage": "Mini Legend runtime, previews and production review",
-    "restrictions": "Generated from the checked-in specification; no external art, textures or third-party models",
-    "external_sources": []
+    "restrictions": "Base body, 65-bone rig and locomotion clips from Quaternius Universal Base Characters / Animation Library (CC0-1.0, production/art/external/quaternius/SOURCE.json); armor, textures and combat clips are Mini Legend originals; attack timing references Legend of Mir 2 without copying assets",
+    "external_sources": [
+      "quaternius.ubc.standard",
+      "quaternius.ual.standard",
+      "legend-of-mir-2-acthit (timing reference only)"
+    ]
   },
   "review": {
     "status": "pending",
     "reviewer": null,
     "date": null,
-    "notes": "2026-12-24 守月人（女性战士）：与守门人共用 24 骨骼/挂点/装备外显；独立轮廓、青蓝配色与束发；25 条动作由 canonical rig 重定向生成；美术评审待签收"
+    "notes": "2026-12-25 重构：Quaternius CC0 65 骨骼基底 + 12 根武器/披风/战袍/护裙/羽饰骨骼（共 77），3 材质 / 6 张 256² 贴图，6,779/6,853 三角面（LOD0 0.36 减面）+ 0.42 LOD1（2,823/2,851），25 条 30fps 动作（三连击 f6 命中、10 主动技能命中帧对齐 impact_ticks、8 方向可读），采样刀刃拖尾、骨骼挂载装备；美术评审待签收"
   },
   "preview": "docs/reports/phase-2/assets/weapon-tiers.png",
   "import": {

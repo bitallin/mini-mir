@@ -276,6 +276,41 @@
             "minimum": 0.05,
             "maximum": 10.0
           }
+        },
+        "loop_actions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "attack_reference": {
+          "type": "object"
+        },
+        "external_sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "license"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "license": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source": {
+                "type": "string"
+              },
+              "use": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },

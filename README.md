@@ -25,6 +25,8 @@ Phase 0 已验收，Phase 1 已验证双人联机移动和重连。Phase 2 工�
 
 **游戏镜头与多人战斗视图于 2026-12-25 完成（规划内工程）**：固定高斜俯视升级为正交 35°/56°、常态 12.6 m/拥挤 14.0 m/缩放 10.4–14.0 m（主角屏占比 7.37%/6.63%），21 张地图数据驱动并校验；落地分层遮挡（局部视线走廊 Bayer 抖动消隐）、优先级/距离档位/避让世界标签、≥28 单位自动紧凑 HUD、投影像素 LOD/阴影/VFX 预算与 20 m AOI 快照压缩（64 会话容量下行 p95 19.22 KiB/s、Tick p95 9.15 ms）；同场景 5 预设、16:9/19.5:9/20:9、遮挡前后、50 单位群怪/技能暴击、100 单位团战/低档与真实双客户端 BOSS/PvP 及 21 图旅行 e2e 均通过，详见[镜头设计](docs/design/CAMERA_SYSTEM.md)与[验收报告](docs/reports/CAMERA_SYSTEM.md)。
 
+**战士角色美术与近战战斗动画系统重构于 2026-12-25 完成（规划内工程）**：正式男/女战士升级为 Quaternius CC0 65 骨骼基底 + 原创程序化暗钢/鎏金/余烬铠甲（男 2.031 m/女 2.029 m 三银月翼饰与长辫）与 77 骨骼（含武器/披风/战袍/护裙/羽饰挂点），25 条 30 fps 动作（三连击竖劈、10 技能命中帧对齐 `impact_ticks`、自研快速受击与死亡/复活/受击/击倒），3 材质 6 张 256² 贴图与 LOD0 0.36/LOD1 0.42 减面（6,779/6,853 与 2,823/2,851 三角面，单 GLB 2.81 MB），来源/授权/哈希留存 `production/art/external/quaternius/SOURCE.json`；新增按武器真实变换采样的刃轨迹拖尾（`combat_blade_trail.gd`）、关闭全部攻击 VFX 的验收开关、命中 `hitstop` 动画定格与受击 0.05 s 定格、旧装备按骨骼规则/左右分割挂载；新增 `tools/warrior/showcase.py` 在真实 PostgreSQL 16 + Go + Godot 上录制 8 方向 VFX 开/关、连续连击、三武器与野外群战 11 段 960×540 视频并抽帧评审；主流程 `tools/warrior/check.py` PASS 139.9 s（初始 123.3 s、llvmpipe 13.0 FPS，P50/P95 74.19/107.61 ms、峰值 652 calls/155,084 图元）。详见[重构验收报告](docs/reports/WARRIOR_REBUILD.md)、[战士设计 8.6](docs/design/features/warrior/design.md)与 [ADR-021](docs/decisions/README.md)。
+
 [布局基准](docs/reports/phase-2/nightfall/hud.png) · [三职业实战](docs/reports/phase-2/unified/frost.png) · [美术规范](docs/design/ART_DIRECTION.md)
 
 ## 本地运行

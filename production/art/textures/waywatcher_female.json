@@ -3,8 +3,8 @@
   "asset": "asset.waywatcher_female",
   "textures": [
     {
-      "name": "waywatcher_female_cloth_albedo.png",
-      "material": "WaywatcherCloth",
+      "name": "waywatcher_female_body_albedo.png",
+      "material": "WaywatcherBody",
       "map": "albedo",
       "width": 256,
       "height": 256,
@@ -12,13 +12,13 @@
       "channels": "RGB",
       "pattern": {
         "type": "cloth",
-        "seed": 331,
-        "strength": 1.0
+        "seed": 823,
+        "strength": 0.95
       }
     },
     {
-      "name": "waywatcher_female_cloth_orm.png",
-      "material": "WaywatcherCloth",
+      "name": "waywatcher_female_body_orm.png",
+      "material": "WaywatcherBody",
       "map": "orm",
       "width": 256,
       "height": 256,
@@ -26,18 +26,18 @@
       "channels": "RGB",
       "pattern": {
         "type": "orm",
-        "seed": 331,
+        "seed": 826,
         "roughness": [
-          0.74,
-          0.9
+          0.55,
+          0.78
         ],
         "metallic": [
           0.0,
           0.0
         ],
         "occlusion": [
-          0.88,
-          1.0
+          0.74,
+          0.97
         ]
       }
     },
@@ -51,8 +51,8 @@
       "channels": "RGB",
       "pattern": {
         "type": "metal",
-        "seed": 333,
-        "strength": 1.0
+        "seed": 834,
+        "strength": 1.25
       }
     },
     {
@@ -65,17 +65,56 @@
       "channels": "RGB",
       "pattern": {
         "type": "orm",
-        "seed": 333,
+        "seed": 837,
         "roughness": [
-          0.34,
-          0.52
+          0.26,
+          0.46
         ],
         "metallic": [
-          0.26,
-          0.4
+          0.36,
+          0.58
         ],
         "occlusion": [
-          0.86,
+          0.8,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "waywatcher_female_ember_albedo.png",
+      "material": "WaywatcherEmber",
+      "map": "albedo",
+      "width": 256,
+      "height": 256,
+      "color_space": "srgb",
+      "channels": "RGB",
+      "pattern": {
+        "type": "crystal",
+        "seed": 860,
+        "strength": 0.85
+      }
+    },
+    {
+      "name": "waywatcher_female_ember_orm.png",
+      "material": "WaywatcherEmber",
+      "map": "orm",
+      "width": 256,
+      "height": 256,
+      "color_space": "linear",
+      "channels": "RGB",
+      "pattern": {
+        "type": "orm",
+        "seed": 863,
+        "roughness": [
+          0.24,
+          0.42
+        ],
+        "metallic": [
+          0.0,
+          0.18
+        ],
+        "occlusion": [
+          0.82,
           1.0
         ]
       }

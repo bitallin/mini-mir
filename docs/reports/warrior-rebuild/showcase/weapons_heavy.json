@@ -1,0 +1,61 @@
+{
+  "errors": [],
+  "notes": {
+    "avg_fps": 9.0,
+    "combo_actions": [
+      "attack_combo_a",
+      "attack_combo_b",
+      "attack_combo_c",
+      "attack_combo_a"
+    ],
+    "combo_swings": [
+      {
+        "aim_x": 1.0,
+        "aim_z": 0.0,
+        "tick": 107
+      },
+      {
+        "aim_x": 1.0,
+        "aim_z": 0.0,
+        "tick": 134
+      },
+      {
+        "aim_x": 1.0,
+        "aim_z": 0.0,
+        "tick": 159
+      },
+      {
+        "aim_x": 1.0,
+        "aim_z": 0.0,
+        "tick": 185
+      }
+    ],
+    "feel": {
+      "hitstop": 0,
+      "trails": 4
+    },
+    "frames": 127,
+    "markers": {
+      "combo_end": 96,
+      "combo_start": 36,
+      "skill_end": 126,
+      "skill_start": 100,
+      "weapons_start": 28
+    },
+    "peak_draw_calls": 983,
+    "skill_flame_wheel": true,
+    "skill_half_moon": true,
+    "weapon_asset": "asset.glacier_greatsword"
+  },
+  "phase": "weapons",
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass"
+}

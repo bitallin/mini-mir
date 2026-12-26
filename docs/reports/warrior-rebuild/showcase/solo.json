@@ -1,0 +1,155 @@
+{
+  "errors": [],
+  "notes": {
+    "avg_fps": 10.0,
+    "combo_actions": [
+      "attack_combo_a",
+      "attack_combo_a",
+      "attack_combo_a",
+      "attack_combo_b",
+      "attack_combo_a",
+      "attack_combo_b",
+      "attack_combo_c",
+      "attack_combo_a",
+      "attack_combo_a",
+      "attack_combo_a",
+      "attack_combo_a",
+      "attack_combo_a",
+      "attack_combo_a",
+      "attack_combo_a",
+      "attack_combo_a",
+      "attack_combo_a",
+      "attack_combo_a",
+      "attack_combo_b",
+      "attack_combo_c",
+      "attack_combo_a"
+    ],
+    "combo_swings": [
+      {
+        "aim_x": 0.707106572570247,
+        "aim_z": -0.707106989802786,
+        "tick": 931
+      },
+      {
+        "aim_x": 0.707106572570247,
+        "aim_z": -0.707106989802786,
+        "tick": 957
+      },
+      {
+        "aim_x": 0.707106572570247,
+        "aim_z": -0.707106989802786,
+        "tick": 985
+      },
+      {
+        "aim_x": 0.707106572570247,
+        "aim_z": -0.707106989802786,
+        "tick": 1012
+      }
+    ],
+    "directions": [
+      {
+        "aim_x": 0.999999999999999,
+        "aim_z": -0.0000000447484538312892,
+        "dir": [
+          1.0,
+          0.0
+        ],
+        "swing": true
+      },
+      {
+        "aim_x": 0.707106751384223,
+        "aim_z": 0.707106810988871,
+        "dir": [
+          1.0,
+          1.0
+        ],
+        "swing": true
+      },
+      {
+        "aim_x": 0.0000000447484538312892,
+        "aim_z": 0.999999999999999,
+        "dir": [
+          0.0,
+          1.0
+        ],
+        "swing": true
+      },
+      {
+        "aim_x": -0.707106572570247,
+        "aim_z": 0.707106989802786,
+        "dir": [
+          -1.0,
+          1.0
+        ],
+        "swing": true
+      },
+      {
+        "aim_x": -0.999999999999999,
+        "aim_z": 0.0000000447484538312892,
+        "dir": [
+          -1.0,
+          0.0
+        ],
+        "swing": true
+      },
+      {
+        "aim_x": -0.707106751384223,
+        "aim_z": -0.707106810988871,
+        "dir": [
+          -1.0,
+          -1.0
+        ],
+        "swing": true
+      },
+      {
+        "aim_x": -0.0000000447484538312892,
+        "aim_z": -0.999999999999999,
+        "dir": [
+          0.0,
+          -1.0
+        ],
+        "swing": true
+      },
+      {
+        "aim_x": 0.707106572570247,
+        "aim_z": -0.707106989802786,
+        "dir": [
+          1.0,
+          -1.0
+        ],
+        "swing": true
+      }
+    ],
+    "feel": {
+      "afterimages": 0,
+      "hitstop": 0,
+      "impacts": 0,
+      "trails": 12
+    },
+    "frames": 568,
+    "markers": {
+      "combo_end": 567,
+      "combo_start": 509,
+      "directions_end": 363,
+      "directions_start": 226,
+      "portal_end": 173,
+      "portal_start": 45,
+      "solo_start": 38,
+      "vfx_off_end": 506,
+      "vfx_off_start": 365
+    },
+    "peak_draw_calls": 1056,
+    "weapon_asset": "asset.moss_iron_spear"
+  },
+  "phase": "solo",
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass"
+}

@@ -2113,8 +2113,8 @@ func _ensure_preview() -> void:
 	camera.near = 0.05
 	camera.far = 20.0
 	root.add_child(camera)
-	camera.position = Vector3(0.52, 1.08, 3.9)
-	camera.look_at(Vector3(0.0, 0.88, 0.0), Vector3.UP)
+	camera.position = Vector3(0.6, 1.3, 4.65)
+	camera.look_at(Vector3(0.0, 1.04, 0.0), Vector3.UP)
 	camera.current = true
 	var actor := ACTOR.new()
 	actor.name = "PreviewActor"

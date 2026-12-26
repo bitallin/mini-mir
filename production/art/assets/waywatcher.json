@@ -2,32 +2,58 @@
   "id": "asset.waywatcher",
   "display_name": "守门人",
   "category": "character",
-  "version": 1,
+  "version": 2,
   "seed": 241,
-  "purpose": "phase2_3_guard_anchor",
+  "purpose": "warrior_art_animation_rebuild_male",
   "generator": "character",
-  "rights": "Internal original geometry generated from this specification",
+  "rig_variant": "male",
+  "rights": "Internal original armor, cloth, textures and animation clips built on Quaternius CC0 base character and animation library; see production/art/external/quaternius/SOURCE.json",
   "units": "m",
   "origin": "feet_between",
   "palette": {
-    "deep": "171b26",
-    "indigo": "8b1831",
-    "ivory": "eadaba",
-    "leather": "36221e",
-    "skin": "3c3032",
-    "steel": "e5f0ff",
-    "brass": "c89653"
+    "deep": "0f1520",
+    "cloth_dark": "182230",
+    "trouser": "1f2a3a",
+    "sole": "151210",
+    "steel_dark": "3f4d64",
+    "steel": "7487a3",
+    "steel_light": "b3c6df",
+    "steel_edge": "eef5ff",
+    "brass_dark": "7a5424",
+    "brass": "cf9a4a",
+    "brass_light": "f3cf82",
+    "crimson_dark": "6b1220",
+    "crimson": "bc2436",
+    "crimson_light": "e65459",
+    "ivory": "e9dcc2",
+    "leather_dark": "261b17",
+    "leather": "48342a",
+    "leather_light": "6e503c",
+    "skin": "c99a7e",
+    "ember": "ff6a24",
+    "ember_hot": "ffc06a",
+    "teal_dark": "1a4650",
+    "teal": "2a7383"
   },
   "geometry": {
-    "height_m": 1.66,
-    "boot_spread_m": 0.135,
-    "shoulder_half_width_m": 0.24,
-    "cape_top_width_m": 0.3,
-    "cape_bottom_width_m": 0.82,
-    "cape_length_m": 0.62,
-    "grip_height_m": 1.0,
-    "grip_lateral_m": 0.345,
-    "grip_forward_m": 0.2
+    "height_m": 2.03
+  },
+  "silhouette": {
+    "torso_mul": 1.08,
+    "waist_mul": 0.94,
+    "hip_mul": 1.0,
+    "shoulder_mul": 1.08,
+    "pauldron_mul": 1.14,
+    "cape_mul": 1.06,
+    "helm_style": "horned_knight",
+    "cape_length_mul": 0.94
+  },
+  "source": {
+    "external_root": "production/art/external/quaternius",
+    "manifest": "production/art/external/quaternius/SOURCE.json",
+    "base_gltf": "ubc/models/char/Superhero_Male_FullBody.gltf",
+    "base_bin": "ubc/models/char/Superhero_Male_FullBody.bin",
+    "animations": "ual/anims.glb"
   },
   "sockets": [
     "weapon_r",
@@ -36,7 +62,7 @@
   ],
   "animations": {
     "idle": {
-      "frames": 30,
+      "frames": 75,
       "loop": true
     },
     "combat_idle": {
@@ -56,7 +82,7 @@
       "loop": false
     },
     "attack": {
-      "frames": 24,
+      "frames": 27,
       "loop": false
     },
     "attack_combo_a": {
@@ -84,7 +110,7 @@
       "loop": false
     },
     "death": {
-      "frames": 30,
+      "frames": 72,
       "loop": false
     },
     "revive": {
@@ -92,7 +118,7 @@
       "loop": false
     },
     "interact": {
-      "frames": 24,
+      "frames": 60,
       "loop": false
     },
     "skill_flame_wheel": {
@@ -136,15 +162,25 @@
       "loop": false
     }
   },
+  "attack_reference": {
+    "frames": 6,
+    "frame_time_ms": 85,
+    "impact_frame": 3,
+    "impact_ms": 255,
+    "total_ms": 510,
+    "client_impact_ticks": 4,
+    "client_tick_ms": 50
+  },
   "budget": {
-    "triangles": 4000,
-    "materials": 2,
-    "bones": 40,
-    "bytes": 1048576,
+    "triangles": 30000,
+    "materials": 3,
+    "bones": 80,
+    "bytes": 7200000,
     "texture_max_px": 256,
-    "lod1_max_ratio": 0.7
+    "lod1_max_ratio": 0.58
   },
   "lod": {
-    "decimate_ratio": 0.65
+    "decimate_ratio": 0.42,
+    "lod0_decimate_ratio": 0.36
   }
 }

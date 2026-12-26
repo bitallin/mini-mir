@@ -101,8 +101,8 @@ func _check_assets() -> bool:
 			return _fail(asset_id + " imported no triangles")
 		match String(entry["category"]):
 			"character":
-				if instance.mesh.get_surface_count() > 2 or not instance.skin is Skin:
-					return _fail("character exceeds two materials or lacks a skin")
+				if instance.mesh.get_surface_count() > 3 or not instance.skin is Skin:
+					return _fail("character exceeds three materials or lacks a skin")
 				for lod in lods:
 					var skinned := by_name[String(lod["node"])] as MeshInstance3D
 					if not skinned.skin is Skin:

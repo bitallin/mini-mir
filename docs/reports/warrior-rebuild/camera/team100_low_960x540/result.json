@@ -1,0 +1,107 @@
+{
+  "errors": [],
+  "map_id": "map.embermoon_city",
+  "mode": "team100",
+  "notes": {
+    "camera": {
+      "azimuth_deg": 35.0,
+      "bounds_m": [
+        104.0,
+        80.0
+      ],
+      "crowded": true,
+      "crowded_span_m": 14.0,
+      "follow_span_m": 12.6,
+      "ground_view_m": [
+        24.8888874053955,
+        25.0360813140869
+      ],
+      "hero_fraction": 0.0663043066390061,
+      "manual_zoom": false,
+      "pitch_deg": 56.0,
+      "span_m": 13.9999988962309,
+      "target_xz": [
+        -0.389364242553711,
+        15.258731842041
+      ],
+      "zoom_max_span_m": 14.0,
+      "zoom_min_span_m": 10.4
+    },
+    "hero_debug": {
+      "actor_pos": [
+        0.0,
+        0.0,
+        16.0
+      ],
+      "actor_visible": true,
+      "mesh_visible": 2,
+      "projected": [
+        475.902740478516,
+        279.303344726562
+      ]
+    },
+    "hud": {
+      "compact": true,
+      "crowd_count": 99,
+      "far_lod": true,
+      "playfield": [
+        24.0,
+        22.0,
+        912.0,
+        460.0
+      ]
+    },
+    "label_stats": {
+      "by_kind": {
+        "drop": 2,
+        "monster": 5,
+        "npc": 1,
+        "remote": 7
+      },
+      "candidates": 17,
+      "hidden": 2,
+      "shown": 15
+    },
+    "lod": {
+      "actors": 105,
+      "lod0_actors": 0,
+      "lod1_actors": 105,
+      "shadow_casters": 0
+    },
+    "performance": {
+      "avg_fps": 11.0,
+      "avg_ms": 90.67,
+      "frames": 24,
+      "p50_ms": 91.67,
+      "p95_ms": 93.33,
+      "peak_draw_calls": 631,
+      "peak_objects": 1253,
+      "peak_primitives": 146710,
+      "peak_static_memory_bytes": 163920559,
+      "static_memory_bytes": 160656639
+    },
+    "shots": [
+      "team100"
+    ],
+    "visible_units": {
+      "drops": 2,
+      "monsters": 90,
+      "npcs": 5,
+      "players": 10,
+      "total": 100
+    },
+    "zoom_mode": ""
+  },
+  "quality": "low",
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass",
+  "units_requested": 100
+}

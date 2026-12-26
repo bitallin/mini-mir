@@ -1,0 +1,19 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+/lib/x86_64-linux-gnu/libX11.so.6: undefined symbol: XSetIOErrorExitHandler
+/lib/x86_64-linux-gnu/libxkbcommon.so.0: undefined symbol: xkb_utf32_to_keysym
+/lib/x86_64-linux-gnu/libxkbcommon.so.0: undefined symbol: xkb_keymap_key_get_mods_for_level
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 21.2.6 - Compatibility - Using Device: Mesa/X.org - llvmpipe (LLVM 12.0.0, 256 bits)
+
+Movie Maker mode enabled, recording movie in 960×540 @ 9 FPS...
+WARNING: MovieWriter's audio mix rate (48000) can not be divided by the recording FPS (9). Audio may go out of sync over time.
+     at: begin (servers/movie_writer/movie_writer.cpp:129)
+PASS warrior showcase weapons
+--------------------------------------------------------------------------------
+Done recording movie at path: /data/nlp/ligen/mini-legend/build/warrior-showcase/frames/weapons_heavy/movie.avi
+130 frames at 9 FPS (movie length: 00:00:14:04), recorded in 00:00:14 (100% of real-time speed).
+CPU render time: 8.68 seconds (average: 66.79 ms/frame)
+GPU render time: 8.55 seconds (average: 65.76 ms/frame)
+Encoding time: 1.40 seconds (average: 10.81 ms/frame)
+--------------------------------------------------------------------------------

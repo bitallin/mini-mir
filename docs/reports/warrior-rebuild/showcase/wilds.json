@@ -1,0 +1,60 @@
+{
+  "errors": [],
+  "notes": {
+    "avg_fps": 10.0,
+    "feel": {
+      "afterimages": 3,
+      "combo_actions": [
+        "attack_combo_a",
+        "attack_combo_a",
+        "attack_combo_a",
+        "attack_combo_a",
+        "attack_combo_a"
+      ],
+      "hitstop": 14,
+      "impacts": 8,
+      "skill_actions": [
+        "skill_half_moon",
+        "skill_flame_wheel",
+        "skill_sky_cleave",
+        "skill_pierce_thrust",
+        "skill_half_moon"
+      ],
+      "trails": 10
+    },
+    "frames": 297,
+    "group": {
+      "hits": 8,
+      "skills": [
+        "skill.half_moon",
+        "skill.flame_wheel",
+        "skill.sky_cleave",
+        "skill.pierce_thrust",
+        "skill.half_moon"
+      ],
+      "swings": 5
+    },
+    "markers": {
+      "group_end": 214,
+      "group_start": 90,
+      "pack_start": 33,
+      "return_end": 297,
+      "return_start": 215
+    },
+    "pack_walk": "stopped",
+    "peak_draw_calls": 983,
+    "return_walk": "stopped",
+    "weapon_asset": "asset.lost_moonspine"
+  },
+  "phase": "wilds",
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 12.0.0, 256 bits)",
+    "driver": "opengl3",
+    "method": "gl_compatibility",
+    "viewport": [
+      960.0,
+      540.0
+    ]
+  },
+  "result": "pass"
+}
