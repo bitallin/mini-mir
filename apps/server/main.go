@@ -167,6 +167,8 @@ func run() error {
 			return fmt.Errorf("invalid realm api base %q", effectiveAPIBase)
 		}
 		hub := newRealmHub(nil)
+		// /world without ?map= must land on the primary map the account API enters into.
+		hub.primaryMap = *mapID
 		for index, spec := range specs {
 			var store *postgresStore
 			if index < len(stores) {

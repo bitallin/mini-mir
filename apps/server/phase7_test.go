@@ -85,6 +85,14 @@ func TestRealmHubRoutesMapsAndMovesTransferReservations(t *testing.T) {
 	if hub.primaryMap != "map.a" {
 		t.Fatalf("primary map mismatch: %q", hub.primaryMap)
 	}
+	// A hub pre-bound to the -map primary keeps it even when -maps lists another map first.
+	preset := newRealmHub(nil)
+	preset.primaryMap = "map.b"
+	preset.addEndpoint(other)
+	preset.addEndpoint(source)
+	if preset.primaryMap != "map.b" {
+		t.Fatalf("preset primary map was overwritten: %q", preset.primaryMap)
+	}
 	slotA, ok := hub.assignSlotForMap("char-a", "map.a", now)
 	if !ok || slotA != 0 {
 		t.Fatalf("map.a assignment failed: slot=%d ok=%v", slotA, ok)
