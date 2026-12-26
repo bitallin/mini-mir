@@ -1206,3 +1206,13 @@
 - **废弃/无效内容清理**：`combat_stage.gd` 删除未使用的 `_combo_window_s`；`warrior_feel_preview.gd` 的 `_pose` 去掉无效 `_action` 参数并移除已删除片段名（`skill_half_moon`/`skill_pierce_thrust`/`attack_combo_c`/`skill_sky_cleave`）；`GAME_DESIGN.md` 新增 D-016 并标注 D-011/D-015 被其取代的部分，补 1.8 变更记录；`warrior/design.md` 文首加 ADR-023 取代声明，旧动作集与三连击章节标注已废弃；`CONTENT_PIPELINE.md` 新增统一攻击动作一节、旧节目标注历史；`NETWORK_ARCHITECTURE.md` 客户端表现边界改写为统一攻击循环与 `swing_total/swing_impact`；`UI_UX_DESIGN.md` 旧动作验证条目补取代说明；`warrior_attack_cycle.md` 补 `impact_pending()` 判定规则、交互式 demo 收尾与实时容差说明。
 - **最终实测（当前代码）**：`attack_cycle_smoke`（含 3b 边界断言）通过，无头冒烟全部 14 项通过；`--stress=1` 40 次出刀（23 普攻 / 17 技能）、命中后替换 37、命中前抢占 0、重复启动 0、命中误差最大 8.33 ms、朝向漂移 0；4 段录像重录为 1844 / 1844 / 1041 / 504 帧、`violations=0`；12 s 性能 VFX 开 59.2 FPS 均值 / 最低 39.9 / 77.4 calls / 73,824 图元 / 62.9 MB、关 59.2 / 40.0 / 71.9 / 72,279 / 57.3 MB（均首跑通过）；`--capture` 133 张 PASS；Go 全量 + `vet`、内容管线 69 项、资产构建 `content 960c9952af0f`、`make art-prepare` 通过；`make art-check`（既有 `icon override`）与 `tools/asset_pipeline`（既有 `moss_iron_spear` 用例）仍为既有失败，E2E 未跑（无 PostgreSQL/Docker）。
 - **证据与提交**：`docs/reports/warrior-attack-system/` 的视频、数据（`stress_result.json`、`capture_meta.json`、`perf_vfx_on/off.json`、`demo_30s_vfx_on/off.json`）与报告数字已对齐为修复后版本；全部改动在 `main` 上提交并推送。
+
+## 2026-12-27 · 本机 PostgreSQL 16.16 安装与持久化试玩环境
+
+- **改动原因**：内存模式的本地服不支持账号/角色（`storage_unavailable`），`RealmEntry` 注册登录与持久化无法在本机试玩；为真实环境试玩与后续本机持久化验证补齐 PostgreSQL 16。
+- **安装（无管理员权限的便携方式）**：
+  - 官方 EDB 二进制包 `postgresql-16.16-1-windows-x64-binaries.zip`（378,078,504 B）下载并解压到 `D:\pgsql\pgsql`（归档留在 `D:\pgsql\download\`），未注册 Windows 服务（当前 shell 未提权）；`initdb -D D:\pgsql\data -U postgres -A scram-sha-256 -E UTF8 --locale=C`，`postgresql.conf` 追加 `listen_addresses='127.0.0.1'`、`port=5432`。
+  - 启动 `pg_ctl -D D:\pgsql\data -l D:\pgsql\logs\server.log -w start`（PID 运行中）；辅助脚本 `D:\pgsql\start-pg.cmd` / `stop-pg.cmd` / `status-pg.cmd`，`D:\pgsql\pgsql\bin` 已追加到用户 PATH（新终端生效）。
+  - 角色 `mini_legend`（口令 `mini_legend_dev`）与库 `mini_legend`；连接串 `postgres://mini_legend:mini_legend_dev@127.0.0.1:5432/mini_legend?sslmode=disable`。
+- **实测**：`DATABASE_URL=… build/bin/mini-legend-server.exe -addr 127.0.0.1:8080 -content build/server-content/maps.json -map map.embermoon_city -maps <全部 20 张正式地图>` 启动日志 `PostgreSQL character persistence enabled (20 map instances across 20 map(s))`；库内 `schema_migrations` 9 条（Schema v9）与 19 张表就绪；`/healthz` ok、`/api/v1/realms` 返回 `realm.local` 开放；API 实测注册 201 → 登录 → 建角 201（`DeployOne`/`female`）→ 进入 200（票据/`slot=0`），`accounts`/`characters` 行落库；`RealmEntry` 窗口连接 `http://127.0.0.1:8080` 显示正常（不再出现“服务暂时不可用”）。测试账号 `deploycheck` 留在库中。
+- **缺口与下一步**：pg_ctl 启动的实例不随系统重启自启，重启后需运行 `D:\pgsql\start-pg.cmd`（提权后可 `pg_ctl register` 注册服务）；Docker 仍未安装，`tools/*/check.py` 的容器化 e2e 入口未跑；凭据仅为本机开发用。
