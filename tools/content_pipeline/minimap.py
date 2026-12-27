@@ -26,6 +26,22 @@ LANDMARK_DARK = (66, 48, 28)
 WATER = (66, 96, 110)
 BACKGROUND = (28, 36, 32)
 
+IMPORT_TEMPLATE = """[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/normal_map=0
+mipmaps/generate=true
+mipmaps/limit=-1
+process/size_limit=2048
+detect_3d/compress_to=0
+"""
+
 
 def world_to_px(layout, xz):
     minimap = layout["minimap"]
@@ -282,6 +298,10 @@ def main():
         output = render_minimap_png(record["layout"], [96, 72])
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(output)
+    if args.map_id == "map.embermoon_city":
+        # The rendered city map is a detailed texture: import it with mipmaps
+        # (VRAM compressed) so the radar and big map stay clean when minified.
+        args.output.with_name(args.output.name + ".import").write_text(IMPORT_TEMPLATE, encoding="utf-8")
     print(f"Wrote minimap {args.map_id} ({len(output)} bytes) to {args.output}")
 
 

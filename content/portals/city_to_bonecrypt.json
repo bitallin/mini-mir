@@ -4,8 +4,8 @@
   "map": "map.embermoon_city",
   "display_name": "蚀骸墓窟 · 入口",
   "position_xz": [
-    -74.7146,
-    6.5367
+    -74.2859,
+    6.728
   ],
   "radius_m": 1.7,
   "target_map": "map.bonecrypt_1",

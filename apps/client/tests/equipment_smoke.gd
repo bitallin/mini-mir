@@ -851,7 +851,7 @@ func _run() -> void:
 	await _capture("00_city_start")
 
 	# Quartermaster Bran grants the one-time supply kit covering base slots.
-	var approach := await _walk_route([Vector2(-6.0, -6.0), Vector2(4.6, -38.0)], 24000,
+	var approach := await _walk_route([Vector2(-2.0, -4.0), Vector2(1.19, -9.73)], 24000,
 		func() -> bool: return _npc_in_range(NPC_QUARTERMASTER))
 	_check(approach in ["stopped", "arrived"], "could not reach quartermaster: " + approach)
 	_check(_interact_target_id() == NPC_QUARTERMASTER,

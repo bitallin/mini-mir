@@ -109,7 +109,7 @@ func _check_map_data() -> void:
 		"continent uv out of map rect: %s" % continent_uv)
 	var world_uv: Vector2 = map_data.map_world_uv("map.embermoon_city", point.x, point.y)
 	_check(world_uv.x > 0.0 and world_uv.x < 1.0 and world_uv.y > 0.0 and world_uv.y < 1.0, "world uv invalid: %s" % world_uv)
-	_check(not map_data.region_name("map.embermoon_city", 0.0, 20.0).is_empty(), "city region lookup failed")
+	_check(not map_data.region_name("map.embermoon_city", 0.0, 8.0).is_empty(), "city region lookup failed")
 	_check(map_data.in_forbid_region("map.crown_sanctum", 18.0, -10.0, "town"), "boss arena should forbid town travel")
 	_check(not map_data.in_forbid_region("map.crown_sanctum", 0.0, 0.0, "town"), "non-arena point should allow town travel")
 	_check(map_data.map_name("map.frostfall_outpost") == "凛风哨站", "outpost short name mismatch: %s" % map_data.map_name("map.frostfall_outpost"))

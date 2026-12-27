@@ -6,12 +6,12 @@
   "map": "map.embermoon_city",
   "asset": "asset.merchant_ilya",
   "position_xz": [
-    0,
-    40
+    -7.0,
+    10.0
   ],
   "facing_xz": [
-    0,
-    -1
+    0.5735,
+    -0.8192
   ],
   "interaction_radius_m": 2.8,
   "quests": [],

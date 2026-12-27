@@ -867,7 +867,7 @@ func _run() -> void:
 	await _capture("01_city_arrival")
 
 	# Captain Elowen: accept the first continent contract.
-	var approach := await _walk_to_npc("npc.captain_elowen", [Vector2(-4.6, 37.9)], 12000)
+	var approach := await _walk_to_npc("npc.captain_elowen", [Vector2(-1.2, 9.75)], 12000)
 	_check(approach == "stopped", "could not reach Captain Elowen: " + approach)
 	var captain_accept := await _interact_npc("npc.captain_elowen", _events.size(), "accepted")
 	_check(String(captain_accept.get("quest", "")) == QUEST_ONE, "unexpected accepted quest: " + str(captain_accept))
@@ -880,7 +880,7 @@ func _run() -> void:
 	await _close_dialogue()
 
 	# Healer Sera: moon-spring heal service.
-	approach = await _walk_to_npc("npc.healer_sera", [Vector2(-37.2, -8.6)], 22000)
+	approach = await _walk_to_npc("npc.healer_sera", [Vector2(-9.55, -2.2)], 22000)
 	_check(approach == "stopped", "could not reach Healer Sera: " + approach)
 	await _service_talk("npc.healer_sera", "healed", "healer")
 	await _capture("03_city_healer")
@@ -888,19 +888,19 @@ func _run() -> void:
 
 	# Quartermaster Bran: supply service.
 	approach = await _walk_to_npc("npc.quartermaster_bran",
-		[Vector2(-6.0, -6.0), Vector2(4.6, -38.0)], 24000)
+		[Vector2(-2.0, -4.0), Vector2(1.19, -9.73)], 24000)
 	_check(approach == "stopped", "could not reach Quartermaster Bran: " + approach)
 	await _service_talk("npc.quartermaster_bran", "supplied", "quartermaster")
 	await _close_dialogue()
 
 	# Merchant Ilya: a fresh character has no spare rare weapon yet.
-	approach = await _walk_to_npc("npc.merchant_ilya", [Vector2(37.2, 8.6)], 22000)
+	approach = await _walk_to_npc("npc.merchant_ilya", [Vector2(9.55, 2.2)], 22000)
 	_check(approach == "stopped", "could not reach Merchant Ilya: " + approach)
 	await _service_talk("npc.merchant_ilya", "trade_unavailable", "merchant_empty")
 	await _close_dialogue()
 
 	# City gate portal to the wilds.
-	approach = await _walk_route([Vector2(-10.0, 8.0), Vector2(-42.8, 3.75), Vector2(-48.9, 2.55)], 32000,
+	approach = await _walk_route([Vector2(-8.0, 5.0), Vector2(-15.0, 2.2), Vector2(-19.8, 1.5)], 32000,
 		func() -> bool: return _portal_in_range("portal.city_to_wild"))
 	_check(approach in ["stopped", "arrived"], "could not reach city→wilds portal: " + approach)
 	_check(await _wait_until(func() -> bool: return _portal_in_range("portal.city_to_wild"), 1500),
@@ -1089,7 +1089,7 @@ func _run() -> void:
 	# Turn in the contract at Captain Elowen.
 	notes["stick_represses"] = _stick_represses
 	notes["before_turnin"] = _receipt()
-	approach = await _walk_to_npc("npc.captain_elowen", [Vector2(-4.6, 37.9)], 10000)
+	approach = await _walk_to_npc("npc.captain_elowen", [Vector2(-1.2, 9.75)], 10000)
 	_check(approach == "stopped", "could not reach Captain Elowen for turn-in: " + approach)
 	var turnin := await _interact_npc("npc.captain_elowen", _events.size(), "completed")
 	_check(String(turnin.get("quest", "")) == QUEST_ONE and int(turnin.get("amount", 0)) == 180,

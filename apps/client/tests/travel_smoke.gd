@@ -1185,10 +1185,10 @@ func _run_initial() -> void:
 	_check(await _close_map_with_key(), "ESC did not close the big map")
 
 	# --- Wayfinder kit: coordinate navigation, dialogue, one-time claim --------
-	var wayfinder_target := Vector2(0.0, 38.0)
+	var wayfinder_target := Vector2(-6.0, 8.5)
 	var wayfinder_arrived_pos := Vector2.INF
 	var wf_from := _events.size()
-	var wf_started := await _navigate_via_keypad("0", "38")
+	var wf_started := await _navigate_via_keypad("-6", "8.5")
 	if not wf_started.is_empty():
 		await _sleep_ms(160)
 		await _capture("11_minimap_nav_route")
@@ -1220,9 +1220,9 @@ func _run_initial() -> void:
 		"wayfarer kit should not change level or gold")
 
 	# --- Quartermaster supply kit & salvage funding ----------------------------
-	var qm_target := Vector2(4.6, -38.0)
+	var qm_target := Vector2(1.2, -9.7)
 	var qm_from := _events.size()
-	var qm_started := await _navigate_via_keypad("4.6", "-38")
+	var qm_started := await _navigate_via_keypad("1.2", "-9.7")
 	if not qm_started.is_empty():
 		var qm_arrived := await _wait_navigate(qm_from, "arrived", 30000)
 		_check(not qm_arrived.is_empty(), "navigation to the quartermaster did not arrive")
@@ -1278,7 +1278,7 @@ func _run_initial() -> void:
 		and String(wp_travel_ev.get("waypoint", "")) == "waypoint.embermoon_city",
 		"waypoint travel event mismatch: " + str(wp_travel_ev))
 	_check(await _wait_until(func() -> bool:
-		return _self_pos().distance_to(Vector2(-14.0, 14.0)) <= 0.9 \
+		return _self_pos().distance_to(Vector2(-10.5, 10.0)) <= 0.9 \
 			and _currency("gold") == gold_before_wp - 20 and link.self_travel_cd > 0, 3500),
 		"waypoint travel state mismatch: pos=%s gold=%d cd=%d" % [str(_self_pos()), _currency("gold"), link.self_travel_cd])
 	var cd_after_wp := int(link.self_travel_cd)
@@ -1774,7 +1774,7 @@ func _run_resume() -> void:
 	_track_audio()
 	var return_arrived := await _wait_event("navigate", return_from, self_id, "", "reason", "arrived", 20000)
 	_check(not return_arrived.is_empty(), "outpost portal navigation did not resume to the city waypoint")
-	_check(await _wait_self_near(Vector2(-14.0, 14.0), 1.0, 4000),
+	_check(await _wait_self_near(Vector2(-10.5, 10.0), 1.0, 4000),
 		"city waypoint arrival mismatch after outpost portal: %s" % _self_pos())
 	var return_pos_after := _self_pos()
 	await _sleep_ms(160)

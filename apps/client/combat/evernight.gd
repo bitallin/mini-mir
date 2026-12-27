@@ -77,6 +77,9 @@ func setup(world: Node3D, low: bool) -> void:
 			material.set_shader_parameter("roughness_min",0.89)
 			material.set_shader_parameter("paving_tile",5.5)
 			material.set_shader_parameter("paving_tint",Vector3(0.335,0.39,0.48))
+			var radii: Dictionary = layout.get("radii", {})
+			material.set_shader_parameter("plaza_radius",float(radii.get("plaza",44.41)))
+			material.set_shader_parameter("mosaic_radius",float(radii.get("mosaic",9.145)))
 		if mesh.name in [&"Map_Stone",&"Map_StoneLight",&"Map_Paving",&"Map_Rock"]:
 			material.set_shader_parameter("normal_strength",0.18)
 			material.set_shader_parameter("contrast",0.76)

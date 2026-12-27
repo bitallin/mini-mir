@@ -787,24 +787,35 @@ CITY_ID = "map.embermoon_city"
 def city_layout():
     layout = layout_shell(sanctuary.SIZE, sanctuary.SIZE, "city")
     layout["minimap"] = minimap_block(sanctuary.SIZE, sanctuary.SIZE, .1)
-    # Equal-area polygon for the server and atlas. The rendered ring is circular.
+    # The sanctuary circle matches the rune-bound plaza rim built by evernight.py.
     step = math.tau / 32
-    radius = math.sqrt(.2 * sanctuary.SIZE**2 / (16 * math.sin(step)))
     layout["safe_zone"] = {"id": "safe.embermoon_city",
-                           "polygon_xz": [sanctuary.polar(radius, i * step) for i in range(32)]}
-    areas = [{"id": "walk.plaza", "kind": "camp",
-              "polygon_xz": [sanctuary.polar(46, i * step) for i in range(32)]}]
+                           "polygon_xz": [sanctuary.polar(sanctuary.RADIUS, i * step) for i in range(32)]}
+    # Collision follows what the player sees: the whole inner island and the
+    # outer bank land are open; the sunken river and solid props are what stop
+    # movement. Bridge decks are the only narrow corridors.
+    areas = [{"id": "walk.island", "kind": "camp", "polygon_xz": sanctuary.island_polygon()}]
+    gate_angles = sorted((degrees - 35) % 360 for _, degrees, _ in sanctuary.GATES)
+    for index, start in enumerate(gate_angles):
+        finish = gate_angles[(index + 1) % len(gate_angles)]
+        if finish <= start:
+            finish += 360
+        areas.append({"id": f"walk.outer_{index}", "kind": "clearing",
+                      "polygon_xz": sanctuary.outer_sector_polygon(start, finish)})
     blockers = [circle_blocker("altar", (0, 0), 2.3, 6, "structure")]
     for name in sanctuary.STATIONS:
-        npc = sanctuary.station(name)
-        back = [x - 2.05 * dx for x, dx in zip(npc["position_xz"], npc["facing_xz"])]
-        blockers.append(circle_blocker(name, back, 1.35, 3, "low_cover"))
+        for part, entry in enumerate(sanctuary.stall_blockers(name)):
+            blockers.append(circle_blocker(f"stall_{name}_{part}", entry["center_xz"], entry["radius_m"], 3, "low_cover"))
+    for index, entry in enumerate(sanctuary.house_blockers()):
+        blockers.append(circle_blocker(f"hall_{index:02d}", entry["center_xz"], entry["radius_m"], 9, "structure"))
+    for index, entry in enumerate(sanctuary.landscape_blockers()):
+        blockers.append(circle_blocker(f"land_{index:04d}", entry["center_xz"], entry["radius_m"], entry["height_m"]))
     fork = (-8, 6)
     roads = []
     for name, degrees, _ in sanctuary.GATES:
         points = sanctuary.path(degrees)
         roads.append(road(name, "main", 6.6, points))
-        areas.append({"id": "walk." + name, "kind": "corridor", "points_xz": points, "width_m": 5.6})
+        areas.append({"id": "walk." + name, "kind": "corridor", "points_xz": points, "width_m": 6.2})
     west = roads[0]["points_xz"]
     roads.extend([road("camp", "camp", 4, [sanctuary.SPAWN, fork]),
                   road("west", "main", 5, [fork, west[0]]),
@@ -812,7 +823,7 @@ def city_layout():
     layout.update(walkable_areas=areas, blockers=blockers, roads=roads, slots=[])
     layout["anchors"] = [
         anchor("spawn", "spawn", sanctuary.SPAWN, (-.574, -.819)),
-        anchor("return", "return", (0, 22), (0, -1)),
+        anchor("return", "return", sanctuary.RETURN, (0, -1)),
         anchor("junction", "junction", fork),
     ] + [anchor(name, "gate", sanctuary.path(deg)[-1]) for name, deg, _ in sanctuary.GATES]
     layout["landmarks"] = [
@@ -822,13 +833,13 @@ def city_layout():
     layout["occluders"] = [
         occluder("gate", "gate", west[-1], 2.4, 6, ["gate_frame"], "fade_candidate"),
         occluder("altar", "altar", (0, 0), 2.3, 6, ["structure"]),
-        occluder("market", "stall_cluster", (40, 9), 3, 3, ["low_cover"], count=1),
+        occluder("market", "stall_cluster", sanctuary.station("merchant_ilya")["position_xz"], 3, 3, ["low_cover"], count=1),
     ]
     layout["routes"] = [
         route("city_exit", "exit", [sanctuary.SPAWN, fork, *west]),
-        route("city_return", "return", [*reversed(west), fork, (0, 22)]),
+        route("city_return", "return", [*reversed(west), fork, sanctuary.RETURN]),
         route("city_main", "loop_main", [fork, (8, 6), (8, -6), (-8, -6), fork]),
-        route("city_side", "loop_side", [fork, (-24, 6), (-24, 20), (-8, 20), fork]),
+        route("city_side", "loop_side", [fork, (-15, 6), (-15, 14), (-8, 14), fork]),
     ]
     return layout
 
@@ -1591,7 +1602,7 @@ def all_portals():
     ]:
         portals[pid] = portal_record(pid, city, name, pos, target, spawn, level, 1.7)
     for pid, name, pos, target, spawn, level in [
-        ("wild_to_city", "返回余烬月城", (-63, -3), city, (0, 22), 1),
+        ("wild_to_city", "返回余烬月城", (-63, -3), city, sanctuary.RETURN, 1),
         ("wild_to_bonecrypt", "蚀骸墓窟 · 入口", (-29, -7), "map.bonecrypt_1", (-32, 1), 3),
         ("wild_to_mire", "沉雾水陵 · 入口", (-28, 13), "map.drowned_mire_1", (-32, 1), 6),
         ("wild_to_forge", "熔脊深坑 · 入口", (3, 16), "map.cinder_forge_1", (-32, 1), 10),
@@ -1606,7 +1617,7 @@ def all_portals():
             map_id = f"map.{slug}"
             ret_id = f"{slug}_return"
             portals[ret_id] = portal_record(
-                ret_id, map_id, "返回余烬月城", (-36, -3), city, (0, 22), 1, 1.8)
+                ret_id, map_id, "返回余烬月城", (-36, -3), city, sanctuary.RETURN, 1, 1.8)
             if index < total - 1:
                 variant = info["variants"][index]
                 pos = {"A": (33, -22), "B": (33, 22), "C": (32, 20)}[variant]

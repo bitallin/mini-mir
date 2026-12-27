@@ -1153,3 +1153,28 @@
   - 角色 `mini_legend`（口令 `mini_legend_dev`）与库 `mini_legend`；连接串 `postgres://mini_legend:mini_legend_dev@127.0.0.1:5432/mini_legend?sslmode=disable`。
 - **实测**：`DATABASE_URL=… build/bin/mini-legend-server.exe -addr 127.0.0.1:8080 -content build/server-content/maps.json -map map.embermoon_city -maps <全部 20 张正式地图>` 启动日志 `PostgreSQL character persistence enabled (20 map instances across 20 map(s))`；库内 `schema_migrations` 9 条（Schema v9）与 19 张表就绪；`/healthz` ok、`/api/v1/realms` 返回 `realm.local` 开放；API 实测注册 201 → 登录 → 建角 201（`DeployOne`/`female`）→ 进入 200（票据/`slot=0`），`accounts`/`characters` 行落库；`RealmEntry` 窗口连接 `http://127.0.0.1:8080` 显示正常（不再出现“服务暂时不可用”）。测试账号 `deploycheck` 留在库中。
 - **缺口与下一步**：pg_ctl 启动的实例不随系统重启自启，重启后需运行 `D:\pgsql\start-pg.cmd`（提权后可 `pg_ctl register` 注册服务）；Docker 仍未安装，`tools/*/check.py` 的容器化 e2e 入口未跑；凭据仅为本机开发用。
+
+## 2026-12-27 · 永夜圣域安全区收紧与实景地图底图（试玩反馈）
+
+- **反馈与目标**：第一大陆安全区过大，NPC、功能与交付都在安全区里却要横穿 88 米广场；右上小地图和“月陨舆图”是色块示意图像白板，希望改成参考俯瞰图那样的真实场景。要求保留现有素材，先缩安全区，再重做地图底图。
+- **安全区收紧**（`production/art/evernight/plan.py`、`tools/content_pipeline/continent_content.py`、`production/generators/evernight.py`）：
+  - 安全区半径 44.41 → 22.0 米（面积占比 20% → 4.9%）；月纹圣坛地纹与中环按比例缩到 4.53 / 13.28 米；四座服务摊位沿 17.4 米环（`RADIUS-4.6`），服务点在圆心 14–21 米处；月泉传送阵保持 (−14, 14)，引路人移至 (−9, 12)，回城落点 `RETURN=(0, 12)`；市场遮挡体跟随行商摊位。
+  - 车道 `path()` 改为从新广场外缘起步、每 2 米延伸到 74.59 米；桥梁/栏杆/灯柱/雕像与横幅改用“桥段中点半径 51–69 米”推导，不再依赖旧索引；会馆由 `house_angles()` 排布到 32.5 米环：四段 60° 门间各 2 座、东侧 120° 宽段 6 座，端部门面与引道净距 1.2 米；森林/岩石散布排除区与广场铺装权重跟随 `RADIUS`。
+  - 地面着色器 `evernight.gdshader` 新增 `plaza_radius`/`mosaic_radius` uniform（`evernight.gd` 从 `scene.json.radii` 读取），移除硬编码 44.41 / 9.06–9.19 / 18.4。
+  - 内容重生成：`content/maps/embermoon_city.json`、NPC、传送门、`content/atlas/atlas.json`、`content/npcs/wayfinder.json`、`content/portals/outpost_to_city.json`（回城落点 0,12）与 `production/art/maps/embermoon_city.json` 同步；`test_continent_content.py` 安全区断言改为按 `plan.RADIUS` 计算并校验全部 NPC 在安全区内、会馆避开引道；Go `travel_test.go` 引路人站位随新坐标更新。
+- **实景地图底图**：
+  - 新增 `apps/client/tests/evernight_map_capture.gd`：用正式 `CombatStage` + 伪造连接加载 `map.embermoon_city`，关闭剖切、隐藏 HUD 与角色，正交相机自 240 米垂直向下、北向 −Z，输出 1760 × 1760 实景俯瞰帧（广场、摊位遮阳棚、会馆屋顶与灯光、五条石桥、河道、雪原、熔岩与森林均为游戏内真实渲染）。
+  - `production/art/evernight/bake_minimap.py` 重写：自动执行 Godot 导入 → 渲染 → Pillow 调色（亮度 1.20 / 对比 1.08 / 饱和 1.20）→ 写 `production/art/evernight/minimap.png` → 调用 `minimap.py` 发布 `minimap_embermoon_city.png` 及 mipmap + VRAM 压缩的 `.import` → 再次导入；删除旧的色块示意绘制与 `evernight.py` 的离线制图导出。`.venv` 安装 Pillow 13.0.0。
+- **验证**：内容管线 73 项测试通过；Go 全量测试与 `vet` 通过；客户端 15 项无头冒烟（含 `map_smoke`）通过；实机渲染预览确认：出生点界面右上雷达显示实景俯视纹理，打开“月陨舆图”显示整张实景俯瞰图且 NPC/传送门/传送阵标记与列表距离（14–21 米）对齐，永夜圣域地面纹章与符文光环半径 22 米。未重跑依赖 PostgreSQL 的 `continent_smoke`/`travel_smoke` 等 e2e（硬编码城市走位已按新坐标更新）。
+
+## 2026-12-27 · 余烬月城二次试玩修正：安全区 16 米与“所见即所挡”碰撞
+
+- **试玩反馈**：① 安全区仍偏大，希望进大陆就能看到大部分内容；② 地面黄线（道路两侧黄铜嵌线）挡路，角色无法跨越，但看不到任何障碍物；③ 只有真实障碍或不可行走地形才能阻挡；④ 地形与障碍布局不合理。
+- **根因**：城图可行走区只有中央广场圆 + 5 条 5.6 米宽走廊；而道路石砌路基宽 7.16 米、黄铜嵌线在 ±3.12 米，桥面护栏内侧面在 ±3.11 米。玩家在引道上沿 ±2.8 米就被服务端 `inWalkable` 挡住，正好卡在黄线内侧；岛内外的草地、林间与河外陆地全部不可进入，与画面观感矛盾。
+- **安全区再收紧**（`plan.py` / `continent_content.py`）：半径 22 → 16 米（约 2.6% 地图）；摊位环 17.4 → 11.4 米，地纹 3.295 / 中环 9.655 米；月泉传送阵移至 (−10.5, 10)（`generate_atlas_content.py` 首选位同步）、引路人 (−7, 10)、回城落点 (6, 8)、`outpost_to_city` 回城点同步；14 座会馆保留在 32.5 米环，与广场之间形成 11 米林间花园环。
+- **碰撞与地形重做**：
+  - 可行走区：`walk.island`（64 边形，顶点取河岸局部最小半径，所有弦均在平地内）、`walk.outer_0..4`（河外五分区陆地，内缘距河岸 7.15 米、外缘 87.5 米）、5 条桥面走廊（宽 6.2 米 ≥ 护栏内侧 3.11 米 ×2）。河道与河岸陡坡不可行走；移除外岸丘陵起伏，使外岸陆地整平可行走。
+  - 实体障碍：圣坛（半径 2.3 保持原值）、每座摊位 5 个圆（后棚、两外角、两侧柜台，正面留 0.9 米通道且不压 NPC 站位）、每座会馆 2 个圆（半径 3.9，覆盖屋身/角楼/台阶，共 28）、`plan.landscape()` 统一生成景观散布（树 352、岩石 467、巨石 159、蕨 352、余烬灯 18；`evernight.py` 渲染与 `landscape_blockers()` 碰撞同源，共 978 个圆形障碍，蕨不阻挡）。
+  - `shared/schemas/map.schema.json` blockers maxItems 64 → 4096；`build_maps.validate_reachability` 改为先栅格化可行走区（多边形扫描线、走廊逐段包围盒）再扣除障碍栅格，编译 4.9 → 2.4 秒。
+- **测试**：新增 `test_city_collision_follows_visible_terrain`（内岛/外岸多边形不越河坡、走廊宽度、障碍数量与安全区覆盖）与 Go `TestCityCollisionMatchesVisibleTerrain`（桥面 ±2.4 米可站、±3.0 米被护栏挡、岛内草地/外岸可行走、河道与会馆阻挡）；`travel_test.go` 引路人站位、客户端 `continent/travel/character/equipment/inventory/warrior_smoke` 与 `warrior_showcase` 的 NPC/传送门走位坐标全部按新布局更新；`map_smoke` 区域查询点改到 (0, 8)。结果：内容管线 74 项通过（约 101 秒）、Go 全量 + `vet` 通过、客户端 15 项无头冒烟通过。
+- **实机预览**：重新渲染俯瞰底图与 6 张实机机位（出生点、地图全景、旧黄线处引道、会馆花园、石桥桥面、凛风桥/西侧边关传送门）：出生点即可看到圣坛、引路人、守备长与传送阵光环；“月陨舆图”列表 NPC 距离 9–15 米；引道黄线两侧可自由走动，桥面可走到护栏内侧；树林与巨石实体阻挡。未重跑依赖 PostgreSQL 的客户端 e2e。

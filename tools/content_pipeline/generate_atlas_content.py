@@ -119,7 +119,7 @@ SAFE_REGION_NAMES = {"city": "月泉广场", "outpost": "哨站营地", "wild": 
 
 # Waypoints: stable ID, map, preferred location, unlock condition and display copy.
 WAYPOINTS = [
-    {"id": "waypoint.embermoon_city", "map": "map.embermoon_city", "position_xz": [-14, 14],
+    {"id": "waypoint.embermoon_city", "map": "map.embermoon_city", "position_xz": [-10.5, 10],
      "display_name": "月泉传送阵", "summary": "余烬月城的古月脉传送阵，已与旅者结契。",
      "unlock": {"initial": True, "visit": True, "level": 1}},
     {"id": "waypoint.embermoon_wilds", "map": "map.embermoon_wilds", "position_xz": [-52, 5],

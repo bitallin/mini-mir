@@ -93,6 +93,40 @@ func TestSanctuaryExitsReachableFromSpawn(t *testing.T) {
 	}
 }
 
+func TestCityCollisionMatchesVisibleTerrain(t *testing.T) {
+	configs := travelLoadConfigs(t)
+	h := newTravelHarness(t, configs, "map.embermoon_city")
+	nav := h.w.combat.nav
+	if nav == nil {
+		t.Fatal("city navigation missing")
+	}
+	// Paved bridge decks are 7.16 m wide with rail walls at +/-3.11 m; the body
+	// (radius 0.4 m) must be able to stand at the inlay line instead of an
+	// invisible corridor edge.
+	for _, point := range [][2]float64{{-59.5, 2.81}, {-57.26, 7.05}, {-66.45, 5.94}, {-65.68, 10.68}} {
+		if !nav.canStand(point[0], point[1], nil) {
+			t.Fatalf("bridge deck is not walkable at %v", point)
+		}
+	}
+	for _, point := range [][2]float64{{-59.78, 2.28}, {-66.55, 5.35}} {
+		if nav.canStand(point[0], point[1], nil) {
+			t.Fatalf("bridge body should stop at the rail wall at %v", point)
+		}
+	}
+	// Open island and outer-bank ground is walkable; the sunken river and
+	// solid buildings are what block movement.
+	for _, point := range [][2]float64{{6, 8}, {-13.77, -19.66}, {-78.4, -36.56}} {
+		if !nav.canStand(point[0], point[1], nil) {
+			t.Fatalf("open ground should be walkable at %v", point)
+		}
+	}
+	for _, point := range [][2]float64{{-10.42, 59.09}, {31.88, 6.33}} {
+		if nav.canStand(point[0], point[1], nil) {
+			t.Fatalf("river or building should block movement at %v", point)
+		}
+	}
+}
+
 func TestNavigateSameMapPathArrivalAndInterrupts(t *testing.T) {
 	configs := travelLoadConfigs(t)
 	h := newTravelHarness(t, configs, "map.embermoon_city")

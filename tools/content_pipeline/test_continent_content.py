@@ -10,6 +10,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import continent_content as cc
 
 
+def inside_polygon(point, polygon):
+    x, z = point
+    inside = False
+    for (x1, z1), (x2, z2) in zip(polygon, polygon[1:] + polygon[:1]):
+        if (z1 > z) != (z2 > z) and x < x1 + (z - z1) * (x2 - x1) / (z2 - z1):
+            inside = not inside
+    return inside
+
+
 class ContinentContentTests(unittest.TestCase):
     def setUp(self):
         self.data = cc.build_all()
@@ -118,18 +127,90 @@ class ContinentContentTests(unittest.TestCase):
     def test_sanctuary_layout(self):
         city = self.data["maps"]["embermoon_city"]
         layout = city["layout"]
+        radius = cc.sanctuary.RADIUS
         polygon = layout["safe_zone"]["polygon_xz"]
         area = sum(x*v - u*z for (x,z), (u,v) in zip(polygon, polygon[1:]+polygon[:1])) / 2
-        self.assertAlmostEqual(area / math.prod(city["bounds_m"]), .20, places=5)
+        # The safe zone is the rune-bound plaza circle, compact enough that the
+        # services are all a few seconds apart (under 8% of the map: ~4.9%).
+        self.assertAlmostEqual(area / math.prod(city["bounds_m"]),
+                               16 * radius**2 * math.sin(math.tau / 32) / math.prod(city["bounds_m"]), places=6)
+        self.assertLess(area / math.prod(city["bounds_m"]), .08)
+        self.assertFalse(inside_polygon([radius * 1.02, 0.0], polygon))
+        self.assertTrue(inside_polygon([radius * 0.98, 0.0], polygon))
         wayfinder = Path(__file__).resolve().parents[2] / "content/npcs/wayfinder.json"
-        for npc in [*self.data["npcs"].values(), json.loads(wayfinder.read_text(encoding="utf8"))]:
-            self.assertTrue(38 < math.hypot(*npc["position_xz"]) < 43)
+        wayfinder_record = json.loads(wayfinder.read_text(encoding="utf8"))
+        self.assertEqual(wayfinder_record["position_xz"], list(cc.sanctuary.WAYFINDER))
+        for npc in [*self.data["npcs"].values(), wayfinder_record]:
+            self.assertTrue(inside_polygon(npc["position_xz"], polygon), npc["id"])
+            self.assertLess(math.hypot(*npc["position_xz"]), radius)
+        for name in cc.sanctuary.STATIONS:
+            self.assertAlmostEqual(math.hypot(*self.data["npcs"][name]["position_xz"]), radius - 4.6, places=3)
         gates = [p for p in self.data["portals"].values() if p["map"] == city["id"]]
         self.assertEqual(sorted(p["min_level"] for p in gates), [1, 3, 6, 10, 13, 16])
         for gate in gates:
-            self.assertGreater(math.hypot(*gate["position_xz"]) - gate["radius_m"], 45)
+            self.assertGreater(math.hypot(*gate["position_xz"]) - gate["radius_m"], radius + 1)
             if gate["min_level"] > 1:
                 self.assertIn(gate["position_xz"], [road["points_xz"][-1] for road in layout["roads"]])
+        for road in layout["roads"][:len(cc.sanctuary.GATES)]:
+            self.assertGreater(math.hypot(*road["points_xz"][-1]), 70)
+        houses = cc.sanctuary.house_angles()
+        self.assertEqual(len(houses), 14)
+        roads = sorted((deg - 35) % 360 for _, deg, _ in cc.sanctuary.GATES)
+        for deg in houses:
+            polar = (deg - 35) % 360
+            self.assertGreater(min(abs((polar - road + 180) % 360 - 180) for road in roads), 10)
+
+    def test_city_collision_follows_visible_terrain(self):
+        city = self.data["maps"]["embermoon_city"]
+        layout = city["layout"]
+        plan = cc.sanctuary
+        areas = {area["id"]: area for area in layout["walkable_areas"]}
+        self.assertEqual(len(layout["walkable_areas"]), 11)
+        inner = areas["walk.island"]["polygon_xz"]
+        self.assertEqual(len(inner), plan.ISLAND_SEGMENTS)
+        # The inner island stays on flat ground: no vertex or chord reaches the
+        # river slope (flat land ends RIVER_BANK metres from the waterline).
+        for index, start in enumerate(inner):
+            end = inner[(index + 1) % len(inner)]
+            for k in range(21):
+                t = k / 20
+                x = start[0] + (end[0] - start[0]) * t
+                z = start[1] + (end[1] - start[1]) * t
+                self.assertLessEqual(math.hypot(x, z), plan.waterline(math.atan2(z, x)) - plan.RIVER_BANK + 1e-3)
+        # The outer land sectors start outside the bank and end at the outer rim.
+        sectors = [area for area in layout["walkable_areas"] if area["id"].startswith("walk.outer_")]
+        self.assertEqual(len(sectors), 5)
+        for area in sectors:
+            inner_points = [point for point in area["polygon_xz"] if math.hypot(*point) < 80]
+            self.assertGreaterEqual(len(inner_points), 8)
+            for start, end in zip(inner_points, inner_points[1:]):
+                for k in range(11):
+                    t = k / 10
+                    x = start[0] + (end[0] - start[0]) * t
+                    z = start[1] + (end[1] - start[1]) * t
+                    self.assertGreaterEqual(math.hypot(x, z), plan.waterline(math.atan2(z, x)) + plan.RIVER_BANK - 1e-3)
+            for x, z in area["polygon_xz"]:
+                self.assertLessEqual(math.hypot(x, z), plan.OUTER_RADIUS + 1e-3)
+        # Bridge corridors span the full paved deck up to the rail walls.
+        for name, _, _ in plan.GATES:
+            corridor = areas["walk." + name]
+            self.assertEqual(corridor["width_m"], 6.2)
+            # half width 3.1 m: the 0.4 m body edge reaches the rail wall inner face at 3.11 m
+            self.assertGreaterEqual(corridor["width_m"] * 0.5, 3.1)
+        # Visible structures and landscape props carry solid blockers.
+        blockers = layout["blockers"]
+        self.assertEqual(sum(1 for blocker in blockers if blocker["id"].startswith("block.hall_")),
+                         len(plan.house_angles()) * 2)
+        self.assertTrue(any(blocker["id"].startswith("block.stall_") for blocker in blockers))
+        land = [blocker for blocker in blockers if blocker["id"].startswith("block.land_")]
+        self.assertGreater(len(land), 500)
+        for blocker in land:
+            self.assertGreater(math.hypot(*blocker["center_xz"]) - blocker["radius_m"], plan.RADIUS)
+        # Spawn, return point, waypoint and every NPC fit inside the sanctuary.
+        for point in (plan.SPAWN, plan.RETURN, plan.WAYPOINT, plan.WAYFINDER,
+                      *[plan.station(name)["position_xz"] for name in plan.STATIONS]):
+            self.assertTrue(inside_polygon(point, layout["safe_zone"]["polygon_xz"]), point)
+            self.assertLess(math.hypot(*point), plan.RADIUS)
 
     def test_city_services_and_six_step_campaign_quests(self):
         city = self.data["maps"]["embermoon_city"]

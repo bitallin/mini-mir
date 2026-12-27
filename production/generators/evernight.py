@@ -197,7 +197,7 @@ for road, (name, deg, color) in zip(roads, plan.GATES):
 
 
 def waterline(a):
-    return 60+1.8*sin(7*a)+1.2*cos(11*a)
+    return plan.waterline(a)
 
 
 def terrain():
@@ -210,8 +210,6 @@ def terrain():
             d = abs(r-waterline(a))
             y = -min(6,max(0,6.9-d)*2.7)
             road = min(abs((a+AZ-radians(deg)+pi)%tau-pi)*r for _,deg,_ in plan.GATES)
-            if r>69 and road>7:
-                y += min(1,(r-69)/7)*min(1,(road-7)/9)*(1+sin(x*.24)*cos(z*.21))*2.5
             vertices.append((x,y,z))
             colors.append((max(0,min(1,5-road)),rng.uniform(.91,1),max(0,min(1,R+1-r)),1))
             if x<88 and z<88:
@@ -236,12 +234,15 @@ def terrain():
     for road in roads:
         pts=road["points_xz"]
         pts[1]=polar(R+.58,atan2(pts[1][1],pts[1][0]))
-        for i,((x,z),(u,v)) in enumerate(zip(pts,pts[1:])):
-            yaw=atan2(u-x,v-z)
-            d=hypot(u-x,v-z)
-            mx,mz=(x+u)/2,(z+v)/2
-            if i>0:
-                box("Stone",mx,-.56,mz,7.16,1.04,d+.75,yaw)
+        mids = [(hypot(x, z) + hypot(u, v)) / 2 for (x, z), (u, v) in zip(pts, pts[1:])]
+        bridge = [index for index, mid in enumerate(mids) if 51 <= mid <= 69]
+        lamp_posts = {bridge[0], bridge[len(bridge) // 2], bridge[-1]}
+        for i, ((x, z), (u, v)) in enumerate(zip(pts, pts[1:])):
+            yaw = atan2(u - x, v - z)
+            d = hypot(u - x, v - z)
+            mx, mz = (x + u) / 2, (z + v) / 2
+            if i > 0:
+                box("Stone", mx, -.56, mz, 7.16, 1.04, d + .75, yaw)
             # Clip the fan of cobbles to the curved outer edge instead of overlapping the ring.
             def row(t):
                 angle=atan2(z+(v-z)*t,x+(u-x)*t)
@@ -257,28 +258,28 @@ def terrain():
                     line("Brass",a0,.093,.057)
             for s in (-1,1):
                 px,pz=mx+s*3.43*cos(yaw),mz-s*3.43*sin(yaw)
-                if 4<=i<=12:
+                if i in bridge:
                     box("Stone",px,.32,pz,.64,.67,d+.27,yaw)
                     box("DarkStone",px,.61,pz,.71,.09,d+.25,yaw)
                     for k in [-1,0,1]:
                         deck=k*d/3
                         box("StoneLight",px+deck*sin(yaw),.74,pz+deck*cos(yaw),.79,.16,d/3-.014,yaw)
-                    if i%2==0:
+                    if (i-bridge[0])%2==0:
                         shaft("DarkStone",px,pz,[(0,.55),(.87,.48),(1.03,.53)],8,yaw)
                         shaft("Brass",px,pz,[(.93,.51),(.98,.52)],8,yaw)
 
-                if i in (4,8,12):
+                if i in lamp_posts:
                     shaft("Stone",px,pz,[(-4.8,1.18),(.9,.65)],8)
                     shaft("DarkStone",px,pz,[(.89,.54),(1.21,.48),(1.32,.59)],12)
                     prop("wooden_lantern_01",px,1.32,pz,1.65,yaw)
                     shaft("Flame",px,pz,[(1.5,.09),(1.92,.08)],12)
-                    if i in (4,12):
+                    if i in (bridge[0],bridge[-1]):
                         gx,gz=px+1.48*s*cos(yaw),pz-1.48*s*sin(yaw)
                         shaft("Stone",gx,gz,[(-4.6,1.36),(.76,1.04),(.95,1.18)],12)
                         prop("gothic_statue",gx,.95,gz,1.28,AZ)
 
                     light(px,pz,2,"ff912e",4.5,7)
-                    if i==4:
+                    if i==bridge[0]:
                         tx,tz=px+.88*sin(yaw),pz+.88*cos(yaw)
                         shaft("Brass",tx,tz,[(.65,.088),(4.62,.041)],10)
                         lm.add_octahedron(b,"Brass",(tx,4.72,tz),.12,.28)
@@ -289,7 +290,7 @@ def terrain():
 
 def plaza():
     # The carved moonstone is part of the ground shader, no stacked coplanar decals.
-    for r in [9.14,9.29,26.8,R-1.5,R+.82]:
+    for r in [plan.MOSAIC_RADIUS-.15,plan.MOSAIC_RADIUS,plan.MID_RING_RADIUS,R-1.5,R+.82]:
         ring("DarkStone",r,.15)
         ring("Brass",r,.038,.054)
     for shift in [-.38,.38]:
@@ -565,8 +566,8 @@ def house(x,z,scale):
 
 
 def wilds():
-    for deg in [-165,-130,-118,-100,-80,-65,-52,-11,1,14,70,104,166,179]:
-        house(*polar(50.45,radians(deg)-AZ),rng.uniform(.92,1.32))
+    for deg in plan.house_angles():
+        house(*polar(plan.HOUSE_RING,radians(deg)-AZ),rng.uniform(.92,1.32))
     # The north bridge is the focal route. Cairns and cascades frame the approach.
     for side in (-1,1):
         for k in range(7):
@@ -650,29 +651,18 @@ def wilds():
         light(x,z,3,p["color"],3.5,9)
         for s in (-1,1):
             light(x+s*2.38*cos(yaw)+.8*sin(yaw),z-s*2.38*sin(yaw)+.8*cos(yaw),1.7,"ff9f42",1.8,4)
-    for i in range(2180):
-        x,z=rng.uniform(-87,87),rng.uniform(-87,87)
-        r,a=hypot(x,z),atan2(z,x)
-        if r<47 or abs(r-waterline(a))<6.9:
-            continue
-        if any(hypot(x-u,z-v)<5 for u,v in houses):
-            continue
-        if any(hypot(x-u,z-v)<6 for road in roads for u,v in road["points_xz"]):
-            continue
-        u,v=screen(x,-z)
-        forge=u>24 and v<-18
-        h=rng.uniform(2.2,7.6)
-        if i%2 or forge:
-            h*=.3 if r<70 else .85
-            w=rng.uniform(.6,2.4)
-            prop("rock_moss_set_01",x,-.61,z,w*.93,a)
-            if i%3==0:
-                prop("rock_09",x+w*.56,-.12,z+w*.38,10*w,a)
-            if forge and i%5==0:
-                light(x,z,.7,"ff560c",1.8,3.5)
-        else:
-            prop("fir_sapling_medium",x,-.18,z,h/6.3,a*8)
-            prop("fern_02",x+.66,.0,z+.47,rng.uniform(1.3,2.3),a)
+    for item in plan.landscape():
+        kind=item["kind"]
+        if kind=="rock":
+            prop("rock_moss_set_01",item["x"],-.61,item["z"],item["scale"],item["yaw"])
+        elif kind=="boulder":
+            prop("rock_09",item["x"],-.12,item["z"],item["scale"],item["yaw"])
+        elif kind=="ember_light":
+            light(item["x"],item["z"],.7,"ff560c",1.8,3.5)
+        elif kind=="tree":
+            prop("fir_sapling_medium",item["x"],-.18,item["z"],item["scale"],item["yaw"])
+        elif kind=="fern":
+            prop("fern_02",item["x"],.0,item["z"],item["scale"],item["yaw"])
     # Distant cliffs conceal the square boundary at the five approaches.
     for side in range(4):
         for k in range(8):
@@ -692,20 +682,6 @@ def wilds():
 terrain()
 plaza()
 wilds()
-def permitted(row):
-    name,x,y,z,scale,yaw=row
-    if name not in ("fir_sapling_medium","rock_moss_set_01","fern_02"):
-        return True
-    clearance={"fir_sapling_medium":6.7,"rock_moss_set_01":5.2,"fern_02":3.75}[name]
-    if any(hypot(x-u,z-v)<clearance for u,v in houses):
-        return False
-    u,v=screen(x,-z)
-    if 5.9<abs(u)<11.5 and 57<v<66.2 and name!="fern_02" and y> -4.18:
-        return False
-    return True
-
-
-props[:]=[row for row in props if permitted(row)]
 cm.export_scene(b, style, target, report_path)
 runtime = target.parents[1] / "evernight"
 shutil.copytree(ART / "runtime", runtime, dirs_exist_ok=True)
@@ -718,8 +694,5 @@ for texture in (ART / "runtime").rglob("*"):
     if "mipmaps/generate=true" not in previous or f"process/size_limit={limit}" not in previous:
         settings_path.write_text(IMPORT_TEMPLATE.format(mode=2, normal_map=0, size_limit=limit), encoding="utf8")
 data = {key: layout[key] for key in ("props", "lights", "fabrics", "portals")}
+data["radii"] = {"plaza": R, "mosaic": plan.MOSAIC_RADIUS}
 (runtime / "scene.json").write_text(json.dumps(data, separators=(",", ":")), encoding="utf8")
-# Offline cartography data, outside the exported project.
-cartography = dict(houses=houses, trees=[p[1:4:2] for p in props if p[0] == "fir_sapling_medium"],
-                   river=[polar(waterline(i*tau/N), i*tau/N) for i in range(N+1)])
-report_path.with_suffix(".cartography.json").write_text(json.dumps(cartography), encoding="utf8")

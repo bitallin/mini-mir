@@ -674,7 +674,7 @@
         "blockers": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 64,
+          "maxItems": 4096,
           "items": {
             "$ref": "#/$defs/blocker"
           }

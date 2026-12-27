@@ -160,68 +160,87 @@ def validate_reachability(path, layout, record):
     bx, bz = record["bounds_m"]
     cols, rows = int(round(bx / step)), int(round(bz / step))
     radius = layout["character_radius_m"]
-    areas = []
+    origin_x, origin_z = -bx * 0.5, -bz * 0.5
+    free = bytearray(cols * rows)
+
+    def cell_range(x0, z0, x1, z1):
+        ix0 = max(0, int(math.floor((x0 - origin_x) / step)))
+        ix1 = min(cols - 1, int(math.floor((x1 - origin_x) / step)))
+        iz0 = max(0, int(math.floor((z0 - origin_z) / step)))
+        iz1 = min(rows - 1, int(math.floor((z1 - origin_z) / step)))
+        return ix0, ix1, iz0, iz1
+
+    # Rasterise each walkable primitive once, then carve solid blockers out of
+    # the same grid. The result is identical to testing every cell, but stays
+    # fast with large polygons and hundreds of prop blockers.
     for area in layout["walkable_areas"]:
         if "polygon_xz" in area:
             polygon = area["polygon_xz"]
-            xs = [point[0] for point in polygon]
             zs = [point[1] for point in polygon]
-            areas.append(("polygon", polygon, (min(xs), min(zs), max(xs), max(zs))))
+            iz0 = max(0, int(math.floor((min(zs) - origin_z) / step)))
+            iz1 = min(rows - 1, int(math.floor((max(zs) - origin_z) / step)))
+            for iz in range(iz0, iz1 + 1):
+                cz = origin_z + (iz + 0.5) * step
+                crossings = []
+                for index in range(len(polygon)):
+                    x1, z1 = polygon[index]
+                    x2, z2 = polygon[(index + 1) % len(polygon)]
+                    if (z1 > cz) != (z2 > cz):
+                        crossings.append(x1 + (cz - z1) * (x2 - x1) / (z2 - z1))
+                crossings.sort()
+                row = iz * cols
+                for pair in range(0, len(crossings) - 1, 2):
+                    left, right = crossings[pair], crossings[pair + 1]
+                    ix0 = max(0, int(math.ceil((left - origin_x) / step - 0.5)))
+                    ix1 = min(cols - 1, int(math.ceil((right - origin_x) / step - 0.5)) - 1)
+                    for ix in range(ix0, ix1 + 1):
+                        free[row + ix] = 1
         else:
             points = area["points_xz"]
             half = area["width_m"] * 0.5
-            xs = [point[0] for point in points]
-            zs = [point[1] for point in points]
-            areas.append(("corridor", (points, half), (min(xs) - half, min(zs) - half, max(xs) + half, max(zs) + half)))
-    blockers = []
+            for index in range(len(points) - 1):
+                (ax, az), (bx, bz) = points[index], points[index + 1]
+                ix0, ix1, iz0, iz1 = cell_range(min(ax, bx) - half, min(az, bz) - half,
+                                               max(ax, bx) + half, max(az, bz) + half)
+                for iz in range(iz0, iz1 + 1):
+                    cz = origin_z + (iz + 0.5) * step
+                    row = iz * cols
+                    for ix in range(ix0, ix1 + 1):
+                        if not free[row + ix] and point_segment_distance(
+                                origin_x + (ix + 0.5) * step, cz, ax, az, bx, bz) <= half:
+                            free[row + ix] = 1
     for blocker in layout["blockers"]:
         cx, cz = blocker["center_xz"]
-        if blocker["kind"] == "circle":
-            r = blocker["radius_m"]
-            bbox = (cx - r, cz - r, cx + r, cz + r)
-        else:
-            sx, sz = blocker["size_xz"]
-            bbox = (cx - sx * 0.5, cz - sz * 0.5, cx + sx * 0.5, cz + sz * 0.5)
-        blockers.append((blocker, bbox))
-
-    def is_free(x, z):
-        inside = False
-        for kind, data, bbox in areas:
-            if not (bbox[0] <= x <= bbox[2] and bbox[1] <= z <= bbox[3]):
-                continue
-            if kind == "polygon":
-                if point_in_polygon(x, z, data):
-                    inside = True
-                    break
-            elif polyline_distance(x, z, data[0]) <= data[1]:
-                inside = True
-                break
-        if not inside:
-            return False
-        for blocker, bbox in blockers:
-            if not (bbox[0] - radius <= x <= bbox[2] + radius and bbox[1] - radius <= z <= bbox[3] + radius):
-                continue
-            if blocker_distance(x, z, blocker) <= radius + 1e-6:
-                return False
-        return True
+        extent = blocker["radius_m"] if blocker["kind"] == "circle" else max(blocker["size_xz"]) * 0.5
+        reach = extent + radius + step
+        ix0, ix1, iz0, iz1 = cell_range(cx - reach, cz - reach, cx + reach, cz + reach)
+        for iz in range(iz0, iz1 + 1):
+            pz = origin_z + (iz + 0.5) * step
+            row = iz * cols
+            for ix in range(ix0, ix1 + 1):
+                index = row + ix
+                if free[index] and blocker_distance(origin_x + (ix + 0.5) * step, pz, blocker) <= radius + 1e-6:
+                    free[index] = 0
 
     def cell_center(ix, iz):
-        return -bx * 0.5 + (ix + 0.5) * step, -bz * 0.5 + (iz + 0.5) * step
+        return origin_x + (ix + 0.5) * step, origin_z + (iz + 0.5) * step
 
     def nearest_free_cell(x, z, search=2):
-        ix0 = int((x + bx * 0.5) / step)
-        iz0 = int((z + bz * 0.5) / step)
+        ix0 = int((x - origin_x) / step)
+        iz0 = int((z - origin_z) / step)
         best = None
         for dz in range(-search, search + 1):
             for dx in range(-search, search + 1):
                 ix, iz = ix0 + dx, iz0 + dz
                 if not (0 <= ix < cols and 0 <= iz < rows):
                     continue
+                if not free[iz * cols + ix]:
+                    continue
                 cx, cz = cell_center(ix, iz)
                 distance = math.hypot(cx - x, cz - z)
                 if distance > 0.75:
                     continue
-                if is_free(cx, cz) and (best is None or distance < best[0]):
+                if best is None or distance < best[0]:
                     best = (distance, ix, iz)
         return None if best is None else (best[1], best[2])
 
@@ -238,16 +257,14 @@ def validate_reachability(path, layout, record):
             if not (0 <= nx < cols and 0 <= nz < rows):
                 continue
             index = nz * cols + nx
-            if visited[index]:
+            if visited[index] or not free[index]:
                 continue
-            cx, cz = cell_center(nx, nz)
-            if is_free(cx, cz):
-                visited[index] = 1
-                queue.append((nx, nz))
+            visited[index] = 1
+            queue.append((nx, nz))
 
     def reachable(x, z):
-        ix0 = int((x + bx * 0.5) / step)
-        iz0 = int((z + bz * 0.5) / step)
+        ix0 = int((x - origin_x) / step)
+        iz0 = int((z - origin_z) / step)
         for dz in range(-2, 3):
             for dx in range(-2, 3):
                 ix, iz = ix0 + dx, iz0 + dz
