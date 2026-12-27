@@ -906,7 +906,16 @@ func (g *growth) playerSnapshot(p *player) *playerGrowthState {
 	}
 	if g.hasCharacter() {
 		state.Stats = stats
-		state.Breakdown = calculated.Breakdown
+		// 经验加成 is a meta attribute: keep it out of the battle panel and
+		// snapshots, matching the filtered Stats map above.
+		breakdown := make(map[string]map[string]int, len(calculated.Breakdown))
+		for stat, sources := range calculated.Breakdown {
+			if stat == "xp_bonus" {
+				continue
+			}
+			breakdown[stat] = sources
+		}
+		state.Breakdown = breakdown
 		state.Skills = copyIntMap(progress.skills)
 		state.SkillPoints = progress.skillPoints
 		state.Quickbar = append([]string(nil), progress.quickbar...)

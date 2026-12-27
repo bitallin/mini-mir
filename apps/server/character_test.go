@@ -323,6 +323,25 @@ func TestCharacterStatsBreakdownEquipmentAndPassive(t *testing.T) {
 	}
 }
 
+func TestCharacterSnapshotExcludesMetaExperienceBonus(t *testing.T) {
+	h := newCharacterHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8}})
+	token, _, _ := h.join()
+	p := h.world.players[token]
+	progress := h.world.growth.ensureProgress(p)
+	progress.talents["talent.siphon"] = 1
+	calculated := h.world.growth.calculateStats(p)
+	if calculated.Breakdown["xp_bonus"]["talent"] != 3 {
+		t.Fatalf("xp_bonus breakdown missing: %+v", calculated.Breakdown)
+	}
+	snap := h.world.growth.playerSnapshot(p)
+	if _, ok := snap.Stats["xp_bonus"]; ok {
+		t.Fatalf("xp_bonus leaked into snapshot stats: %+v", snap.Stats)
+	}
+	if _, ok := snap.Breakdown["xp_bonus"]; ok {
+		t.Fatalf("xp_bonus leaked into snapshot breakdown: %+v", snap.Breakdown)
+	}
+}
+
 func TestCharacterSkillCastManaCooldownScalingAndAuto(t *testing.T) {
 	h := newCharacterHarness(t, []spawnDef{{ID: "actor.front", Monster: "monster.dummy", X: 8, Z: 0}})
 	token, peer, _ := h.join()

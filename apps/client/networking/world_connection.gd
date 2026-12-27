@@ -36,7 +36,12 @@ const EQUIPMENT_SLOTS := ["weapon", "helmet", "armor", "necklace", "bracelet_1",
 	"soul_bone_1", "soul_bone_2", "soul_bone_3", "soul_bone_4", "soul_bone_5", "soul_bone_6",
 	"beast_1", "beast_2", "beast_3", "relic_1", "relic_2", "relic_3",
 	"rune_1", "rune_2", "rune_3", "rune_4"]
-const AFFIX_STATS := ["attack", "defense", "max_hp"]
+const AFFIX_STATS := ["attack", "defense", "max_hp", "max_mp",
+	"crit_rate", "crit_damage", "attack_speed", "damage_bonus", "break_power",
+	"damage_reduction", "poise", "life_steal", "mana_regen", "cooldown_reduction",
+	"move_speed", "fire_damage", "frost_damage", "shadow_damage",
+	"fire_resist", "frost_resist", "shadow_resist",
+	"moonlight_max", "moonlight_gain", "moonlight_power"]
 const QUEST_STATES := ["available", "active", "completed"]
 const HANDSHAKE_LIMIT_MS := 3500
 const SNAPSHOT_LIMIT_MS := 4000

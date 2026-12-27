@@ -614,6 +614,11 @@ func _character_snapshot(tick: int) -> Dictionary:
 	player["poise_max"] = 100
 	var growth: Dictionary = player["growth"]
 	growth["max_mp"] = 70
+	growth["bag"] = [
+		{"id": "starter", "item": "item.moss_iron_spear"},
+		{"id": "ring.1", "item": "item.moonoath_ring",
+			"affixes": [{"id": "affix.precise", "stat": "crit_rate", "value": 2}], "perfect": false},
+	]
 	growth["equipment"] = {"weapon": "starter"}
 	growth["appearance"] = {"weapon": "item.moss_iron_spear"}
 	growth["stats"] = {"attack": 60, "defense": 4, "max_hp": 120, "max_mp": 70,
@@ -681,6 +686,10 @@ func _check_character_protocol() -> void:
 	if int((growth.get("stats", {}) as Dictionary).get("max_mp", 0)) != 70 \
 			or int((growth.get("breakdown", {}) as Dictionary).get("attack", {}).get("base", 0)) != 60:
 		_fail("character stats/breakdown were not parsed")
+	var parsed_bag: Array = growth.get("bag", [])
+	if parsed_bag.size() != 2 \
+			or String(((parsed_bag[1] as Dictionary).get("affixes", []) as Array)[0].get("stat", "")) != "crit_rate":
+		_fail("new affix stat was not parsed: " + str(parsed_bag))
 	var events: Array = link.events
 	if events.size() != 16:
 		_fail("character events count mismatch: %d" % events.size())
@@ -732,6 +741,8 @@ func _check_character_protocol() -> void:
 		p["combat"]["players"][0]["growth"]["breakdown"]["attack"] = {"hack": 5})
 	add_case.call("breakdown unknown stat", func(p: Dictionary) -> void:
 		p["combat"]["players"][0]["growth"]["breakdown"]["luck"] = {"base": 5})
+	add_case.call("breakdown meta stat", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["breakdown"]["xp_bonus"] = {"talent": 3})
 	add_case.call("appearance invalid slot", func(p: Dictionary) -> void:
 		p["combat"]["players"][0]["growth"]["appearance"] = {"tail": "item.x"})
 	add_case.call("appearance empty value", func(p: Dictionary) -> void:
