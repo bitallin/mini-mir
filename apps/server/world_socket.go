@@ -321,7 +321,7 @@ func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(h.ctx)
 	defer cancel()
 	p := &peer{ctx: ctx, cancel: cancel, state: make(chan snapshot, 1), notice: make(chan any, 1),
-		route: make(chan any, 8), bulletin: make(chan bulletinMessage, 1)}
+		social: make(chan any, 16), route: make(chan any, 8), bulletin: make(chan bulletinMessage, 1)}
 	reply, code, sessionKey := h.join(conn, p)
 	if code != "" {
 		if writeMessage(ctx, conn, map[string]string{"type": "rejected", "code": code}) == nil {
@@ -353,6 +353,10 @@ func (h *worldEndpoint) serve(w http.ResponseWriter, r *http.Request) {
 				_ = conn.Close(websocket.StatusNormalClosure, "transfer")
 			}
 			return
+		case note := <-p.social:
+			if writeMessage(ctx, conn, note) != nil {
+				return
+			}
 		case route := <-p.route:
 			if writeMessage(ctx, conn, route) != nil {
 				return
@@ -538,6 +542,20 @@ func (h *worldEndpoint) readInputs(conn *websocket.Conn, p *peer, token string) 
 				return
 			case h.commands <- func(state *instance) {
 				state.applyInput(token, p, request.InputSeq, *request.DX, *request.DZ, now)
+			}:
+			default:
+				return
+			}
+		case "social":
+			var request socialRequest
+			if decodeStrict(data, &request) != nil {
+				return
+			}
+			select {
+			case <-p.ctx.Done():
+				return
+			case h.commands <- func(state *instance) {
+				state.social(token, p, request, now)
 			}:
 			default:
 				return

@@ -849,7 +849,7 @@ func _run() -> void:
 	_check((stage.get("_portal_nodes") as Dictionary).has(PORTAL_SANCTUM), "return portal visual missing on sanctum")
 	_check(String(_portal_view(PORTAL_SANCTUM).get("name", "")) == "灰烬古道", "return portal label mismatch")
 	_check(String(link.quest.get("status", "")) == "completed", "quest state was not carried across maps: " + str(link.quest))
-	_check(bool(hud.call("_quest_tracker_visible")), "quest tracker did not carry to sanctum")
+	_check(hud.online and hud.has_self and not (hud.call("_quest_def") as Dictionary).is_empty(), "quest tracker did not carry to sanctum")
 	_check(_self_level() >= 2, "growth level lost across transfer")
 	_check(not _find_event("transfer", transfer_from).is_empty() or transfer_ms > 0, "transfer event/timing missing")
 	await _capture("04_sanctum_arrival")

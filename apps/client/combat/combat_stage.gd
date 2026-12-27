@@ -921,6 +921,9 @@ func _build_audio_and_hud() -> void:
 	hud.fashion_requested.connect(_on_fashion_requested)
 	hud.fashion_show_requested.connect(_on_fashion_show_requested)
 	hud.guild_requested.connect(_on_guild_requested)
+	if connection.has_signal("social_received"):
+		connection.social_received.connect(hud.receive_social)
+		hud.social_requested.connect(connection.request_social)
 	hud.pk_requested.connect(_on_pk_requested)
 	hud.artifact_requested.connect(_on_artifact_requested)
 	hud.navigate_requested.connect(_on_navigate_requested)
@@ -1880,6 +1883,8 @@ func _animate_feel_fx(delta: float, motion_delta: float) -> void:
 
 
 func _apply_snapshot(first: bool) -> void:
+	if connection.has_signal("social_received"):
+		hud.party = connection.party
 	var positions: Dictionary = connection.positions
 	var combat_players: Dictionary = connection.combat_players
 	var monster_states: Dictionary = connection.monsters
@@ -4222,6 +4227,8 @@ func _update_hud(_delta: float) -> void:
 			"distance": Vector2(display.x - self_display.x, display.z - self_display.z).length(),
 			"warning": int(state.get("warning", 0)),
 			"selected": selected == focus, "boss": config.has("boss"),
+			"warning_total": int(state.get("warning_total", monsters[focus]["telegraph_ticks"])),
+			"asset": String(config.get("asset", "")),
 			"drops": monster_drops if monster_drops is Array else [],
 		}
 	elif not views.is_empty() and players.has(self_id):

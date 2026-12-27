@@ -507,7 +507,7 @@ static func _glyph_direct(canvas: CanvasItem, symbol: String, rect: Rect2, tint 
 		"diamond":
 			poly.call([Vector2(0, -13), Vector2(13, 0), Vector2(0, 13), Vector2(-13, 0)], gold)
 		"stick":
-			circle.call(Vector2.ZERO, 19.5, Color("#15171390"))
+			circle.call(Vector2.ZERO, 19.5, Color("#0b192edd"))
 			arc.call(Vector2.ZERO, 19.5, 0.0, TAU, Color("#d2aa62cb"), 0.36)
 			arc.call(Vector2.ZERO, 19.5, -2.75, -0.43, Color("#ffdfa3"), 0.36)
 			for index in 4:
@@ -518,7 +518,7 @@ static func _glyph_direct(canvas: CanvasItem, symbol: String, rect: Rect2, tint 
 			for index in 8:
 				var blend := float(index) / 7.0
 				circle.call(Vector2.ZERO, 19.0 - 3.5 * blend,
-					Color("#b78749").lerp(Color("#292825"), blend))
+					Color("#b78749").lerp(Color("#0b192edd"), blend))
 			arc.call(Vector2.ZERO, 18.7, -2.9, -0.2, Color("#ffe3aa"), 1.2)
 			arc.call(Vector2.ZERO, 16.4, 0.3, 2.6, Color("#d1a46b"), 0.65)
 		"slash":
@@ -569,7 +569,6 @@ const SKIN_RECTS := {
 	"round_off": Rect2(96, 448, 96, 96),
 	"round_teal": Rect2(192, 448, 96, 96),
 	"map_base": Rect2(288, 448, 128, 128),
-	"portrait": Rect2(416, 448, 96, 96),
 	"stick": Rect2(0, 576, 160, 160),
 	"thumb": Rect2(160, 576, 72, 72),
 	"dot": Rect2(264, 576, 16, 16),
@@ -678,8 +677,8 @@ static func _round_base_direct(canvas: CanvasItem, center: Vector2, radius: floa
 		canvas.draw_circle(center + Vector2(0, radius * 0.045), radius * 1.02, Color(0.01, 0.02, 0.025, 0.42))
 	canvas.draw_circle(center, radius, Color("#1d1812"))
 	canvas.draw_circle(center, radius * 0.965, edge)
-	canvas.draw_circle(center, radius * 0.90, Color("#14110d"))
-	canvas.draw_circle(center, radius * 0.865, fill)
+	canvas.draw_circle(center, radius * 0.934, Color("#080e19"))
+	canvas.draw_circle(center, radius * 0.906, fill)
 	canvas.draw_arc(center, maxf(2.0, radius * 0.94), -PI * 0.52, PI * 0.44, 40,
 		edge.lightened(0.32), maxf(1.0, radius * 0.024), true)
 	canvas.draw_arc(center, maxf(2.0, radius * 0.94), PI * 0.48, PI * 0.86, 24,
@@ -691,21 +690,20 @@ static func _skin_direct(canvas: CanvasItem, name: String, rect: Rect2) -> void:
 	var radius := minf(rect.size.x, rect.size.y) * 0.5
 	match name:
 		"attack":
-			_round_base_direct(canvas, center, radius, Color("#2a1a12"), GOLD, true)
-			canvas.draw_circle(center, radius * 0.82, Color("#3d2414").lerp(Color("#7a3b1c"), 0.3))
-			canvas.draw_circle(center, radius * 0.66, Color("#3d2414").lerp(Color("#7a3b1c"), 0.55))
+			_round_base_direct(canvas, center, radius, Color("#101e35"), GOLD, true)
+			canvas.draw_arc(center,radius*0.89,0,TAU,64,GOLD,1.4,true)
 		"skill":
 			_round_base_direct(canvas, center, radius, Color("#1c2a3a"), GOLD, true)
 		"skill_dim":
-			_round_base_direct(canvas, center, radius, Color("#1a2026"), alpha(BRASS, 0.85), true)
+			_round_base_direct(canvas, center, radius, Color("#0b192edd"), alpha(BRASS, 0.85), true)
 		"locked":
-			_round_base_direct(canvas, center, radius, Color("#151a1dd0"), alpha(BRASS, 0.42), true)
+			_round_base_direct(canvas, center, radius, Color("#0b192edd"), alpha(BRASS, 0.42), true)
 		"round_gold":
 			_round_base_direct(canvas, center, radius, Color("#1d241f"), GOLD, false)
 		"round_dim":
-			_round_base_direct(canvas, center, radius, Color("#191c18"), alpha(BRASS, 0.85), false)
+			_round_base_direct(canvas, center, radius, Color("#0b192edd"), alpha(BRASS, 0.85), false)
 		"round_off":
-			_round_base_direct(canvas, center, radius, Color("#1a1a18"), alpha(BRASS, 0.55), true)
+			_round_base_direct(canvas, center, radius, Color("#0b192edd"), alpha(BRASS, 0.55), true)
 		"round_teal":
 			_round_base_direct(canvas, center, radius, Color("#17302f"), TEAL, false)
 		"map_base":
@@ -714,36 +712,6 @@ static func _skin_direct(canvas: CanvasItem, name: String, rect: Rect2) -> void:
 			canvas.draw_arc(center, radius * 0.983, 0.0, TAU, 72, Color("#deb779"), radius * 0.034, true)
 			canvas.draw_arc(center, radius * 0.915, -2.8, -0.45, 60, Color("#fff1b889"), radius * 0.019, true)
 			canvas.draw_arc(center, radius * 0.915, 0.5, 2.2, 40, Color("#a9855066"), radius * 0.019, true)
-		"portrait":
-			canvas.draw_circle(center + Vector2(0, 1.5), radius, Color(0.02, 0.022, 0.02, 0.8))
-			canvas.draw_circle(center, radius, Color("#a3814d"))
-			canvas.draw_circle(center, radius * 0.923, Color("#231c13"))
-			canvas.draw_circle(center, radius * 0.877, Color("#141a1b"))
-			# Stylised hooded Watcher bust (the server carries no portrait asset).
-			var u := radius * 0.877 / 22.0
-			var pt := func(x: float, y: float) -> Vector2:
-				return center + Vector2(x, y) * u
-			var bust := func(points: Array, color: Color) -> void:
-				var packed := PackedVector2Array()
-				for point: Vector2 in points:
-					packed.append(center + point * u)
-				canvas.draw_colored_polygon(packed, color)
-			bust.call([Vector2(-17, 17), Vector2(-16, 6), Vector2(-12, -8), Vector2(-4, -17),
-				Vector2(6, -17), Vector2(13, -10), Vector2(16, 4), Vector2(16, 17)], Color("#b8b3a6"))
-			bust.call([Vector2(-12, 14), Vector2(-11, 2), Vector2(-7, -10), Vector2(0, -14),
-				Vector2(7, -10), Vector2(10, 2), Vector2(10, 14)], Color("#2b3138"))
-			bust.call([Vector2(-8, 13), Vector2(-7, 1), Vector2(-4, -7), Vector2(4, -7),
-				Vector2(8, 0), Vector2(8, 13), Vector2(3, 10), Vector2(-3, 10)], Color("#d6cdb9"))
-			bust.call([Vector2(-8, 0), Vector2(-1, -4), Vector2(8, 0), Vector2(8, 3),
-				Vector2(-1, -1), Vector2(-8, 3)], Color("#e6be6d"))
-			bust.call([Vector2(-6, 2), Vector2(-2, 1), Vector2(-2, 3), Vector2(-6, 4)], Color("#20252a"))
-			bust.call([Vector2(2, 1), Vector2(6, 2), Vector2(6, 4), Vector2(2, 3)], Color("#20252a"))
-			bust.call([Vector2(-10, 12), Vector2(0, 8), Vector2(10, 12), Vector2(12, 17),
-				Vector2(-12, 17)], Color("#7e2b2b"))
-			bust.call([Vector2(-3, 9), Vector2(0, 15), Vector2(3, 9), Vector2(0, 7)], Color("#e6be6d"))
-			canvas.draw_arc(center, radius * 0.966, -PI * 0.52, PI * 0.44, 32, Color("#ffe3aa"), 1.15, true)
-			canvas.draw_arc(center, radius * 0.966, PI * 0.46, PI * 0.78, 16, Color("#c9974f"), 0.9, true)
-			canvas.draw_arc(center, radius * 0.898, 0.0, TAU, 48, Color("#3a2c1c"), 1.4, true)
 		"stick":
 			_glyph_direct(canvas, "stick", rect, Color.WHITE)
 		"thumb":

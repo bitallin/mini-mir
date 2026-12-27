@@ -71,7 +71,7 @@ func _initialize() -> void:
 	bag.handle_tap(bag.layout_rects().more.get_center())
 	await _capture("details")
 	bag.close_panel()
-	hud.call("_pointer_press",hud.layout_rects().nav_slots[3].get_center(),-1,false)
+	hud.call("_pointer_press",hud.layout_rects().nav_slots[2].get_center(),-1,false)
 	for index in 4:
 		bag.handle_tap(bag.layout_rects().main_tabs[index].get_center())
 		await _capture(["basic","special","fashion","attributes"][index])

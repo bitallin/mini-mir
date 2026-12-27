@@ -200,6 +200,7 @@ type position struct {
 }
 
 type snapshot struct {
+	Party        []partyMember   `json:"party,omitempty"`
 	Type         string          `json:"type"`
 	InstanceID   string          `json:"instance_id"`
 	ServerTick   uint64          `json:"server_tick"`
@@ -233,6 +234,7 @@ type welcome struct {
 }
 
 type peer struct {
+	social     chan any
 	ctx        context.Context
 	cancel     context.CancelFunc
 	state      chan snapshot
@@ -244,6 +246,9 @@ type peer struct {
 }
 
 type player struct {
+	party                   *partyGroup
+	inviter                 *player
+	inviteUntil, nextSocial time.Time
 	position
 	body               string
 	hubKey             string
@@ -559,6 +564,7 @@ func (w *instance) prune(now time.Time) {
 	for token, p := range w.players {
 		if p.connection != nil && p.connection.ctx.Err() != nil {
 			p.connection = nil
+			p.leaveParty()
 			p.expiresAt = now.Add(resumeWindow)
 			if p.fighter != nil {
 				p.fighter.attackHeld, p.fighter.attackPending = false, false
@@ -575,6 +581,7 @@ func (w *instance) prune(now time.Time) {
 			(w.writes == nil || (!p.pendingSave && !p.saveFailed && p.position == p.saved && p.transferring == nil &&
 				!w.combatDirty(p) && !w.mapCombatDirty() && !w.mapGrowthDirty() && w.pendingPickup == nil &&
 				len(w.pendingAudits) == 0)) {
+			p.leaveParty()
 			delete(w.players, token)
 			w.notePlayerRemoved(p)
 		}
@@ -807,7 +814,7 @@ func (w *instance) snapshotState(player *player, positions []position, baseline 
 			player.connection.knownNames[point.ID] = point.Name
 		}
 	}
-	state := snapshot{Type: "snapshot", InstanceID: w.id, ServerTick: w.tick,
+	state := snapshot{Party: player.partyView(), Type: "snapshot", InstanceID: w.id, ServerTick: w.tick,
 		AckInputSeq: player.inputSeq, Players: positions}
 	if w.writes != nil {
 		state.Checkpoint = &savedPosition{wireCoordinate(player.saved.X), wireCoordinate(player.saved.Z), player.revision}
@@ -1036,6 +1043,7 @@ func (w *instance) completeTransfer(token string, p *player, transfer *portalTra
 			w.hub.playerRemoved(w.hubIndex(), p.hubKey)
 		}
 	}
+	p.leaveParty()
 	delete(w.players, token)
 	if conn != nil {
 		notice := map[string]any{"type": "transfer", "map_id": transfer.TargetMapID, "portal": transfer.PortalID}

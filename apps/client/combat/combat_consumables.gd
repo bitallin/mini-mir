@@ -14,9 +14,9 @@ signal sound_requested(clip: String)
 const UI := preload("res://combat/combat_ui.gd")
 
 const SLOT_COUNT := 6
-const SLOT_SIZE := 44.0
-const SLOT_GAP := 8.0
-const BAR_PAD_X := 10.0
+const SLOT_SIZE := 38.0
+const SLOT_GAP := 4.0
+const BAR_PAD_X := 4.0
 const BAR_PAD_Y := 6.0
 const LONG_PRESS_MS := 460
 const INFO_HOLD_MS := 2400
@@ -768,31 +768,10 @@ func _draw() -> void:
 	if bar_rect.size.x <= 0.0 or _slot_infos.size() != SLOT_COUNT:
 		return
 	var now := _now()
-	_draw_frame(now)
 	for index in SLOT_COUNT:
 		_draw_slot(index, now)
 	_draw_tooltip(now)
 	_draw_picker(now)
-
-
-func _draw_frame(now: int) -> void:
-	if not reduced_effects:
-		UI.plate(self, Rect2(bar_rect.position + Vector2(0.0, 3.0), bar_rect.size), Color(0.01, 0.015, 0.02, 0.45), Color(0, 0, 0, 0), 14, 0, false)
-	UI.plate(self, bar_rect, Color("#0d1216f4"), UI.alpha(BRASS, 0.82), 13, 1, not reduced_effects)
-	UI.plate(self, bar_rect.grow(-1.5), Color("#141a1fb0"), UI.alpha(Color("#6b5636"), 0.45), 12, 1, false)
-	# Brushed top highlight and small brass end finials frame the belt.
-	var top_y := bar_rect.position.y + 2.0
-	draw_line(Vector2(bar_rect.position.x + 14.0, top_y), Vector2(bar_rect.end.x - 14.0, top_y),
-		UI.alpha(Color("#f6dfa6"), 0.22), 1.0, true)
-	var center := bar_rect.get_center()
-	UI.glyph(self, "diamond", Rect2(bar_rect.position.x + 1.5, center.y - 4.5, 9.0, 9.0), UI.alpha(GOLD, 0.75))
-	UI.glyph(self, "diamond", Rect2(bar_rect.end.x - 10.5, center.y - 4.5, 9.0, 9.0), UI.alpha(GOLD, 0.75))
-	for index in SLOT_COUNT - 1:
-		var left := slot_rect(index)
-		var right := slot_rect(index + 1)
-		var gap_center := Vector2((left.end.x + right.position.x) * 0.5, center.y)
-		UI.glyph(self, "diamond", Rect2(gap_center - Vector2(3.0, 3.0), Vector2(6.0, 6.0)),
-			UI.alpha(BRASS, 0.75))
 
 
 func _draw_slot(index: int, now: int) -> void:
@@ -823,10 +802,10 @@ func _draw_slot(index: int, now: int) -> void:
 	if hover > 0.05:
 		UI.plate(self, draw_rect.grow(2.5), Color(0, 0, 0, 0), UI.alpha(GOLD, 0.34 * hover), 13, 1, false)
 	# Outer forged bezel + inner family well.
-	UI.plate(self, draw_rect, Color("#090c0ff6"), rim * tint_override, 11, 1, false)
+	UI.plate(self, draw_rect, Color("#090c0ff6"), rim * tint_override, 6, 1, false)
 	var inner := draw_rect.grow(-2.0)
 	if empty:
-		UI.plate(self, inner, Color("#11161a"), UI.alpha(Color("#3a3730"), 0.7), 9, 1, false)
+		UI.plate(self, inner, Color("#091529"), UI.alpha(BRASS, 0.4), 5, 1, false)
 		UI.glyph(self, "plus", Rect2(center - Vector2(8.0, 8.0), Vector2(16.0, 16.0)),
 			UI.alpha(GOLD if hover > 0.2 else MUTED, 0.42 + 0.4 * hover))
 	else:

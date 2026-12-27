@@ -56,6 +56,7 @@ func _initialize() -> void:
 	await _check_phase6_controls()
 	await _check_phase7_controls()
 	await _check_phase8_bulletin()
+	await _check_moon_hud()
 	await _check_visual_states()
 	if errors.is_empty():
 		print("PASS combat HUD %dx%d notch=%s" % [int(size.x), int(size.y), notch])
@@ -125,7 +126,7 @@ func _check_layout() -> void:
 	var event_rect: Rect2 = rects["event"]
 	var quest: Rect2 = rects["quest"]
 	var quest_heading: Rect2 = rects["quest_heading"]
-	var rail: Rect2 = rects["rail"]
+	var footer: Rect2 = rects["footer"]
 	var interact: Rect2 = rects["interact"]
 	var dialogue: Rect2 = rects["dialogue"]
 	var network: Rect2 = rects["network"]
@@ -138,7 +139,7 @@ func _check_layout() -> void:
 		"stick": stick, "attack": attack, "chat": chat, "change_server": change,
 		"bag": bag, "pickup": pickup, "skill": skill, "auto": auto_rect, "duel": duel,
 		"event": event_rect, "quest": quest, "quest_heading": quest_heading,
-		"rail": rail, "interact": interact, "dialogue": dialogue, "network": network,
+		"footer": footer, "interact": interact, "dialogue": dialogue, "network": network,
 		"actions": actions, "aim": aim, "cycle": cycle, "consumables": consumables_rect,
 	}
 	for name: String in named:
@@ -151,10 +152,8 @@ func _check_layout() -> void:
 		_fail("map line control is not inside the minimap group")
 	if not _rect_inside(quest_heading, quest):
 		_fail("quest heading is not the journal header")
-	if (rects["nav_slots"] as Array).size() != 7:
-		_fail("top nav should contain 7 shortcuts")
-	if (rects["rail_slots"] as Array).size() != 5:
-		_fail("left rail should contain 5 shortcuts")
+	if (rects["nav_slots"] as Array).size() != 5:
+		_fail("top nav should contain 5 shortcuts")
 	if absf(identity.position.x - safe.position.x) > 1.0 or absf(identity.position.y - safe.position.y) > 1.0:
 		_fail("identity is not anchored to the top-left safe corner")
 	if absf(minimap.end.x - safe.end.x) > 1.0 or absf(minimap.position.y - safe.position.y) > 1.0:
@@ -179,23 +178,21 @@ func _check_layout() -> void:
 		_fail("attack button drifts from the baseline bottom-right anchor")
 	if stick_center.distance_to(safe.position + Vector2(105.5, safe.size.y - 106.5)) > 1.0:
 		_fail("joystick drifts from the baseline bottom-left anchor")
-	if absf(chat.get_center().x - safe.get_center().x) > 1.0 or absf(chat.end.y - (safe.end.y - 2.0)) > 1.0:
-		_fail("footer chat is not centred on the bottom safe edge")
-	if absf(consumables_rect.get_center().x - safe.get_center().x) > 1.0 or absf(chat.position.y - consumables_rect.end.y - 7.0) > 1.0:
-		_fail("consumable belt is not centered directly above the chat bar")
-	if not consumables_rect.size.is_equal_approx(Vector2(324, 56)):
-		_fail("consumable belt size drifted: %s" % consumables_rect)
-	if absf(pickup.get_center().x - safe.get_center().x) > 1.0 or absf(consumables_rect.position.y - pickup.end.y - 6.0) > 1.0:
-		_fail("pickup bar is not the 310x29 reward slot above the consumable belt")
+	if not _rect_inside(consumables_rect, footer) or footer.end.y != safe.end.y:
+		_fail("consumables must be within the bottom status strip")
+	if chat.end.y > footer.position.y or chat.position.x != footer.position.x:
+		_fail("chat should align above the status strip")
+	if pickup.end.y > chat.position.y:
+		_fail("pickup overlaps chat")
 	if absf(network.position.x - safe.position.x - 6.0) > 1.0 or absf(network.end.y - (safe.end.y - 2.0)) > 1.0:
 		_fail("network/status row is not anchored to the bottom-left safe edge")
 	if absf(interact.get_center().x - safe.get_center().x) > 1.0 or interact.end.y > pickup.position.y:
 		_fail("interact prompt is not centred above the pickup bar")
 	var groups := {
 		"identity": identity, "target": target, "nav": nav, "minimap": minimap,
-		"event": event_rect, "quest": quest, "rail": rail, "stick": stick,
+		"event": event_rect, "quest": quest, "footer": footer, "stick": stick,
 		"actions": actions, "duel": duel, "interact": interact, "pickup": pickup,
-		"chat": chat, "network": network, "dialogue": dialogue, "consumables": consumables_rect,
+		"chat": chat, "network": network, "dialogue": dialogue,
 	}
 	var names: Array = groups.keys()
 	for first in names.size():
@@ -600,7 +597,7 @@ func _check_growth_interaction() -> void:
 		_fail("Escape did not close the bag")
 	# The top-nav character entry opens an independent character window.
 	var nav_slots: Array = hud.layout_rects()["nav_slots"]
-	_tap((nav_slots[3] as Rect2).get_center(), 40)
+	_tap((nav_slots[2] as Rect2).get_center(), 40)
 	await process_frame
 	if not hud.bag_open():
 		_fail("character nav button did not open the panel")
@@ -915,7 +912,7 @@ func _check_equipment_panel_extras() -> void:
 	var bag_rects: Dictionary = bag.layout_rects()
 	_key(KEY_ESCAPE)
 	await process_frame
-	_tap(hud.layout_rects().nav_slots[3].get_center(), 61)
+	_tap(hud.layout_rects().nav_slots[2].get_center(), 61)
 	await process_frame
 	var character:Dictionary=bag.layout_rects()
 	_check(character.slot_rows.size()==12 and not character.has("slots"), "paper doll layout")
@@ -1345,7 +1342,7 @@ func _check_inventory_panel() -> void:
 		"equipped gear is still listed in the bag grid")
 	_key(KEY_ESCAPE)
 	await process_frame
-	_tap(hud.layout_rects().nav_slots[3].get_center(), 375)
+	_tap(hud.layout_rects().nav_slots[2].get_center(), 375)
 	await process_frame
 	_tap(bag.layout_rects().slot_rows[2].get_center(), 376)
 	await process_frame
@@ -1891,6 +1888,62 @@ func _check_phase8_bulletin() -> void:
 	await process_frame
 
 
+func _check_moon_hud() -> void:
+	hud.moon.show_page(hud, "")
+	hud.set_online(true)
+	hud.set_self_state({
+		"id": "self", "hp": 90, "max_hp": 120, "mp": 30, "max_mp": 60, "alive": true,
+		"swing": 0, "respawn": 0, "skill": "", "skill_cd": 0, "auto": false, "duel": "",
+		"growth": {"level": 5, "xp": 42, "xp_next": 225, "attack": 92, "defense": 20,
+			"bag_capacity": 200, "bag": [], "equipped": "", "guild": "guild.nightwatch",
+			"pk_mode": "peace", "quickbar": ["", "", "", ""]},
+	}, 18, 60, Vector2(-4, 18), Vector2(1, 0), false)
+	hud.messages.clear()
+	hud.invite = {}
+	hud.party = []
+	await process_frame
+	var requests: Array = []
+	var on_pk := func(enabled: bool) -> void: requests.append(["pk", enabled])
+	var on_social := func(action: String, value: String) -> void: requests.append([action, value])
+	hud.pk_requested.connect(on_pk)
+	hud.social_requested.connect(on_social)
+	var rects: Dictionary = hud.layout_rects()
+	var identity: Rect2 = rects["identity"]
+	_tap(identity.position + Vector2(identity.size.x - 16.0, 18.0), 91)
+	await process_frame
+	_check(hud.moon.page == "攻击模式" and hud.input_blocked(), "identity mode chip did not open attack modes")
+	var drawer: Rect2 = hud.moon.panel(hud)
+	_tap(hud.moon.row(drawer, 1).get_center(), 92)
+	await process_frame
+	_check(requests == [["pk", true]] and not hud.moon.opened(), "attack mode selection did not emit or close: %s" % [requests])
+	requests.clear()
+	_tap((rects["nav_slots"] as Array)[4].get_center(), 93)
+	await process_frame
+	_check(hud.moon.page == "菜单" and hud.input_blocked(), "menu shortcut did not open the function drawer")
+	drawer = hud.moon.panel(hud)
+	_tap(drawer.position + Vector2(drawer.size.x - 20.0, 25.0), 94)
+	await process_frame
+	_check(not hud.moon.opened() and not hud.input_blocked(), "closing the drawer did not restore HUD input")
+	hud.party = [{"id": "self", "name": "守夜人", "hp": 90, "max_hp": 120}, {"id": "ally", "name": "听雨", "hp": 60, "max_hp": 100}]
+	hud.party_tab = true
+	hud._quest_collapsed = false
+	_tap((rects["quest"] as Rect2).position + Vector2(90.0, 60.0), 95)
+	await process_frame
+	_check(hud.moon.page == "队伍" and hud.moon.entries(hud).any(func(e: Array) -> bool: return e[1] == "leave"), "party tab did not open party actions")
+	hud.receive_social({"action": "invite", "id": "guest", "name": "长风", "value": "邀请你加入队伍"})
+	hud.receive_social({"action": "party_chat", "name": "听雨", "value": "桥头集合"})
+	_check(hud.invite.get("id", "") == "guest" and hud.messages[-1].contains("桥头集合"), "party invite or chat did not reach the HUD")
+	hud.moon.show_page(hud, "聊天")
+	hud.moon.editor.text = "城门集合"
+	hud.moon.send_chat(hud)
+	_check(requests == [["chat", "城门集合"]], "chat composer did not emit the message: %s" % [requests])
+	hud.moon.show_page(hud, "")
+	hud.invite = {}
+	hud.party_tab = false
+	hud.pk_requested.disconnect(on_pk)
+	hud.social_requested.disconnect(on_social)
+
+
 func _check_visual_states() -> void:
 	hud.set_online(true)
 	hud.set_self_state({
@@ -1986,7 +2039,7 @@ func _check_consumables() -> void:
 	var belt: Rect2 = rects["consumables"]
 	_check(_rect_inside(belt, rects["safe"]), "consumable belt leaves the safe frame")
 	var slot_zero: Rect2 = bar.call("slot_rect", 0)
-	_check(slot_zero.is_equal_approx(Rect2(belt.position + Vector2(10, 6), Vector2(44, 44))),
+	_check(slot_zero.is_equal_approx(Rect2(belt.position + Vector2(4, 6), Vector2(38, 38))),
 		"consumable slot geometry drifted: %s" % slot_zero)
 	# Hovering a slot shows the compact intro card; leaving hides it.
 	var motion := InputEventMouseMotion.new()

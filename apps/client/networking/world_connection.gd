@@ -3,6 +3,8 @@ extends Node
 
 signal state_changed
 signal snapshot_received
+signal social_received(message: Dictionary)
+var party: Array = []
 signal bulletin_received
 signal ticket_required
 signal nav_path_received
@@ -300,6 +302,11 @@ func _send(message: Dictionary, now: int) -> bool:
 	return false
 
 
+func request_social(action: String, value: String) -> void:
+	if state == State.ONLINE:
+		_send({"type":"social","action":action,"value":value}, Time.get_ticks_msec())
+
+
 func _handle_message(message: Dictionary, now: int) -> void:
 	var kind: String = message.get("type", "")
 	if state == State.JOINING and kind == "rejected":
@@ -388,6 +395,9 @@ func _handle_message(message: Dictionary, now: int) -> void:
 			return
 		bulletin = parsed_update
 		bulletin_received.emit()
+		return
+	if state == State.ONLINE and kind == "social":
+		social_received.emit(message)
 		return
 	if state == State.ONLINE and kind == "snapshot":
 		if _accept_snapshot(message, now):
@@ -1016,6 +1026,7 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 		return false
 	if has_growth and packet.has("combat") and not parsed_growth:
 		return false
+	party = packet.get("party", [])
 	positions = updated
 	player_names = names
 	combat_players = parsed_players

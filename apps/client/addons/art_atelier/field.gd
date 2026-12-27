@@ -173,6 +173,7 @@ func _self_state() -> Dictionary:
 	growth.bag = []
 	growth.equipment = {}
 	growth.quickbar = [look.fx,"","",""]
+	growth.skills[look.fx] = 1
 	var items: Dictionary = bundle.growth.get(map_id,bundle.growth[MAP_ID]).items
 	for key in [look.weapon]+look.gear:
 		for id in items:
@@ -183,6 +184,15 @@ func _self_state() -> Dictionary:
 				growth.bag.append({"id":slot,"item":id,"count":1})
 				break
 	growth.equipped = "weapon" if look.weapon else ""
+	if panel == "ui.hud":
+		growth.consumable_bar = []
+		for id in items:
+			if items[id].get("kind") != "consumable" or not items[id].has("use"):
+				continue
+			growth.bag.append({"id":"review."+id,"item":id,"count":8})
+			growth.consumable_bar.append(id)
+			if growth.consumable_bar.size() == 6: break
+		while growth.consumable_bar.size() < 6: growth.consumable_bar.append("")
 	# Exercise real catalog icons in the local panel review only.
 	if panel in ["ui.combat_bag","ui.character_panel"]:
 		for id in items:
@@ -341,6 +351,18 @@ func _report() -> void:
 	notes["floor_surfaces"] = floors.size()
 	notes["source"] = "CombatStage / local rehearsal"
 	await _sample_and_capture("field")
+	if panel=="ui.hud":
+		hud.moon.show_page(hud,"菜单")
+		await _settle(3)
+		await _capture("menu")
+		hud.moon.show_page(hud,"")
+		hud.party_tab = true
+		hud.party = [{"id":SELF_ID,"name":hud.self_name,"hp":226,"max_hp":240}]
+		for member in hud.remote_views:
+			hud.party.append(member)
+			if hud.party.size()==4: break
+		await _settle(3)
+		await _capture("party")
 	if panel=="ui.character_panel":
 		for i in range(1,4):
 			hud._bag.handle_tap(hud._bag.layout_rects().main_tabs[i].get_center())
