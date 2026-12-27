@@ -858,6 +858,8 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 		w.upgradeSkill(p, f, input.SkillID)
 	case "assign_skill":
 		w.assignSkill(p, f, input.Slot, input.SkillID)
+	case "assign_consumable":
+		w.assignConsumable(p, f, input.Slot, input.ItemID)
 	case "select_title":
 		w.selectTitle(p, f, input.TitleID)
 	case "learn_talent":

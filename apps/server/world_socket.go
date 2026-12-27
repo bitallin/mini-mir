@@ -689,6 +689,9 @@ func validAction(a actionMessage) bool {
 	case "assign_skill":
 		return onlyBase(true, true, false, false) && a.SkillID != nil && (*a.SkillID == "" || validActionID(*a.SkillID)) &&
 			a.Slot != nil && validActionID(*a.Slot)
+	case "assign_consumable":
+		return onlyBase(false, true, true, false) && a.ItemID != nil && (*a.ItemID == "" || validActionID(*a.ItemID)) &&
+			a.Slot != nil && validActionID(*a.Slot)
 	case "select_title":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
 			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil && a.Slot == nil &&

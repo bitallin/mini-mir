@@ -19,6 +19,7 @@ func _initialize() -> void:
 	_check_character_protocol()
 	_check_warrior_protocol()
 	_check_swing_window_protocol()
+	_check_consumable_protocol()
 	if errors.is_empty():
 		print("PASS world connection validation")
 		quit(0)
@@ -900,4 +901,45 @@ func _check_swing_window_protocol() -> void:
 				record["swing_total"] = 999
 		if bool(bad_link.call("_accept_snapshot", bad, 0)):
 			_fail("malformed swing window accepted: " + label)
+		bad_link.free()
+
+
+func _check_consumable_protocol() -> void:
+	var link = _new_link()
+	var packet := _snapshot(1)
+	packet["combat"]["players"][0]["growth"]["consumable_bar"] = [
+		"item.health_potion", "item.return_scroll", "", "", "", "item.random_scroll",
+	]
+	(packet["combat"]["events"] as Array).append({
+		"seq": 2, "tick": 1, "kind": "consumable_assign", "source": "1", "x": 1.0, "z": 2.0,
+		"item": "item.return_scroll", "slot": "1", "reason": "assigned",
+	})
+	if not bool(link.call("_accept_snapshot", packet, 0)):
+		_fail("valid consumable_bar snapshot was rejected")
+		link.free()
+		return
+	var parsed: Array = link.combat_players["1"]["growth"].get("consumable_bar", [])
+	if parsed != ["item.health_potion", "item.return_scroll", "", "", "", "item.random_scroll"]:
+		_fail("consumable_bar was not parsed: %s" % [parsed])
+	var assign_events := 0
+	for event: Dictionary in link.events:
+		if String(event.get("kind", "")) == "consumable_assign":
+			assign_events += 1
+			if String(event.get("slot", "")) != "1" or String(event.get("item", "")) != "item.return_scroll":
+				_fail("consumable_assign event fields were lost: %s" % [event])
+	if assign_events != 1:
+		_fail("consumable_assign event was not accepted: %s" % [link.events])
+	link.free()
+	var bad_cases := [
+		["short bar", ["item.health_potion"]],
+		["duplicate bar", ["item.health_potion", "item.health_potion", "", "", "", ""]],
+		["bad prefix", ["potion.health", "", "", "", "", ""]],
+		["non-string", ["item.health_potion", 3, "", "", "", ""]],
+	]
+	for entry in bad_cases:
+		var bad_link = _new_link()
+		var bad_packet := _snapshot(1)
+		bad_packet["combat"]["players"][0]["growth"]["consumable_bar"] = entry[1]
+		if bool(bad_link.call("_accept_snapshot", bad_packet, 0)):
+			_fail("malformed consumable_bar accepted: " + String(entry[0]))
 		bad_link.free()

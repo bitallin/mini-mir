@@ -251,6 +251,7 @@ type playerProgressState struct {
 	TownBind         string            `json:"town_bind,omitempty"`
 	TravelReadyAtMs  int64             `json:"travel_ready_at_ms,omitempty"`
 	TravelKitClaimed bool              `json:"travel_kit_claimed,omitempty"`
+	ConsumableBar    []string          `json:"consumable_bar,omitempty"`
 }
 
 type dropState struct {
@@ -313,6 +314,7 @@ type playerGrowthState struct {
 	Body              string                    `json:"body,omitempty"`
 	Waypoints         []string                  `json:"waypoints,omitempty"`
 	TownBind          string                    `json:"town_bind,omitempty"`
+	ConsumableBar     []string                  `json:"consumable_bar,omitempty"`
 }
 
 type playerGrowthBrief struct {
@@ -381,6 +383,7 @@ type progressState struct {
 	townBind             string
 	travelReadyAt        int64
 	travelKitClaimed     bool
+	consumableBar        []string
 }
 
 type playerStats struct {
@@ -786,6 +789,7 @@ func (g *growth) playerSnapshot(p *player) *playerGrowthState {
 	}
 	state.Waypoints = sortedWaypointIDs(progress.waypoints)
 	state.TownBind = progress.townBind
+	state.ConsumableBar = g.consumableBarFor(progress)
 	return state
 }
 
@@ -1763,6 +1767,7 @@ func (g *growth) exportProgress(p *player) *playerProgressState {
 	}
 	g.exportCharacterState(progress, state)
 	exportTravelState(progress, state)
+	state.ConsumableBar = g.consumableBarFor(progress)
 	return state
 }
 
@@ -1965,6 +1970,9 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 		return err
 	}
 	if err := restoreTravelState(restored, saved); err != nil {
+		return err
+	}
+	if err := g.restoreConsumableBar(restored, saved); err != nil {
 		return err
 	}
 	p.progress = restored

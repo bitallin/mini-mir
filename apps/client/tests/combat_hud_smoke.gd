@@ -51,6 +51,7 @@ func _initialize() -> void:
 	await _check_growth_interaction()
 	await _check_equipment_panel_extras()
 	await _check_inventory_panel()
+	await _check_consumables()
 	await _check_upgrade_prompt()
 	await _check_phase6_controls()
 	await _check_phase7_controls()
@@ -130,15 +131,15 @@ func _check_layout() -> void:
 	var network: Rect2 = rects["network"]
 	var actions: Rect2 = rects["actions"]
 	var aim: Rect2 = rects["aim"]
-	var potion: Rect2 = rects["potion"]
 	var cycle: Rect2 = rects["cycle"]
+	var consumables_rect: Rect2 = rects["consumables"]
 	var named := {
 		"identity": identity, "target": target, "nav": nav, "minimap": minimap,
 		"stick": stick, "attack": attack, "chat": chat, "change_server": change,
 		"bag": bag, "pickup": pickup, "skill": skill, "auto": auto_rect, "duel": duel,
 		"event": event_rect, "quest": quest, "quest_heading": quest_heading,
 		"rail": rail, "interact": interact, "dialogue": dialogue, "network": network,
-		"actions": actions, "aim": aim, "potion": potion, "cycle": cycle,
+		"actions": actions, "aim": aim, "cycle": cycle, "consumables": consumables_rect,
 	}
 	for name: String in named:
 		var rect: Rect2 = named[name]
@@ -180,8 +181,12 @@ func _check_layout() -> void:
 		_fail("joystick drifts from the baseline bottom-left anchor")
 	if absf(chat.get_center().x - safe.get_center().x) > 1.0 or absf(chat.end.y - (safe.end.y - 2.0)) > 1.0:
 		_fail("footer chat is not centred on the bottom safe edge")
-	if absf(pickup.get_center().x - safe.get_center().x) > 1.0 or absf(chat.position.y - pickup.end.y - 5.0) > 1.0:
-		_fail("pickup bar is not the 310x29 reward slot above the chat")
+	if absf(consumables_rect.get_center().x - safe.get_center().x) > 1.0 or absf(chat.position.y - consumables_rect.end.y - 7.0) > 1.0:
+		_fail("consumable belt is not centered directly above the chat bar")
+	if not consumables_rect.size.is_equal_approx(Vector2(324, 56)):
+		_fail("consumable belt size drifted: %s" % consumables_rect)
+	if absf(pickup.get_center().x - safe.get_center().x) > 1.0 or absf(consumables_rect.position.y - pickup.end.y - 6.0) > 1.0:
+		_fail("pickup bar is not the 310x29 reward slot above the consumable belt")
 	if absf(network.position.x - safe.position.x - 6.0) > 1.0 or absf(network.end.y - (safe.end.y - 2.0)) > 1.0:
 		_fail("network/status row is not anchored to the bottom-left safe edge")
 	if absf(interact.get_center().x - safe.get_center().x) > 1.0 or interact.end.y > pickup.position.y:
@@ -190,7 +195,7 @@ func _check_layout() -> void:
 		"identity": identity, "target": target, "nav": nav, "minimap": minimap,
 		"event": event_rect, "quest": quest, "rail": rail, "stick": stick,
 		"actions": actions, "duel": duel, "interact": interact, "pickup": pickup,
-		"chat": chat, "network": network, "dialogue": dialogue,
+		"chat": chat, "network": network, "dialogue": dialogue, "consumables": consumables_rect,
 	}
 	var names: Array = groups.keys()
 	for first in names.size():
@@ -202,9 +207,9 @@ func _check_layout() -> void:
 	var circles := [
 		["attack", attack_center, 46.5], ["skill", skill.get_center(), 29.0],
 		["auto", auto_rect.get_center(), 20.0], ["aim", aim.get_center(), 20.0],
-		["potion", potion.get_center(), 22.5], ["cycle", cycle.get_center(), 14.0],
+		["cycle", cycle.get_center(), 14.0],
 	]
-	for pair in [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [2, 3], [2, 5]]:
+	for pair in [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [2, 3], [2, 4]]:
 		var a: Array = circles[pair[0]]
 		var b: Array = circles[pair[1]]
 		if (a[1] as Vector2).distance_to(b[1]) < float(a[2]) + float(b[2]) - 0.5:
@@ -1987,3 +1992,195 @@ func _check_visual_states() -> void:
 	hud.set_online(false, "重新连接中…")
 	hud.queue_redraw()
 	await process_frame
+
+
+func _check_consumables() -> void:
+	hud.set_online(true)
+	var bar: Control = hud.get("_consumables")
+	if bar == null:
+		_fail("consumable belt node missing")
+		return
+	var uses: Array[String] = []
+	var assigns: Array = []
+	var on_use := func(item_id: String) -> void: uses.append(item_id)
+	var on_assign := func(slot: String, item_id: String) -> void: assigns.append([slot, item_id])
+	hud.use_requested.connect(on_use)
+	hud.assign_consumable_requested.connect(on_assign)
+	var starter: Dictionary = {"id": "starter", "item": "item.moss_iron_spear"}
+	var potions: Dictionary = {"id": "potion.1", "item": "item.health_potion", "count": 3}
+	var returns: Dictionary = {"id": "scroll.ret", "item": "item.return_scroll", "count": 2}
+	var randoms: Dictionary = {"id": "scroll.rnd", "item": "item.random_scroll", "count": 1}
+	var locked_greater: Dictionary = {"id": "potion.locked", "item": "item.greater_potion", "count": 2, "locked": true}
+	var state := {
+		"id": "self", "hp": 60, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0, "travel_cd": 0,
+		"growth": {
+			"level": 1, "xp": 25, "xp_next": 100, "attack": 60, "equipped": "starter",
+			"bag": [starter, potions, returns, randoms, locked_greater],
+			"consumable_bar": ["item.health_potion", "item.return_scroll", "item.random_scroll", "", "", "item.greater_potion"],
+		},
+	}
+	hud.set_self_state(state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_check(bool(bar.visible), "consumable belt hidden while in-world")
+	var rects: Dictionary = hud.layout_rects()
+	var belt: Rect2 = rects["consumables"]
+	_check(_rect_inside(belt, rects["safe"]), "consumable belt leaves the safe frame")
+	var slot_zero: Rect2 = bar.call("slot_rect", 0)
+	_check(slot_zero.is_equal_approx(Rect2(belt.position + Vector2(10, 6), Vector2(44, 44))),
+		"consumable slot geometry drifted: %s" % slot_zero)
+	# Hovering a slot shows the compact intro card; leaving hides it.
+	var motion := InputEventMouseMotion.new()
+	motion.position = slot_zero.get_center()
+	root.push_input(motion, true)
+	await process_frame
+	var tip: Dictionary = bar.call("tooltip_text")
+	_check(bool(bar.call("tooltip_visible")), "hovering a consumable slot did not show its intro")
+	_check(String(tip.get("title", "")) == "烬月药剂", "hover intro title mismatch: %s" % [str(tip)])
+	_check(String(tip.get("description", "")) == "恢复 60 点生命", "hover intro effect mismatch: %s" % [str(tip)])
+	_check(String(tip.get("status", "")).contains("持有 ×3"), "hover intro status mismatch: %s" % [str(tip)])
+	_check(not _overlaps(bar.call("_tooltip_layout", 0, Time.get_ticks_msec())["rect"] as Rect2, belt),
+		"intro card overlaps its own belt")
+	motion = InputEventMouseMotion.new()
+	motion.position = belt.get_center() + Vector2(0, 40)
+	root.push_input(motion, true)
+	await process_frame
+	_check(not bool(bar.call("tooltip_visible")), "leaving the belt kept the hover intro pinned")
+	# Tap uses one potion from the first unlocked stack and flashes the intro.
+	_tap(slot_zero.get_center(), 80)
+	await process_frame
+	_check(uses == ["potion.1"], "tapping the potion slot did not request use: %s" % [uses])
+	_check(bool(bar.call("tooltip_visible")), "tapping a slot did not briefly show its intro")
+	uses.clear()
+	# Travel cooldown blocks locally with the remaining seconds.
+	state["travel_cd"] = 200
+	hud.set_self_state(state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_tap((bar.call("slot_rect", 1) as Rect2).get_center(), 81)
+	await process_frame
+	_check(uses.is_empty(), "travel scroll was requested during travel cooldown")
+	tip = bar.call("tooltip_text")
+	_check(String(tip.get("status", "")).contains("传送冷却"), "cooldown intro did not explain the block: %s" % [str(tip)])
+	state["travel_cd"] = 0
+	hud.set_self_state(state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_tap((bar.call("slot_rect", 1) as Rect2).get_center(), 82)
+	await process_frame
+	_check(uses == ["scroll.ret"], "tapping the return scroll slot did not request use: %s" % [uses])
+	uses.clear()
+	# Full health blocks potions locally; the server denial path paints the same intro.
+	state["hp"] = 120
+	hud.set_self_state(state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_tap((bar.call("slot_rect", 0) as Rect2).get_center(), 83)
+	await process_frame
+	_check(uses.is_empty(), "potion was requested at full health")
+	tip = bar.call("tooltip_text")
+	_check(String(tip.get("status", "")) == "生命已满", "full-health intro missing: %s" % [str(tip)])
+	hud.notify_consumable_denied("travel_cooldown", "scroll.rnd")
+	await process_frame
+	tip = bar.call("tooltip_text")
+	_check(String(tip.get("status", "")) == "传送冷却中", "server denial did not reach the intro: %s" % [str(tip)])
+	state["hp"] = 60
+	hud.set_self_state(state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	# Random scroll in a safe zone is explained, not silently ignored.
+	hud.set_self_state(state, 18, 60, Vector2(-30, 19), Vector2(1, 0), true)
+	await process_frame
+	_tap((bar.call("slot_rect", 2) as Rect2).get_center(), 84)
+	await process_frame
+	_check(uses.is_empty(), "random scroll was requested inside the safe zone")
+	tip = bar.call("tooltip_text")
+	_check(String(tip.get("status", "")) == "安全区内无法随机传送", "safe-zone intro mismatch: %s" % [str(tip)])
+	hud.set_self_state(state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	# Locked-only stacks explain the lock instead of sending a doomed use.
+	_tap((bar.call("slot_rect", 5) as Rect2).get_center(), 85)
+	await process_frame
+	_check(uses.is_empty(), "locked consumable was requested")
+	_check(bool(bar.call("popup_open")), "tapping an exhausted slot did not open the picker")
+	bar.call("close_popup")
+	await process_frame
+	# Empty slot opens the picker: only consumables from the bag are listed.
+	_tap((bar.call("slot_rect", 3) as Rect2).get_center(), 86)
+	await process_frame
+	_check(bool(bar.call("popup_open")), "tapping an empty slot did not open the binding picker")
+	var entries: Array = bar.call("popup_entries")
+	var entry_ids: Array[String] = []
+	for entry: Dictionary in entries:
+		entry_ids.append(String(entry["item"]))
+	_check(entry_ids == ["item.health_potion", "item.return_scroll", "item.random_scroll", "item.greater_potion"],
+		"picker listed wrong candidates: %s" % [entry_ids])
+	var popup_rect: Rect2 = bar.call("popup_rect")
+	_check(_rect_inside(popup_rect, rects["safe"]), "picker leaves the safe frame")
+	var row_rects: Array = bar.call("popup_item_rects")
+	_check(row_rects.size() == 4, "picker row count mismatch: %d" % row_rects.size())
+	# Hover highlights a picker row, then a tap assigns that consumable to the slot.
+	motion = InputEventMouseMotion.new()
+	motion.position = (row_rects[3] as Rect2).get_center()
+	root.push_input(motion, true)
+	await process_frame
+	_check(int(bar.get("_popup_hover")) == 3, "picker row hover did not track the pointer")
+	_tap((row_rects[3] as Rect2).get_center(), 87)
+	await process_frame
+	_check(not bool(bar.call("popup_open")), "choosing a picker row did not close the picker")
+	_check(assigns.size() == 1 and assigns[0] == ["3", "item.greater_potion"],
+		"picker choice did not emit assign_consumable_requested: %s" % [assigns])
+	assigns.clear()
+	# Right-click opens the picker on a bound slot and the clear control unbinds it.
+	var right_click := InputEventMouseButton.new()
+	right_click.button_index = MOUSE_BUTTON_RIGHT
+	right_click.pressed = true
+	right_click.position = (bar.call("slot_rect", 1) as Rect2).get_center()
+	root.push_input(right_click, true)
+	await process_frame
+	_check(bool(bar.call("popup_open")), "right click did not open the binding picker")
+	var clear_rect: Rect2 = bar.call("popup_clear_rect")
+	_check(clear_rect.has_area(), "bound slot picker is missing the clear control")
+	_tap(clear_rect.get_center(), 88)
+	await process_frame
+	_check(assigns.size() == 1 and assigns[0] == ["1", ""], "clear control did not unbind the slot: %s" % [assigns])
+	assigns.clear()
+	# Long press opens the picker on touch; Escape closes it.
+	_push_touch(89, true, (bar.call("slot_rect", 2) as Rect2).get_center())
+	await create_timer(0.55).timeout
+	await process_frame
+	_check(bool(bar.call("popup_open")), "long press did not open the binding picker")
+	_push_touch(89, false, (bar.call("slot_rect", 2) as Rect2).get_center())
+	await process_frame
+	_key(KEY_ESCAPE)
+	await process_frame
+	_check(not bool(bar.call("popup_open")), "Escape did not close the binding picker")
+	# A tampered snapshot cannot place a non-consumable; the slot degrades to unassignable.
+	var tampered: Dictionary = state.duplicate(true)
+	(tampered["growth"] as Dictionary)["consumable_bar"] = ["item.health_potion", "item.moss_iron_spear", "", "", "", ""]
+	hud.set_self_state(tampered, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	motion = InputEventMouseMotion.new()
+	motion.position = (bar.call("slot_rect", 1) as Rect2).get_center()
+	root.push_input(motion, true)
+	await process_frame
+	tip = bar.call("tooltip_text")
+	_check(String(tip.get("description", "")) == "仅可装配消耗品", "non-consumable slot was not marked invalid: %s" % [str(tip)])
+	hud.set_self_state(state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	# The belt yields to modal panels, death and disconnects.
+	_key(KEY_B)
+	await process_frame
+	_check(not bool(bar.visible), "consumable belt stayed visible under the bag modal")
+	_key(KEY_B)
+	await process_frame
+	_check(bool(bar.visible), "consumable belt did not return after closing the bag")
+	var dead: Dictionary = state.duplicate(true)
+	dead["hp"] = 0
+	dead["alive"] = false
+	hud.set_self_state(dead, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_check(not bool(bar.visible), "consumable belt stayed visible while dead")
+	hud.set_self_state(state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	_check(bool(bar.visible), "consumable belt did not return after reviving")
+	hud.set_online(false)
+	await process_frame
+	_check(not bool(bar.visible), "consumable belt stayed visible while offline")
+	hud.use_requested.disconnect(on_use)
+	hud.assign_consumable_requested.disconnect(on_assign)

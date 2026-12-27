@@ -19,7 +19,7 @@ const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "do
 	"use", "lock", "seen", "split", "sort", "salvage", "expand", "enhance", "buff", "heal",
 	"skill_learn", "skill_upgrade", "skill_assign", "skill_toggle", "skill_proc", "stun",
 	"title", "talent", "fashion", "fashion_show", "guild", "pk", "artifact",
-	"navigate", "travel", "waypoint"]
+	"navigate", "travel", "waypoint", "consumable_assign"]
 const CHARACTER_STAT_KEYS := ["attack", "defense", "max_hp", "max_mp", "crit_rate", "crit_damage",
 	"attack_speed", "skill_damage", "life_steal", "damage_reduction", "move_speed", "mana_regen",
 	"cooldown_reduction", "xp_bonus", "fire_damage", "frost_damage", "shadow_damage",
@@ -633,6 +633,14 @@ func request_assign_skill(slot: String, skill_id: String) -> bool:
 	if slot.is_empty() or slot.length() > 8 or skill_id.length() > 64:
 		return false
 	return _queue_character_action({"action": "assign_skill", "slot": slot, "skill_id": skill_id})
+
+
+func request_assign_consumable(slot: String, item_id: String) -> bool:
+	if slot.is_empty() or slot.length() > 8 or item_id.length() > 64:
+		return false
+	if not item_id.is_empty() and not item_id.begins_with("item."):
+		return false
+	return _queue_character_action({"action": "assign_consumable", "slot": slot, "item_id": item_id})
 
 
 func request_select_title(title_id: String) -> bool:
@@ -1763,6 +1771,21 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		if not String(raw_town_bind).is_empty() and not String(raw_town_bind).begins_with("map."):
 			return {}
 		town_bind = String(raw_town_bind)
+	var consumable_bar: Array = []
+	if growth.has("consumable_bar"):
+		var raw_bar: Variant = growth.get("consumable_bar")
+		if not raw_bar is Array or (raw_bar as Array).size() != 6:
+			return {}
+		var seen_bar: Dictionary = {}
+		for entry: Variant in raw_bar:
+			if not entry is String or String(entry).length() > 64:
+				return {}
+			var bound := String(entry)
+			if not bound.is_empty():
+				if not bound.begins_with("item.") or seen_bar.has(bound):
+					return {}
+				seen_bar[bound] = true
+			consumable_bar.append(bound)
 	return {
 		"level": level, "xp": xp, "xp_next": xp_next, "attack": attack,
 		"defense": defense, "max_hp": max_hp, "max_mp": max_mp, "equipped": equipped,
@@ -1774,6 +1797,7 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		"fashion": fashion, "fashion_show": fashion_show, "guild": guild,
 		"pk_mode": pk_mode, "pk_value": pk_value, "artifact": artifact, "toggles": toggles,
 		"body": body, "waypoints": growth_waypoints, "town_bind": town_bind,
+		"consumable_bar": consumable_bar,
 	}
 
 

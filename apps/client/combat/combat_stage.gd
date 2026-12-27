@@ -914,6 +914,7 @@ func _build_audio_and_hud() -> void:
 	hud.learn_skill_requested.connect(_on_learn_skill_requested)
 	hud.upgrade_skill_requested.connect(_on_upgrade_skill_requested)
 	hud.assign_skill_requested.connect(_on_assign_skill_requested)
+	hud.assign_consumable_requested.connect(_on_assign_consumable_requested)
 	hud.select_title_requested.connect(_on_select_title_requested)
 	hud.learn_talent_requested.connect(_on_learn_talent_requested)
 	hud.reset_talent_requested.connect(_on_reset_talent_requested)
@@ -1048,6 +1049,11 @@ func _on_upgrade_skill_requested(skill_id: String) -> void:
 func _on_assign_skill_requested(slot: String, skill_id: String) -> void:
 	if online and connection != null:
 		connection.request_assign_skill(slot, skill_id)
+
+
+func _on_assign_consumable_requested(slot: String, item_id: String) -> void:
+	if online and connection != null:
+		connection.request_assign_consumable(slot, item_id)
 
 
 func _on_select_title_requested(title_id: String) -> void:
@@ -2304,6 +2310,7 @@ func _handle_events() -> void:
 						connection.clear_nav_goal()
 						connection.clear_nav_path()
 					var denial := UI.denial_text(reason)
+					hud.notify_consumable_denied(reason, String(event.get("drop", "")))
 					if hud.map_open():
 						hud.notify_map(denial, Color("#ffb45c"))
 					elif hud.bag_open():
@@ -2361,6 +2368,7 @@ func _handle_events() -> void:
 					if use_amount > 0:
 						use_text += " +%d" % use_amount
 					hud.add_float(self_display + Vector3.UP * 2.25, use_text, Color("#8ee6d1"))
+					hud.notify_consumable_used(String(event.get("item", "")))
 					audio.play("use", -4.0)
 			"lock":
 				if source == self_id and String(event.get("reason", "")) != "duplicate":
@@ -2447,6 +2455,15 @@ func _handle_events() -> void:
 					if not assign_skill.is_empty():
 						assign_text = "快捷栏已装配 · %s" % String(_character_skill(assign_skill).get("display_name", assign_skill))
 					_character_notice(assign_text, Color("#8ee6d1"))
+					audio.play("tap", -5.0)
+			"consumable_assign":
+				if source == self_id:
+					var bound_item := String(event.get("item", ""))
+					if String(event.get("reason", "")) == "cleared" or bound_item.is_empty():
+						_character_notice("已移除消耗品栏位", Color("#c8b79b"))
+					else:
+						var bound_def := _item_def(bound_item)
+						_character_notice("消耗品已装配 · %s" % String(bound_def.get("display_name", "消耗品")), Color("#8ee6d1"))
 					audio.play("tap", -5.0)
 			"title":
 				if source == self_id:

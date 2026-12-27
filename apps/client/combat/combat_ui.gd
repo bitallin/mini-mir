@@ -35,8 +35,15 @@ static var _item_icons: Dictionary = {}
 static func item_texture(item_id: String) -> Texture2D:
 	var slug := item_id.trim_prefix("item.")
 	if not _item_icons.has(slug):
-		var path := "res://combat/icons/items/" + slug + ".svg"
-		_item_icons[slug] = load(path) if ResourceLoader.exists(path) else null
+		# Rendered 3D icons take precedence over the flat vector fallbacks.
+		var texture: Texture2D = null
+		for path in ["res://combat/icons/consumables/" + slug + ".png", "res://combat/icons/items/" + slug + ".svg"]:
+			if ResourceLoader.exists(path):
+				var loaded: Resource = load(path)
+				if loaded is Texture2D:
+					texture = loaded as Texture2D
+					break
+		_item_icons[slug] = texture
 	return _item_icons[slug] as Texture2D
 
 

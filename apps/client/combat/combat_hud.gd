@@ -22,6 +22,7 @@ signal duel_requested(target_id: String)
 signal learn_skill_requested(skill_id: String)
 signal upgrade_skill_requested(skill_id: String)
 signal assign_skill_requested(slot: String, skill_id: String)
+signal assign_consumable_requested(slot: String, item_id: String)
 signal select_title_requested(title_id: String)
 signal learn_talent_requested(talent_id: String)
 signal reset_talent_requested
@@ -44,6 +45,7 @@ const MAP_DATA = preload("res://map/map_data.gd")
 const MAP_MARKERS = preload("res://map/map_markers.gd")
 const MAP_PANEL = preload("res://combat/map_panel.gd")
 const ATLAS_PAINTER = preload("res://combat/combat_hud_painter.gd")
+const CONSUMABLES = preload("res://combat/combat_consumables.gd")
 
 static var _atlas_building := false
 
@@ -98,6 +100,7 @@ const DUEL_RANGE := 18.0
 const QUEST_SIZE := Vector2(156, 103)
 const RAIL_SIZE := Vector2(31, 174)
 const CHAT_SIZE := Vector2(389, 33)
+const CONSUMABLES_SIZE := Vector2(324, 56)
 const NETWORK_SIZE := Vector2(154, 16)
 const INTERACT_SIZE := Vector2(236, 36)
 const DIALOGUE_SIZE := Vector2(440, 124)
@@ -204,6 +207,7 @@ var self_skill_cds: Dictionary = {}
 var self_toggles: Dictionary = {}
 var self_buffs: Array = []
 var self_artifact_cd := 0
+var self_travel_cd := 0
 var self_title := ""
 var self_guild := ""
 var self_pk_mode := "peace"
@@ -238,6 +242,7 @@ var _bag_button_rect := Rect2()
 var _pickup_rect := Rect2()
 var _bag: Control
 var _map_panel: Control
+var _consumables: Control
 var map_data: RefCounted
 var minimap_state: Dictionary = {}
 var _attack_finger := -1
@@ -261,6 +266,7 @@ func _ready() -> void:
 	_build_vignette()
 	_build_bag()
 	_build_map_panel()
+	_build_consumables()
 	var feedback: Dictionary = FEEDBACK.load_values()
 	reduce_flash = bool(feedback.get("reduce_flash", false))
 	screen_shake = bool(feedback.get("screen_shake", true))
@@ -394,6 +400,58 @@ func _build_bag() -> void:
 	_bag.closed.connect(queue_redraw)
 
 
+func _build_consumables() -> void:
+	_consumables = CONSUMABLES.new()
+	_consumables.name = "CombatConsumables"
+	_consumables.visible = false
+	add_child(_consumables)
+	_consumables.use_requested.connect(func(instance_id: String, _item_id: String) -> void:
+		use_requested.emit(instance_id))
+	_consumables.assign_requested.connect(func(slot: String, item_id: String) -> void:
+		assign_consumable_requested.emit(slot, item_id))
+	_consumables.sound_requested.connect(func(clip: String) -> void:
+		if ui_audio != null:
+			ui_audio.play(clip))
+
+
+func _sync_consumables() -> void:
+	if _consumables == null:
+		return
+	var rects := layout_rects()
+	_consumables.call("set_geometry", rects["consumables"], rects["safe"])
+	var active := online and has_self and has_growth and self_alive and not input_blocked() and not dialogue_visible
+	if _consumables.visible != active:
+		_consumables.visible = active
+	if not active:
+		_consumables.call("reset_interaction")
+		return
+	var random_allowed := true
+	if map_data != null and map_data.call("available"):
+		var map_id := String(minimap_state.get("map_id", ""))
+		var rule: Variant = map_data.call("travel_rule", "random")
+		if rule is Dictionary and not map_id.is_empty():
+			var allowed: Variant = (rule as Dictionary).get("allow_categories", [])
+			if allowed is Array and not (allowed as Array).is_empty():
+				random_allowed = (allowed as Array).has(map_data.call("map_category", map_id))
+	_consumables.call("set_data", {
+		"online": online, "has_self": has_self, "alive": self_alive, "has_growth": has_growth,
+		"growth": self_growth, "hp": self_hp, "max_hp": self_max_hp, "level": self_level,
+		"in_safe_zone": in_safe_zone, "travel_cd": self_travel_cd,
+		"in_combat_lock": bool(minimap_state.get("in_combat_lock", false)),
+		"random_allowed": random_allowed, "reduced_effects": reduced_effects,
+	})
+
+
+func notify_consumable_used(item_id: String) -> void:
+	if _consumables != null:
+		_consumables.call("notify_used", item_id)
+
+
+func notify_consumable_denied(reason: String, drop: String = "") -> void:
+	if _consumables != null:
+		_consumables.call("notify_denied", reason, drop)
+
+
 func _update_vignette() -> void:
 	if _vignette_material == null:
 		return
@@ -445,6 +503,8 @@ func configure_growth(growth_def: Dictionary) -> void:
 			affixes if affixes is Dictionary else {},
 			counts if counts is Dictionary else {},
 			rules)
+	if _consumables != null:
+		_consumables.call("configure_items", growth_items)
 	queue_redraw()
 
 
@@ -708,6 +768,7 @@ func set_online(value: bool, text := "") -> void:
 		pending_drop_id = ""
 		self_skill = ""
 		self_skill_cd = 0
+		self_travel_cd = 0
 		self_mp = 0
 		self_max_mp = 0
 		self_skill_cds = {}
@@ -769,6 +830,7 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 	self_skill_cds = state.get("skill_cds", {}) if state.get("skill_cds") is Dictionary else {}
 	self_buffs = state.get("buffs", []) if state.get("buffs") is Array else []
 	self_artifact_cd = maxi(0, int(state.get("artifact_cd", 0)))
+	self_travel_cd = maxi(0, int(state.get("travel_cd", 0)))
 	auto_active = bool(state.get("auto", false))
 	duel_opponent_id = String(state.get("duel", ""))
 	self_world_xz = world_xz
@@ -778,6 +840,7 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 	_apply_growth(state)
 	if _bag != null:
 		_bag.set_state(state)
+	_sync_consumables()
 	if not self_alive or not online:
 		if attack_down:
 			_set_attack(false)
@@ -1245,13 +1308,14 @@ func layout_rects() -> Dictionary:
 	var auto_rect := Rect2(auto_c - AUTO_SIZE * 0.5, AUTO_SIZE)
 	var aim_c := actions_origin + Vector2(171.0, 23.0)
 	var aim := Rect2(aim_c - Vector2(20.0, 20.0), Vector2(40.0, 40.0))
-	var potion_c := actions_origin + Vector2(225.0, 23.0)
-	var potion := Rect2(potion_c - Vector2(22.5, 22.5), Vector2(45.0, 45.0))
 	var cycle_c := actions_origin + Vector2(228.0, 174.0)
 	var cycle := Rect2(cycle_c - Vector2(14.0, 14.0), Vector2(28.0, 28.0))
 	var actions := Rect2(actions_origin, ACTIONS_SIZE)
 	var chat := Rect2(Vector2(safe.get_center().x - CHAT_SIZE.x * 0.5, safe.end.y - CHAT_SIZE.y - 2.0), CHAT_SIZE)
-	var pickup := Rect2(Vector2(safe.get_center().x - PICKUP_SIZE.x * 0.5, chat.position.y - 34.0), PICKUP_SIZE)
+	var consumables := Rect2(Vector2(safe.get_center().x - CONSUMABLES_SIZE.x * 0.5,
+		chat.position.y - CONSUMABLES_SIZE.y - 7.0), CONSUMABLES_SIZE)
+	var pickup := Rect2(Vector2(safe.get_center().x - PICKUP_SIZE.x * 0.5,
+		consumables.position.y - 6.0 - PICKUP_SIZE.y), PICKUP_SIZE)
 	var interact := Rect2(Vector2(safe.get_center().x - INTERACT_SIZE.x * 0.5,
 		pickup.position.y - 8.0 - INTERACT_SIZE.y), INTERACT_SIZE)
 	var network := Rect2(Vector2(safe.position.x + 6.0, safe.end.y - 18.0), NETWORK_SIZE)
@@ -1270,7 +1334,7 @@ func layout_rects() -> Dictionary:
 		"stick": stick_rect, "stick_center": stick_c,
 		"actions": actions, "attack": attack, "attack_center": attack_c,
 		"skill": skill, "skill_center": skill_c, "auto": auto_rect,
-		"aim": aim, "potion": potion, "cycle": cycle,
+		"aim": aim, "cycle": cycle, "consumables": consumables,
 		"pickup": pickup, "interact": interact, "hint": chat, "chat": chat,
 		"network": network, "dialogue": dialogue, "duel": duel_rect,
 	}
@@ -1520,6 +1584,8 @@ func _process(delta: float) -> void:
 		if remaining_events.size() != event_views.size():
 			queue_redraw()
 		event_views = remaining_events
+	if _consumables != null:
+		_sync_consumables()
 	if visible:
 		queue_redraw()
 
@@ -1687,6 +1753,11 @@ func _input(event: InputEvent) -> void:
 		var key := event as InputEventKey
 		var key_code := key.keycode if key.keycode != KEY_NONE else key.physical_keycode
 		if key_code == KEY_ESCAPE or key.physical_keycode == KEY_ESCAPE:
+			if key.pressed and not key.echo and not input_blocked() and _consumables != null \
+				and bool(_consumables.call("close_popup")):
+				_play_ui("cancel")
+				get_viewport().set_input_as_handled()
+				return
 			if key.pressed and not key.echo and input_blocked():
 				if _map_panel != null and _map_panel.is_open():
 					_close_map()
@@ -1793,6 +1864,8 @@ func _input(event: InputEvent) -> void:
 			if _map_panel != null and _map_panel.is_open():
 				_map_panel.cancel_pointer(touch.index)
 			else:
+				if _consumables != null:
+					_consumables.call("cancel_pointer", touch.index)
 				_release_pointer(touch.index)
 			get_viewport().set_input_as_handled()
 			return
@@ -1802,6 +1875,10 @@ func _input(event: InputEvent) -> void:
 		else:
 			if _map_panel != null and _map_panel.is_open():
 				_map_panel.handle_release(touch.position, touch.index)
+				get_viewport().set_input_as_handled()
+				return
+			if _consumables != null and _consumables.visible \
+				and bool(_consumables.call("handle_release", touch.position, touch.index)):
 				get_viewport().set_input_as_handled()
 				return
 			_release_pointer(touch.index)
@@ -1820,6 +1897,8 @@ func _input(event: InputEvent) -> void:
 		if input_blocked():
 			get_viewport().set_input_as_handled()
 			return
+		if _consumables != null and _consumables.visible:
+			_consumables.call("handle_drag", drag.position, drag.index)
 		if drag.index == _stick_finger:
 			_update_stick(drag.position)
 			get_viewport().set_input_as_handled()
@@ -1848,6 +1927,11 @@ func _input(event: InputEvent) -> void:
 				zoom_requested.emit(1.0 / zoom_step if button.button_index == MOUSE_BUTTON_WHEEL_UP else zoom_step)
 				get_viewport().set_input_as_handled()
 			return
+		if button.button_index == MOUSE_BUTTON_RIGHT:
+			if button.pressed and not input_blocked() and not dialogue_visible and _consumables != null \
+				and _consumables.visible and bool(_consumables.call("handle_secondary", button.position)):
+				get_viewport().set_input_as_handled()
+			return
 		if button.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if button.pressed:
@@ -1855,6 +1939,10 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 		else:
 			if input_blocked():
+				get_viewport().set_input_as_handled()
+				return
+			if _consumables != null and _consumables.visible \
+				and bool(_consumables.call("handle_release", button.position, -1)):
 				get_viewport().set_input_as_handled()
 				return
 			if _mouse_attack:
@@ -1878,6 +1966,8 @@ func _input(event: InputEvent) -> void:
 				_target_drop_hover = -1
 				queue_redraw()
 			return
+		if _consumables != null and _consumables.visible:
+			_consumables.call("handle_motion", motion.position)
 		var hover_hit := _target_drop_hit(motion.position)
 		if hover_hit != _target_drop_hover:
 			_target_drop_hover = hover_hit
@@ -1895,6 +1985,9 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 		return true
 	if input_blocked():
 		_bag.handle_tap(point)
+		return true
+	if _consumables != null and _consumables.visible \
+			and bool(_consumables.call("handle_press", point, index, is_touch)):
 		return true
 	var drop_hit := _target_drop_hit(point)
 	if drop_hit >= 0:
@@ -1965,9 +2058,6 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 			return true
 		if (rects["cycle"] as Rect2).has_point(point):
 			_tap_cycle()
-			return true
-		if (rects["potion"] as Rect2).has_point(point):
-			_play_ui("cancel")
 			return true
 		if _duel_button_active() and (rects["duel"] as Rect2).has_point(point):
 			_request_duel()
@@ -2695,6 +2785,8 @@ func _hud_obstacle_rects() -> Array[Rect2]:
 		out.append(rects["nav"])
 		out.append(rects["chat"])
 		out.append(rects["network"])
+	if _consumables != null and _consumables.visible:
+		out.append(rects["consumables"])
 	if _pickup_button_active():
 		out.append(rects["pickup"])
 	if _interact_active():
@@ -3694,7 +3786,6 @@ func _draw_actions(rects: Dictionary) -> void:
 	var attack_center: Vector2 = rects["attack_center"]
 	var auto_center: Vector2 = (rects["auto"] as Rect2).get_center()
 	var aim_center: Vector2 = (rects["aim"] as Rect2).get_center()
-	var potion_center: Vector2 = (rects["potion"] as Rect2).get_center()
 	var cycle_center: Vector2 = (rects["cycle"] as Rect2).get_center()
 	var skill_center: Vector2 = rects["skill_center"]
 	var slot_entries: Array[Dictionary] = []
@@ -3722,7 +3813,6 @@ func _draw_actions(rects: Dictionary) -> void:
 			UI.skin(self, "skill" if bool(entry["usable"]) else "skill_dim", rect)
 	UI.skin(self, "round_gold" if not target_view.is_empty() and bool(target_view.get("selected", false))
 		else ("round_dim" if _can_select() else "round_off"), rects["aim"])
-	UI.skin(self, "round_off", rects["potion"])
 	UI.skin(self, "round_teal" if auto_active else "round_dim", rects["auto"])
 	UI.skin(self, "round_dim" if _can_select() else "round_off", rects["cycle"])
 	UI.skin(self, "attack" if _can_attack() else "round_off",
@@ -3764,7 +3854,6 @@ func _draw_actions(rects: Dictionary) -> void:
 	UI.glyph(self, "aim", Rect2(aim_center - Vector2(10, 10), Vector2(20, 20)),
 		GOLD if not target_view.is_empty() and bool(target_view.get("selected", false))
 		else (PAPER if _can_select() else MUTED))
-	UI.glyph(self, "potion", Rect2(potion_center - Vector2(10, 10), Vector2(20, 20)), _src_color(MUTED, 0.55))
 	UI.glyph(self, "auto", Rect2(auto_center + Vector2(-9, -14), Vector2(18, 18)),
 		TEAL if auto_active else PAPER)
 	UI.glyph(self, "cycle", Rect2(cycle_center - Vector2(9, 9), Vector2(18, 18)), PAPER if _can_select() else MUTED)

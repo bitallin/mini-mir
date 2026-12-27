@@ -1178,3 +1178,9 @@
   - `shared/schemas/map.schema.json` blockers maxItems 64 → 4096；`build_maps.validate_reachability` 改为先栅格化可行走区（多边形扫描线、走廊逐段包围盒）再扣除障碍栅格，编译 4.9 → 2.4 秒。
 - **测试**：新增 `test_city_collision_follows_visible_terrain`（内岛/外岸多边形不越河坡、走廊宽度、障碍数量与安全区覆盖）与 Go `TestCityCollisionMatchesVisibleTerrain`（桥面 ±2.4 米可站、±3.0 米被护栏挡、岛内草地/外岸可行走、河道与会馆阻挡）；`travel_test.go` 引路人站位、客户端 `continent/travel/character/equipment/inventory/warrior_smoke` 与 `warrior_showcase` 的 NPC/传送门走位坐标全部按新布局更新；`map_smoke` 区域查询点改到 (0, 8)。结果：内容管线 74 项通过（约 101 秒）、Go 全量 + `vet` 通过、客户端 15 项无头冒烟通过。
 - **实机预览**：重新渲染俯瞰底图与 6 张实机机位（出生点、地图全景、旧黄线处引道、会馆花园、石桥桥面、凛风桥/西侧边关传送门）：出生点即可看到圣坛、引路人、守备长与传送阵光环；“月陨舆图”列表 NPC 距离 9–15 米；引道黄线两侧可自由走动，桥面可走到护栏内侧；树林与巨石实体阻挡。未重跑依赖 PostgreSQL 的客户端 e2e。
+
+## 2026-12-27 · HUD 消耗品栏「六格行旅匣」
+
+- 新增底部六格消耗品栏（`combat_consumables.gd`，HUD 子节点）：纯图标槽位 + 数量角标、家族色药龛、可用呼吸描边、传送冷却弧、点按扩散光环、拒绝抖动；悬停/按下/点按后显示介绍卡；点空槽/未持有槽、长按 460 ms 或右键打开只含消耗品的装配弹窗（可移除槽位）；移除原占位药剂圆钮，拾取条与交互条上移到栏上方。`combat_hud_smoke.gd` 9 组视口×刘海矩阵加入 `consumables` 并新增约 40 项交互断言，全部通过。
+- 服务端 `consumable_bar.go` + `assign_consumable` 动作 / `consumable_assign` 事件 / `growth.consumable_bar`（6 项定义 ID，JSONB 无迁移，仅消耗品可绑定，同物品移槽）；客户端 `WorldConnection` 严格解析与 `request_assign_consumable`，`CombatStage` 转发装配与拒绝事件；`UI.item_texture` 优先加载渲染图标。Go `vet`、全量测试与真实 WebSocket 往返测试通过；客户端 14 项无头冒烟通过。
+- 原创 Blender 程序化图标（`production/art/consumables/render_icons.py`，Cycles，256² RGBA，7 件）采用负责人确认的「余烬暖金」灯光，其余候选灯光与对比板已清理。真实渲染采集脚本 `consumable_belt_capture.gd` 在余烬月城输出待机/悬停/装配/冷却/低档/背包 6 张 960×540 截图，详见 [消耗品栏报告](reports/CONSUMABLE_BELT.md)。依赖 Docker 的真实 PostgreSQL e2e 与真机未在本机重跑。
