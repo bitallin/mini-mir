@@ -5,15 +5,15 @@
   "title": "月烬堡军需",
   "map": "map.embermoon_city",
   "asset": "asset.quartermaster_bran",
-  "position_xz": [
-    12,
-    -8
-  ],
-  "facing_xz": [
-    -1.0,
-    0.0
-  ],
   "interaction_radius_m": 2.8,
   "quests": [],
-  "service": "supply"
+  "service": "supply",
+  "position_xz": [
+    4.8513,
+    -39.5104
+  ],
+  "facing_xz": [
+    -0.1219,
+    0.9925
+  ]
 }

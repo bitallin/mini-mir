@@ -276,7 +276,10 @@ def main():
     record = bundle["maps"][args.map_id]
     if "layout" not in record:
         parser.exit(1, f"Map {args.map_id} has no layout metadata\n")
-    output = render_minimap_png(record["layout"], [96, 72])
+    if args.map_id == "map.embermoon_city":
+        output = (Path(__file__).resolve().parents[2] / "production/art/evernight/minimap.png").read_bytes()
+    else:
+        output = render_minimap_png(record["layout"], [96, 72])
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(output)
     print(f"Wrote minimap {args.map_id} ({len(output)} bytes) to {args.output}")

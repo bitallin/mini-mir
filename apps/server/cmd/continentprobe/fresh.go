@@ -292,7 +292,7 @@ func runFresh(bundle *contentBundle, baseURL string, db *sql.DB) (map[string]any
 	if err != nil {
 		return nil, err
 	}
-	if err := walkAlive(a, cityCombat.Navigation, cityMeta.BoundsM, approach, 0.7, 25*time.Second); err != nil {
+	if err := walkAlive(a, cityCombat.Navigation, cityMeta.BoundsM, approach, 0.7, 45*time.Second); err != nil {
 		return nil, fmt.Errorf("walk to gated portal: %w", err)
 	}
 	gateMark := eventCount(cityLedger)

@@ -381,7 +381,7 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
             f"salvage funding mismatch: {salvage}")
     wayfinder_nav = initial.get("wayfinder_nav", {})
     wf_pos = wayfinder_nav.get("pos", [])
-    require(len(wf_pos) == 2 and abs(wf_pos[0] - 8.0) <= 0.9 and abs(wf_pos[1] - 24.0) <= 0.9,
+    require(len(wf_pos) == 2 and abs(wf_pos[0]) <= 0.9 and abs(wf_pos[1] - 38.0) <= 0.9,
             f"wayfinder coordinate navigation evidence mismatch: {wayfinder_nav}")
     wp_travel = initial.get("waypoint_travel", {})
     require(wp_travel.get("event", {}).get("reason") == "waypoint"

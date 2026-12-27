@@ -1205,7 +1205,7 @@ func _run() -> void:
 	await _capture("00_city_start")
 
 	# Claim the supply kit (same real entry as the equipment slice).
-	var approach := await _walk_route([Vector2(3.0, 1.5), Vector2(12.0, -5.6)], 14000,
+	var approach := await _walk_route([Vector2(-6.0, -6.0), Vector2(4.6, -38.0)], 24000,
 		func() -> bool: return _npc_in_range(NPC_QUARTERMASTER))
 	_check(approach in ["stopped", "arrived"], "could not reach quartermaster: " + approach)
 	_check(_interact_target_id() == NPC_QUARTERMASTER, "quartermaster was not the active target: " + _interact_target_id())
@@ -1419,7 +1419,7 @@ func _run() -> void:
 	await _capture("10_world_equipped")
 
 	# Travel to Embermoon Wilds and verify skills in real combat.
-	var portal_route := await _walk_route([Vector2(3.0, 1.5), Vector2(0.0, -18.2)], 16000,
+	var portal_route := await _walk_route([Vector2(-10.0, 8.0), Vector2(-42.8, 3.75), Vector2(-48.9, 2.55)], 32000,
 		func() -> bool: return _portal_in_range("portal.city_to_wild"))
 	_check(portal_route in ["stopped", "arrived"], "could not reach city wilds portal: " + portal_route)
 	_check(await _wait_until(func() -> bool: return _portal_in_range("portal.city_to_wild"), 1500),

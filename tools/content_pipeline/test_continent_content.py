@@ -1,4 +1,5 @@
 import copy
+import math
 import json
 import sys
 import unittest
@@ -114,6 +115,22 @@ class ContinentContentTests(unittest.TestCase):
         }
         self.assertGreaterEqual(len(signatures), 8)
 
+    def test_sanctuary_layout(self):
+        city = self.data["maps"]["embermoon_city"]
+        layout = city["layout"]
+        polygon = layout["safe_zone"]["polygon_xz"]
+        area = sum(x*v - u*z for (x,z), (u,v) in zip(polygon, polygon[1:]+polygon[:1])) / 2
+        self.assertAlmostEqual(area / math.prod(city["bounds_m"]), .20, places=5)
+        wayfinder = Path(__file__).resolve().parents[2] / "content/npcs/wayfinder.json"
+        for npc in [*self.data["npcs"].values(), json.loads(wayfinder.read_text(encoding="utf8"))]:
+            self.assertTrue(38 < math.hypot(*npc["position_xz"]) < 43)
+        gates = [p for p in self.data["portals"].values() if p["map"] == city["id"]]
+        self.assertEqual(sorted(p["min_level"] for p in gates), [1, 3, 6, 10, 13, 16])
+        for gate in gates:
+            self.assertGreater(math.hypot(*gate["position_xz"]) - gate["radius_m"], 45)
+            if gate["min_level"] > 1:
+                self.assertIn(gate["position_xz"], [road["points_xz"][-1] for road in layout["roads"]])
+
     def test_city_services_and_six_step_campaign_quests(self):
         city = self.data["maps"]["embermoon_city"]
         self.assertEqual(city["layout"]["kind"], "city")
@@ -156,7 +173,8 @@ class ContinentContentTests(unittest.TestCase):
                 self.assertTrue(set(spec["animations"]) == {"idle", "move", "attack", "hit", "death"})
         self.assertEqual(archetypes, {"humanoid", "toad", "arachnid", "golem", "wraith", "bird"})
         for slug, style in data["styles"].items():
-            self.assertEqual(style["generator"], "production/generators/continent_map.py")
+            generator = "evernight" if slug == "embermoon_city" else "continent_map"
+            self.assertEqual(style["generator"], f"production/generators/{generator}.py")
             self.assertEqual(style["biome"], cc.MAP_INFO[slug][4])
             for key in ("background", "ambient_color", "sun_color", "fill_color"):
                 self.assertIn(key, style["lighting"])

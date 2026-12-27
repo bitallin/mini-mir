@@ -86,7 +86,7 @@ func _check_map_data() -> void:
 	_check(String(map_data.portal_target_map("portal.outpost_to_city")) == "map.embermoon_city", "outpost portal target mismatch")
 	_check(map_data.pois_for_map("map.embermoon_city").size() >= 14, "city POIs incomplete")
 	var city_bounds: Rect2 = map_data.map_bounds("map.embermoon_city")
-	_check(is_equal_approx(city_bounds.size.x, 104.0) and is_equal_approx(city_bounds.size.y, 80.0), "city bounds mismatch: %s" % city_bounds)
+	_check(is_equal_approx(city_bounds.size.x, 176.0) and is_equal_approx(city_bounds.size.y, 176.0), "city bounds mismatch: %s" % city_bounds)
 	var outpost_bounds: Rect2 = map_data.map_bounds("map.frostfall_outpost")
 	_check(is_equal_approx(outpost_bounds.size.x, 72.0) and is_equal_approx(outpost_bounds.size.y, 56.0), "outpost bounds mismatch: %s" % outpost_bounds)
 	var bonecrypt_spawn: Array = map_data.map_spawn("map.bonecrypt_2")
@@ -505,7 +505,7 @@ func _check_panel_interactions() -> void:
 	await process_frame
 	rects = panel.layout_rects()
 	var view: Rect2 = rects["map_view"]
-	panel.handle_tap(view.position + view.size * Vector2(0.1, 0.88))
+	panel.handle_tap(view.position + view.size * Vector2(0.59, 0.61))
 	var cursor_selection: Dictionary = panel.call("_selection")
 	_check(String(cursor_selection.get("kind", "")) == "cursor", "tap on empty map should place cursor")
 	var cursor_actions: Array = cursor_selection.get("actions", [])
@@ -520,7 +520,7 @@ func _check_panel_interactions() -> void:
 	_check(String(pin_selection.get("kind", "")) == "pin", "pin row did not select pin")
 	panel.handle_tap(_find_action_rect(rects, 1).get_center())
 	_check(panel.pins_snapshot().is_empty(), "remove pin action failed")
-	panel.handle_tap(view.position + view.size * Vector2(0.1, 0.88))
+	panel.handle_tap(view.position + view.size * Vector2(0.59, 0.61))
 	panel.handle_tap(_find_action_rect(rects, 0).get_center())
 	_check(nav_signals.size() == 1, "cursor navigate did not emit")
 	nav_signals.clear()

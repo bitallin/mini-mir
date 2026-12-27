@@ -1389,7 +1389,10 @@ def load_portal_content(schema_dir, portal_dir, source_records):
             raise ValueError(f"{path}: portal position lies outside bounds")
         if not walkable_contains(layout, x, z, 0.05):
             raise ValueError(f"{path}: portal position is not on walkable ground")
-        if layout.get("kind", "legacy") in ("legacy", "city") and not point_in_polygon(x, z, layout["safe_zone"]["polygon_xz"]):
+        inside = point_in_polygon(x, z, layout["safe_zone"]["polygon_xz"])
+        if source_map["id"] == "map.embermoon_city" and inside:
+            raise ValueError(f"{path}: sanctuary exits must be outside the safe zone")
+        if layout.get("kind", "legacy") in ("legacy", "city") and source_map["id"] != "map.embermoon_city" and not inside:
             raise ValueError(f"{path}: portal must sit inside the safe zone")
         for blocker in layout["blockers"]:
             if blocker_distance(x, z, blocker) <= layout["character_radius_m"] + 0.2:

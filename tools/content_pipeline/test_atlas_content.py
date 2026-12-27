@@ -159,9 +159,9 @@ class AtlasContentTests(unittest.TestCase):
             "bad category": lambda a: a["maps"]["map.embermoon_wilds"].__setitem__("category", "city"),
             "unknown continent": lambda a: a["maps"]["map.embermoon_city"].__setitem__("continent", "continent.nowhere"),
             "waypoint off walkable": lambda a: a["waypoints"][0].__setitem__("position_xz", [60, 0]),
-            "waypoint outside safe zone": lambda a: a["waypoints"][0].__setitem__("position_xz", [0, 31]),
-            "waypoint on portal": lambda a: a["waypoints"][0].__setitem__("position_xz", [0, -19.6]),
-            "waypoint on spawn": lambda a: a["waypoints"][0].__setitem__("position_xz", [0, 16]),
+            "waypoint outside safe zone": lambda a: a["waypoints"][0].__setitem__("position_xz", [0, 45]),
+            "waypoint on portal": lambda a: a["waypoints"][0].__setitem__("position_xz", [-48.9334, 2.5546]),
+            "waypoint on spawn": lambda a: a["waypoints"][0].__setitem__("position_xz", [-2.905, 2.913]),
             "unknown travel item": lambda a: a["travel"]["modes"]["town"].__setitem__("item", "item.missing_scroll"),
             "random cheaper than waypoint": lambda a: a["travel"]["modes"]["random"].__setitem__("gold", 0) or
                 a["travel"]["modes"]["random"].__setitem__("item", ""),

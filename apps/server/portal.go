@@ -47,8 +47,13 @@ func validatePortalRules(layout mapLayout) error {
 			return fmt.Errorf("portal %s min level is out of range", portal.ID)
 		}
 		if layout.Combat != nil && layout.Combat.Navigation != nil {
-			needsSafe := layout.kind() == "legacy" || layout.kind() == "city"
-			if !layout.Combat.Navigation.canStand(x, z, nil) || (needsSafe && !layout.Combat.Navigation.inSafeZone(x, z)) {
+			sanctuary := layout.mapID() == "map.embermoon_city"
+			inside := layout.Combat.Navigation.inSafeZone(x, z)
+			if sanctuary && inside {
+				return fmt.Errorf("portal %s must be outside the sanctuary", portal.ID)
+			}
+			needsSafe := layout.kind() == "legacy" || (layout.kind() == "city" && !sanctuary)
+			if !layout.Combat.Navigation.canStand(x, z, nil) || (needsSafe && !inside) {
 				return fmt.Errorf("portal %s is not on free walkable ground", portal.ID)
 			}
 		}

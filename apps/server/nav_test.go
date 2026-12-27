@@ -70,6 +70,29 @@ func lastNavigate(events []combatEvent) (combatEvent, bool) {
 	return combatEvent{}, false
 }
 
+func TestSanctuaryExitsReachableFromSpawn(t *testing.T) {
+	const city = "map.embermoon_city"
+	configs := travelLoadConfigs(t, travelAllMaps()...)
+	for _, portal := range configs[city].Layout.Portals {
+		t.Run(portal.ID, func(t *testing.T) {
+			h := newTravelHarness(t, configs, city)
+			h.step(1)
+			x, z := portal.PositionXZ[0], portal.PositionXZ[1]
+			if h.w.combat.nav.inSafeZone(x, z) {
+				t.Fatal("exit inside sanctuary")
+			}
+			h.navigate(1, "", x, z)
+			p := h.player()
+			for i := 0; p.nav != nil && i < 800; i++ {
+				h.step(1)
+			}
+			if math.Hypot(p.X-x, p.Z-z) > portal.RadiusM {
+				t.Fatalf("route stopped at %.2f,%.2f before reaching %v", p.X, p.Z, portal.PositionXZ)
+			}
+		})
+	}
+}
+
 func TestNavigateSameMapPathArrivalAndInterrupts(t *testing.T) {
 	configs := travelLoadConfigs(t)
 	h := newTravelHarness(t, configs, "map.embermoon_city")

@@ -183,6 +183,10 @@ func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary
 	_build_world()
 	_build_fx()
 	_spawn_portal_nodes()
+	if _map_slug() == "embermoon_city":
+		var sanctuary := preload("res://combat/evernight.gd").new()
+		add_child(sanctuary)
+		sanctuary.setup(self, low)
 	_spawn_waypoint_nodes()
 	_build_audio_and_hud()
 	connection.snapshot_received.connect(_on_snapshot)
@@ -222,6 +226,8 @@ func _load_style() -> void:
 
 
 func _find_gate_position() -> void:
+	if _map_slug() == "embermoon_city":
+		return
 	_has_gate = false
 	for landmark in layout.get("landmarks", []):
 		if String(landmark.get("kind", "")) == "gate":
@@ -382,7 +388,7 @@ func _kit_ground_material(def: Dictionary) -> ShaderMaterial:
 		resolved[layer_name] = [diffuse, normal, arm]
 	var material := ShaderMaterial.new()
 	material.resource_name = "Ground"
-	material.shader = KIT_GROUND_SHADER
+	material.shader = preload("res://combat/evernight.gdshader") if _map_slug() == "embermoon_city" else KIT_GROUND_SHADER
 	for layer_name: String in resolved:
 		var layer: Dictionary = def[layer_name]
 		var sets: Array = resolved[layer_name]
@@ -661,6 +667,8 @@ func _spawn_portal_nodes() -> void:
 	_portal_nodes.clear()
 	_portal_rings.clear()
 	for id: String in _portal_defs:
+		if _map_slug() == "embermoon_city" and id != "portal.city_to_wild":
+			continue # Evernight's five dungeon portals are built into the terrain.
 		var definition: Dictionary = _portal_defs[id]
 		var point: Array = definition.get("position_xz", [0.0, 0.0])
 		var radius := maxf(1.0, float(definition.get("radius_m", 2.4)))

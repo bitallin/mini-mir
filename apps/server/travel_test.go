@@ -593,7 +593,7 @@ func TestWayfinderKitAndScrollUse(t *testing.T) {
 	city := newTravelHarness(t, configs, "map.embermoon_city")
 	city.step(1)
 	p := city.player()
-	p.X, p.Z = 8, 20
+	p.X, p.Z = 0, 38
 	start := len(city.w.combat.events)
 	city.w.quests.interact(city.w, p, "npc.wayfinder")
 	progress := city.w.growth.ensureProgress(p)

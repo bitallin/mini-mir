@@ -533,7 +533,7 @@ func _reach_attack_yard() -> bool:
 
 
 func _travel_city_to_wilds() -> bool:
-	var portal_route := await _walk_route([Vector2(3.0, 1.5), Vector2(0.0, -18.2)], 20000,
+	var portal_route := await _walk_route([Vector2(-10.0, 8.0), Vector2(-42.8, 3.75), Vector2(-48.9, 2.55)], 32000,
 		func() -> bool: return _portal_in_range("portal.city_to_wild"))
 	if portal_route == "dead":
 		_fail("died walking to city portal")

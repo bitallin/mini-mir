@@ -6,6 +6,11 @@ tables below so the whole continent can be regenerated from parameters.
 """
 
 import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "production/art/evernight"))
+import plan as sanctuary
 
 import equipment_content
 import inventory_content
@@ -648,8 +653,7 @@ def octagon_poly(cx, cz, rx, rz):
              round(cz + rz * math.sin(math.pi / 8 + i * math.pi / 4), 3)] for i in range(8)]
 
 
-def minimap_block(bx, bz):
-    scale = 0.125
+def minimap_block(bx, bz, scale=0.125):
     width, height = int(bx / scale), int(bz / scale)
     ox, oy = width * 0.5, height * 0.5
     return {
@@ -781,70 +785,50 @@ CITY_ID = "map.embermoon_city"
 
 
 def city_layout():
-    bx, bz = 104, 80
-    layout = layout_shell(bx, bz, "city")
-    walk_poly = rect_poly(0, 0, 48, 34, 5)
-    safe_poly = rect_poly(0, 0, 44, 30, 4)
-    layout["safe_zone"] = {"id": "safe.embermoon_city", "polygon_xz": safe_poly}
-    layout["walkable_areas"] = [
-        {"id": "walk.city_plaza", "kind": "camp", "polygon_xz": walk_poly},
-        {"id": "walk.city_market", "kind": "clearing", "polygon_xz": rect_poly(32, 6, 9, 11, 1.5)},
-        {"id": "walk.city_portal_court", "kind": "clearing", "polygon_xz": rect_poly(0, -24, 12, 8, 2.0)},
-    ]
-    layout["blockers"] = [
-        circle_blocker("fountain", (0, 0), 1.9, 3.6, "structure"),
-        box_blocker("keep", (-43, -8), (8, 14), 9.0, "structure"),
-        box_blocker("market_stalls", (41, 7), (7, 10), 3.0, "low_cover"),
-    ]
+    layout = layout_shell(sanctuary.SIZE, sanctuary.SIZE, "city")
+    layout["minimap"] = minimap_block(sanctuary.SIZE, sanctuary.SIZE, .1)
+    # Equal-area polygon for the server and atlas. The rendered ring is circular.
+    step = math.tau / 32
+    radius = math.sqrt(.2 * sanctuary.SIZE**2 / (16 * math.sin(step)))
+    layout["safe_zone"] = {"id": "safe.embermoon_city",
+                           "polygon_xz": [sanctuary.polar(radius, i * step) for i in range(32)]}
+    areas = [{"id": "walk.plaza", "kind": "camp",
+              "polygon_xz": [sanctuary.polar(46, i * step) for i in range(32)]}]
+    blockers = [circle_blocker("altar", (0, 0), 2.3, 6, "structure")]
+    for name in sanctuary.STATIONS:
+        npc = sanctuary.station(name)
+        back = [x - 2.05 * dx for x, dx in zip(npc["position_xz"], npc["facing_xz"])]
+        blockers.append(circle_blocker(name, back, 1.35, 3, "low_cover"))
+    fork = (-8, 6)
+    roads = []
+    for name, degrees, _ in sanctuary.GATES:
+        points = sanctuary.path(degrees)
+        roads.append(road(name, "main", 6.6, points))
+        areas.append({"id": "walk." + name, "kind": "corridor", "points_xz": points, "width_m": 5.6})
+    west = roads[0]["points_xz"]
+    roads.extend([road("camp", "camp", 4, [sanctuary.SPAWN, fork]),
+                  road("west", "main", 5, [fork, west[0]]),
+                  road("south", "side", 5, [fork, roads[1]["points_xz"][0]])])
+    layout.update(walkable_areas=areas, blockers=blockers, roads=roads, slots=[])
     layout["anchors"] = [
-        anchor("spawn", "spawn", (0, 16), (0, -1)),
-        anchor("return", "return", (0, 19), (0, -1)),
-        anchor("gate_west", "gate", (-6, 27.5), (0, -1)),
-        anchor("gate_east", "gate", (6, 27.5), (0, -1)),
-        anchor("junction", "junction", (-8, 6)),
-    ]
+        anchor("spawn", "spawn", sanctuary.SPAWN, (-.574, -.819)),
+        anchor("return", "return", (0, 22), (0, -1)),
+        anchor("junction", "junction", fork),
+    ] + [anchor(name, "gate", sanctuary.path(deg)[-1]) for name, deg, _ in sanctuary.GATES]
     layout["landmarks"] = [
-        landmark("moon_gate", "南门·月烬门", "gate", (0, 31), (0, 27.5), 2.2, 3.6,
-                 ["gate_frame"], "gate", "asset.waygate_arch"),
-        landmark("moon_keep", "月烬堡", "keep", (-43, -8), (-35, -8), 5.0, 10.0,
-                 ["structure", "tall_cover"], "keep"),
-        landmark("moon_fountain", "中央月泉", "fountain", (0, 0), (0, 3.8), 2.4, 4.4,
-                 ["structure"], "circle"),
-        landmark("east_market", "东市集", "market", (41, 7), (31, 7), 4.0, 5.0,
-                 ["low_cover", "structure"], "square"),
-        landmark("portal_court", "月井传送庭", "portal_court", (0, -24), (0, -15.5), 6.5, 3.0,
-                 ["structure", "tall_cover"], "portal"),
+        landmark("west_gate", "蚀骸之门", "gate", west[-1], west[-3], 2.2, 6, ["gate_frame"], "gate"),
+        landmark("altar", "永夜圣坛", "fountain", (0, 0), (0, 4), 2.3, 6, ["structure"], "circle"),
     ]
-    layout["roads"] = [
-        road("camp", "camp", 4.4, [(0, 16), (0, 27.5)]),
-        road("main", "main", 4.6, [(0, 27.5), (0, 16), (-4, 10), (-8, 6), (-14, 0), (-22, -8), (-24, -17)]),
-        road("side", "side", 4.0, [(-36, 4), (-20, 5), (-8, 6), (8, 6), (20, 6), (30, 7),
-                                   (36, 0), (32, -10), (20, -16), (10, -18), (0, -15.5),
-                                   (0, -24), (0, -29)]),
-    ]
-    layout["slots"] = []
     layout["occluders"] = [
-        occluder("gate_arch", "gate", (0, 31), 2.4, 3.8, ["gate_frame"], "fade_candidate"),
-        occluder("keep", "wall", (-43, -8), 5.5, 10.0, ["structure", "tall_cover"]),
-        occluder("fountain", "altar", (0, 0), 2.4, 4.2, ["structure"]),
-        occluder("market", "stall_cluster", (41, 7), 4.5, 3.4, ["low_cover", "structure"], count=3),
-        occluder("portal_court", "ruin_cluster", (0, -24), 6.0, 3.0, ["structure", "tall_cover"], count=4),
-        occluder("trees_sw", "tree_cluster", (-47, -34), 3.0, 4.2, ["canopy", "low_cover"], count=4),
-        occluder("trees_se", "tree_cluster", (47, -34), 3.0, 4.2, ["canopy", "low_cover"], count=4),
-        occluder("trees_nw", "tree_cluster", (-47, 34), 3.0, 4.0, ["canopy", "low_cover"], count=4),
-        occluder("trees_ne", "tree_cluster", (47, 34), 3.0, 4.0, ["canopy", "low_cover"], count=4),
-        occluder("rocks_w", "rock_cluster", (-50, 12), 1.8, 1.4, ["low_cover"], count=3),
-        occluder("rocks_e", "rock_cluster", (50, -12), 1.8, 1.4, ["low_cover"], count=3),
+        occluder("gate", "gate", west[-1], 2.4, 6, ["gate_frame"], "fade_candidate"),
+        occluder("altar", "altar", (0, 0), 2.3, 6, ["structure"]),
+        occluder("market", "stall_cluster", (40, 9), 3, 3, ["low_cover"], count=1),
     ]
     layout["routes"] = [
-        route("city_exit", "exit", [(0, 16), (-4, 8), (-8, 6), (-4, 24), (0, 27.5)]),
-        route("city_return", "return", [(0, 27.5), (-4, 24), (-8, 6), (-4, 8), (0, 19)]),
-        route("city_loop_main", "loop_main", [
-            (-8, 6), (8, 6), (20, 6), (30, 7), (36, 0), (32, -10), (20, -16), (10, -18),
-            (0, -15.5), (-4, -18), (-12, -14), (-24, -17), (-22, -8), (-14, 0), (-8, 6)]),
-        route("city_loop_side", "loop_side", [
-            (-8, 6), (-18, 6), (-26, 12), (-22, 20), (-10, 20), (-6, 10), (-4, 4),
-            (-2, -8), (-2, -15), (0, -15.5)]),
+        route("city_exit", "exit", [sanctuary.SPAWN, fork, *west]),
+        route("city_return", "return", [*reversed(west), fork, (0, 22)]),
+        route("city_main", "loop_main", [fork, (8, 6), (8, -6), (-8, -6), fork]),
+        route("city_side", "loop_side", [fork, (-24, 6), (-24, 20), (-8, 20), fork]),
     ]
     return layout
 
@@ -1451,7 +1435,7 @@ STYLE_LIGHTING = {
 CONTINENT_MAP_KIT = {"id": "embermoon", "texture_manifest": "res://generated/map_kits.json"}
 
 MAP_INFO = {
-    "embermoon_city": (CITY_ID, "余烬月城 · 不灭月泉", (104, 80), (0, 16), "city", 2101),
+    "embermoon_city": (CITY_ID, "余烬月城 · 永夜圣域", (176, 176), sanctuary.SPAWN, "wild", 416),
     "embermoon_wilds": (WILDS_ID, "余烬边关 · 灰烬野外", (144, 104), (-57, 0), "wild", 2102),
     "bonecrypt_1": ("map.bonecrypt_1", "蚀骸墓窟 · 一层", (80, 64), (-34, 0), "crypt", 2111),
     "bonecrypt_2": ("map.bonecrypt_2", "蚀骸墓窟 · 主教寝陵", (80, 64), (-34, 0), "crypt", 2112),
@@ -1514,7 +1498,7 @@ WILD_REWARD_OVERRIDES = {
 def all_map_records():
     records = {}
     records["embermoon_city"] = map_record(
-        CITY_ID, MAP_INFO["embermoon_city"][1], (104, 80), (0, 16), "embermoon_city", city_layout())
+        CITY_ID, MAP_INFO["embermoon_city"][1], MAP_INFO["embermoon_city"][2], sanctuary.SPAWN, "embermoon_city", city_layout())
     records["embermoon_wilds"] = map_record(
         WILDS_ID, MAP_INFO["embermoon_wilds"][1], (144, 104), (-57, 0), "embermoon_wilds", wild_layout())
     records.update(dungeon_map_records())
@@ -1523,7 +1507,7 @@ def all_map_records():
 
 def make_map_style(slug):
     map_id, name, bounds, spawn, biome, seed = MAP_INFO[slug]
-    return {
+    style = {
         "schema_version": 1, "id": f"scene.{slug}", "display_name": name,
         "map_source": f"content/maps/{slug}.json",
         "generator": "production/generators/continent_map.py", "seed": seed,
@@ -1536,6 +1520,11 @@ def make_map_style(slug):
         "trees": {"trunk_radius_m": 0.18, "base_height_m": 3.6, "sides": 9},
         "rocks": {"sides": 8},
     }
+    if slug == "embermoon_city":
+        import json
+        style.update(json.loads(Path(sanctuary.__file__).with_name("style.json").read_text(encoding="utf8")))
+        style["generator"] = "production/generators/evernight.py"
+    return style
 
 
 def used_monsters(record):
@@ -1591,13 +1580,14 @@ def all_portals():
     portals = {}
     city = CITY_ID
     wilds = WILDS_ID
+    entrances = {name: sanctuary.path(deg)[-1] for name, deg, _ in sanctuary.GATES}
     for pid, name, pos, target, spawn, level in [
-        ("city_to_wild", "灰烬野外 · 月烬边关", (0, -19.6), wilds, (-54, 0), 1),
-        ("city_to_bonecrypt", "蚀骸墓窟 · 入口", (-3.81, -21.8), "map.bonecrypt_1", (-32, 1), 3),
-        ("city_to_mire", "沉雾水陵 · 入口", (-3.81, -26.2), "map.drowned_mire_1", (-32, 1), 6),
-        ("city_to_forge", "熔脊深坑 · 入口", (0, -28.4), "map.cinder_forge_1", (-32, 1), 10),
-        ("city_to_frost", "霜鸦冰堡 · 入口", (3.81, -26.2), "map.frostcrow_keep_1", (-32, 1), 13),
-        ("city_to_abyss", "深渊月井 · 入口", (3.81, -21.8), "map.abyssal_moonwell_1", (-32, 1), 16),
+        ("city_to_wild", "灰烬野外 · 月烬边关", sanctuary.path(-150)[3], wilds, (-54, 0), 1),
+        ("city_to_bonecrypt", "蚀骸墓窟 · 入口", entrances["bonecrypt"], "map.bonecrypt_1", (-32, 1), 3),
+        ("city_to_mire", "沉雾水陵 · 入口", entrances["mire"], "map.drowned_mire_1", (-32, 1), 6),
+        ("city_to_forge", "熔脊深坑 · 入口", entrances["forge"], "map.cinder_forge_1", (-32, 1), 10),
+        ("city_to_frost", "霜鸦冰堡 · 入口", entrances["frost"], "map.frostcrow_keep_1", (-32, 1), 13),
+        ("city_to_abyss", "深渊月井 · 入口", entrances["abyss"], "map.abyssal_moonwell_1", (-32, 1), 16),
     ]:
         portals[pid] = portal_record(pid, city, name, pos, target, spawn, level, 1.7)
     for pid, name, pos, target, spawn, level in [
@@ -1633,7 +1623,7 @@ def all_npcs_and_quests():
         "captain_elowen": {
             "schema_version": 1, "id": "npc.captain_elowen", "display_name": "埃尔文队长",
             "title": "余烬月城守备长", "map": CITY_ID, "asset": "asset.waywatcher",
-            "position_xz": [-6, 24], "facing_xz": [0.6, -0.8], "interaction_radius_m": 2.8,
+            "interaction_radius_m": 2.8,
             "quests": [f"quest.embermoon_0{i}_{name}" for i, name in [
                 (1, "ash_hunt"), (2, "crypt_captain"), (3, "mire_matron"),
                 (4, "forge_tyrant"), (5, "frost_duchess"), (6, "moonlord")]],
@@ -1641,22 +1631,24 @@ def all_npcs_and_quests():
         "healer_sera": {
             "schema_version": 1, "id": "npc.healer_sera", "display_name": "治愈者·塞拉",
             "title": "月泉祭司", "map": CITY_ID, "asset": "asset.healer_sera",
-            "position_xz": [-10, 6], "facing_xz": [1.0, 0.0], "interaction_radius_m": 2.8,
+            "interaction_radius_m": 2.8,
             "quests": [], "service": "heal",
         },
         "quartermaster_bran": {
             "schema_version": 1, "id": "npc.quartermaster_bran", "display_name": "军需官·布兰",
             "title": "月烬堡军需", "map": CITY_ID, "asset": "asset.quartermaster_bran",
-            "position_xz": [12, -8], "facing_xz": [-1.0, 0.0], "interaction_radius_m": 2.8,
+            "interaction_radius_m": 2.8,
             "quests": [], "service": "supply",
         },
         "merchant_ilya": {
             "schema_version": 1, "id": "npc.merchant_ilya", "display_name": "行商·伊莉亚",
             "title": "月井集货商", "map": CITY_ID, "asset": "asset.merchant_ilya",
-            "position_xz": [24, 8], "facing_xz": [-1.0, 0.0], "interaction_radius_m": 2.8,
+            "interaction_radius_m": 2.8,
             "quests": [], "service": "trade",
         },
     }
+    for name, npc in npcs.items():
+        npc.update(sanctuary.station(name))
     quest_specs = [
         ("embermoon_01_ash_hunt", "灰烬林道试炼",
          "灰烬林道的猎犬与树皮妖正逼近边关。清理它们，证明你有踏入余烬边关的资格。",

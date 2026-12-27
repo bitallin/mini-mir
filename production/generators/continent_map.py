@@ -166,15 +166,7 @@ def build_scene(layout, style):
         radius = landmark["radius_m"]
         height = landmark["height_m"]
         kind = landmark["kind"]
-        if kind == "keep":
-            lm.add_keep(builder, x, z, radius, height, rng)
-        elif kind == "fountain":
-            lm.add_fountain(builder, x, z, radius, rng)
-        elif kind == "market":
-            lm.add_market(builder, x, z, radius, rng)
-        elif kind == "portal_court":
-            lm.add_portal_court(builder, x, z, radius, rng)
-        elif kind == "shrine":
+        if kind == "shrine":
             lm.add_shrine(builder, x, z, radius, height, rng, glow)
         elif kind == "mausoleum" or kind == "crypt":
             lm.add_mausoleum(builder, x, z, radius, height, rng,
@@ -219,8 +211,6 @@ def build_scene(layout, style):
         elif kind == "hearth":
             base.add_hearth(builder, x, z, rng)
     lm.add_camp_props(builder, layout, style, rng)
-    if biome == "city":
-        lm.add_city_wall(builder, layout, style, rng)
     for blocker in layout["blockers"]:
         if blocker["id"] in ("block.fountain", "block.market_stalls", "block.keep"):
             continue
@@ -243,7 +233,7 @@ def build_scene(layout, style):
         else:
             sx, sz = blocker["size_xz"]
             h = blocker["height_m"]
-            mat = "DeepStone" if biome == "abyss" else ("Stone" if biome in ("city", "crypt") else "Rock")
+            mat = "DeepStone" if biome == "abyss" else ("Stone" if biome == "crypt" else "Rock")
             base.add_box(builder, mat, (x, h * 0.5, z), (sx, h, sz))
     if layout.get("boss_arena"):
         add_arena_ring_continent(builder, layout["boss_arena"], math.pi)
@@ -284,7 +274,7 @@ def build_scene(layout, style):
                 lm.add_tent(builder, px, pz, 1.0, 1.8, rng, rng.uniform(0, math.pi))
     # Ambient scatter outside walkable ground keeps the continent readable but populated.
     ambient_rng = random.Random(style["seed"] + 91)
-    target = {"city": 10, "wild": 54, "crypt": 26, "mire": 26, "forge": 24, "frost": 26, "abyss": 26}.get(biome, 24)
+    target = {"wild": 54, "crypt": 26, "mire": 26, "forge": 24, "frost": 26, "abyss": 26}.get(biome, 24)
     bounds_x, bounds_z = layout["bounds_m"]
     added = 0
     attempts = 0

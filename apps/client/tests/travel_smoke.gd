@@ -1185,10 +1185,10 @@ func _run_initial() -> void:
 	_check(await _close_map_with_key(), "ESC did not close the big map")
 
 	# --- Wayfinder kit: coordinate navigation, dialogue, one-time claim --------
-	var wayfinder_target := Vector2(8.0, 24.0)
+	var wayfinder_target := Vector2(0.0, 38.0)
 	var wayfinder_arrived_pos := Vector2.INF
 	var wf_from := _events.size()
-	var wf_started := await _navigate_via_keypad("8", "24")
+	var wf_started := await _navigate_via_keypad("0", "38")
 	if not wf_started.is_empty():
 		await _sleep_ms(160)
 		await _capture("11_minimap_nav_route")
@@ -1220,11 +1220,11 @@ func _run_initial() -> void:
 		"wayfarer kit should not change level or gold")
 
 	# --- Quartermaster supply kit & salvage funding ----------------------------
-	var qm_target := Vector2(12.0, -5.5)
+	var qm_target := Vector2(4.6, -38.0)
 	var qm_from := _events.size()
-	var qm_started := await _navigate_via_keypad("12", "-5.5")
+	var qm_started := await _navigate_via_keypad("4.6", "-38")
 	if not qm_started.is_empty():
-		var qm_arrived := await _wait_navigate(qm_from, "arrived", 18000)
+		var qm_arrived := await _wait_navigate(qm_from, "arrived", 30000)
 		_check(not qm_arrived.is_empty(), "navigation to the quartermaster did not arrive")
 		_check(await _wait_self_near(qm_target, 0.8, 3000), "quartermaster navigation position mismatch: %s" % _self_pos())
 	await _sleep_ms(160)
