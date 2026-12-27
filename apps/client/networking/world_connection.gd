@@ -26,7 +26,11 @@ const CHARACTER_STAT_KEYS := ["attack", "defense", "max_hp", "max_mp", "crit_rat
 	"fire_resist", "frost_resist", "shadow_resist", "pve_damage", "pve_reduction", "pvp_damage", "pvp_reduction"]
 const BREAKDOWN_SOURCES := ["base", "level", "equip", "enhance", "affix", "set", "passive", "talent", "buff", "guild"]
 const EQUIPMENT_SLOTS := ["weapon", "helmet", "armor", "necklace", "bracelet_1", "bracelet_2",
-	"ring_1", "ring_2", "belt", "boots", "medal"]
+	"ring_1", "ring_2", "belt", "boots", "medal", "pendant",
+	"special_ring_1", "special_ring_2", "legacy_1", "seal_1",
+	"soul_bone_1", "soul_bone_2", "soul_bone_3", "soul_bone_4", "soul_bone_5", "soul_bone_6",
+	"beast_1", "beast_2", "beast_3", "relic_1", "relic_2", "relic_3",
+	"rune_1", "rune_2", "rune_3", "rune_4"]
 const AFFIX_STATS := ["attack", "defense", "max_hp"]
 const QUEST_STATES := ["available", "active", "completed"]
 const HANDSHAKE_LIMIT_MS := 3500

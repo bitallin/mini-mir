@@ -397,6 +397,7 @@ func _build_bag() -> void:
 		if ui_audio != null:
 			ui_audio.play(clip)
 	)
+	_bag.closed.connect(_reset_stick)
 	_bag.closed.connect(queue_redraw)
 
 
@@ -1161,8 +1162,12 @@ func _show_announcement_banner(entry: Dictionary) -> void:
 	add_banner(text, WARN if urgent else GOLD, 6.0)
 
 
+func side_window_open() -> bool:
+	return bag_open() and _bag._character_panel.main_tab == "equipment"
+
+
 func move_vector() -> Vector2:
-	if not online or (has_self and not self_alive) or input_blocked():
+	if not online or (has_self and not self_alive) or (input_blocked() and not side_window_open()):
 		return Vector2.ZERO
 	return _stick_vector
 
@@ -1895,6 +1900,8 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if input_blocked():
+			if side_window_open() and drag.index == _stick_finger:
+				_update_stick(drag.position)
 			get_viewport().set_input_as_handled()
 			return
 		if _consumables != null and _consumables.visible:
@@ -1939,6 +1946,8 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 		else:
 			if input_blocked():
+				if _mouse_stick:
+					_reset_stick()
 				get_viewport().set_input_as_handled()
 				return
 			if _consumables != null and _consumables.visible \
@@ -1962,6 +1971,8 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if input_blocked() or dialogue_visible:
+			if side_window_open() and _mouse_stick:
+				_update_stick(motion.position)
 			if _target_drop_hover != -1:
 				_target_drop_hover = -1
 				queue_redraw()
@@ -1984,6 +1995,15 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 		_map_panel.handle_press(point, index)
 		return true
 	if input_blocked():
+		if side_window_open() and self_alive and point.distance_to(stick_center()) <= STICK_RADIUS * 1.45:
+			if is_touch and _stick_finger == -1:
+				_stick_finger = index
+			elif not is_touch:
+				_mouse_stick = true
+			else:
+				return true
+			_update_stick(point)
+			return true
 		_bag.handle_tap(point)
 		return true
 	if _consumables != null and _consumables.visible \
@@ -2036,8 +2056,8 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 	if not compact:
 		for slot_index in nav_slots.size():
 			if (nav_slots[slot_index] as Rect2).has_point(point):
-				if slot_index == 5 or slot_index == 3:
-					_toggle_bag()
+				if slot_index in [3, 5, 6]:
+					_toggle_bag({3: "basic", 5: "bag", 6: "status"}[slot_index])
 				else:
 					_play_ui("cancel")
 				return true
@@ -2103,7 +2123,7 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 	return false
 
 
-func _toggle_bag() -> void:
+func _toggle_bag(section := "bag") -> void:
 	if not online or not has_self or not has_growth or _bag == null:
 		if ui_audio != null:
 			ui_audio.play("cancel")
@@ -2116,7 +2136,7 @@ func _toggle_bag() -> void:
 	_reset_inputs()
 	_bag.set_safe_area(_safe_area())
 	_bag.set_character_name(self_name)
-	_bag.open_panel({"alive": self_alive, "hp": self_hp, "max_hp": self_max_hp, "growth": self_growth})
+	_bag.open_panel({"alive": self_alive, "hp": self_hp, "max_hp": self_max_hp, "mp": self_mp, "max_mp": self_max_mp, "growth": self_growth}, section)
 	if ui_audio != null:
 		ui_audio.play("tap")
 	queue_redraw()
@@ -2560,8 +2580,7 @@ func _src_color(base: Color, alpha: float) -> Color:
 
 func _draw() -> void:
 	_text_queue.clear()
-	if input_blocked():
-		# The bag modal draws its own scrim and panel; gameplay HUD stays hidden.
+	if input_blocked() and not bag_open():
 		return
 	var rects := layout_rects()
 	var area: Rect2 = rects["area"]
@@ -2577,6 +2596,9 @@ func _draw() -> void:
 		_draw_rail(rects["rail"], rects)
 		_flush_text()
 	_draw_stick(rects["stick"])
+	if bag_open():
+		_flush_text()
+		return
 	_draw_actions(rects)
 	if not _upgrade_prompt().is_empty():
 		_draw_upgrade_prompt(rects)
@@ -3017,7 +3039,7 @@ func _quest_def() -> Dictionary:
 
 
 func _quest_tracker_visible() -> bool:
-	return online and has_self and not input_blocked() and not quest_state.is_empty() and not _quest_def().is_empty()
+	return online and has_self and (not input_blocked() or side_window_open()) and not quest_state.is_empty() and not _quest_def().is_empty()
 
 
 func _quest_ready() -> bool:
@@ -3186,6 +3208,10 @@ func _draw_header(rects: Dictionary) -> void:
 	var width := float(rects["header_width"])
 	draw_set_transform(safe.position, 0.0, Vector2(scale, scale))
 	_draw_identity(Rect2(Vector2.ZERO, IDENTITY_SIZE), safe)
+	if bag_open():
+		_flush_text()
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	if not target_view.is_empty():
 		_draw_target(Rect2(Vector2((width - TARGET_SIZE.x) * 0.5, 2.0), TARGET_SIZE))
 	var map_local := Rect2(Vector2(width - MINIMAP_SIZE.x, 0.0), MINIMAP_SIZE)
@@ -3208,7 +3234,8 @@ func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 	_plate(Rect2(origin + Vector2(42, 4), Vector2(156, 61)), Color("#161615ca"),
 		_src_color(Color("#9c7a4d"), 0.67), 7, 1)
 	var attr := Rect2(origin + Vector2(203, 21), Vector2(141, 39))
-	_plate(attr, DARK, _src_color(Color("#8f7653"), 0.6), 5, 1)
+	if not bag_open():
+		_plate(attr, DARK, _src_color(Color("#8f7653"), 0.6), 5, 1)
 	var buff := Rect2(origin + Vector2(0, 69), Vector2(198, 29))
 	_plate(buff, Color("#171914d9"), _src_color(Color("#8a7047"), 0.66), 8, 1)
 	# Gauge frames and fills are untextured rects so they batch into one draw call.
@@ -3278,8 +3305,10 @@ func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 	var portrait_center := origin + Vector2(32.5, 32.5)
 	UI.skin(self, "portrait", Rect2(portrait_center - Vector2(32.5, 32.5), Vector2(65, 65)))
 	UI.glyph(self, "shield", Rect2(origin + Vector2(45, 49), Vector2(14, 16)), GOLD)
-	UI.glyph(self, "sword", Rect2(origin + Vector2(209, 7), Vector2(18, 17)), GOLD)
+	if not bag_open():
+		UI.glyph(self, "sword", Rect2(origin + Vector2(209, 7), Vector2(18, 17)), GOLD)
 	for index in stats.size():
+		if bag_open(): break
 		var stat: Array = stats[index]
 		var stat_pos := Vector2(7.0 + (index % 2) * 69.0, 3.0 + floori(index / 2.0) * 15.0)
 		UI.glyph(self, String(stat[0]), Rect2(attr.position + stat_pos, Vector2(13, 13)), ASH)
@@ -3298,16 +3327,17 @@ func _draw_identity(rect: Rect2, _area: Rect2) -> void:
 	_draw_gauge_label(hp_rect, hp_label)
 	_draw_gauge_label(skill_rect, skill_label)
 	_draw_gauge_label(xp_rect, xp_text, HORIZONTAL_ALIGNMENT_LEFT, 9, 4.0)
-	var headline := self_weapon_name if not self_weapon_name.is_empty() else "守夜人"
-	var headline_tint := GOLD
-	if self_weapon_rarity != "common" and not self_weapon_name.is_empty():
-		headline_tint = UI.rarity_color(self_weapon_rarity)
-	_text(11, origin + Vector2(228, 19), headline, headline_tint, HORIZONTAL_ALIGNMENT_LEFT, 113.0, true)
-	for index in stats.size():
-		var stat: Array = stats[index]
-		var stat_pos := Vector2(7.0 + (index % 2) * 69.0, 3.0 + floori(index / 2.0) * 15.0)
-		_text(9, attr.position + stat_pos + Vector2(17, 10), String(stat[1]), PAPER,
-			HORIZONTAL_ALIGNMENT_LEFT, 52.0)
+	if not bag_open():
+		var headline := self_weapon_name if not self_weapon_name.is_empty() else "守夜人"
+		var headline_tint := GOLD
+		if self_weapon_rarity != "common" and not self_weapon_name.is_empty():
+			headline_tint = UI.rarity_color(self_weapon_rarity)
+		_text(11, origin + Vector2(228, 19), headline, headline_tint, HORIZONTAL_ALIGNMENT_LEFT, 113.0, true)
+		for index in stats.size():
+			var stat: Array = stats[index]
+			var stat_pos := Vector2(7.0 + (index % 2) * 69.0, 3.0 + floori(index / 2.0) * 15.0)
+			_text(9, attr.position + stat_pos + Vector2(17, 10), String(stat[1]), PAPER,
+				HORIZONTAL_ALIGNMENT_LEFT, 52.0)
 	for index in states.size():
 		var state: Array = states[index]
 		var bx := 5.0 + float(index) * 34.0

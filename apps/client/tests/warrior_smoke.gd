@@ -1021,6 +1021,8 @@ func _reset_panel_view(bag: Control) -> void:
 
 
 func _select_panel_item(bag: Control, instance_id: String) -> bool:
+	if not bag.layout_rects().has("slots") or bag.window.expanded:
+		bag.open_panel(bag.self_state)
 	var cell := int(bag.call("_cell_of_entry", instance_id))
 	if cell < 0:
 		bag.call("_reveal_instance", instance_id)
@@ -1035,6 +1037,7 @@ func _select_panel_item(bag: Control, instance_id: String) -> bool:
 		if slot_index < 0:
 			_fail("instance %s is not visible in the bag" % instance_id)
 			return false
+		bag.open_panel(bag.self_state,"basic")
 		var slot_rows: Array = bag.layout_rects()["slot_rows"]
 		_tap_rect(slot_rows[slot_index] as Rect2)
 		await process_frame
@@ -1055,6 +1058,8 @@ func _tap_main_tab(key: String) -> bool:
 	var index := MAIN_KEYS.find(key)
 	if index < 0:
 		return false
+	if _bag()._character_panel.main_tab=="equipment":
+		_bag().open_panel(_bag().self_state,"status")
 	var rects := _panel_rects()
 	var tabs: Array = rects["main_tabs"]
 	_tap_rect(tabs[index] as Rect2)

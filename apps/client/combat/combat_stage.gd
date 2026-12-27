@@ -3794,7 +3794,7 @@ func _drive_input() -> void:
 		connection.attack_held = false
 		_last_attack_press = hud.attack_press_count
 		return
-	if hud.input_blocked() or hud.dialogue_visible:
+	if (hud.input_blocked() and not hud.side_window_open()) or hud.dialogue_visible:
 		connection.move_intent = Vector2.ZERO
 		connection.attack_held = false
 		_last_attack_press = hud.attack_press_count
@@ -3803,7 +3803,7 @@ func _drive_input() -> void:
 		_last_attack_press = hud.attack_press_count
 		connection.request_attack()
 	var move: Vector2 = hud.move_vector()
-	if move.length_squared() < 0.0001:
+	if move.length_squared() < 0.0001 and not hud.input_blocked():
 		move = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if move.length_squared() > 1.0:
 		move = move.normalized()
@@ -3814,7 +3814,7 @@ func _drive_input() -> void:
 	if players.has(self_id):
 		self_alive = bool(players[self_id]["state"].get("alive", true))
 	connection.move_intent = world_move if self_alive else Vector2.ZERO
-	connection.attack_held = hud.attack_down and self_alive
+	connection.attack_held = hud.attack_down and self_alive and not hud.input_blocked()
 
 
 func _animate_entities(delta: float) -> void:

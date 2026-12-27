@@ -1006,6 +1006,8 @@ func _reset_panel_view(bag: Control) -> void:
 
 
 func _select_panel_item(bag: Control, instance_id: String) -> bool:
+	if not bag.layout_rects().has("slots") or bag.window.expanded:
+		bag.open_panel(bag.self_state)
 	var cell := int(bag.call("_cell_of_entry", instance_id))
 	if cell < 0:
 		bag.call("_reveal_instance", instance_id)
@@ -1020,6 +1022,7 @@ func _select_panel_item(bag: Control, instance_id: String) -> bool:
 		if slot_index < 0:
 			_fail("instance %s is not visible in the bag" % instance_id)
 			return false
+		bag.open_panel(bag.self_state,"basic")
 		var slot_rows: Array = bag.layout_rects()["slot_rows"]
 		_tap_rect(slot_rows[slot_index] as Rect2)
 		await process_frame
@@ -1040,6 +1043,8 @@ func _tap_main_tab(key: String) -> bool:
 	var index := MAIN_KEYS.find(key)
 	if index < 0:
 		return false
+	if _bag()._character_panel.main_tab=="equipment":
+		_bag().open_panel(_bag().self_state,"status")
 	var rects := _panel_rects()
 	var tabs: Array = rects["main_tabs"]
 	_tap_rect(tabs[index] as Rect2)
@@ -1221,7 +1226,7 @@ func _run() -> void:
 	_check(await _wait_until(func() -> bool: return _bag_items().size() == 15, 2500),
 		"supply kit did not fill bag to 15 entries: %d" % _bag_items().size())
 
-	# Open character panel: equipment page is the shared Paper Doll + bag tab.
+	# Open character panel: verify the two separate entry points.
 	_check(await _open_panel(), "character panel did not open")
 	await _sleep_ms(180)
 	var bag := _bag()
@@ -1230,9 +1235,10 @@ func _run() -> void:
 	_check(panel_rect.position.x >= 0.0 and panel_rect.position.y >= 0.0 \
 		and panel_rect.end.x <= 960.5 and panel_rect.end.y <= 540.5,
 		"panel outside viewport: %s" % str(panel_rect))
-	_check((rects["main_tabs"] as Array).size() == 5, "main tab count is not 5")
-	_check((rects["slot_rows"] as Array).size() == 11, "paper-doll slot count is not 11")
-	_check((rects["slots"] as Array).size() == 36, "bag grid slot count is not 36")
+	_check(rects.slots.size()==24 and not rects.has("main_tabs"),"incorrect inventory layout")
+	bag.open_panel(bag.self_state,"basic")
+	rects = bag.layout_rects()
+	_check(rects.main_tabs.size()==4 and rects.slot_rows.size()==12,"incorrect paper doll")
 	_check(_preview_actor() != null, "3D preview actor missing")
 	await _capture("02_equipment_panel")
 
@@ -1264,8 +1270,10 @@ func _run() -> void:
 	await _capture("04_equipment_equipped")
 
 	# Unequip via paper doll to prove realtime stats rollback and exterior restore.
+	bag.open_panel(bag.self_state,"basic")
 	rects = bag.layout_rects()
 	_tap_rect((rects["slot_rows"] as Array)[2])
+	rects = bag.layout_rects()
 	await process_frame
 	_check(String(bag.get("selected_slot")) == "armor", "paper doll armor slot not targeted")
 	_check(String(bag.call("_primary_action")) == "unequip", "equipped armor action should be unequip")
@@ -1956,8 +1964,9 @@ func _run_resume() -> void:
 	_check(await _open_panel(), "resumed panel did not open")
 	await _sleep_ms(200)
 	var bag := _bag()
+	bag.open_panel(bag.self_state,"basic")
 	var rects: Dictionary = bag.layout_rects()
-	_check((rects["main_tabs"] as Array).size() == 5, "resumed main tab count mismatch")
+	_check((rects["main_tabs"] as Array).size() == 4, "resumed main tab count mismatch")
 	_check(_preview_actor() != null and _actor_gear_count(_preview_actor()) >= 1,
 		"resumed preview missing armor")
 	await _capture("31_resumed_equipment")

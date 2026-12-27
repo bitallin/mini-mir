@@ -24,20 +24,6 @@ const STAT_GLYPHS := {
     "base": "gem", "offense": "sword", "survival": "shield", "special": "flare",
     "elements": "diamond", "versus": "badge",
 }
-const SLOT_ORDER := [
-    "weapon", "helmet", "armor", "necklace", "bracelet_1", "bracelet_2",
-    "ring_1", "ring_2", "belt", "boots", "medal",
-]
-const SLOT_CATEGORY := {
-    "weapon": "weapon", "helmet": "helmet", "armor": "armor", "necklace": "necklace",
-    "bracelet_1": "bracelet", "bracelet_2": "bracelet", "ring_1": "ring", "ring_2": "ring",
-    "belt": "belt", "boots": "boots", "medal": "medal",
-}
-const SLOT_LABELS := {
-    "weapon": "武器", "helmet": "头盔", "armor": "衣服", "necklace": "项链",
-    "bracelet_1": "手镯·左", "bracelet_2": "手镯·右", "ring_1": "戒指·左", "ring_2": "戒指·右",
-    "belt": "腰带", "boots": "靴子", "medal": "勋章",
-}
 const ELEMENT_LABELS := {
     "physical": "物理", "fire": "火焰", "frost": "冰霜", "shadow": "暗影", "": "—",
 }
@@ -202,10 +188,6 @@ func _format_stat(def: Dictionary, value: float) -> String:
     if format == "percent1":
         return "%.1f%%" % value
     return str(int(round(value)))
-
-
-func _stat_label(bag, key: String) -> String:
-    return String(_stat_def(bag, key).get("label", key))
 
 
 func _source_summary(bag, key: String) -> String:
@@ -390,7 +372,7 @@ func _owned_defs(bag) -> Array:
 
 
 func _fashion_items(bag, slot: String) -> Array:
-    var category := String(SLOT_CATEGORY.get(slot, ""))
+    var category := String(bag.SLOT_CATEGORY.get(slot, ""))
     var out: Array = []
     for def in _owned_defs(bag):
         if def is Dictionary and String((def as Dictionary).get("slot", "")) == category:
@@ -590,10 +572,10 @@ func extend_layout(bag, rects: Dictionary) -> void:
                     rects["title_equip"] = local.call(448.0, 456.0, 460.0, 36.0)
                 "fashion":
                     var slot_rects: Array[Dictionary] = []
-                    for index in SLOT_ORDER.size():
+                    for index in bag.SLOT_ORDER.size():
                         slot_rects.append({
-                            "slot": SLOT_ORDER[index],
-                            "rect": local.call(22.0, 130.0 + index * 33.0, 200.0, 29.0),
+                            "slot": bag.SLOT_ORDER[index],
+                            "rect": local.call(22.0, 130.0 + index * 31.0, 200.0, 28.0),
                         })
                     rects["fashion_slots"] = slot_rects
                     var item_rects: Array[Dictionary] = []
@@ -734,13 +716,6 @@ func _learned_level(bag, skill_id: String) -> int:
     return 0
 
 
-func _talent_rank(bag, talent_id: String) -> int:
-    var raw: Variant = _growth(bag).get("talents", {})
-    if raw is Dictionary:
-        return int((raw as Dictionary).get(talent_id, 0))
-    return 0
-
-
 func _unlocked_titles(bag) -> Array:
     var raw: Variant = _growth(bag).get("titles", [])
     return raw if raw is Array else []
@@ -748,21 +723,6 @@ func _unlocked_titles(bag) -> Array:
 
 func _title_unlocked(bag, title_id: String) -> bool:
     return _unlocked_titles(bag).has(title_id)
-
-
-func _quest_completed(bag, quest_id: String) -> bool:
-    if quest_id.is_empty():
-        return false
-    var state: Variant = bag.get("self_state")
-    if not state is Dictionary:
-        return false
-    var quest_map: Variant = (state as Dictionary).get("quest", {})
-    if not quest_map is Dictionary:
-        return false
-    var record: Variant = (quest_map as Dictionary).get("quests", quest_map)
-    if record is Dictionary and (record as Dictionary).get(quest_id) is Dictionary:
-        return String(((record as Dictionary)[quest_id] as Dictionary).get("status", "")) == "completed"
-    return false
 
 
 func handle_tap(bag, point: Vector2, rects: Dictionary) -> bool:
@@ -1417,10 +1377,6 @@ func _artifact_def(bag, artifact_id: String) -> Dictionary:
 
 
 # --- skills page --------------------------------------------------------------
-
-func _kind_label(kind: String) -> String:
-    return "被动" if kind == "passive" else "主动"
-
 
 func _skill_kind_label(def: Dictionary) -> String:
     if String(def.get("kind", "active")) != "active":
@@ -2098,7 +2054,7 @@ func _draw_fashion(bag, rects: Dictionary, scale: float) -> void:
         UI.plate(bag, rect, Color("#2c2a2f") if selected else Color("#15151b"),
             UI.PAPER if selected else Color("#343038"), 4, 2 if selected else 1, false)
         UI.text(bag, bag.call("_fs", 9), rect.position + Vector2(8.0, 13.0) * scale,
-            String(SLOT_LABELS.get(slot, slot)), UI.GOLD if selected else UI.ASH,
+            String(bag.SLOT_LABELS.get(slot, slot)), UI.GOLD if selected else UI.ASH,
             HORIZONTAL_ALIGNMENT_LEFT, 70.0 * scale)
         var display_name := "未穿戴"
         if not appearance_item.is_empty():
@@ -2117,7 +2073,7 @@ func _draw_fashion(bag, rects: Dictionary, scale: float) -> void:
     var items_panel := Rect2(bag.call("_pt", 240.0, 88.0), Vector2(336.0, 420.0) * scale)
     UI.plate(bag, items_panel, Color("#100f16"), Color("#55422f"), 6, 1, false)
     UI.text(bag, bag.call("_fs", 11), items_panel.position + Vector2(12.0, 22.0) * scale,
-        "可选外观 · %s" % String(SLOT_LABELS.get(fashion_slot, fashion_slot)),
+        "可选外观 · %s" % String(bag.SLOT_LABELS.get(fashion_slot, fashion_slot)),
         UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
     var current_override := String(fashion.get(fashion_slot, ""))
     var fashion_item_rects: Array = rects.get("fashion_items", [])
@@ -2185,7 +2141,7 @@ func _draw_fashion(bag, rects: Dictionary, scale: float) -> void:
     UI.text(bag, bag.call("_fs", 10), clear_rect.position + Vector2(0.0, 21.0) * scale,
         "清除该部位时装", UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, clear_rect.size.x)
     UI.text(bag, bag.call("_fs", 9), right.position + Vector2(14.0, 394.0) * scale,
-        "当前部位：%s" % String(SLOT_LABELS.get(fashion_slot, fashion_slot)), UI.MUTED)
+        "当前部位：%s" % String(bag.SLOT_LABELS.get(fashion_slot, fashion_slot)), UI.MUTED)
     if not show_fashion:
         UI.text(bag, bag.call("_fs", 9), right.position + Vector2(14.0, 408.0) * scale,
             "时装展示已关闭，世界中将显示装备原外观", UI.WARN)

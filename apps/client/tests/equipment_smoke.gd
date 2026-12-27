@@ -365,6 +365,8 @@ func _bag_index_of_item(item_id: String) -> int:
 
 
 func _tap_instance(bag: Control, panel_rects: Dictionary, instance_id: String) -> void:
+	if not bag.layout_rects().has("slots") or bag.window.expanded or (bag.filter_slot!="all" and bag._cell_of_entry(instance_id)<0):
+		bag.open_panel(bag.self_state)
 	var cell := int(bag.call("_cell_of_entry", instance_id))
 	if cell < 0:
 		# Equipped gear is only reachable through its paper-doll slot.
@@ -375,7 +377,8 @@ func _tap_instance(bag: Control, panel_rects: Dictionary, instance_id: String) -
 		if slot_index < 0:
 			_fail("instance %s is not visible on the current bag page" % instance_id)
 			return
-		_tap_rect((panel_rects["slot_rows"] as Array)[slot_index] as Rect2)
+		bag.open_panel(bag.self_state,"basic")
+		_tap_rect(bag.layout_rects().slot_rows[slot_index])
 		return
 	_tap_rect((panel_rects["slots"] as Array)[cell])
 
@@ -897,10 +900,11 @@ func _run() -> void:
 	_check(panel.position.x >= 0.0 and panel.position.y >= 0.0 \
 		and panel.end.x <= 960.5 and panel.end.y <= 540.5,
 		"panel is outside the 960x540 viewport: %s" % str(panel))
-	_check((panel_rects["slot_rows"] as Array).size() == 11, "paper-doll slot count is not 11")
-	_check((panel_rects["slots"] as Array).size() == 36, "bag grid slot count is not 36")
+	_check(not panel_rects.has("slot_rows"), "unexpected paper doll")
+	_check((panel_rects["slots"] as Array).size() == 24, "bag grid slot count is not 24")
 	_check(String(bag.get("selected_id")) != "starter" and int(bag.call("_cell_of_entry", "starter")) < 0,
 		"panel should list carried gear instead of the equipped starter weapon")
+	bag.open_panel(bag.self_state,"basic")
 	var preview_actor := _preview_actor()
 	_check(preview_actor != null, "3D preview actor missing")
 	_check(preview_actor != null and String(preview_actor.get("weapon_asset")) == "asset.moss_iron_spear",
@@ -915,13 +919,19 @@ func _run() -> void:
 	_check(int(bag.get("selected")) == vest_index, "tapping armor slot did not select it")
 	_check(bool(bag.can_equip()), "armor should be equippable at level 1")
 	_check(String(bag.call("_primary_action")) == "equip", "primary action should be equip")
-	_tap_rect(panel_rects["preview_toggle"])
+	bag.open_panel(bag.self_state,"basic")
+	_tap_rect(bag.layout_rects().main_tabs[2])
+	var choices:Array=bag.window.collection(bag)
+	for i in choices.size():
+		if choices[i].id=="item.ashhide_vest":
+			_tap_rect(bag.layout_rects().fashion_items[i])
 	await _sleep_ms(220)
-	_check(bool(bag.get("appearance_preview")), "appearance preview toggle did not turn on")
+	_check(bag._character_panel.fashion_choice_set, "appearance preview toggle did not turn on")
 	_check(_actor_gear_count(preview_actor) == 1 \
 		and _actor_gear_signature(preview_actor).contains("asset.gear_ash_vest"),
 		"appearance preview did not show selected armor: " + _actor_gear_signature(preview_actor))
 	await _capture("03_preview_armor")
+	_tap_instance(bag,panel_rects,"kit.1")
 
 	# Equip armor and verify authoritative stats and exterior.
 	var equip_event := await _equip_selected("armor", "item.ashhide_vest", "equip armor")
@@ -939,7 +949,8 @@ func _run() -> void:
 	await _capture("04_equipped_armor_panel")
 
 	# Target the empty left ring slot from the paper doll, then equip both rings.
-	var slot_rows: Array = panel_rects["slot_rows"]
+	bag.open_panel(bag.self_state,"basic")
+	var slot_rows: Array = bag.layout_rects()["slot_rows"]
 	_tap_rect((slot_rows as Array)[6])
 	await process_frame
 	_check(String(bag.get("selected_slot")) == "ring_1", "tapping left ring slot did not target ring_1")
@@ -955,6 +966,7 @@ func _run() -> void:
 	_check(await _wait_until(func() -> bool: return String(_equipment().get("ring_1", "")) == "kit.8", 2500),
 		"ring_1 equip did not apply")
 	_check_stats_match("after ring_1")
+	bag.open_panel(bag.self_state,"basic")
 	_tap_rect((slot_rows as Array)[7])
 	await process_frame
 	_check(String(bag.get("selected_slot")) == "ring_2", "tapping right ring slot did not target ring_2")
@@ -997,7 +1009,7 @@ func _run() -> void:
 	_check(not bool(bag.can_equip()), "level-gated medal should not be equippable at level 1")
 	_check(String(bag.call("_primary_action")) == "disabled", "medal primary action should be disabled")
 	var gate_from := _events.size()
-	_tap_rect(panel_rects["equip"])
+	_tap_rect(bag.layout_rects()["equip"])
 	await _sleep_ms(240)
 	_check(_find_event("equip", gate_from, self_id).is_empty(), "disabled level-gate equip emitted a request")
 	await _capture("09_level_gate")
@@ -1021,7 +1033,8 @@ func _run() -> void:
 	_check(await _open_panel(), "panel did not reopen")
 	await _sleep_ms(120)
 	panel_rects = bag.layout_rects()
-	slot_rows = panel_rects["slot_rows"]
+	bag.open_panel(bag.self_state,"basic")
+	slot_rows = bag.layout_rects()["slot_rows"]
 	_tap_rect((slot_rows as Array)[2])
 	await process_frame
 	_check(String(bag.get("selected_slot")) == "armor" and int(bag.get("selected")) == _bag_index_of_instance("kit.1"),
@@ -1029,7 +1042,7 @@ func _run() -> void:
 	_check(String(bag.call("_primary_action")) == "unequip", "equipped item primary action should be unequip")
 	await _capture("10_equipped_selected")
 	var unequip_from := _events.size()
-	_tap_rect(panel_rects["equip"])
+	_tap_rect(bag.layout_rects()["equip"])
 	var unequip_event := await _wait_event("unequip", unequip_from, self_id, "", "drop", "kit.1", 2500)
 	_check(not unequip_event.is_empty() and String(unequip_event.get("slot", "")) == "armor" \
 		and String(unequip_event.get("item", "")) == "item.ashhide_vest",
@@ -1087,7 +1100,9 @@ func _run() -> void:
 	_tap_instance(bag, panel_rects, "starter")
 	await process_frame
 	var protected_from := _events.size()
-	_tap_rect(panel_rects["discard"])
+	if not bag.window.expanded:
+		_tap_rect(bag.layout_rects().more)
+	_tap_rect(bag.layout_rects()["discard"])
 	await _sleep_ms(160)
 	_check(not bool(bag.get("confirm_discard")) and _find_event("discard", protected_from, self_id).is_empty(),
 		"starter weapon discard was armed or sent")
@@ -1095,7 +1110,9 @@ func _run() -> void:
 	_tap_instance(bag, panel_rects, "kit.8")
 	await process_frame
 	var equipped_discard_from := _events.size()
-	_tap_rect(panel_rects["discard"])
+	if not bag.window.expanded:
+		_tap_rect(bag.layout_rects().more)
+	_tap_rect(bag.layout_rects()["discard"])
 	await _sleep_ms(160)
 	_check(not bool(bag.get("confirm_discard")) and _find_event("discard", equipped_discard_from, self_id).is_empty(),
 		"equipped ring discard was armed or sent")
@@ -1103,11 +1120,15 @@ func _run() -> void:
 	_tap_instance(bag, panel_rects, "kit.10")
 	await process_frame
 	var discard_from := _events.size()
-	_tap_rect(panel_rects["discard"])
+	if not bag.window.expanded:
+		_tap_rect(bag.layout_rects().more)
+	_tap_rect(bag.layout_rects()["discard"])
 	await process_frame
 	_check(bool(bag.get("confirm_discard")), "first discard tap did not arm confirmation")
 	await _capture("14_discard_confirm")
-	_tap_rect(panel_rects["discard"])
+	if not bag.window.expanded:
+		_tap_rect(bag.layout_rects().more)
+	_tap_rect(bag.layout_rects()["discard"])
 	var discard_event := await _wait_event("discard", discard_from, self_id, "", "drop", "kit.10", 2500)
 	_check(not discard_event.is_empty() and String(discard_event.get("item", "")) == "item.emberforged_medal",
 		"discard event mismatch: " + str(discard_event))
@@ -1193,6 +1214,7 @@ func _run_resume() -> void:
 	await _sleep_ms(240)
 	var bag := _bag()
 	var rects: Dictionary = bag.layout_rects()
+	bag.open_panel(bag.self_state,"basic")
 	var preview_actor := _preview_actor()
 	_check(preview_actor != null, "resumed preview actor missing")
 	_check(_actor_gear_count(preview_actor) >= 7,
@@ -1200,7 +1222,7 @@ func _run_resume() -> void:
 	_check(_actor_gear_signature(preview_actor).contains("asset.gear_ash_vest"),
 		"resumed preview signature mismatch: " + _actor_gear_signature(preview_actor))
 	# Equipped armor slot resolves to kit.1; selecting the slot highlights it.
-	var slot_rows: Array = rects["slot_rows"]
+	var slot_rows: Array = bag.layout_rects()["slot_rows"]
 	_tap_rect((slot_rows as Array)[2])
 	await process_frame
 	_check(String(bag.get("selected_slot")) == "armor" and int(bag.get("selected")) == _bag_index_of_instance("kit.1"),

@@ -1642,14 +1642,17 @@ func _run_growth() -> void:
 		"equip_audio": _history_has("ready"),
 	}
 	var discard_from := _events.size()
-	_tap_rect(slots[_bag_cell(bag, first_drop_id)])
+	bag.open_panel(bag.self_state,"basic")
+	_tap_rect(bag.layout_rects().slot_rows[0])
 	await process_frame
-	_tap_rect(bag_rects["discard"])
+	_tap_rect(bag.layout_rects().discard)
 	await process_frame
 	_check(_count_events("discard", discard_from, self_id) == 0, "equipped weapon discard was accepted by the UI")
+	bag.open_panel(bag.self_state)
 	_tap_rect(slots[_bag_cell(bag, "starter")])
 	await process_frame
-	_tap_rect(bag_rects["discard"])
+	_tap_rect(bag.layout_rects().more)
+	_tap_rect(bag.layout_rects().discard)
 	await process_frame
 	_check(_count_events("discard", discard_from, self_id) == 0, "starter discard was accepted by the UI")
 	_key_tap(KEY_ESCAPE)

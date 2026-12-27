@@ -906,8 +906,24 @@ EQUIPMENT_SLOTS = [
     {"key": "belt", "category": "belt", "label": "腰带"},
     {"key": "boots", "category": "boots", "label": "靴子"},
     {"key": "medal", "category": "medal", "label": "勋章"},
+    {"key": "pendant", "category": "pendant", "label": "玉佩"},
 ]
-ITEM_SLOTS = {"weapon", "armor", "helmet", "necklace", "bracelet", "ring", "belt", "boots", "medal"}
+# The artifact is tracked separately by the character progression rules.
+SPECIAL_EQUIPMENT = (
+    ("special_ring", "异戒", 2),
+    ("legacy", "神兵传承", 1),
+    ("seal", "世界印章", 1),
+    ("soul_bone", "魂骨", 6),
+    ("beast", "命兽", 3),
+    ("relic", "文明遗器", 3),
+    ("rune", "古代铭文", 4),
+)
+EQUIPMENT_SLOTS.extend(
+    {"key": f"{category}_{index}", "category": category, "label": f"{label} {index}" if count > 1 else label}
+    for category, label, count in SPECIAL_EQUIPMENT
+    for index in range(1, count + 1)
+)
+ITEM_SLOTS = {slot["category"] for slot in EQUIPMENT_SLOTS}
 DEFAULT_AFFIX_COUNTS = {"common": 0, "rare": 1, "epic": 2}
 
 

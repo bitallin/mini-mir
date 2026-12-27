@@ -1,6 +1,7 @@
 extends SceneTree
 
 const HUD := preload("res://combat/combat_hud.gd")
+const WORLD = preload("res://networking/world_connection.gd")
 const MAPS := "res://generated/maps.json"
 const MAP_ID := "map.nightfall_ashroad"
 
@@ -82,12 +83,49 @@ func _initialize() -> void:
 	hud.set_self_state(state, 18, 60, Vector2(0, 0), Vector2(1, 0), true)
 	await process_frame
 	var bag: Control = hud.get("_bag")
-	bag.open_panel(state)
+	var connection := WORLD.new()
+	var gear := {}
+	for slot in bag.slot_defs:
+		gear[slot.key] = "item.test"
+	if gear.size() != WORLD.EQUIPMENT_SLOTS.size() or connection._accept_growth_brief({"level":1, "gear":gear}).is_empty():
+		errors.append("network slot whitelist differs from compiled equipment slots")
+	gear["unknown"] = "item.invalid"
+	if not connection._accept_growth_brief({"level":1, "gear":gear}).is_empty():
+		errors.append("unknown slot accepted")
+	connection.free()
+	bag.open_panel(state, "basic")
 	await process_frame
 	var rects: Dictionary = bag.layout_rects()
-	for key in ["main_tabs", "preview", "preview_inner", "tabs", "slots", "close", "equip"]:
-		if not rects.has(key):
-			errors.append("missing rect " + key)
+	if rects.slot_rows.size() != 12 or rects.main_tabs.size() != 4 or rects.has("slots"):
+		errors.append("incorrect character layout")
+	for index in 4:
+		_tap(bag,rects.main_tabs[index].get_center())
+		await process_frame
+		if bag.window.section != ["basic","special","fashion","attributes"][index]:
+			errors.append("failed character page transition")
+		if index == 1:
+			var slots: Array = bag.layout_rects().special
+			if slots.size() != 21:
+				errors.append("wrong number of special slots")
+			for i in slots.size():
+				var key: String = bag.window.special_slot(i)
+				if key != "artifact" and not bag.categories.has(key):
+					errors.append("special slot missing from compiled content " + key)
+				for j in i:
+					if slots[i].intersects(slots[j]):
+						errors.append("overlapping special slots")
+		if index == 2:
+			_tap(bag, bag.layout_rects().categories[1].get_center())
+			_tap(bag, bag.layout_rects().fashion_items[1].get_center())
+			if not bag._character_panel.fashion_choice_set:
+				errors.append("weapon appearance preview did not activate")
+		if index == 3:
+			_tap(bag, bag.layout_rects().stats[0].get_center())
+			if bag.window.unfolded.has("base"):
+				errors.append("attribute group failed to collapse")
+	bag.close_panel()
+	bag.open_panel(state, "status")
+	rects = bag.layout_rects()
 	var main_tabs: Array = rects["main_tabs"]
 	if main_tabs.size() != 5:
 		errors.append("main tabs count %d" % main_tabs.size())

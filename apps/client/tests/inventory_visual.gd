@@ -48,6 +48,7 @@ func _initialize() -> void:
 	hud.configure(record["layout"], "灰烬古道", load(MINIMAP) as Texture2D, _make_camera())
 	hud.configure_growth(bundle.get("growth", {}).get(MAP_ID, {}))
 	hud.configure_assets(assets)
+	hud.configure_character(bundle.get("character", {}))
 	hud.configure_skills(bundle.get("combat", {}).get(MAP_ID, {}))
 	hud.configure_quests(bundle.get("quests", {}).get(MAP_ID, []), bundle.get("npcs", {}).get(MAP_ID, []))
 	hud.configure_portals(bundle.get("portals", {}).get(MAP_ID, []))
@@ -66,23 +67,25 @@ func _initialize() -> void:
 		_finish()
 		return
 	bag.call("_select_instance", "kit.7")
-	await process_frame
-	for index in 12:
+	await _capture("inventory")
+	bag.handle_tap(bag.layout_rects().more.get_center())
+	await _capture("details")
+	bag.close_panel()
+	hud.call("_pointer_press",hud.layout_rects().nav_slots[3].get_center(),-1,false)
+	for index in 4:
+		bag.handle_tap(bag.layout_rects().main_tabs[index].get_center())
+		await _capture(["basic","special","fashion","attributes"][index])
+	_finish()
+
+
+func _capture(page: String) -> void:
+	for i in 5:
 		await process_frame
 	await RenderingServer.frame_post_draw
-	var image := root.get_texture().get_image()
-	if image == null:
-		_fail("no viewport image")
-		_finish()
-		return
-	var path := shots_dir.path_join("inventory_%dx%d.png" % [int(size.x), int(size.y)])
-	if image.save_png(path) != OK:
+	var path := shots_dir.path_join("%s_%dx%d.png" % [page, int(size.x), int(size.y)])
+	if root.get_texture().get_image().save_png(path) != OK:
 		_fail("could not save " + path)
-		_finish()
-		return
-	var panel: Rect2 = bag.layout_rects()["panel"]
-	print("CAPTURE %s panel=%s" % [path, str(panel)])
-	_finish()
+	print("CAPTURE ",path)
 
 
 func _make_camera() -> Camera3D:

@@ -59,7 +59,15 @@
           "ring",
           "belt",
           "boots",
-          "medal"
+          "medal",
+          "pendant",
+          "special_ring",
+          "legacy",
+          "seal",
+          "soul_bone",
+          "beast",
+          "relic",
+          "rune"
         ]
       }
     },

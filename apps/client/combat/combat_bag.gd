@@ -1,10 +1,6 @@
 extends Control
 
-# Inventory & character panel: live 3D exterior preview, stats, active set
-# summary, 11 paper-doll slots and a paginated 200-slot item grid with filters,
-# sorting, item tooltip/compare card, enhancement, lock, split, use, discard,
-# single/batch salvage, bag expansion and one-click sorting. Layout is designed
-# at 936x516 and scaled to fit the device safe area.
+# Shared inventory state and authoritative actions for the two independent windows.
 
 signal equip_requested(item_id: String)
 signal equip_slot_requested(item_id: String, slot: String)
@@ -37,38 +33,31 @@ const UI = preload("res://combat/combat_ui.gd")
 const ACTOR = preload("res://combat/combat_actor.gd")
 const CHAR_PANEL = preload("res://combat/character_panel.gd")
 const PANEL_DESIGN := Vector2(936, 516)
-const GRID_COLUMNS := 9
-const GRID_ROWS := 4
-const PAGE_SIZE := 36
-const CELL_SIZE := 42.0
-const CELL_GAP := 3.0
-const GRID_ORIGIN := Vector2(513.0, 102.0)
+const MOON = preload("res://combat/moon_window.gd")
+const PAGE_SIZE := 24
+var window := MOON.new()
+
 const MAX_CAPACITY := 400
 const CONFIRM_MS := 3000
 const TOAST_MS := 2400
 
 const SLOT_ORDER := [
 	"weapon", "helmet", "armor", "necklace", "bracelet_1", "bracelet_2",
-	"ring_1", "ring_2", "belt", "boots", "medal",
+	"ring_1", "ring_2", "belt", "boots", "medal", "pendant",
 ]
 const SLOT_CATEGORY := {
 	"weapon": "weapon", "helmet": "helmet", "armor": "armor", "necklace": "necklace",
 	"bracelet_1": "bracelet", "bracelet_2": "bracelet", "ring_1": "ring", "ring_2": "ring",
-	"belt": "belt", "boots": "boots", "medal": "medal",
+	"belt": "belt", "boots": "boots", "medal": "medal", "pendant": "pendant",
 }
 const SLOT_LABELS := {
 	"weapon": "武器", "helmet": "头盔", "armor": "衣服", "necklace": "项链",
 	"bracelet_1": "手镯·左", "bracelet_2": "手镯·右", "ring_1": "戒指·左", "ring_2": "戒指·右",
-	"belt": "腰带", "boots": "靴子", "medal": "勋章",
-}
-const SLOT_GLYPHS := {
-	"weapon": "sword", "helmet": "helm", "armor": "shield", "necklace": "gem",
-	"bracelet_1": "cycle", "bracelet_2": "cycle", "ring_1": "diamond", "ring_2": "diamond",
-	"belt": "grid", "boots": "boot", "medal": "badge",
+	"belt": "腰带", "boots": "靴子", "medal": "勋章", "pendant": "玉佩",
 }
 const CATEGORY_LABELS := {
 	"weapon": "武器", "helmet": "头盔", "armor": "衣服", "necklace": "项链",
-	"bracelet": "手镯", "ring": "戒指", "belt": "腰带", "boots": "靴子", "medal": "勋章",
+	"bracelet": "手镯", "ring": "戒指", "belt": "腰带", "boots": "靴子", "medal": "勋章", "pendant": "玉佩",
 }
 const KIND_LABELS := {
 	"equipment": "装备", "consumable": "消耗品", "material": "材料", "special": "特殊物品",
@@ -83,7 +72,7 @@ const QUALITY_FILTERS := [
 const SLOT_FILTERS := [
 	["all", "部位"], ["weapon", "武器"], ["helmet", "头盔"], ["armor", "衣服"],
 	["necklace", "项链"], ["bracelet", "手镯"], ["ring", "戒指"],
-	["belt", "腰带"], ["boots", "靴子"], ["medal", "勋章"],
+	["belt", "腰带"], ["boots", "靴子"], ["medal", "勋章"], ["pendant", "玉佩"],
 ]
 const LEVEL_FILTERS := [
 	["all", "等级"], ["low", "≤5"], ["mid", "6–14"], ["high", "≥15"],
@@ -117,11 +106,11 @@ var split_count := 1
 var alive := true
 var character_name := "守夜人"
 var slot_defs: Array = []
+var categories := SLOT_CATEGORY.duplicate()
 var slot_labels: Dictionary = {}
 var affix_defs: Dictionary = {}
 var affix_counts: Dictionary = {}
 var entries: Dictionary = {}
-var appearance_preview := false
 
 var rules_currencies: Array = []
 var rules_bag_expand: Dictionary = {}
@@ -206,11 +195,13 @@ func configure(catalog: Dictionary, bag_capacity: int, slots: Array = [],
 	items = catalog
 	catalog_capacity = clampi(bag_capacity, 1, MAX_CAPACITY)
 	slot_defs = slots.duplicate(true) if not slots.is_empty() else []
+	categories = SLOT_CATEGORY.duplicate()
 	slot_labels.clear()
 	for slot_def in slot_defs:
 		if slot_def is Dictionary:
 			var key := String(slot_def.get("key", ""))
 			if not key.is_empty():
+				categories[key] = String(slot_def.get("category", key))
 				slot_labels[key] = String(slot_def.get("label", SLOT_LABELS.get(key, key)))
 	if slot_labels.is_empty():
 		slot_labels = SLOT_LABELS.duplicate()
@@ -293,7 +284,7 @@ func set_state(state: Dictionary) -> void:
 		selected_id = ""
 	if selected_id.is_empty():
 		_sync_selected_index()
-	if not selected_slot.is_empty() and not SLOT_ORDER.has(selected_slot):
+	if not selected_slot.is_empty() and not categories.has(selected_slot):
 		selected_slot = ""
 	if selected_id != previous_id:
 		confirm_discard = false
@@ -338,17 +329,19 @@ func set_state(state: Dictionary) -> void:
 		queue_redraw()
 
 
-func open_panel(state: Dictionary) -> void:
+func open_panel(state: Dictionary, section := "bag") -> void:
 	self_state = state
 	if _character_panel == null:
 		_character_panel = CHAR_PANEL.new()
 	_character_panel.reset()
+	window.reset(section)
+	if section == "status":
+		_character_panel.main_tab = "status"
 	confirm_discard = false
 	confirm_salvage = false
 	salvage_confirm_armed = false
 	split_mode = false
 	selected_slot = ""
-	appearance_preview = false
 	filter_kind = "all"
 	filter_quality = "all"
 	filter_slot = "all"
@@ -370,10 +363,7 @@ func open_panel(state: Dictionary) -> void:
 	_sync_selected_index()
 	_ensure_selected_visible()
 	visible = true
-	_ensure_preview()
 	_layout_preview()
-	if _preview_viewport != null:
-		_preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_sync_preview(true)
 	queue_redraw()
 
@@ -388,7 +378,6 @@ func close_panel(play_sound := true) -> void:
 	split_mode = false
 	salvage_mode = false
 	salvage_selection.clear()
-	appearance_preview = false
 	toast_clear()
 	if _preview_viewport != null:
 		_preview_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -409,7 +398,7 @@ func _process(delta: float) -> void:
 	var needs_redraw := false
 	if _character_panel != null and _character_panel.tick(now):
 		needs_redraw = true
-	if _anim_time > 0.0 or not _upgrade_map.is_empty() or _pulse_until_ms > now \
+	if (window.section == "bag" and not window.expanded and not _upgrade_map.is_empty()) or _pulse_until_ms > now \
 			or _toast_until_ms > now or _confirm_deadline_ms > now:
 		_anim_time = fmod(_anim_time + delta, 1000.0)
 		needs_redraw = true
@@ -470,21 +459,20 @@ func layout_rects() -> Dictionary:
 	var origin := _layout_origin
 	var local := func(x: float, y: float, width: float, height: float) -> Rect2:
 		return Rect2(origin + Vector2(x, y) * scale, Vector2(width, height) * scale)
-	var slots: Array[Rect2] = []
-	for index in PAGE_SIZE:
-		var column := index % GRID_COLUMNS
-		var row := int(index / float(GRID_COLUMNS))
-		slots.append(local.call(GRID_ORIGIN.x + column * (CELL_SIZE + CELL_GAP),
-			GRID_ORIGIN.y + row * (CELL_SIZE + CELL_GAP), CELL_SIZE, CELL_SIZE))
-	var slot_rows: Array[Rect2] = []
-	for index in SLOT_ORDER.size():
-		slot_rows.append(local.call(280.0, 74.0 + index * 33.0, 208.0, 30.0))
-	var tabs: Array[Rect2] = []
-	for index in KIND_TABS.size():
-		tabs.append(local.call(504.0 + index * 64.0, 48.0, 62.0, 24.0))
-	var quality_chips: Array[Rect2] = []
-	for index in 4:
-		quality_chips.append(local.call(504.0 + index * 43.0, 76.0, 41.0, 22.0))
+	if _character_panel.main_tab != "equipment":
+		var pages := {"preview_inner":local.call(18,54,240,156), "panel": local.call(0, 0, 936, 516), "close": local.call(886, 8, 38, 30)}
+		_character_panel.extend_layout(self, pages)
+		return pages
+	var area := safe_area if safe_area.has_area() else Rect2(Vector2.ZERO, size if size.x>1 and size.y>1 else Vector2(960,540))
+	scale = minf(area.size.x * 0.435 / 444.0, area.size.y * 0.864 / 534.0)
+	_layout_scale = scale
+	_layout_origin = area.position + Vector2(area.size.x - 468 * scale, (area.size.y - 534 * scale) / 2)
+	var result := window.layout(self, _layout_origin, scale)
+	if not window.expanded and not salvage_mode and not split_mode:
+		return result
+	origin = _layout_origin
+	local = func(x: float, y: float, width: float, height: float) -> Rect2:
+		return Rect2(origin + Vector2(x - 492, y + 17) * scale, Vector2(width, height) * scale)
 	var quick_select: Array[Dictionary] = []
 	var quick_keys: Array = [
 		["quality:common", "普通"], ["quality:rare", "稀有"], ["quality:epic", "史诗"],
@@ -500,38 +488,9 @@ func layout_rects() -> Dictionary:
 			"key": String(quick_keys[index][0]), "label": String(quick_keys[index][1]),
 			"rect": local.call(510.0 + index * (quick_width + quick_gap), 362.0, quick_width, 24.0),
 		})
-	var tier_chips: Array[Dictionary] = []
-	for index in _salvage_tiers().size():
-		var tier := _salvage_tiers()[index]
-		tier_chips.append({
-			"tier": tier,
-			"rect": local.call(510.0 + index * 40.0, 182.0, 36.0, 20.0),
-		})
-	var result := {
-		"panel": local.call(0.0, 0.0, 936.0, 516.0),
-		"close": local.call(886.0, 8.0, 38.0, 30.0),
-		"preview": local.call(12.0, 48.0, 252.0, 168.0),
-		"preview_inner": local.call(18.0, 54.0, 240.0, 156.0),
-		"preview_toggle": local.call(12.0, 220.0, 112.0, 24.0),
-		"stats": local.call(12.0, 250.0, 252.0, 118.0),
-		"sets_panel": local.call(12.0, 376.0, 252.0, 128.0),
-		"slots_panel": local.call(272.0, 48.0, 224.0, 456.0),
-		"bag_panel": local.call(504.0, 48.0, 420.0, 234.0),
-		"slot_rows": slot_rows,
-		"slots": slots,
-		"card": local.call(504.0, 309.0, 420.0, 195.0),
-		"detail_icon": local.call(514.0, 317.0, 40.0, 40.0),
-		"expand": local.call(702.0, 6.0, 104.0, 28.0),
-		"capacity": local.call(588.0, 8.0, 108.0, 26.0),
-		"tabs": tabs,
-		"salvage_toggle": local.call(828.0, 48.0, 96.0, 24.0),
-		"quality_chips": quality_chips,
-		"slot_filter": local.call(678.0, 76.0, 72.0, 22.0),
-		"level_filter": local.call(754.0, 76.0, 64.0, 22.0),
-		"sort_button": local.call(822.0, 76.0, 102.0, 22.0),
-		"pager_prev": local.call(504.0, 283.0, 28.0, 22.0),
-		"pager_next": local.call(584.0, 283.0, 28.0, 22.0),
-		"sort_all": local.call(828.0, 283.0, 96.0, 22.0),
+	result.merge({
+		"card": local.call(504, 309, 420, 195),
+		"detail_icon": local.call(514, 317, 40, 40),
 		"equip": local.call(510.0, 458.0, 90.0, 30.0),
 		"action_primary": local.call(510.0, 458.0, 90.0, 30.0),
 		"action_enhance": local.call(606.0, 458.0, 54.0, 30.0),
@@ -547,11 +506,7 @@ func layout_rects() -> Dictionary:
 		"split_cancel": local.call(816.0, 458.0, 102.0, 30.0),
 		"salvage_quick": quick_select,
 		"salvage_confirm": local.call(654.0, 456.0, 264.0, 32.0),
-		"xp_bar": local.call(26.0, 342.0, 224.0, 8.0),
-	}
-	if _character_panel == null:
-		_character_panel = CHAR_PANEL.new()
-	_character_panel.extend_layout(self, result)
+	}, true)
 	return result
 
 
@@ -699,7 +654,7 @@ func _equipped_slot_of(instance_id: String) -> String:
 	if instance_id.is_empty():
 		return ""
 	var equipment := _equipment_map()
-	for slot in SLOT_ORDER:
+	for slot in categories:
 		if String(equipment.get(slot, "")) == instance_id:
 			return slot
 	return ""
@@ -719,8 +674,8 @@ func _category_target_slot(category: String) -> String:
 	if category.is_empty():
 		return ""
 	var slots: Array[String] = []
-	for slot in SLOT_ORDER:
-		if String(SLOT_CATEGORY.get(slot, "")) == category:
+	for slot in categories:
+		if String(categories.get(slot, "")) == category:
 			slots.append(slot)
 	if slots.is_empty():
 		return ""
@@ -911,14 +866,14 @@ func _target_slot_for(entry: Dictionary) -> String:
 	var def := _item_def(entry)
 	if not _is_equipment(def):
 		return ""
-	if not selected_slot.is_empty() and String(SLOT_CATEGORY.get(selected_slot, "")) == String(def.get("slot", "")):
+	if not selected_slot.is_empty() and String(categories.get(selected_slot, "")) == String(def.get("slot", "")):
 		return selected_slot
 	return _default_slot_for(def)
 
 
 func _slot_compatible(entry: Dictionary, slot: String) -> bool:
 	var def := _item_def(entry)
-	return _is_equipment(def) and not slot.is_empty() and String(SLOT_CATEGORY.get(slot, "")) == String(def.get("slot", ""))
+	return _is_equipment(def) and not slot.is_empty() and String(categories.get(slot, "")) == String(def.get("slot", ""))
 
 
 func _slot_label(slot: String) -> String:
@@ -926,6 +881,9 @@ func _slot_label(slot: String) -> String:
 
 
 func _category_label(category: String) -> String:
+	for group in MOON.SPECIAL:
+		if category == group[1]:
+			return group[0]
 	return String(CATEGORY_LABELS.get(category, category))
 
 
@@ -944,7 +902,7 @@ func _compute_state_signature() -> String:
 	parts.append("cap=%d" % capacity)
 	var equipment := _equipment_map()
 	var slots: Array[String] = []
-	for slot in SLOT_ORDER:
+	for slot in categories:
 		if equipment.has(slot):
 			slots.append("%s=%s" % [slot, String(equipment[slot])])
 	parts.append("eq=" + ",".join(slots))
@@ -997,8 +955,8 @@ func _slot_category_rank(category: String) -> int:
 			if String((slot_def as Dictionary).get("category", "")) == category:
 				return rank
 			rank += 1
-	for slot in SLOT_ORDER:
-		if String(SLOT_CATEGORY.get(slot, "")) == category:
+	for slot in categories:
+		if String(categories.get(slot, "")) == category:
 			return rank
 		rank += 1
 	return 99
@@ -1184,19 +1142,12 @@ func _currency_name(id: String) -> String:
 	return id
 
 
-func _currency_icon(id: String) -> String:
-	for entry in rules_currencies:
-		if entry is Dictionary and String((entry as Dictionary).get("id", "")) == id:
-			return String((entry as Dictionary).get("icon", "coin_gold"))
-	return "coin_gold"
-
-
 func _set_equipped_count(set_id: String) -> int:
 	if set_id.is_empty():
 		return 0
 	var seen: Dictionary = {}
 	var equipment := _equipment_map()
-	for slot in SLOT_ORDER:
+	for slot in categories:
 		var instance := String(equipment.get(slot, ""))
 		if instance.is_empty():
 			continue
@@ -1239,7 +1190,7 @@ func _projected_set_count(entry: Dictionary, target_slot: String) -> int:
 		return 0
 	var seen: Dictionary = {}
 	var equipment := _equipment_map()
-	for slot in SLOT_ORDER:
+	for slot in categories:
 		var piece_id := ""
 		var slot_def: Dictionary = {}
 		if slot == target_slot:
@@ -1511,10 +1462,6 @@ func can_equip() -> bool:
 	return true
 
 
-func can_discard() -> bool:
-	return _can_discard_selected()
-
-
 func _can_discard_selected() -> bool:
 	var entry := _selected_entry()
 	var def := _item_def(entry)
@@ -1622,16 +1569,6 @@ func _can_batch_select(entry: Dictionary) -> bool:
 	return true
 
 
-func _can_expand_bag() -> bool:
-	if not alive or rules_bag_expand.is_empty():
-		return false
-	var expand_max := int(rules_bag_expand.get("max_capacity", catalog_capacity))
-	if capacity >= expand_max:
-		return false
-	var cost := _expand_cost()
-	return not cost.is_empty() and _can_pay_cost(cost)
-
-
 func _expand_cost() -> Dictionary:
 	if rules_bag_expand.is_empty():
 		return {}
@@ -1718,31 +1655,11 @@ func _select_instance(instance_id: String) -> void:
 	if not entry.is_empty():
 		var def := _item_def(entry)
 		var slot := String(def.get("slot", ""))
-		if not selected_slot.is_empty() and (not _is_equipment(def) or String(SLOT_CATEGORY.get(selected_slot, "")) != slot):
+		if not selected_slot.is_empty() and (not _is_equipment(def) or String(categories.get(selected_slot, "")) != slot):
 			selected_slot = ""
 		if _entry_new(entry) and not _seen_sent.has(instance_id):
 			_seen_sent[instance_id] = true
 			seen_requested.emit(instance_id)
-
-
-func _tap_slot(slot: String) -> void:
-	toast_clear()
-	confirm_discard = false
-	confirm_salvage = false
-	split_mode = false
-	_confirm_deadline_ms = 0
-	if slot == selected_slot:
-		selected_slot = ""
-		return
-	selected_slot = slot
-	var equipped_entry := _equipped_entry(slot)
-	if not equipped_entry.is_empty():
-		_select_instance(String(equipped_entry.get("id", "")))
-		return
-	var current := _selected_entry()
-	if current.is_empty() or not _slot_compatible(current, slot):
-		selected_id = ""
-		_sync_selected_index()
 
 
 func _select_bag_index(index: int) -> void:
@@ -1827,8 +1744,6 @@ func _handle_primary() -> void:
 		return
 	var equipped_slot := _equipped_slot_of(instance)
 	if not equipped_slot.is_empty():
-		if _entry_locked(entry):
-			pass
 		sound_requested.emit("tap")
 		unequip_requested.emit(instance, equipped_slot)
 		return
@@ -2048,19 +1963,20 @@ func handle_tap(point: Vector2) -> bool:
 	if not visible:
 		return false
 	var rects := layout_rects()
+	if _character_panel.main_tab == "equipment" and window.tap(self, point, rects):
+		queue_redraw()
+		return true
 	if (rects["close"] as Rect2).has_point(point):
 		close_panel()
 		return true
-	if _character_panel != null and _character_panel.handle_tap(self, point, rects):
+	if _character_panel.main_tab != "equipment" and _character_panel.handle_tap(self, point, rects):
+		if _character_panel.main_tab == "equipment":
+			window.reset("basic")
+			_layout_preview()
+			_sync_preview(true)
 		queue_redraw()
 		return true
 	if _character_panel != null and _character_panel.main_tab != "equipment":
-		return true
-	if (rects["preview_toggle"] as Rect2).has_point(point):
-		appearance_preview = not appearance_preview
-		sound_requested.emit("tap")
-		_sync_preview(true)
-		queue_redraw()
 		return true
 	if (rects["expand"] as Rect2).has_point(point):
 		_handle_expand()
@@ -2146,6 +2062,8 @@ func handle_tap(point: Vector2) -> bool:
 	if (rects["pager_prev"] as Rect2).has_point(point):
 		if page > 0:
 			page -= 1
+			_select_instance(String(_entry_at_cell(0).get("id","")))
+			_disarm_confirms()
 			sound_requested.emit("tap")
 			queue_redraw()
 		else:
@@ -2154,6 +2072,8 @@ func handle_tap(point: Vector2) -> bool:
 	if (rects["pager_next"] as Rect2).has_point(point):
 		if page + 1 < _pager_count():
 			page += 1
+			_select_instance(String(_entry_at_cell(0).get("id","")))
+			_disarm_confirms()
 			sound_requested.emit("tap")
 			queue_redraw()
 		else:
@@ -2220,14 +2140,6 @@ func handle_tap(point: Vector2) -> bool:
 				queue_redraw()
 				return true
 		return true
-	var slot_rows: Array = rects["slot_rows"]
-	for index in slot_rows.size():
-		if (slot_rows[index] as Rect2).has_point(point):
-			_tap_slot(SLOT_ORDER[index])
-			sound_requested.emit("tap")
-			_sync_preview(true)
-			queue_redraw()
-			return true
 	var slots: Array = rects["slots"]
 	for index in slots.size():
 		if (slots[index] as Rect2).has_point(point):
@@ -2259,7 +2171,7 @@ func _preview_asset() -> String:
 
 
 func _ensure_preview() -> void:
-	if _preview_built or _preview_container != null:
+	if (_character_panel.main_tab == "equipment" and not window.has_preview()) or _preview_built or _preview_container != null:
 		return
 	if entries.is_empty() or not entries.has("asset.waywatcher"):
 		return
@@ -2324,27 +2236,20 @@ func _ensure_preview() -> void:
 
 
 func _layout_preview() -> void:
+	var compact: bool = _character_panel.main_tab == "equipment"
+	var show_actor: bool = visible and (window.has_preview() if compact else _character_panel.preview_visible())
+	if show_actor:
+		_ensure_preview()
 	if _preview_container == null:
 		return
-	var rects := layout_rects()
-	if _character_panel != null:
-		var should_show: bool = _character_panel.preview_visible()
-		_preview_container.visible = should_show
-		if not should_show:
-			if _preview_viewport != null:
-				_preview_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-			return
-		var target: Rect2 = _character_panel.preview_rect(self, rects)
-		if target.size.x <= 0.0 or target.size.y <= 0.0:
-			return
+	_preview_container.visible = show_actor
+	_preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if show_actor else SubViewport.UPDATE_DISABLED
+	if show_actor:
+		var rects := layout_rects()
+		var target: Rect2 = rects.preview_inner if compact else _character_panel.preview_rect(self, rects)
 		_preview_container.position = target.position
-		_preview_container.size = target.size
-		if _preview_viewport != null and visible:
-			_preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		return
-	var inner: Rect2 = rects["preview_inner"]
-	_preview_container.position = inner.position
-	_preview_container.size = inner.size
+		_preview_container.size = target.size * 2
+		_preview_container.scale = Vector2(0.5,0.5)
 
 
 func _character_panel_changed() -> void:
@@ -2379,28 +2284,11 @@ func _preview_loadout() -> Dictionary:
 	var growth := _growth()
 	var raw_appearance: Variant = growth.get("appearance", {})
 	var has_appearance := raw_appearance is Dictionary and not (raw_appearance as Dictionary).is_empty()
-	var on_equipment: bool = _character_panel == null or String(_character_panel.main_tab) == "equipment"
-	if has_appearance and not (appearance_preview and on_equipment):
-		for slot in SLOT_ORDER:
-			var item_id := String((raw_appearance as Dictionary).get(slot, ""))
-			if item_id.is_empty():
-				continue
-			var definition := _def_by_id(item_id)
-			if not definition.is_empty():
-				slot_items[slot] = definition
-	else:
-		for slot in SLOT_ORDER:
-			var definition := _base_equipped_def(slot)
-			if not definition.is_empty():
-				slot_items[slot] = definition
-	if appearance_preview and on_equipment:
-		var selected_entry := _selected_entry()
-		if not selected_entry.is_empty() and salvage_mode == false:
-			var selected_def := _item_def(selected_entry)
-			var target := _target_slot_for(selected_entry)
-			if not target.is_empty() and not selected_def.is_empty():
-				slot_items[target] = selected_def
-	if _character_panel != null and _character_panel.main_tab == "growth" and _character_panel.growth_subtab == "fashion":
+	for slot in SLOT_ORDER:
+		var definition := _def_by_id(String(raw_appearance.get(slot, ""))) if has_appearance else _base_equipped_def(slot)
+		if not definition.is_empty():
+			slot_items[slot] = definition
+	if window.section == "fashion" or (_character_panel.main_tab == "growth" and _character_panel.growth_subtab == "fashion"):
 		var slot: String = _character_panel.fashion_slot
 		if _character_panel.fashion_choice_set:
 			if String(_character_panel.fashion_choice).is_empty():
@@ -2482,456 +2370,17 @@ func _draw() -> void:
 		_character_panel.draw_page(self, rects, scale, now)
 		_draw_toast(scale, now)
 		return
-	var growth := _growth()
-	var bag := _bag()
-	var level := int(growth.get("level", 1))
-	var xp := int(growth.get("xp", 0))
-	var xp_next := int(growth.get("xp_next", 0))
-	var attack := int(growth.get("attack", 0))
-	var defense := int(growth.get("defense", 0))
-	var max_hp := int(growth.get("max_hp", self_state.get("max_hp", 0)))
-	var equip_map := _equipment_map()
-	var slot_rows: Array = rects["slot_rows"]
-	var slots: Array = rects["slots"]
-	var card: Rect2 = rects["card"]
-	var entry := _selected_entry()
-	var definition := _item_def(entry)
-	var has_entry := not entry.is_empty() and not definition.is_empty()
-	var primary := _primary_action()
-	var equipped_count := equip_map.size()
-	var pulse := 0.5 + 0.5 * sin(_anim_time * 6.0)
-
-	# Backdrop, panel plates and main columns.
-	draw_rect(Rect2(Vector2.ZERO, size), Color("#06060ad4"))
-	UI.plate(self, panel, Color("#17151c"), UI.BRASS, 10, 2, false)
-	draw_rect(Rect2(_pt(12.0, 42.0), Vector2(912.0, 1.0) * scale), Color("#725737"))
-	UI.plate(self, rects["close"], Color("#1b1c22"), UI.alpha(UI.BRASS, 0.75), 6, 1, false)
-	UI.plate(self, rects["preview"], Color("#12141a"), Color("#55422f"), 6, 1, false)
-	var inner: Rect2 = rects["preview_inner"]
-	draw_rect(inner, Color("#151922"))
-	draw_rect(Rect2(inner.position + Vector2(0.0, inner.size.y - 22.0 * scale),
-		Vector2(inner.size.x, 22.0 * scale)), Color("#1b1612"))
-	UI.plate(self, rects["preview_toggle"],
-		Color("#2a2116") if appearance_preview else Color("#1b1c22"),
-		UI.GOLD if appearance_preview else UI.alpha(UI.BRASS, 0.8), 6, 1, false)
-	UI.plate(self, rects["stats"], Color("#100f16"), Color("#55422f"), 6, 1, false)
-	UI.plate(self, rects["sets_panel"], Color("#100f16"), Color("#55422f"), 6, 1, false)
-	UI.plate(self, rects["slots_panel"], Color("#100f16"), Color("#55422f"), 6, 1, false)
-	UI.plate(self, rects["bag_panel"], Color("#100f16"), Color("#55422f"), 6, 1, false)
-	UI.plate(self, card, Color("#100f16"), Color("#55422f"), 6, 1, false)
-	UI.plate(self, rects["capacity"], Color("#0f1016"), Color("#343038"), 5, 1, false)
-	var expand_rect: Rect2 = rects["expand"]
-	var expand_enabled := _can_expand_bag()
-	var expand_max := int(rules_bag_expand.get("max_capacity", catalog_capacity))
-	var expand_label := "已满级"
-	var expand_cost_label := ""
-	if capacity < expand_max:
-		var step := int(rules_bag_expand.get("step", 0))
-		expand_label = "扩容 +%d" % step
-		var cost := _expand_cost()
-		if not cost.is_empty():
-			var cost_parts: Array[String] = []
-			for key: Variant in cost.keys():
-				if int(cost[key]) > 0:
-					cost_parts.append("%d%s" % [int(cost[key]), _currency_name(String(key))])
-			expand_cost_label = " ".join(cost_parts)
-	var expand_fill := Color("#27333f") if expand_enabled else Color("#191a20")
-	var expand_edge := UI.RARE if expand_enabled else Color("#3c3a40")
-	if capacity < expand_max and not expand_enabled:
-		expand_edge = Color("#6b4a36")
-	UI.plate(self, expand_rect, expand_fill, expand_edge, 6, 1, false)
-
-	# Category tabs / salvage toggle / filter chips.
-	var tabs: Array = rects["tabs"]
-	for index in tabs.size():
-		var tab_rect: Rect2 = tabs[index]
-		var active := String(KIND_TABS[index][0]) == filter_kind
-		UI.plate(self, tab_rect, Color("#2a2116") if active else Color("#13141a"),
-			UI.GOLD if active else Color("#3c353a"), 5, 1, false)
-	var salvage_toggle_rect: Rect2 = rects["salvage_toggle"]
-	UI.plate(self, salvage_toggle_rect,
-		Color("#4a2320") if salvage_mode else Color("#1b1c22"),
-		UI.RED_LIGHT if salvage_mode else Color("#5a4a3c"), 5, 1, false)
-	var quality_chips: Array = rects["quality_chips"]
-	for index in quality_chips.size():
-		var chip_rect: Rect2 = quality_chips[index]
-		var key := String(QUALITY_FILTERS[index][0])
-		var active := key == filter_quality
-		var tint := UI.ASH if key == "all" else UI.rarity_color(key)
-		UI.plate(self, chip_rect, UI.alpha(tint, 0.22) if active else Color("#13141a"),
-			tint if active else Color("#3c353a"), 5, 1, false)
-	UI.plate(self, rects["slot_filter"], Color("#2a2116") if filter_slot != "all" else Color("#13141a"),
-		UI.GOLD if filter_slot != "all" else Color("#3c353a"), 5, 1, false)
-	UI.plate(self, rects["level_filter"], Color("#2a2116") if filter_level != "all" else Color("#13141a"),
-		UI.GOLD if filter_level != "all" else Color("#3c353a"), 5, 1, false)
-	UI.plate(self, rects["sort_button"], Color("#1b1c22"), Color("#5a4a3c"), 5, 1, false)
-	UI.plate(self, rects["pager_prev"], Color("#1b1c22"), Color("#5a4a3c"), 4, 1, false)
-	UI.plate(self, rects["pager_next"], Color("#1b1c22"), Color("#5a4a3c"), 4, 1, false)
-	UI.plate(self, rects["sort_all"], Color("#24211c"), UI.alpha(UI.GOLD, 0.8), 5, 1, false)
-
-	# Grid cells: plates first, then icons/badges so fills batch.
-	var occupied: Dictionary = {}
-	for cell in PAGE_SIZE:
-		var slot_rect: Rect2 = slots[cell]
-		var cell_entry := _entry_at_cell(cell)
-		var filled := not cell_entry.is_empty()
-		if filled:
-			occupied[cell] = true
-		var slot_def: Dictionary = {}
-		if filled:
-			slot_def = _item_def(cell_entry)
-		var rarity := String(slot_def.get("rarity", "common")) if filled else "common"
-		var tint := UI.rarity_color(rarity)
-		var is_selected := filled and String(cell_entry.get("id", "")) == selected_id and not salvage_mode
-		var is_salvaged := filled and salvage_mode and salvage_selection.has(String(cell_entry.get("id", "")))
-		var edge := Color("#2f2b33")
-		var fill := Color("#0c0c11")
-		if filled:
-			var fade := 1.0
-			if salvage_mode and not _can_batch_select(cell_entry) and not is_salvaged:
-				fade = 0.55
-			edge = UI.alpha(tint, 0.8 * fade)
-			fill = UI.rarity_fill(rarity)
-			if fade < 1.0:
-				fill = fill.darkened(0.35)
-		if is_selected:
-			edge = UI.PAPER
-			fill = Color("#2c2a2f")
-		if is_salvaged:
-			edge = UI.RED_LIGHT
-			fill = Color("#3a1d1b")
-		UI.plate(self, slot_rect, fill, edge, 5, 2 if (is_selected or is_salvaged) else 1, false)
-		if is_selected:
-			var active_pulse := pulse if now < _pulse_until_ms else 0.0
-			var glow := UI.alpha(UI.GOLD, 0.16 + 0.12 * active_pulse)
-			draw_rect(slot_rect.grow(1.5 * scale), glow, false, maxf(1.0, 1.5 * scale))
-		elif filled and not salvage_mode and _upgrade_map.has(String(cell_entry.get("id", ""))):
-			draw_rect(slot_rect.grow(1.0 * scale), UI.alpha(UI.GREEN, 0.34 + 0.2 * pulse),
-				false, maxf(1.0, 1.3 * scale))
-
-	# Paper-doll rows plates.
-	for index in slot_rows.size():
-		var row: Rect2 = slot_rows[index]
-		var slot_key: String = SLOT_ORDER[index]
-		var slot_entry := _equipped_entry(slot_key)
-		var slot_def := _item_def(slot_entry)
-		var slot_rarity := String(slot_def.get("rarity", "common"))
-		var slot_tint := UI.rarity_color(slot_rarity)
-		var is_target := slot_key == selected_slot
-		var edge := UI.PAPER if is_target else (UI.alpha(slot_tint, 0.7) if not slot_entry.is_empty() else Color("#343038"))
-		var fill := Color("#2a2622") if is_target else (UI.rarity_fill(slot_rarity) if not slot_entry.is_empty() else Color("#0d0d12"))
-		UI.plate(self, row, fill, edge, 5, 2 if is_target else 1, false)
-
-	if has_entry and not salvage_mode and not split_mode:
-		# Action buttons.
-		var primary_rect: Rect2 = rects["action_primary"]
-		var primary_fill := Color("#242328")
-		var primary_edge := Color("#5a5148")
-		if primary == "equip" or primary == "use":
-			primary_fill = Color("#73362c")
-			primary_edge = UI.GOLD
-		elif primary == "unequip":
-			primary_fill = Color("#27333f")
-			primary_edge = UI.RARE
-		UI.plate(self, primary_rect, primary_fill, primary_edge, 6, 1, false)
-		var enhance_status: Dictionary = {"ok": false}
-		if has_entry:
-			enhance_status = _enhance_status(entry)
-		var enhance_ok := has_entry and bool(enhance_status.get("ok", false))
-		UI.plate(self, rects["action_enhance"], Color("#2c2418") if enhance_ok else Color("#19191e"),
-			UI.GOLD if enhance_ok else Color("#3c3a40"), 6, 1, false)
-		var lock_enabled := has_entry and alive
-		var locked_now := has_entry and _entry_locked(entry)
-		UI.plate(self, rects["action_lock"], Color("#3a2f1c") if locked_now else Color("#1f2026"),
-			UI.GOLD if locked_now else (Color("#6b5a4c") if lock_enabled else Color("#3c3a40")), 6, 1, false)
-		var salvage_ok := has_entry and _can_single_salvage(entry)
-		var salvage_fill := Color("#241b1a")
-		var salvage_edge := Color("#6b5a4c")
-		if confirm_salvage:
-			salvage_fill = Color("#4a2320")
-			salvage_edge = UI.RED_LIGHT
-		elif salvage_ok:
-			salvage_fill = Color("#2a2024")
-			salvage_edge = Color("#8d6a5a")
-		UI.plate(self, rects["action_salvage"], salvage_fill if salvage_ok else Color("#19191e"),
-			salvage_edge if salvage_ok else Color("#3c3a40"), 6, 1, false)
-		var split_ok := _can_split_selected()
-		UI.plate(self, rects["action_split"], Color("#1f2426") if split_ok else Color("#19191e"),
-			Color("#6b7f82") if split_ok else Color("#3c3a40"), 6, 1, false)
-		var discard_ok := _can_discard_selected()
-		var discard_fill := Color("#19191e")
-		var discard_edge := Color("#3c3a40")
-		if confirm_discard:
-			discard_fill = Color("#4a2320")
-			discard_edge = UI.RED_LIGHT
-		elif discard_ok:
-			discard_fill = Color("#221f20")
-			discard_edge = Color("#8d6a5a")
-		UI.plate(self, rects["action_discard"], discard_fill, discard_edge, 6, 1, false)
-
-	# Salvage card buttons.
-	if salvage_mode:
-		var quick: Array = rects["salvage_quick"]
-		for item: Dictionary in quick:
-			var key := String(item["key"])
-			var count := 0
-			if key.begins_with("quality:"):
-				var rarity := key.trim_prefix("quality:")
-				for salvage_entry in _salvageable_entries():
-					if String(_item_def(salvage_entry).get("rarity", "common")) == rarity:
-						count += 1
-			elif key.begins_with("tier:"):
-				var tier := int(key.trim_prefix("tier:"))
-				for salvage_entry in _salvageable_entries():
-					if maxi(1, int(_item_def(salvage_entry).get("tier", 1))) == tier:
-						count += 1
-			var active := key != "clear" and count > 0
-			var tint := UI.ASH
-			if key.begins_with("quality:"):
-				tint = UI.rarity_color(key.trim_prefix("quality:"))
-			UI.plate(self, item["rect"], UI.alpha(tint, 0.20) if active else Color("#19191e"),
-				UI.alpha(tint, 0.8) if active else Color("#3c3a40"), 4, 1, false)
-		var confirm_rect: Rect2 = rects["salvage_confirm"]
-		var can_confirm := not salvage_selection.is_empty()
-		UI.plate(self, confirm_rect,
-			Color("#5a2320") if salvage_confirm_armed else (Color("#3a2722") if can_confirm else Color("#19191e")),
-			UI.RED_LIGHT if (salvage_confirm_armed or can_confirm) else Color("#3c3a40"), 6, 1, false)
-	elif split_mode:
-		UI.plate(self, rects["split_minus"], Color("#1f2026"), Color("#6b5a4c"), 5, 1, false)
-		UI.plate(self, rects["split_value"], Color("#101116"), Color("#343038"), 5, 1, false)
-		UI.plate(self, rects["split_plus"], Color("#1f2026"), Color("#6b5a4c"), 5, 1, false)
-		UI.plate(self, rects["split_confirm"], Color("#27333f"), UI.RARE, 6, 1, false)
-		UI.plate(self, rects["split_cancel"], Color("#19191e"), Color("#4a4448"), 6, 1, false)
-
-	# Preview corner marks.
-	var mark := 12.0 * scale
-	var preview_rect: Rect2 = rects["preview"]
-	var mark_color := UI.alpha(UI.GOLD, 0.7)
-	for corner in [
-		[preview_rect.position + Vector2(5, 5) * scale, Vector2(1, 0), Vector2(0, 1)],
-		[preview_rect.position + Vector2(preview_rect.size.x - 5 * scale, 5 * scale), Vector2(-1, 0), Vector2(0, 1)],
-		[preview_rect.position + Vector2(5 * scale, preview_rect.size.y - 5 * scale), Vector2(1, 0), Vector2(0, -1)],
-		[preview_rect.end - Vector2(5, 5) * scale, Vector2(-1, 0), Vector2(0, -1)],
-	]:
-		var origin_c: Vector2 = corner[0]
-		var dx: Vector2 = corner[1]
-		var dy: Vector2 = corner[2]
-		draw_line(origin_c, origin_c + dx * mark, mark_color, maxf(1.0, scale), true)
-		draw_line(origin_c, origin_c + dy * mark, mark_color, maxf(1.0, scale), true)
-
-	# Icons: grid items, paper-doll rows, detail icon.
-	for cell in PAGE_SIZE:
-		var cell_entry := _entry_at_cell(cell)
-		if cell_entry.is_empty():
-			continue
-		var slot_rect: Rect2 = slots[cell]
-		var slot_def := _item_def(cell_entry)
-		var rarity := String(slot_def.get("rarity", "common"))
-		var icon_rect := slot_rect.grow(-6.0 * scale)
-		var icon_tint := Color.WHITE
-		if salvage_mode and not _can_batch_select(cell_entry) and not salvage_selection.has(String(cell_entry.get("id", ""))):
-			icon_tint = Color(1, 1, 1, 0.5)
-		if not UI.item_icon(self, String(slot_def.get("id", cell_entry.get("item", ""))), icon_rect, icon_tint):
-			UI.glyph(self, _fallback_glyph(slot_def), icon_rect.grow(-2.0 * scale), UI.alpha(UI.rarity_color(rarity), icon_tint.a))
-		_draw_cell_badges(cell_entry, slot_def, slot_rect, scale)
-
-	for index in slot_rows.size():
-		var row: Rect2 = slot_rows[index]
-		var slot_key: String = SLOT_ORDER[index]
-		var slot_entry := _equipped_entry(slot_key)
-		var slot_def := _item_def(slot_entry)
-		var row_icon := Rect2(row.position + Vector2(4.0, 4.0) * scale, Vector2(22.0, 22.0) * scale)
-		if not slot_entry.is_empty():
-			var rarity := String(slot_def.get("rarity", "common"))
-			if not UI.item_icon(self, String(slot_def.get("id", slot_entry.get("item", ""))), row_icon):
-				UI.glyph(self, _fallback_glyph(slot_def), row_icon, UI.rarity_color(rarity))
-			UI.text(self, _fs(8), Vector2(row.position.x + 30.0 * scale, row.position.y + 11.0 * scale), _slot_label(slot_key), UI.MUTED)
-			UI.text(self, _fs(10), Vector2(row.position.x + 30.0 * scale, row.position.y + 24.0 * scale), String(slot_def.get("display_name", "")), UI.rarity_color(rarity), HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 62.0 * scale, true)
-			var enhance := _entry_enhance(slot_entry)
-			if enhance > 0:
-				UI.text(self, _fs(9), Vector2(row.position.x + row.size.x - 46.0 * scale, row.position.y + 24.0 * scale), "+%d" % enhance, UI.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale, true)
-			if rarity != "common":
-				UI.quality_seal(self, row.position + Vector2(row.size.x - 12.0 * scale, 10.0 * scale), 4.5 * scale, rarity)
-		else:
-			UI.glyph(self, String(SLOT_GLYPHS.get(slot_key, "bag")), row_icon, UI.alpha(UI.MUTED, 0.55))
-			UI.text(self, _fs(9), Vector2(row.position.x + 30.0 * scale, row.position.y + 19.0 * scale), _slot_label(slot_key), UI.MUTED)
-			if slot_key == selected_slot:
-				UI.text(self, _fs(9), Vector2(row.position.x + 30.0 * scale, row.position.y + 19.0 * scale), "目标槽", UI.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, row.size.x - 38.0 * scale, true)
-			else:
-				UI.text(self, _fs(9), Vector2(row.position.x + 30.0 * scale, row.position.y + 19.0 * scale), "空", UI.alpha(UI.MUTED, 0.7), HORIZONTAL_ALIGNMENT_RIGHT, row.size.x - 38.0 * scale)
-
-	var detail_icon_rect: Rect2 = rects["detail_icon"]
-	if salvage_mode or split_mode:
-		pass
-	elif has_entry:
-		var detail_rarity := String(definition.get("rarity", "common"))
-		UI.plate(self, detail_icon_rect, UI.rarity_fill(detail_rarity), UI.alpha(UI.rarity_color(detail_rarity), 0.85), 5, 1, false)
-		var detail_inner := detail_icon_rect.grow(-3.0 * scale)
-		if not UI.item_icon(self, String(definition.get("id", entry.get("item", ""))), detail_inner):
-			UI.glyph(self, _fallback_glyph(definition), detail_inner, UI.rarity_color(detail_rarity))
-	else:
-		UI.plate(self, detail_icon_rect, Color("#14151b"), Color("#343038"), 5, 1, false)
-		UI.glyph(self, "bag", detail_icon_rect.grow(-8.0 * scale), UI.alpha(UI.MUTED, 0.6))
-
-	# Shared header: title, five main tabs, currencies and close.
-	_character_panel.draw_header(self, rects, scale)
-	var capacity_rect: Rect2 = rects["capacity"]
-	UI.text(self, _fs(10), capacity_rect.position + Vector2(0.0, 17.0) * scale, "行囊 %d/%d" % [_bag_item_count(), capacity], UI.PAPER if _bag_item_count() >= capacity else UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, capacity_rect.size.x, true)
-	if capacity >= expand_max:
-		UI.text(self, _fs(10), expand_rect.position + Vector2(0.0, 18.0) * scale, "容量已满", UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, expand_rect.size.x, true)
-	else:
-		UI.text(self, _fs(10), expand_rect.position + Vector2(0.0, 12.0) * scale, expand_label, UI.PAPER if expand_enabled else UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, expand_rect.size.x, true)
-		UI.text(self, _fs(8), expand_rect.position + Vector2(0.0, 23.0) * scale, expand_cost_label, UI.GOLD if expand_enabled else UI.WARN, HORIZONTAL_ALIGNMENT_CENTER, expand_rect.size.x)
-	var toggle_rect: Rect2 = rects["preview_toggle"]
-	UI.text(self, _fs(10), toggle_rect.position + Vector2(0.0, 16.0) * scale, "外观预览", UI.GOLD if appearance_preview else UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, toggle_rect.size.x, true)
-	var strip_y := inner.position.y + inner.size.y - 7.0 * scale
-	UI.text(self, _fs(9), Vector2(inner.position.x + 8.0 * scale, strip_y), "预览：选中装备上身" if appearance_preview else "外观：当前穿戴", UI.GOLD if appearance_preview else UI.MUTED)
-	UI.text(self, _fs(9), Vector2(inner.position.x, strip_y), "已穿戴 %d/11" % equipped_count, UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, inner.size.x - 8.0 * scale)
-	if _preview_actor == null:
-		UI.text(self, _fs(10), Vector2(inner.position.x, inner.position.y + inner.size.y * 0.5), "外观预览加载中", UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
-
-	# Stats panel.
-	var stats_rect: Rect2 = rects["stats"]
-	UI.text(self, _fs(10), stats_rect.position + Vector2(12.0, 17.0) * scale, "角色属性", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	var stat_values := [attack, defense, max_hp]
-	var stat_glyphs := ["sword", "shield", "potion"]
-	var stat_labels := ["攻击", "防御", "生命"]
-	var stat_tints := [UI.GOLD, UI.RARE, UI.RED_LIGHT]
-	for index in 3:
-		var row_y := stats_rect.position.y + (34.0 + index * 18.0) * scale
-		UI.glyph(self, stat_glyphs[index], Rect2(stats_rect.position + Vector2(12.0, 22.0 + index * 18.0) * scale, Vector2(13.0, 13.0) * scale), stat_tints[index])
-		UI.text(self, _fs(10), Vector2(stats_rect.position.x + 32.0 * scale, row_y), stat_labels[index], UI.ASH)
-		UI.text(self, _fs(12), Vector2(stats_rect.position.x, row_y), str(stat_values[index]), UI.PAPER, HORIZONTAL_ALIGNMENT_RIGHT, stats_rect.size.x - 12.0 * scale, true)
-	var xp_rect: Rect2 = rects["xp_bar"]
-	draw_rect(xp_rect, Color("#1a1a20"))
-	var xp_ratio := 0.0
-	if xp_next > 0:
-		xp_ratio = clampf(float(xp) / float(xp_next), 0.0, 1.0)
-	if xp_ratio > 0.0:
-		draw_rect(Rect2(xp_rect.position, Vector2(xp_rect.size.x * xp_ratio, xp_rect.size.y)), UI.GOLD)
-	var mitigation := 0
-	if defense > 0:
-		mitigation = int(round(100.0 * float(defense) / float(defense + 100)))
-	UI.text(self, _fs(9), Vector2(stats_rect.position.x + 14.0 * scale, stats_rect.position.y + 111.0 * scale), "经验 %d/%d" % [xp, xp_next], UI.MUTED)
-	UI.text(self, _fs(9), Vector2(stats_rect.position.x, stats_rect.position.y + 111.0 * scale), "减伤 %d%%" % mitigation, UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, stats_rect.size.x - 14.0 * scale)
-
-	# Set summary panel.
-	var sets_rect: Rect2 = rects["sets_panel"]
-	UI.text(self, _fs(10), sets_rect.position + Vector2(12.0, 17.0) * scale, "套装效果", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	var active_sets: Array[Dictionary] = []
-	for set_id_value: Variant in rules_sets.keys():
-		var set_id := String(set_id_value)
-		var count := _set_equipped_count(set_id)
-		if count > 0:
-			var rule_value: Variant = rules_sets[set_id_value]
-			var set_name := set_id
-			if rule_value is Dictionary:
-				set_name = String((rule_value as Dictionary).get("display_name", set_id))
-			active_sets.append({"id": set_id, "name": set_name, "count": count, "rule": rule_value})
-	active_sets.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a["count"]) != int(b["count"]):
-			return int(a["count"]) > int(b["count"])
-		return String(a["name"]) < String(b["name"]))
-	if active_sets.is_empty():
-		UI.text(self, _fs(10), sets_rect.position + Vector2(12.0, 36.0) * scale, "尚未穿戴套装部件", UI.MUTED)
-		UI.text(self, _fs(9), sets_rect.position + Vector2(12.0, 54.0) * scale, "同套装穿戴 4 / 6 件触发额外属性", UI.MUTED)
-		UI.text(self, _fs(9), sets_rect.position + Vector2(12.0, 70.0) * scale, "强化与套装属性由服务端结算", UI.MUTED)
-	else:
-		var line_y := sets_rect.position.y + 36.0 * scale
-		var shown := 0
-		for set_info in active_sets:
-			if shown >= 2:
-				break
-			var set_id := String(set_info["id"])
-			var count := int(set_info["count"])
-			var total := int(_set_totals.get(set_id, 0))
-			var summary := _set_bonus_summary(set_id, count)
-			UI.text(self, _fs(10), Vector2(sets_rect.position.x + 12.0 * scale, line_y), "%s %d/%d" % [String(set_info["name"]), count, total], UI.GOLD if not summary.is_empty() else UI.ASH, HORIZONTAL_ALIGNMENT_LEFT, sets_rect.size.x - 24.0 * scale, true)
-			line_y += 14.0 * scale
-			if summary.is_empty():
-				var next_text := "未激活套装属性"
-				var rule_map: Dictionary = {}
-				if set_info["rule"] is Dictionary:
-					rule_map = set_info["rule"]
-				var raw_bonuses: Variant = rule_map.get("bonuses", [])
-				if raw_bonuses is Array:
-					for bonus_value: Variant in raw_bonuses:
-						if bonus_value is Dictionary and int((bonus_value as Dictionary).get("pieces", 0)) > count:
-							next_text = "下一档：%d 件" % int((bonus_value as Dictionary).get("pieces", 0))
-							break
-				UI.text(self, _fs(9), Vector2(sets_rect.position.x + 12.0 * scale, line_y), next_text, UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, sets_rect.size.x - 24.0 * scale)
-			else:
-				UI.text(self, _fs(9), Vector2(sets_rect.position.x + 12.0 * scale, line_y), _fit_text(summary, 48), UI.GREEN, HORIZONTAL_ALIGNMENT_LEFT, sets_rect.size.x - 24.0 * scale)
-			line_y += 15.0 * scale
-			shown += 1
-		if active_sets.size() > shown:
-			UI.text(self, _fs(9), Vector2(sets_rect.position.x + 12.0 * scale, line_y), "另有 %d 套已激活" % (active_sets.size() - shown), UI.MUTED)
-
-	# Paper-doll panel header and hints.
-	var slots_panel: Rect2 = rects["slots_panel"]
-	UI.text(self, _fs(11), slots_panel.position + Vector2(12.0, 18.0) * scale, "装 备", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	UI.text(self, _fs(9), slots_panel.position + Vector2(0.0, 18.0) * scale, "已穿戴 %d/11" % equipped_count, UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, slots_panel.size.x - 12.0 * scale)
-	var hint_y := slots_panel.position.y + 404.0 * scale
-	if not selected_slot.is_empty():
-		UI.text(self, _fs(10), Vector2(slots_panel.position.x + 12.0 * scale, hint_y), "目标槽位：%s" % _slot_label(selected_slot), UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-		UI.text(self, _fs(9), Vector2(slots_panel.position.x + 12.0 * scale, hint_y + 15.0 * scale), "选中行囊装备后点击穿戴", UI.MUTED)
-		UI.text(self, _fs(9), Vector2(slots_panel.position.x + 12.0 * scale, hint_y + 29.0 * scale), "再次点击空槽取消目标", UI.MUTED)
-	else:
-		UI.text(self, _fs(10), Vector2(slots_panel.position.x + 12.0 * scale, hint_y), "快捷换装", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-		UI.text(self, _fs(9), Vector2(slots_panel.position.x + 12.0 * scale, hint_y + 15.0 * scale), "选中行囊装备 → 点击穿戴", UI.MUTED)
-		UI.text(self, _fs(9), Vector2(slots_panel.position.x + 12.0 * scale, hint_y + 29.0 * scale), "点击空槽可指定目标部位", UI.MUTED)
-
-	# Tabs, filters, pager and sort.
-	for index in tabs.size():
-		var tab_rect: Rect2 = tabs[index]
-		var active := String(KIND_TABS[index][0]) == filter_kind
-		UI.text(self, _fs(10), tab_rect.position + Vector2(0.0, 16.0) * scale, String(KIND_TABS[index][1]), UI.GOLD if active else UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, tab_rect.size.x, true)
-	UI.text(self, _fs(10), salvage_toggle_rect.position + Vector2(0.0, 16.0) * scale, "批量回收", UI.RED_LIGHT if salvage_mode else UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, salvage_toggle_rect.size.x, true)
-	for index in quality_chips.size():
-		var chip_rect: Rect2 = quality_chips[index]
-		var key := String(QUALITY_FILTERS[index][0])
-		var active := key == filter_quality
-		var tint := UI.PAPER if active else UI.MUTED
-		if active and key != "all":
-			tint = UI.rarity_color(key)
-		UI.text(self, _fs(9), chip_rect.position + Vector2(0.0, 15.0) * scale, String(QUALITY_FILTERS[index][1]), tint, HORIZONTAL_ALIGNMENT_CENTER, chip_rect.size.x, active)
-	var slot_filter_label := "部位"
-	for item in SLOT_FILTERS:
-		if String(item[0]) == filter_slot:
-			slot_filter_label = String(item[1])
-			break
-	var slot_filter_rect: Rect2 = rects["slot_filter"]
-	UI.text(self, _fs(9), slot_filter_rect.position + Vector2(0.0, 15.0) * scale, slot_filter_label, UI.GOLD if filter_slot != "all" else UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, slot_filter_rect.size.x, filter_slot != "all")
-	var level_filter_label := "等级"
-	for item in LEVEL_FILTERS:
-		if String(item[0]) == filter_level:
-			level_filter_label = String(item[1])
-			break
-	var level_filter_rect: Rect2 = rects["level_filter"]
-	UI.text(self, _fs(9), level_filter_rect.position + Vector2(0.0, 15.0) * scale, level_filter_label, UI.GOLD if filter_level != "all" else UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, level_filter_rect.size.x, filter_level != "all")
-	var sort_label := "品质"
-	for item in SORT_OPTIONS:
-		if String(item[0]) == sort_key:
-			sort_label = String(item[1])
-			break
-	var sort_rect: Rect2 = rects["sort_button"]
-	UI.text(self, _fs(9), sort_rect.position + Vector2(0.0, 15.0) * scale, "排序·%s" % sort_label, UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, sort_rect.size.x, true)
-	var prev_rect: Rect2 = rects["pager_prev"]
-	UI.text(self, _fs(12), prev_rect.position + Vector2(0.0, 16.0) * scale, "‹", UI.PAPER if page > 0 else UI.alpha(UI.MUTED, 0.4), HORIZONTAL_ALIGNMENT_CENTER, prev_rect.size.x, true)
-	var next_rect: Rect2 = rects["pager_next"]
-	UI.text(self, _fs(12), next_rect.position + Vector2(0.0, 16.0) * scale, "›", UI.PAPER if page + 1 < _pager_count() else UI.alpha(UI.MUTED, 0.4), HORIZONTAL_ALIGNMENT_CENTER, next_rect.size.x, true)
-	UI.text(self, _fs(10), _pt(532.0, 298.0), "%d/%d" % [page + 1, _pager_count()], UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, 52.0 * scale, true)
-	UI.text(self, _fs(9), _pt(616.0, 298.0), "共 %d 件" % _view_cache.size(), UI.MUTED)
-	var sort_all_rect: Rect2 = rects["sort_all"]
-	UI.text(self, _fs(10), sort_all_rect.position + Vector2(0.0, 15.0) * scale, "一键整理", UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, sort_all_rect.size.x, true)
-	if _view_cache.is_empty():
-		var grid_center_x := _pt(513.0, 0.0).x + 201.0 * scale
-		var grid_center_y := _pt(0.0, 102.0).y + 88.0 * scale
-		UI.text(self, _fs(12), Vector2(grid_center_x - 150.0 * scale, grid_center_y), "行囊空空如也" if _bag_item_count() == 0 else "没有符合条件的物品", UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 300.0 * scale, true)
-		UI.text(self, _fs(9), Vector2(grid_center_x - 150.0 * scale, grid_center_y + 18.0 * scale), "去野外击败怪物获取战利品" if _bag_item_count() == 0 else "调整分类、筛选或排序条件", UI.alpha(UI.MUTED, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 300.0 * scale)
-
-	# Detail card content and toast.
-	_draw_detail(card, entry, definition, has_entry, scale, now)
+	window.paint(self, rects)
+	if window.expanded or salvage_mode or split_mode:
+		var entry := _selected_entry()
+		var definition := _item_def(entry)
+		UI.plate(self, rects.card, Color("#091527"), UI.BRASS, 6, 1)
+		if not salvage_mode and not split_mode:
+			for key in ["action_primary", "action_enhance", "action_lock", "action_salvage", "action_split", "action_discard"]:
+				UI.plate(self, rects[key], Color("#192839"), UI.BRASS, 5, 1, false)
+			if not entry.is_empty():
+				window.item(self, rects.detail_icon, entry)
+		_draw_detail(rects.card, entry, definition, not entry.is_empty(), scale, now)
 	_draw_toast(scale, now)
 
 
@@ -3367,7 +2816,7 @@ func _draw_toast(scale: float, now: int) -> void:
 		return
 	var remain := _toast_until_ms - now
 	var alpha := clampf(float(remain) / 300.0, 0.0, 1.0)
-	var rect := Rect2(_pt(294.0, 38.0), Vector2(348.0, 24.0) * scale)
+	var rect := Rect2(_pt(48.0 if _character_panel.main_tab == "equipment" else 294.0, 38.0), Vector2(348.0, 24.0) * scale)
 	UI.plate(self, rect, Color(0.05, 0.05, 0.07, 0.94 * alpha), UI.alpha(_toast_tint, 0.85 * alpha), 5, 1, false)
 	UI.text(self, _fs(10), rect.position + Vector2(0.0, 16.0) * scale, _toast_text, UI.alpha(_toast_tint, alpha), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, true)
 
@@ -3492,15 +2941,3 @@ func _fit_text(text: String, max_units: int) -> String:
 			return text.substr(0, maxi(0, index - 1)) + "…"
 		units += cost
 	return text
-
-
-func _format_number(value: int) -> String:
-	var text := str(value)
-	var out := ""
-	var count := 0
-	for index in range(text.length() - 1, -1, -1):
-		out = text.substr(index, 1) + out
-		count += 1
-		if count % 3 == 0 and index > 0:
-			out = "," + out
-	return out

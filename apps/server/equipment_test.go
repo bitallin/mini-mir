@@ -370,3 +370,35 @@ func TestEquipmentPerfectRollAndProfileValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestSpecialEquipmentRespectsSlotCategory(t *testing.T) {
+	h := newEquipmentHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8}})
+	g := h.world.growth
+	g.profile.Slots = append(append([]slotRules{}, defaultEquipmentSlots...),
+		slotRules{Key: "rune_1", Category: "rune", Label: "古代铭文 1"},
+		slotRules{Key: "rune_2", Category: "rune", Label: "古代铭文 2"})
+	g.profile.Items["item.test_rune"] = itemRules{
+		ID: "item.test_rune", DisplayName: "测试铭文", Asset: "asset.test_rune",
+		Slot: "rune", Rarity: "common", AttackBonus: 1,
+	}
+	g.profile.Player.SupplyKit = []string{"item.test_rune", "item.test_rune"}
+	if err := validateGrowthProfile(g.profile); err != nil {
+		t.Fatal(err)
+	}
+	token, _, _ := h.join()
+	p := h.world.players[token]
+	f := h.world.combat.ensureFighter(p)
+	if _, ok := g.grantSupplyKit(p, f); !ok {
+		t.Fatal("missing rune kit")
+	}
+	progress := g.ensureProgress(p)
+	g.equip(h.world, p, f, "kit.1", "pendant")
+	if progress.equipment["pendant"] != "" {
+		t.Fatal("rune accepted in pendant slot")
+	}
+	g.equip(h.world, p, f, "kit.1", "rune_2")
+	g.equip(h.world, p, f, "kit.2", "")
+	if progress.equipment["rune_2"] != "kit.1" || progress.equipment["rune_1"] != "kit.2" {
+		t.Fatalf("unexpected rune assignment: %v", progress.equipment)
+	}
+}

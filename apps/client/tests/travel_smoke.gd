@@ -854,6 +854,7 @@ func _bag_select_item(item_id: String) -> String:
 		if slot_index < 0:
 			_fail("bag entry %s is not visible on the current page" % instance)
 			return ""
+		bag.open_panel(bag.self_state,"basic")
 		var slot_rows: Array = bag.layout_rects()["slot_rows"]
 		_tap_rect(slot_rows[slot_index] as Rect2)
 		await process_frame

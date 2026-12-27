@@ -598,7 +598,7 @@ func _check_growth_interaction() -> void:
 	await process_frame
 	if hud.bag_open():
 		_fail("Escape did not close the bag")
-	# The top-nav character entry opens the same character/equipment panel.
+	# The top-nav character entry opens an independent character window.
 	var nav_slots: Array = hud.layout_rects()["nav_slots"]
 	_tap((nav_slots[3] as Rect2).get_center(), 40)
 	await process_frame
@@ -643,31 +643,37 @@ func _check_growth_interaction() -> void:
 	if hud.self_attack != 80 or hud.self_weapon_name != "失落月脊" or hud.self_weapon_rarity != "rare":
 		_fail("identity did not follow equipped rare weapon and attack")
 	# Equipped item cannot be discarded.
-	_tap((bag_rects["discard"] as Rect2).get_center(), 44)
+	_tap(bag_rects.more.get_center(), 70)
+	var details: Dictionary = bag.layout_rects()
+	_tap((details["discard"] as Rect2).get_center(), 44)
 	await process_frame
 	if not discard_requests.is_empty() or bool(bag.confirm_discard):
 		_fail("equipped item discard was accepted")
 	# Starter item cannot be discarded.
+	_tap(details.more.get_center(), 71)
 	_tap((slots[_cell_for(bag, "starter")] as Rect2).get_center(), 45)
+	_tap(bag_rects.more.get_center(), 72)
 	await process_frame
-	_tap((bag_rects["discard"] as Rect2).get_center(), 46)
+	_tap((details["discard"] as Rect2).get_center(), 46)
 	await process_frame
 	if not discard_requests.is_empty() or bool(bag.confirm_discard):
 		_fail("starter item discard was accepted")
 	# Unequipped rare item needs a second tap to confirm.
+	_tap(details.more.get_center(), 71)
 	_tap((slots[_cell_for(bag, "drop.2")] as Rect2).get_center(), 47)
+	_tap(bag_rects.more.get_center(), 72)
 	await process_frame
-	_tap((bag_rects["discard"] as Rect2).get_center(), 48)
+	_tap((details["discard"] as Rect2).get_center(), 48)
 	await process_frame
 	if not discard_requests.is_empty() or not bool(bag.confirm_discard):
 		_fail("first discard tap did not arm confirmation")
-	_tap((bag_rects["discard"] as Rect2).get_center(), 49)
+	_tap((details["discard"] as Rect2).get_center(), 49)
 	await process_frame
 	if discard_requests != ["drop.2"]:
 		_fail("second discard tap did not emit discard_requested: %s" % [discard_requests])
 	discard_requests.clear()
 	# A snapshot that changes the selected slot disarms an armed discard confirmation.
-	_tap((bag_rects["discard"] as Rect2).get_center(), 54)
+	_tap((details["discard"] as Rect2).get_center(), 54)
 	await process_frame
 	if not bool(bag.confirm_discard):
 		_fail("discard confirmation was not armed before the state change")
@@ -853,67 +859,18 @@ func _check_panel_layout(bag_rects: Dictionary) -> void:
 	var panel: Rect2 = bag_rects["panel"]
 	if not _rect_inside(panel, area):
 		_fail("equipment panel is outside the safe area: %s vs %s" % [panel, area])
-	var panel_parts := ["close", "preview", "preview_inner", "preview_toggle", "stats",
-		"sets_panel", "slots_panel", "bag_panel", "card", "detail_icon", "equip", "discard",
-		"expand", "capacity", "salvage_toggle", "slot_filter", "level_filter", "sort_button",
-		"pager_prev", "pager_next", "sort_all", "action_enhance", "action_lock",
-		"action_salvage", "action_split"]
-	for key in panel_parts:
-		if not bag_rects.has(key) or not _rect_inside(bag_rects[key], panel):
-			_fail("equipment panel part outside panel: %s" % key)
-	for key in ["preview_inner"]:
-		if not _rect_inside(bag_rects[key], bag_rects["preview"]):
-			_fail("preview viewport outside preview frame")
-	if not _rect_inside(bag_rects["detail_icon"], bag_rects["card"]) \
-			or not _rect_inside(bag_rects["equip"], bag_rects["card"]) \
-			or not _rect_inside(bag_rects["discard"], bag_rects["card"]):
-		_fail("detail controls outside detail card")
-	var actions := ["equip", "action_enhance", "action_lock", "action_salvage", "action_split", "discard"]
-	for index in actions.size():
-		if not _rect_inside(bag_rects[actions[index]], bag_rects["card"]):
-			_fail("action button outside detail card: %s" % actions[index])
-		for other in range(index + 1, actions.size()):
-			if _overlaps(bag_rects[actions[index]], bag_rects[actions[other]]):
-				_fail("action buttons overlap: %s / %s" % [actions[index], actions[other]])
-	for pair in [["preview", "preview_toggle"], ["preview_toggle", "stats"],
-			["stats", "sets_panel"], ["preview", "slots_panel"], ["stats", "slots_panel"],
-			["sets_panel", "slots_panel"], ["slots_panel", "bag_panel"], ["slots_panel", "card"],
-			["bag_panel", "card"], ["preview", "bag_panel"], ["stats", "bag_panel"],
-			["sets_panel", "bag_panel"], ["sets_panel", "card"]]:
-		if _overlaps(bag_rects[pair[0]], bag_rects[pair[1]]):
-			_fail("equipment panel regions overlap: %s / %s" % pair)
-	var tabs: Array = bag_rects["tabs"]
-	if tabs.size() != 5:
-		_fail("bag panel should expose 5 category tabs")
-	for index in tabs.size():
-		if not _rect_inside(tabs[index], bag_rects["bag_panel"]):
-			_fail("category tab %d outside bag panel" % index)
-		if index > 0 and _overlaps(tabs[index - 1], tabs[index]):
-			_fail("category tabs overlap at %d" % index)
-	var quality_chips: Array = bag_rects["quality_chips"]
-	if quality_chips.size() != 4:
-		_fail("bag panel should expose 4 quality filter chips")
-	for index in quality_chips.size():
-		if not _rect_inside(quality_chips[index], bag_rects["bag_panel"]):
-			_fail("quality chip %d outside bag panel" % index)
-	var slot_rows: Array = bag_rects["slot_rows"]
-	if slot_rows.size() != 11:
-		_fail("equipment panel should expose 11 paper-doll rows")
-	for index in slot_rows.size():
-		if not _rect_inside(slot_rows[index], bag_rects["slots_panel"]):
-			_fail("paper-doll row %d outside slots panel" % index)
-		if index > 0 and _overlaps(slot_rows[index - 1], slot_rows[index]):
-			_fail("paper-doll rows overlap at %d" % index)
-	var grid: Array = bag_rects["slots"]
-	if grid.size() != 36:
-		_fail("equipment panel should expose 36 bag slots per page, got %d" % grid.size())
-	for index in grid.size():
-		if not _rect_inside(grid[index], bag_rects["bag_panel"]):
-			_fail("bag slot %d outside bag panel" % index)
-		for other in range(index + 1, grid.size()):
-			if _overlaps(grid[index], grid[other]):
-				_fail("bag slots overlap: %d / %d" % [index, other])
-				break
+	_check(panel.size.x < area.size.x * 0.5, "bag exceeds half screen")
+	_check(not bag_rects.has("slot_rows") and not bag_rects.has("main_tabs"), "character controls in inventory")
+	var controls: Array = []
+	for key in ["close","card","equip","capacity","pager_prev","pager_next","sort_all","action_enhance","action_salvage","more"]:
+		controls.append(bag_rects[key])
+	_check(bag_rects.tabs.size()==5 and bag_rects.slots.size()==24,"inventory grid mismatch")
+	controls.append_array(bag_rects.tabs)
+	controls.append_array(bag_rects.slots)
+	for i in controls.size():
+		_check(_rect_inside(controls[i],panel),"inventory control outside safe panel")
+		for j in i:
+			_check(not _overlaps(controls[i],controls[j]),"inventory controls overlap")
 
 
 func _check_equipment_panel_extras() -> void:
@@ -956,19 +913,15 @@ func _check_equipment_panel_extras() -> void:
 		_fail("panel did not open for epic two-affix state")
 		return
 	var bag_rects: Dictionary = bag.layout_rects()
-	var slot_rows: Array = bag_rects["slot_rows"]
-	var slots: Array = bag_rects["slots"]
-	# Targeting an empty paired slot and cancelling with a second tap.
-	_tap((slot_rows[6] as Rect2).get_center(), 61)
+	_key(KEY_ESCAPE)
 	await process_frame
-	if String(bag.get("selected_slot")) != "ring_1":
-		_fail("empty paired slot did not enter target prompt state")
-	_tap((slot_rows[6] as Rect2).get_center(), 62)
+	_tap(hud.layout_rects().nav_slots[3].get_center(), 61)
 	await process_frame
-	if not String(bag.get("selected_slot")).is_empty():
-		_fail("second tap on empty slot did not cancel the target")
-	# Select the two-affix epic ring and equip into the chosen slot.
-	_tap((slot_rows[6] as Rect2).get_center(), 63)
+	var character:Dictionary=bag.layout_rects()
+	_check(character.slot_rows.size()==12 and not character.has("slots"), "paper doll layout")
+	_tap(character.slot_rows[6].get_center(),63)
+	await process_frame
+	var slots: Array = bag.layout_rects().slots
 	_tap((slots[_cell_for(bag, "drop.epic")] as Rect2).get_center(), 64)
 	await process_frame
 	if String(bag.get("selected_id")) != "drop.epic" or String(bag.get("selected_slot")) != "ring_1":
@@ -1063,8 +1016,11 @@ func _select_panel_entry(bag: Control, instance_id: String) -> bool:
 		cell = int(bag.call("_cell_of_entry", instance_id))
 	if cell < 0:
 		return false
+	if bag.window.expanded:
+		_tap(bag.layout_rects().more.get_center(), 299)
 	var slots: Array = bag.layout_rects()["slots"]
 	_tap((slots[cell] as Rect2).get_center(), 300)
+	_tap(bag.layout_rects().more.get_center(), 299)
 	await process_frame
 	return String(bag.get("selected_id")) == instance_id
 
@@ -1089,7 +1045,7 @@ func _check_inventory_panel() -> void:
 	await process_frame
 	_check(int(bag.get("page")) == 1, "pager next did not move to page 2")
 	_check(not (bag.call("_entry_at_cell", 0) as Dictionary).is_empty(), "page 2 first cell is empty")
-	_check((bag.call("_entry_at_cell", 2) as Dictionary).is_empty(), "page 2 should hold 2 items")
+	_check((bag.call("_entry_at_cell", 14) as Dictionary).is_empty(), "page 2 should hold 14 items")
 	_tap((rects["pager_prev"] as Rect2).get_center(), 302)
 	await process_frame
 	_check(int(bag.get("page")) == 0, "pager prev did not return to page 1")
@@ -1113,6 +1069,8 @@ func _check_inventory_panel() -> void:
 	await process_frame
 	_check(int((bag.get("_view_cache") as Array).size()) == 38, "all tab did not restore view")
 	# Quality / slot / level filters.
+	_tap(rects.more.get_center(), 307)
+	rects=bag.layout_rects()
 	var quality_chips: Array = rects["quality_chips"]
 	_tap((quality_chips[3] as Rect2).get_center(), 308)
 	await process_frame
@@ -1132,7 +1090,7 @@ func _check_inventory_panel() -> void:
 	_check(String(bag.get("filter_slot")) == "armor", "slot filter did not reach armor: %s" % String(bag.get("filter_slot")))
 	cache = bag.get("_view_cache")
 	_check(cache.size() == 2, "armor filter should show 2 carried vests: %d" % cache.size())
-	for tap_index in 7:
+	for tap_index in 8:
 		_tap((rects["slot_filter"] as Rect2).get_center(), 320 + tap_index)
 	await process_frame
 	_check(String(bag.get("filter_slot")) == "all", "slot filter did not cycle back to all")
@@ -1385,7 +1343,11 @@ func _check_inventory_panel() -> void:
 	# Equipped gear is carried on its slot rather than in the bag grid.
 	_check(int(bag.call("_cell_of_entry", "eq.armor")) < 0 and int(bag.call("_cell_of_entry", "starter")) < 0,
 		"equipped gear is still listed in the bag grid")
-	_tap(((rects["slot_rows"] as Array)[2] as Rect2).get_center(), 376)
+	_key(KEY_ESCAPE)
+	await process_frame
+	_tap(hud.layout_rects().nav_slots[3].get_center(), 375)
+	await process_frame
+	_tap(bag.layout_rects().slot_rows[2].get_center(), 376)
 	await process_frame
 	_check(String(bag.get("selected_id")) == "eq.armor", "equipped armor slot did not select the item")
 	var equipped_salvage_from := salvage_requests.size()
@@ -1402,6 +1364,7 @@ func _check_inventory_panel() -> void:
 	_tap((rects["salvage_toggle"] as Rect2).get_center(), 380)
 	await process_frame
 	_check(bool(bag.get("salvage_mode")), "salvage toggle did not enter batch mode")
+	rects=bag.layout_rects()
 	var slots: Array = rects["slots"]
 	_tap((slots[_cell_for(bag, "rare.bracer")] as Rect2).get_center(), 381)
 	await process_frame
@@ -1411,9 +1374,11 @@ func _check_inventory_panel() -> void:
 	await process_frame
 	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "batch cell toggle did not deselect bracer")
 	for excluded_id in ["perfect.vest", "locked.plate"]:
+		bag.call("_reveal_instance", excluded_id)
 		_tap((slots[_cell_for(bag, excluded_id)] as Rect2).get_center(), 383)
 		await process_frame
 	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "protected items entered batch selection")
+	bag.call("_reveal_instance","rare.bracer")
 	var quick: Array = rects["salvage_quick"]
 	var quick_rects: Dictionary = {}
 	for item: Dictionary in quick:
@@ -1458,6 +1423,8 @@ func _check_inventory_panel() -> void:
 	await process_frame
 
 	# Expand and sort all.
+	_tap(bag.layout_rects().more.get_center(), 389)
+	rects=bag.layout_rects()
 	_tap((rects["expand"] as Rect2).get_center(), 390)
 	await process_frame
 	_check(expand_requests.size() == 1, "expand button did not emit expand_requested")
@@ -1481,13 +1448,6 @@ func _check_inventory_panel() -> void:
 	_tap((rects["sort_all"] as Rect2).get_center(), 393)
 	await process_frame
 	_check(sort_requests.size() == 1, "sort all button did not emit sort_requested")
-	# Appearance preview toggle.
-	_tap((rects["preview_toggle"] as Rect2).get_center(), 394)
-	await process_frame
-	_check(bool(bag.get("appearance_preview")), "appearance preview toggle did not turn on")
-	_tap((rects["preview_toggle"] as Rect2).get_center(), 395)
-	await process_frame
-	_check(not bool(bag.get("appearance_preview")), "appearance preview toggle did not turn off")
 	for clip in ["use", "lock", "split", "salvage", "enhance", "ready", "tap"]:
 		if not sound_clips.has(clip):
 			_fail("inventory sound cue not requested: %s (%s)" % [clip, str(sound_clips)])

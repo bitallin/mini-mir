@@ -420,11 +420,13 @@ var defaultEquipmentSlots = []slotRules{
 	{Key: "belt", Category: "belt", Label: "腰带"},
 	{Key: "boots", Category: "boots", Label: "靴子"},
 	{Key: "medal", Category: "medal", Label: "勋章"},
+	{Key: "pendant", Category: "pendant", Label: "玉佩"},
 }
 
 func validItemSlot(slot string) bool {
 	switch slot {
-	case "weapon", "armor", "helmet", "necklace", "bracelet", "ring", "belt", "boots", "medal":
+	case "weapon", "armor", "helmet", "necklace", "bracelet", "ring", "belt", "boots", "medal", "pendant",
+		"special_ring", "legacy", "seal", "soul_bone", "beast", "relic", "rune":
 		return true
 	default:
 		return false

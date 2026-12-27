@@ -66,7 +66,7 @@ func _initialize() -> void:
 	if not hud.call("_skill_slot_usable", 1):
 		errors.append("toggle quickbar slot should be usable in safe zone")
 	var bag: Control = hud.get("_bag")
-	bag.open_panel(state)
+	bag.open_panel(state, "status")
 	await process_frame
 	var panel = bag.get("_character_panel")
 	var rects: Dictionary = bag.layout_rects()

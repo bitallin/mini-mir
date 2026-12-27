@@ -973,13 +973,17 @@ func _select_panel_item(bag: Control, instance_id: String) -> bool:
 		if slot_index < 0:
 			_fail("instance %s is not visible in the bag" % instance_id)
 			return false
+		bag.open_panel(bag.self_state,"basic")
 		var slot_rows: Array = bag.layout_rects()["slot_rows"]
 		_tap_rect(slot_rows[slot_index] as Rect2)
 		await process_frame
 		await process_frame
 		return String(bag.get("selected_id")) == instance_id
+	if bag.window.expanded:
+		_tap_rect(bag.layout_rects().more)
 	var slots: Array = bag.layout_rects()["slots"]
 	_tap_rect(slots[cell] as Rect2)
+	_tap_rect(bag.layout_rects().more)
 	await process_frame
 	await process_frame
 	return String(bag.get("selected_id")) == instance_id
@@ -1100,8 +1104,8 @@ func _run() -> void:
 	_check(panel.position.x >= 0.0 and panel.position.y >= 0.0 \
 		and panel.end.x <= 960.5 and panel.end.y <= 540.5,
 		"panel outside the 960x540 viewport: %s" % str(panel))
-	_check((rects["slots"] as Array).size() == 36, "bag grid should expose 36 cells per page")
-	_check((rects["slot_rows"] as Array).size() == 11, "paper-doll should expose 11 rows")
+	_check((rects["slots"] as Array).size() == 24, "bag grid should expose 24 cells per page")
+	_check(not rects.has("slot_rows"), "paper doll leaked into inventory")
 	_check((rects["tabs"] as Array).size() == 5, "category tabs missing")
 	_check(int(bag.get("capacity")) == 200, "panel capacity is not 200")
 	var carried := _bag_items().size() - _equipment().size()
@@ -1126,6 +1130,8 @@ func _run() -> void:
 	_tap_rect(tabs[1] as Rect2)
 	await process_frame
 	_check(int((bag.get("_view_cache") as Array).size()) == carried - 4, "equipment tab mismatch")
+	_tap_rect(rects.more)
+	rects = bag.layout_rects()
 	var quality_chips: Array = rects["quality_chips"]
 	_tap_rect(quality_chips[2] as Rect2) # rare
 	await process_frame
@@ -1185,7 +1191,8 @@ func _run() -> void:
 	await _sleep_ms(140)
 	await _capture("06_set_bonus")
 	# Unequip belt through paper-doll slot row, confirm 4-piece bonus drops, then restore.
-	var slot_rows: Array = rects["slot_rows"]
+	bag.open_panel(bag.self_state,"basic")
+	var slot_rows: Array = bag.layout_rects()["slot_rows"]
 	_tap_rect(slot_rows[8] as Rect2) # belt
 	await process_frame
 	_check(String(bag.get("selected_slot")) == "belt" and String(bag.get("selected_id")) == "kit.4",
@@ -1330,6 +1337,8 @@ func _run() -> void:
 	notes["perfect_rare"] = perfect_rare
 	# Second batch: common unequipped pieces (amulet, bracer, two rings).
 	_reset_panel_view(bag)
+	if not bag.window.expanded:
+		_tap_rect(bag.layout_rects().more)
 	_tap_rect(bag.layout_rects()["salvage_toggle"] as Rect2)
 	await process_frame
 	_tap_rect(_quick_rect(bag, "quality:common"))
@@ -1357,6 +1366,8 @@ func _run() -> void:
 
 	# Expand bag capacity (gold 108 -> 68, capacity 220).
 	var expand_from := _events.size()
+	if not bag.window.expanded:
+		_tap_rect(bag.layout_rects().more)
 	_tap_rect(bag.layout_rects()["expand"] as Rect2)
 	var expand_event := await _wait_event("expand", expand_from, self_id, "", "capacity", 220, 2500)
 	_check(not expand_event.is_empty() and int(expand_event.get("gold", 0)) == 40,
@@ -1973,7 +1984,7 @@ func _run_resume() -> void:
 	await _sleep_ms(180)
 	_check(int(bag.get("capacity")) == 220, "resumed panel capacity mismatch")
 	var rects: Dictionary = bag.layout_rects()
-	_check((rects["slots"] as Array).size() == 36, "resumed panel layout mismatch")
+	_check((rects["slots"] as Array).size() == 24, "resumed panel layout mismatch")
 	if not await _select_panel_item(bag, "kit.1"):
 		return
 	var armor_entry := _entry_by_id("kit.1")

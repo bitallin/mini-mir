@@ -130,7 +130,7 @@ func _initialize() -> void:
 	if look.has("icon"):
 		var applied: Dictionary = link.combat_players[SELF_ID].growth.appearance
 		if applied.has("weapon"):
-			hud._bag._icon_cache[applied.weapon.trim_prefix("item.")] = db.texture(db.rows[look.icon])
+			hud._bag.UI._item_icons[applied.weapon.trim_prefix("item.")] = db.texture(db.rows[look.icon])
 	root.window_input.connect(_input)
 	ready_to_play = true
 	if panel:
@@ -183,6 +183,11 @@ func _self_state() -> Dictionary:
 				growth.bag.append({"id":slot,"item":id,"count":1})
 				break
 	growth.equipped = "weapon" if look.weapon else ""
+	# Exercise real catalog icons in the local panel review only.
+	if panel in ["ui.combat_bag","ui.character_panel"]:
+		for id in items:
+			if id not in growth.appearance.values():
+				growth.bag.append({"id":"review."+id,"item":id,"count":1})
 	return state
 
 
@@ -233,10 +238,7 @@ func _apply_floor() -> void:
 
 func _panel(key: String) -> void:
 	if key in ["ui.combat_bag","ui.character_panel"]:
-		hud._toggle_bag()
-		if key=="ui.character_panel":
-			hud._bag._character_panel.main_tab = "stats"
-			hud._bag._character_panel_changed()
+		hud._toggle_bag("basic" if key == "ui.character_panel" else "bag")
 	elif key=="ui.map_panel":
 		hud._toggle_map()
 
@@ -339,6 +341,11 @@ func _report() -> void:
 	notes["floor_surfaces"] = floors.size()
 	notes["source"] = "CombatStage / local rehearsal"
 	await _sample_and_capture("field")
+	if panel=="ui.character_panel":
+		for i in range(1,4):
+			hud._bag.handle_tap(hud._bag.layout_rects().main_tabs[i].get_center())
+			await _settle(4)
+			await _capture(["basic","special","fashion","attributes"][i])
 	if not panel:
 		_swing()
 		while strike_at >= 0:
