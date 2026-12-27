@@ -18,7 +18,7 @@ func testGrowthProfile() *growthProfile {
 		Player: growthPlayerRules{
 			BaseMaxHP: 120, MaxHPPerLevel: 20, BaseAttack: 60, AttackPerLevel: 8,
 			MaxLevel: 10, XPToNext: []int{100, 140, 180, 220, 260, 300, 340, 380, 420},
-			PickupRangeM: 1.8, BagCapacity: 6, OwnershipTicks: 600, MaxGroundDrops: 16,
+			PickupRangeM: 1.8, BagCapacity: 6, OwnershipTicks: 600, DropLifetimeTicks: 2400, MaxGroundDrops: 16,
 			StarterItem: "item.moss_iron_spear",
 		},
 		FirstDrop: "item.lost_moonspine",
@@ -426,6 +426,53 @@ func TestOwnershipExpiryAndDropCap(t *testing.T) {
 	}
 }
 
+func TestDropLifetimeExpiry(t *testing.T) {
+	h := newGrowthHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
+	token, peer, _ := h.join()
+	h.place(token, 6.4, 0)
+	h.killDummy(token, peer, 1)
+	h.step(2)
+	state := h.snap(token)
+	if len(state.Combat.Drops) != 1 || state.Combat.Drops[0].Owner == "" {
+		t.Fatalf("expected an owned drop right after landing: %+v", state.Combat.Drops)
+	}
+	dropID := state.Combat.Drops[0].ID
+	drop := h.world.growth.dropByID[dropID]
+	if drop == nil || drop.LifetimeTicks == 0 {
+		t.Fatalf("spawned drop has no lifetime: %+v", drop)
+	}
+	drop.OwnerTicks, drop.LifetimeTicks = 20, 40
+	// Ownership lapses first; the drop stays contested on the ground until its lifetime ends.
+	h.step(19)
+	if drop.Owner == "" || drop.OwnerTicks != 1 || drop.LifetimeTicks != 21 {
+		t.Fatalf("unexpected mid-ownership ticks: owner=%q ownerTicks=%d lifetime=%d",
+			drop.Owner, drop.OwnerTicks, drop.LifetimeTicks)
+	}
+	h.step(1)
+	if len(h.world.growth.drops) != 1 || drop.Owner != "" || drop.OwnerTicks != 0 || drop.LifetimeTicks != 20 {
+		t.Fatalf("ownership expiry should leave the drop contested: %+v", drop)
+	}
+	state = h.snap(token)
+	if len(state.Combat.Drops) != 1 || state.Combat.Drops[0].ID != dropID || state.Combat.Drops[0].Owner != "" {
+		t.Fatalf("expired ownership not reflected in snapshot: %+v", state.Combat.Drops)
+	}
+	h.step(18)
+	if len(h.world.growth.drops) != 1 {
+		t.Fatalf("drop vanished before its lifetime: %+v", h.world.growth.drops)
+	}
+	h.step(2)
+	if len(h.world.growth.drops) != 0 || len(h.world.growth.dropByID) != 0 {
+		t.Fatalf("drop outlived its lifetime: %+v", h.world.growth.drops)
+	}
+	if state := h.snap(token); len(state.Combat.Drops) != 0 {
+		t.Fatalf("expired drop still visible: %+v", state.Combat.Drops)
+	}
+	// Expiry marks the map drop state dirty so the removal is persisted.
+	if exported := h.world.growth.exportMapState(); len(exported.Drops) != 0 {
+		t.Fatalf("expired drop remained in exported map state: %+v", exported)
+	}
+}
+
 func TestLevelUpAttributesAndMaxLevel(t *testing.T) {
 	h := newGrowthHarness(t, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
 	token, peer, joined := h.join()
@@ -806,6 +853,9 @@ func TestProgressAndMapStateRestoreValidation(t *testing.T) {
 		got[0].Owner != drop.Owner {
 		t.Fatalf("restored drops mismatch: %+v", got)
 	}
+	if got := restored.world.growth.drops[0].LifetimeTicks; got != mapState.Drops[0].LifetimeTicks {
+		t.Fatalf("restored drop lifetime mismatch: got %d want %d", got, mapState.Drops[0].LifetimeTicks)
+	}
 	// Next drop continues the restored sequence.
 	restored.world.growth.spawnDrop(restored.world, rp, restored.world.combat.monsters[0], "item.lost_moonspine")
 	if id := restored.world.growth.drops[len(restored.world.growth.drops)-1].ID; id != "drop.2" {
@@ -879,7 +929,10 @@ func TestProgressAndMapStateRestoreValidation(t *testing.T) {
 		"ticks without owner": {ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0, OwnerTicks: 10},
 		"overlong owner":      {ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0, Owner: strings.Repeat("o", 65), OwnerTicks: 10},
 		"invalid drop id":     {ID: "drop/1", Item: "item.lost_moonspine", X: 8, Z: 0},
-		"invalid owner":       {ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0, Owner: "owner/1", OwnerTicks: 10},
+		"invalid owner":       {ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0, Owner: "owner/1", OwnerTicks: 10, LifetimeTicks: 100},
+		"negative lifetime":   {ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0, LifetimeTicks: -1},
+		"overlong lifetime":   {ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0, LifetimeTicks: 2401},
+		"owner outlives":      {ID: "drop.1", Item: "item.lost_moonspine", X: 8, Z: 0, Owner: "1", OwnerTicks: 10, LifetimeTicks: 5},
 	} {
 		if err := world.growth.restoreMapState(&mapGrowthState{NextDrop: 2, Drops: []dropState{drop}}); err == nil {
 			t.Errorf("%s accepted", name)
@@ -953,8 +1006,10 @@ func TestGrowthProfileValidationAndBundleLoading(t *testing.T) {
 		"duplicate drop": func(p *growthProfile) {
 			p.Monsters["monster.dummy"] = monsterReward{XP: 1, Drops: []growthDropRule{{Item: "item.lost_moonspine", Weight: 1}, {Item: "item.lost_moonspine", Weight: 1}}}
 		},
-		"bad pickup range": func(p *growthProfile) { p.Player.PickupRangeM = 0 },
-		"bad ownership":    func(p *growthProfile) { p.Player.OwnershipTicks = 0 },
+		"bad pickup range":   func(p *growthProfile) { p.Player.PickupRangeM = 0 },
+		"bad ownership":      func(p *growthProfile) { p.Player.OwnershipTicks = 0 },
+		"bad drop lifetime":  func(p *growthProfile) { p.Player.DropLifetimeTicks = 0 },
+		"lifetime too short": func(p *growthProfile) { p.Player.DropLifetimeTicks = p.Player.OwnershipTicks - 1 },
 		"bad item asset": func(p *growthProfile) {
 			item := p.Items["item.lost_moonspine"]
 			item.Asset = ""
@@ -1036,7 +1091,7 @@ func TestLoadWorldConfigReadsGrowthProfile(t *testing.T) {
 	    "id":"growth.test","map":"map.test",
 	    "player":{"base_max_hp":120,"max_hp_per_level":20,"base_attack":60,"attack_per_level":8,
 	      "max_level":2,"xp_to_next":[100],"pickup_range_m":1.8,"bag_capacity":6,
-	      "ownership_ticks":600,"max_ground_drops":16,"starter_item":"item.starter"},
+	      "ownership_ticks":600,"drop_lifetime_ticks":2400,"max_ground_drops":16,"starter_item":"item.starter"},
 	    "first_drop":"item.rare",
 	    "items":{
 	      "item.starter":{"id":"item.starter","display_name":"普通矛","asset":"asset.starter","slot":"weapon","rarity":"common","attack_bonus":0,"starter":true},

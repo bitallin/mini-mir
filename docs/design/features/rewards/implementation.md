@@ -21,14 +21,14 @@
 ## Data and config
 
 - `content/items/moss_iron_spear.json`（`slot: weapon`、`rarity: common`、`attack_bonus: 0`、`starter: true`）与 `content/items/lost_moonspine.json`（`rarity: rare`、`attack_bonus: 20`）。
-- `content/growth/ashroad_slice.json`：`base_max_hp 120`、`max_hp_per_level 20`、`base_attack 60`、`attack_per_level 8`、`max_level 10`、`xp_to_next [100,140,180,220,260,300,340,380,420]`、`pickup_range_m 1.8`、`bag_capacity 6`、`ownership_ticks 600`、`max_ground_drops 16`、`starter_item item.moss_iron_spear`、`first_drop item.lost_moonspine`；猎犬 25 经验/12% 失落月脊，守林兽 60 经验/30%。
+- `content/growth/ashroad_slice.json`：`base_max_hp 120`、`max_hp_per_level 20`、`base_attack 60`、`attack_per_level 8`、`max_level 10`、`xp_to_next [100,140,180,220,260,300,340,380,420]`、`pickup_range_m 1.8`、`bag_capacity 6`、`ownership_ticks 1200`（60 秒归属保护）、`drop_lifetime_ticks 2400`（120 秒存在时长）、`max_ground_drops 16`、`starter_item item.moss_iron_spear`、`first_drop item.lost_moonspine`；猎犬 25 经验/12% 失落月脊，守林兽 60 经验/30%。
 - 编译器校验 Schema、文件名/ID、重复定义、资产引用与 GLB 哈希、唯一初始武器、成长基础生命/攻击与战斗配置一致、等级上限与经验表长度、奖励怪物集合与战斗怪物一致、掉落引用/权重≤100/重复条目、首次掉落非初始武器；服务端视图含完整数值与权重，客户端只含显示名/资产/品质/攻击加成/初始标记与拾取/行囊规则。
 - 行囊实例 ID 等于来源 `drop.N`（初始武器固定为 `starter`），保证每件奖励可追溯到领取记录；服务端与 Schema 将 `bag_capacity` 上限收紧为 6。`progress_state` 中领取记录最多保留 16 条，更早请求键淘汰。
 - PostgreSQL Schema v3（`003_growth.sql`）：`characters.progress_state` 保存等级/经验/行囊/已穿戴/首次掉落/领取记录；`position_checkpoints.progress_state` 参与幂等比对；`world_drop_state` 保存 `{next_drop, drops[]}`；`pickup_claims` 主键 `(realm_id, character_id, request_id)`、唯一 `(realm_id, map_id, drop_id)`，记录提交修订号。检查点事务在同一所有权校验内更新角色位置/战斗/进度、检查点与地面掉落并插入领取记录；同一拾取在途时只允许其自身检查点写入掉落。
 
 ## Flow
 
-1. 击杀：`combat.stepPlayers` 落点结算击杀 → `growth.rewardKill` 发放 `xp` 事件并按经验表循环升级（升级回满生命、更新上限并追加 `levelup` 事件；达到等级上限时丢弃溢出经验并保持 `xp=0`，保证满级进度可恢复）→ 首次击杀或权重掷落成功时在怪物附近可站立且非安全区的野外点生成 `drop.N`（首选既有 0.42 m 偏移，否则在怪物位置及外圈寻找合法点），归属击杀者并广播 `loot` 事件；首次掉落标记只在掉落成功生成后置位。无连接世界不推进 Tick，因此归属倒计时自然暂停。启动恢复校验行囊实例/掉落/归属人 ID 字符集、地面掉落数不超过 `max_ground_drops`、归属人与归属 Tick 成对且不重复，校验失败不写入部分掉落状态。
+1. 击杀：`combat.stepPlayers` 落点结算击杀 → `growth.rewardKill` 发放 `xp` 事件并按经验表循环升级（升级回满生命、更新上限并追加 `levelup` 事件；达到等级上限时丢弃溢出经验并保持 `xp=0`，保证满级进度可恢复）→ 首次击杀或权重掷落成功时在怪物附近可站立且非安全区的野外点生成 `drop.N`（首选既有 0.42 m 偏移，否则在怪物位置及外圈寻找合法点），归属击杀者并以 `ownership_ticks` 启动归属保护，同时以 `drop_lifetime_ticks` 启动存在倒计时，广播 `loot` 事件；首次掉落标记只在掉落成功生成后置位。无连接世界不推进 Tick，因此归属与存在倒计时自然暂停。启动恢复校验行囊实例/掉落/归属人 ID 字符集、地面掉落数不超过 `max_ground_drops`、存在时长不超过 `drop_lifetime_ticks`（旧存档缺省字段按满时长补齐）、归属人与归属 Tick 成对且不超出剩余存在时长、不重复，校验失败不写入部分掉落状态。
 2. 拾取：`action:"pickup",drop_id,request_id` 入队；`growth.step` 每 Tick 至多启动一个请求。已有领取记录：若该请求仍在途（`pendingPickup`）则不提前发确认，仅在事务提交后发一次；已提交的同 `drop_id` 重发原 `pickup` 确认，不同则 `denied.request_conflict`；玩家已有待处理请求：同键忽略、异键 `denied.busy`。校验顺序为存活 → 掉落存在 → 1.8 m 距离 → 归属 → 行囊容量 → 物品存在，失败发 `denied` 并附原因。成功预留后若为内存模式立即确认；持久化模式等待检查点提交回调 `confirmPickup` 或失败回调 `rollbackPickup`。该角色更早在途检查点终态失败时同样释放预留并回滚，避免单个拾取槽阻塞整张地图；`pickup_claims` 约束冲突按终态拒绝，不进入重试循环。
 3. 装备/丢弃：`action:"equip"`/`"discard"` 携带行囊实例 ID；装备校验持有并广播 `equip`，已穿戴同件为幂等无操作；丢弃拒绝初始武器（`protected`）、已穿戴（`equipped`）与未持有（`not_owned`），成功后广播 `discard` 并移除实例。
 4. 快照与事件：`combat.players[]` 与位置玩家一一对应，每人带 `growth:{level,xp,xp_next,attack,equipped,bag:[{id,item}]}`；`combat.drops[]` 仅包含观察者 8 m 兴趣半径内 `{id,item,x,z,owner?}`；事件新增 `xp/loot/pickup/equip/discard/levelup`，字段扩展 `item/drop/request/reason/level`，`denied` 仅对当事人可见。单连接待发通道覆盖旧快照时，把旧快照尚未送达的事件合并进新快照，避免合并省流丢失确认或反馈。
@@ -38,7 +38,7 @@
 
 - 设计稿的“首次引导奖励确保完成比较、拾取和穿戴”实现为首次击杀必掉稀有武器并需手动打开行囊穿戴，不做自动换装；这样可以观测换装前后伤害与模型差异。
 - 行囊容量上限 6 同时写入 Schema 与 Go 校验；丢弃初始/已穿戴武器由服务端拒绝，客户端按钮置灰并二次确认非穿戴物品。
-- 归属到期后 `owner` 清空，任何玩家可拾取；击杀者离线不释放归属，归属倒计时在空世界暂停。
+- 归属到期后 `owner` 清空，任何玩家可拾取；存在时长到期后掉落直接移除（不再进入拾取校验，请求返回 `drop_gone`）；击杀者离线不释放归属，归属与存在倒计时在空世界暂停。
 
 ## Performance
 

@@ -140,18 +140,19 @@ type slotRules struct {
 }
 
 type growthPlayerRules struct {
-	BaseMaxHP      int      `json:"base_max_hp"`
-	MaxHPPerLevel  int      `json:"max_hp_per_level"`
-	BaseAttack     int      `json:"base_attack"`
-	AttackPerLevel int      `json:"attack_per_level"`
-	MaxLevel       int      `json:"max_level"`
-	XPToNext       []int    `json:"xp_to_next"`
-	PickupRangeM   float64  `json:"pickup_range_m"`
-	BagCapacity    int      `json:"bag_capacity"`
-	OwnershipTicks int      `json:"ownership_ticks"`
-	MaxGroundDrops int      `json:"max_ground_drops"`
-	StarterItem    string   `json:"starter_item"`
-	SupplyKit      []string `json:"supply_kit,omitempty"`
+	BaseMaxHP         int      `json:"base_max_hp"`
+	MaxHPPerLevel     int      `json:"max_hp_per_level"`
+	BaseAttack        int      `json:"base_attack"`
+	AttackPerLevel    int      `json:"attack_per_level"`
+	MaxLevel          int      `json:"max_level"`
+	XPToNext          []int    `json:"xp_to_next"`
+	PickupRangeM      float64  `json:"pickup_range_m"`
+	BagCapacity       int      `json:"bag_capacity"`
+	OwnershipTicks    int      `json:"ownership_ticks"`
+	DropLifetimeTicks int      `json:"drop_lifetime_ticks"`
+	MaxGroundDrops    int      `json:"max_ground_drops"`
+	StarterItem       string   `json:"starter_item"`
+	SupplyKit         []string `json:"supply_kit,omitempty"`
 }
 
 type growthDropRule struct {
@@ -253,12 +254,13 @@ type playerProgressState struct {
 }
 
 type dropState struct {
-	ID         string  `json:"id"`
-	Item       string  `json:"item"`
-	X          float64 `json:"x"`
-	Z          float64 `json:"z"`
-	Owner      string  `json:"owner,omitempty"`
-	OwnerTicks int     `json:"owner_ticks,omitempty"`
+	ID            string  `json:"id"`
+	Item          string  `json:"item"`
+	X             float64 `json:"x"`
+	Z             float64 `json:"z"`
+	Owner         string  `json:"owner,omitempty"`
+	OwnerTicks    int     `json:"owner_ticks,omitempty"`
+	LifetimeTicks int     `json:"lifetime_ticks,omitempty"`
 }
 
 type mapGrowthState struct {
@@ -494,7 +496,8 @@ func validateGrowthProfile(profile *growthProfile) error {
 	if player.BaseMaxHP <= 0 || player.MaxHPPerLevel < 0 || player.BaseAttack <= 0 || player.AttackPerLevel < 0 ||
 		player.MaxLevel < 1 || len(player.XPToNext) != player.MaxLevel-1 ||
 		player.PickupRangeM <= 0 || player.BagCapacity < 1 || player.BagCapacity > maxBagCapacity ||
-		player.OwnershipTicks <= 0 || player.MaxGroundDrops < 1 {
+		player.OwnershipTicks <= 0 || player.DropLifetimeTicks <= 0 || player.OwnershipTicks > player.DropLifetimeTicks ||
+		player.MaxGroundDrops < 1 {
 		return fmt.Errorf("growth profile %s has invalid player rules", profile.ID)
 	}
 	for _, threshold := range player.XPToNext {
@@ -1088,7 +1091,9 @@ func (g *growth) spawnDropOwned(w *instance, killer *player, monster *combatMons
 	if len(g.drops) >= g.profile.Player.MaxGroundDrops {
 		g.removeDrop(g.oldestDrop())
 	}
-	drop := &groundDrop{dropState{ID: id, Item: itemID, X: x, Z: z}}
+	drop := &groundDrop{dropState{
+		ID: id, Item: itemID, X: x, Z: z, LifetimeTicks: g.profile.Player.DropLifetimeTicks,
+	}}
 	if owner != "" {
 		drop.Owner = owner
 		drop.OwnerTicks = g.profile.Player.OwnershipTicks
@@ -1542,19 +1547,28 @@ func (g *growth) deny(p *player, reason, dropID, requestID string) {
 	})
 }
 
-// step ticks drop ownership and starts at most one pickup checkpoint at a time.
+// step expires ground drops, ticks drop ownership and starts at most one
+// pickup checkpoint at a time.
 func (g *growth) step(w *instance) {
 	changed := false
+	live := g.drops[:0]
 	for _, drop := range g.drops {
-		if drop.Owner == "" || drop.OwnerTicks <= 0 {
+		drop.LifetimeTicks--
+		if drop.LifetimeTicks <= 0 {
+			delete(g.dropByID, drop.ID)
+			changed = true
 			continue
 		}
-		drop.OwnerTicks--
-		if drop.OwnerTicks == 0 {
-			drop.Owner = ""
-			changed = true
+		if drop.Owner != "" && drop.OwnerTicks > 0 {
+			drop.OwnerTicks--
+			if drop.OwnerTicks == 0 {
+				drop.Owner = ""
+				changed = true
+			}
 		}
+		live = append(live, drop)
 	}
+	g.drops = live
 	if changed {
 		g.dropVersion++
 	}
@@ -1998,6 +2012,14 @@ func (g *growth) restoreMapState(saved *mapGrowthState) error {
 			!g.combat.nav.canStand(state.X, state.Z, nil) || g.combat.nav.inSafeZone(state.X, state.Z) {
 			return fmt.Errorf("saved drop %s is not on free wild ground", state.ID)
 		}
+		// Older persisted drops predate lifetime tracking; give them a full
+		// lifetime on load instead of discarding them.
+		if state.LifetimeTicks < 0 || state.LifetimeTicks > g.profile.Player.DropLifetimeTicks {
+			return fmt.Errorf("saved drop %s has invalid lifetime ticks", state.ID)
+		}
+		if state.LifetimeTicks == 0 {
+			state.LifetimeTicks = g.profile.Player.DropLifetimeTicks
+		}
 		if state.Owner == "" {
 			if state.OwnerTicks != 0 {
 				return fmt.Errorf("saved drop %s has ownership ticks without an owner", state.ID)
@@ -2008,6 +2030,9 @@ func (g *growth) restoreMapState(saved *mapGrowthState) error {
 			}
 			if state.OwnerTicks <= 0 || state.OwnerTicks > g.profile.Player.OwnershipTicks {
 				return fmt.Errorf("saved drop %s has invalid ownership ticks", state.ID)
+			}
+			if state.OwnerTicks > state.LifetimeTicks {
+				return fmt.Errorf("saved drop %s ownership outlives lifetime", state.ID)
 			}
 		}
 		seen[state.ID] = true

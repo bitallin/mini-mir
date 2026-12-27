@@ -16,7 +16,7 @@ func inventoryTestProfile() *growthProfile {
 		Player: growthPlayerRules{
 			BaseMaxHP: 120, MaxHPPerLevel: 20, BaseAttack: 60, AttackPerLevel: 8,
 			MaxLevel: 5, XPToNext: []int{100, 140, 180, 220},
-			PickupRangeM: 1.8, BagCapacity: 8, OwnershipTicks: 600, MaxGroundDrops: 16,
+			PickupRangeM: 1.8, BagCapacity: 8, OwnershipTicks: 600, DropLifetimeTicks: 2400, MaxGroundDrops: 16,
 			StarterItem: "item.moss_iron_spear",
 			SupplyKit: []string{
 				"item.test_armor", "item.test_ring",
@@ -92,7 +92,7 @@ func inventoryTestProfile() *growthProfile {
 				Items: []itemCountRule{{Item: "item.ember_dust", Count: 4, TierCount: 2}, {Item: "item.moon_shard", Count: 2, TierCount: 1}}},
 		},
 		Enhance: &enhanceRules{
-			CapByTier: []int{2, 3, 3, 3, 3, 3, 3, 3, 3, 3},
+			CapByTier:       []int{2, 3, 3, 3, 3, 3, 3, 3, 3, 3},
 			PercentPerLevel: 10, MinGain: 1,
 			Costs: []enhanceCostRule{
 				{Gold: 20, Items: []itemCountRule{{Item: "item.ember_dust", Count: 1}}},
@@ -741,7 +741,6 @@ func TestInventoryFullBagStackMergeAndRollback(t *testing.T) {
 func growthOfPlayer(g *growth, p *player) *playerGrowthState {
 	return g.playerSnapshot(p)
 }
-
 
 func TestInventoryExportPreservesStackFlagsAndDistinctSetPieces(t *testing.T) {
 	h, token, peer := newInventoryHarness(t)

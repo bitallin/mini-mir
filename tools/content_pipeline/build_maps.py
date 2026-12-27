@@ -1118,6 +1118,8 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
         player = record["player"]
         if len(player["xp_to_next"]) != player["max_level"] - 1:
             raise ValueError(f"{path}: player.xp_to_next must contain max_level - 1 entries")
+        if player["ownership_ticks"] > player["drop_lifetime_ticks"]:
+            raise ValueError(f"{path}: player.ownership_ticks must not exceed drop_lifetime_ticks")
         rules = validate_inventory_rules(path, record, items, player["bag_capacity"])
         starter = player["starter_item"]
         if starter not in items:

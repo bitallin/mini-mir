@@ -118,7 +118,7 @@ class GrowthContentTests(unittest.TestCase):
             "tier": 1, "level_req": 1, "starter": False,
         })
         public_text = json.dumps(client["growth"], ensure_ascii=False)
-        for hidden in ("xp_to_next", "ownership_ticks", "max_ground_drops", "weight", "monsters", "max_level"):
+        for hidden in ("xp_to_next", "ownership_ticks", "drop_lifetime_ticks", "max_ground_drops", "weight", "monsters", "max_level"):
             self.assertNotIn(hidden, public_text)
         authority = server["growth"]["map.nightfall_ashroad"]
         self.assertEqual(set(authority), {"id", "map", "player", "first_drop", "slots", "affix_counts", "affixes", "items", "monsters",
