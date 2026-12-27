@@ -1,5 +1,6 @@
 /build/
 /.venv/
+nogit/*
 /apps/client/.godot/
 /apps/client/assets/generated/
 /apps/client/assets/combat/
