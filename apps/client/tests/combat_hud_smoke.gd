@@ -568,7 +568,7 @@ func _growth_state(equipped: String, attack: int, bag: Array) -> Dictionary:
 	return {
 		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
 		"growth": {
-			"level": 1, "xp": 25, "xp_next": 100, "attack": attack,
+			"level": 6, "xp": 25, "xp_next": 100, "attack": attack,
 			"equipped": equipped, "bag": bag,
 		},
 	}
@@ -581,7 +581,7 @@ func _check_growth_interaction() -> void:
 	var drop_two: Dictionary = {"id": "drop.2", "item": "item.lost_moonspine"}
 	hud.set_self_state(_growth_state("starter", 60, [starter]), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
 	await process_frame
-	if not hud.has_growth or hud.self_level != 1 or hud.self_attack != 60 or hud.self_weapon_name != "苔铁叶矛":
+	if not hud.has_growth or hud.self_level != 6 or hud.self_attack != 60 or hud.self_weapon_name != "苔铁叶矛":
 		_fail("growth identity did not parse the starter state")
 	# Bag button opens the modal and blocks movement/attack input.
 	var bag_rect: Rect2 = hud.layout_rects()["bag"]
@@ -878,6 +878,8 @@ func _check_equipment_panel_extras() -> void:
 		"slot": "ring", "rarity": "epic", "attack_bonus": 5, "defense_bonus": 2,
 		"max_hp_bonus": 8, "tier": 3, "level_req": 1, "starter": false,
 		"affix_pool": ["affix.keen", "affix.vital"],
+		"unique_effect": {"id": "effect.moon_haste", "display_name": "烬月余韵",
+			"description": "月辉解放后 6 秒内攻击速度 +15%。"},
 	}
 	var rare_def := {
 		"id": "item.test_rare_ring", "display_name": "测试铜戒", "asset": "asset.gear_ash_ring",
@@ -910,6 +912,17 @@ func _check_equipment_panel_extras() -> void:
 		_fail("panel did not open for epic two-affix state")
 		return
 	var bag_rects: Dictionary = bag.layout_rects()
+	var precise_text := String(bag.call("_affix_text", {"id": "affix.precise", "stat": "crit_rate", "value": 2}))
+	_check(precise_text.contains("暴击率") and precise_text.contains("%"), "new affix stat label: %s" % precise_text)
+	var ember_summary := String(bag.call("_set_bonus_summary", "set.emberforge", 6))
+	_check(ember_summary.contains("余烬回响") and ember_summary.contains("+20%"),
+		"emberforge set summary: %s" % ember_summary)
+	var ash_summary := String(bag.call("_set_bonus_summary", "set.ashhide", 6))
+	_check(ash_summary.contains("生命+15") and ash_summary.contains("免伤+2%") and ash_summary.contains("定力+5%"),
+		"ashhide set summary: %s" % ash_summary)
+	var moon_summary := String(bag.call("_set_bonus_summary", "set.moonward", 6))
+	_check(moon_summary.contains("月相共鸣") and moon_summary.contains("20%"),
+		"moonward set summary: %s" % moon_summary)
 	_key(KEY_ESCAPE)
 	await process_frame
 	_tap(hud.layout_rects().nav_slots[2].get_center(), 61)
@@ -975,7 +988,7 @@ func _inventory_test_state() -> Dictionary:
 		{"id": "special.tome", "item": "item.night_tome", "count": 2},
 	]
 	for index in 26:
-		bag_entries.append({"id": "fill.%d" % index, "item": "item.bogfang_cleaver", "new": index < 3})
+		bag_entries.append({"id": "fill.%d" % index, "item": "item.cryptbone_blade", "new": index < 3})
 	return {
 		"id": "self", "hp": 40, "max_hp": 180, "alive": true, "swing": 0, "respawn": 0,
 		"growth": {

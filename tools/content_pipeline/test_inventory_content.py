@@ -102,7 +102,7 @@ class InventoryContentTests(unittest.TestCase):
         for path in sorted((REPO / "content/growth").glob("*.json")):
             record = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(record["player"]["bag_capacity"], inventory_content.BAG_CAPACITY, path.name)
-            for key in ("currencies", "bag_expand", "salvage", "enhance", "sets"):
+            for key in ("currencies", "bag_expand", "salvage", "enhance", "affix_growth", "sets"):
                 self.assertEqual(record.get(key), rules[key], f"{path.name}: {key} drift")
 
     def test_item_schema_rejects_invalid_inventory_items(self):
@@ -125,13 +125,14 @@ class InventoryContentTests(unittest.TestCase):
     def test_invalid_inventory_rules_are_rejected(self):
         items = {
             "item.starter": {"id": "item.starter", "kind": "equipment", "starter": True},
-            "item.ashhide_piece": {"id": "item.ashhide_piece", "kind": "equipment", "set_id": "set.ashhide"},
-            "item.emberforge_piece": {"id": "item.emberforge_piece", "kind": "equipment", "set_id": "set.emberforge"},
-            "item.moonward_piece": {"id": "item.moonward_piece", "kind": "equipment", "set_id": "set.moonward"},
             "item.ember_dust": {"id": "item.ember_dust", "kind": "material", "stack_max": 999},
             "item.moon_shard": {"id": "item.moon_shard", "kind": "material", "stack_max": 999},
             "item.health_potion": {"id": "item.health_potion", "kind": "consumable", "stack_max": 99},
         }
+        for set_id, name in (("set.ashhide", "ashhide"), ("set.emberforge", "emberforge"), ("set.moonward", "moonward")):
+            for index in range(6):
+                piece_id = f"item.{name}_piece_{index}"
+                items[piece_id] = {"id": piece_id, "kind": "equipment", "set_id": set_id}
         record = copy.deepcopy(self.rules)
         build_maps.validate_inventory_rules(Path("fixture.json"), record, items, 200)
 
@@ -153,8 +154,20 @@ class InventoryContentTests(unittest.TestCase):
         bad_items["item.loose_piece"] = {"id": "item.loose_piece", "kind": "equipment", "set_id": "set.ghost"}
         expect("references unknown set set.ghost", lambda r: None, bad_items)
         missing_sets = copy.deepcopy(items)
-        missing_sets.pop("item.moonward_piece")
+        for piece_id in [key for key in missing_sets if key.startswith("item.moonward_piece")]:
+            missing_sets.pop(piece_id)
         expect("set set.moonward has no equipment", lambda r: None, missing_sets)
+        short_set = copy.deepcopy(items)
+        short_set.pop("item.ashhide_piece_0")
+        expect("set set.ashhide needs 6 pieces", lambda r: None, short_set)
+        expect("ember_echo needs moonlight_gain_percent",
+               lambda r: r["sets"]["set.emberforge"]["bonuses"][2].__setitem__("effect_params", {"moonlight_gain_percent": 0}))
+        expect("must be 10 strictly increasing",
+               lambda r: r["affix_growth"].__setitem__("flat", [100, 100] + list(range(3, 11))))
+        expect("must be 10 strictly increasing",
+               lambda r: r["affix_growth"]["rate"].pop())
+        expect("affix_growth must define flat, percent and rate",
+               lambda r: r["affix_growth"].pop("rate"))
 
 
 if __name__ == "__main__":

@@ -11,10 +11,10 @@ class EquipmentContentTests(unittest.TestCase):
         data = ec.build_all()
         self.assertEqual(json.dumps(data, sort_keys=True, ensure_ascii=False),
                          json.dumps(ec.build_all(), sort_keys=True, ensure_ascii=False))
-        self.assertEqual(len(data["asset_specs"]), 15)
-        self.assertEqual(len(data["asset_registry"]), 15)
-        self.assertEqual(len(data["items"]), 17)
-        self.assertEqual(len(data["affixes"]), 8)
+        self.assertEqual(len(data["asset_specs"]), 18)
+        self.assertEqual(len(data["asset_registry"]), 18)
+        self.assertEqual(len(data["items"]), 26)
+        self.assertEqual(len(data["affixes"]), 27)
         asset_ids = {record["id"] for record in data["asset_registry"].values()}
         affix_ids = {record["id"] for record in data["affixes"].values()}
         item_ids = {record["id"] for record in data["items"].values()}
@@ -28,13 +28,40 @@ class EquipmentContentTests(unittest.TestCase):
             self.assertIn(slug, data["texture_specs"])
             self.assertEqual(data["texture_specs"][slug]["asset"], spec["id"])
         for record in data["items"].values():
-            self.assertIn(record["asset"], asset_ids, record["id"])
-            self.assertIn(record["slot"], slots)
+            unique = "unique_effect" in record
+            if not unique:
+                self.assertIn(record["asset"], asset_ids, record["id"])
+                self.assertIn(record["slot"], slots)
+            else:
+                self.assertIn(record["slot"], slots | {"weapon"})
             self.assertIn(record["rarity"], ("common", "rare", "epic"))
             self.assertGreaterEqual(record["level_req"], 1)
             for affix in record.get("affix_pool", []):
                 self.assertIn(affix, affix_ids)
-                self.assertIn(record["slot"], data["affixes"][affix.removeprefix("affix.")]["slots"])
+                rule = data["affixes"][affix.removeprefix("affix.")]
+                self.assertIn(record["slot"], rule["slots"])
+                self.assertLessEqual(rule["min_tier"], record["tier"])
+            fixed = record.get("fixed_affixes", [])
+            if fixed:
+                self.assertIn("unique_effect", record)
+                self.assertNotIn("affix_pool", record)
+                for affix in fixed:
+                    self.assertIn(affix, affix_ids)
+                    rule = data["affixes"][affix.removeprefix("affix.")]
+                    self.assertIn(record["slot"], rule["slots"])
+                    self.assertLessEqual(rule["min_tier"], record["tier"])
+                stats = {data["affixes"][affix.removeprefix("affix.")]["stat"] for affix in fixed}
+                self.assertEqual(len(stats), len(fixed))
+            else:
+                self.assertNotIn("unique_effect", record)
+                if record["rarity"] != "common":
+                    self.assertTrue(record.get("affix_pool"), record["id"])
+        uniques = [record for record in data["items"].values() if "unique_effect" in record]
+        self.assertEqual(len(uniques), 6)
+        self.assertEqual(len({record["unique_effect"]["id"] for record in uniques}), 6)
+        for rule in data["affixes"].values():
+            self.assertIn(rule["growth"], ("flat", "percent", "rate"))
+            self.assertGreaterEqual(rule["min_tier"], 1)
         for item_id in ec.SUPPLY_KIT:
             self.assertIn(item_id, item_ids)
         for monster_id, drops in ec.EQUIPMENT_DROPS.items():
@@ -60,6 +87,10 @@ class EquipmentContentTests(unittest.TestCase):
         self.assertIn("item.emberforged_plate", merged)
         self.assertIn("item.moonward_cuirass", merged)
         self.assertIn("item.moonoath_ring", merged)
+        # Every 传世 (unique) item has a boss drop source.
+        unique_ids = {record["id"] for record in ec.build_all()["items"].values() if "unique_effect" in record}
+        self.assertEqual(len(unique_ids), 6)
+        self.assertTrue(unique_ids <= merged, sorted(unique_ids - merged))
 
     def test_gear_generator_spec_contract_is_complete(self):
         data = ec.build_all()

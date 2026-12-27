@@ -3,8 +3,10 @@
   "id": "affix.keen",
   "display_name": "锋锐",
   "stat": "attack",
+  "growth": "flat",
+  "min_tier": 1,
   "min": 2,
-  "max": 6,
+  "max": 5,
   "slots": [
     "weapon",
     "ring",

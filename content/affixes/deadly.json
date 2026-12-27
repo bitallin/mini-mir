@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "affix.deadly",
+  "display_name": "致命",
+  "stat": "crit_damage",
+  "growth": "percent",
+  "min_tier": 1,
+  "min": 3,
+  "max": 6,
+  "slots": [
+    "weapon",
+    "necklace",
+    "ring",
+    "medal"
+  ],
+  "weight": 14
+}

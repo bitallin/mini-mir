@@ -3,8 +3,10 @@
   "id": "affix.tempered",
   "display_name": "淬体",
   "stat": "max_hp",
+  "growth": "flat",
+  "min_tier": 1,
   "min": 16,
-  "max": 40,
+  "max": 36,
   "slots": [
     "armor",
     "helmet",

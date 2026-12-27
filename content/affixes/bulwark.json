@@ -3,13 +3,15 @@
   "id": "affix.bulwark",
   "display_name": "壁垒",
   "stat": "defense",
+  "growth": "flat",
+  "min_tier": 1,
   "min": 4,
-  "max": 10,
+  "max": 9,
   "slots": [
     "armor",
     "helmet",
     "belt",
     "boots"
   ],
-  "weight": 18
+  "weight": 16
 }

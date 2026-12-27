@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "affix.moonwell",
+  "display_name": "月泓",
+  "stat": "moonlight_max",
+  "growth": "percent",
+  "min_tier": 2,
+  "min": 5,
+  "max": 10,
+  "slots": [
+    "necklace",
+    "ring",
+    "bracelet",
+    "medal"
+  ],
+  "weight": 12
+}

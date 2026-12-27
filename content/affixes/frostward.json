@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "affix.frostward",
+  "display_name": "霜抗",
+  "stat": "frost_resist",
+  "growth": "percent",
+  "min_tier": 1,
+  "min": 4,
+  "max": 8,
+  "slots": [
+    "armor",
+    "helmet",
+    "belt",
+    "boots",
+    "necklace",
+    "bracelet"
+  ],
+  "weight": 18
+}

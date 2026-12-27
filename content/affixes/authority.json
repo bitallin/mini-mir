@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "affix.authority",
+  "display_name": "威势",
+  "stat": "damage_bonus",
+  "growth": "percent",
+  "min_tier": 3,
+  "min": 1,
+  "max": 2,
+  "slots": [
+    "weapon",
+    "ring",
+    "medal"
+  ],
+  "weight": 8
+}

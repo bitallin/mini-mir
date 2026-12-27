@@ -7,6 +7,16 @@
   "slot": "weapon",
   "rarity": "rare",
   "attack_bonus": 114,
+  "tier": 5,
+  "level_req": 18,
   "starter": false,
+  "affix_pool": [
+    "affix.keen",
+    "affix.butcher",
+    "affix.precise",
+    "affix.breaker",
+    "affix.ember",
+    "affix.moondraw"
+  ],
   "trade_peer": "item.voidfang_glaive"
 }

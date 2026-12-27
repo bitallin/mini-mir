@@ -41,5 +41,6 @@
   "damage_per_level": 8,
   "dash_distance_m": 3.2,
   "dash_hit_radius_m": 1.3,
-  "target_buff": "debuff.stunned"
+  "target_buff": "debuff.stunned",
+  "break_value": 40
 }

@@ -3,12 +3,14 @@
   "id": "affix.butcher",
   "display_name": "屠戮",
   "stat": "attack",
+  "growth": "flat",
+  "min_tier": 1,
   "min": 4,
-  "max": 9,
+  "max": 8,
   "slots": [
     "weapon",
     "ring",
     "medal"
   ],
-  "weight": 18
+  "weight": 16
 }

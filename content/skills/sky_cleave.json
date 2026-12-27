@@ -41,5 +41,6 @@
   "damage_per_level": 18,
   "execute_threshold_percent": 35,
   "execute_bonus_percent": 35,
-  "target_buff": "debuff.armor_break"
+  "target_buff": "debuff.armor_break",
+  "break_value": 30
 }

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "item.vigil_seal",
+  "display_name": "守夜人印",
+  "kind": "equipment",
+  "asset": "asset.gear_moon_ring",
+  "slot": "ring",
+  "rarity": "epic",
+  "attack_bonus": 8,
+  "defense_bonus": 2,
+  "max_hp_bonus": 12,
+  "tier": 3,
+  "level_req": 12,
+  "starter": false,
+  "fixed_affixes": [
+    "affix.vital",
+    "affix.moonwrath"
+  ],
+  "unique_effect": {
+    "id": "effect.vigil_seal",
+    "display_name": "守夜之印",
+    "description": "生命低于 30% 时，免伤 +12%。"
+  }
+}

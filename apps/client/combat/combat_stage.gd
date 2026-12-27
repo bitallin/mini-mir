@@ -908,6 +908,7 @@ func _build_audio_and_hud() -> void:
 	hud.enhance_requested.connect(_on_enhance_requested)
 	hud.seen_requested.connect(_on_seen_requested)
 	hud.skill_requested.connect(_on_skill_requested)
+	hud.moonlight_requested.connect(_on_moonlight_requested)
 	hud.auto_requested.connect(_on_auto_requested)
 	hud.interact_requested.connect(_on_interact_requested)
 	hud.duel_requested.connect(_on_duel_requested)
@@ -1016,6 +1017,12 @@ func _on_skill_requested(skill_id: String) -> void:
 	if not online or connection == null:
 		return
 	connection.request_skill(skill_id)
+
+
+func _on_moonlight_requested() -> void:
+	if not online or connection == null:
+		return
+	connection.request_moonlight()
 
 
 func _on_auto_requested(enabled: bool) -> void:
@@ -2433,6 +2440,10 @@ func _handle_events() -> void:
 				_on_skill_toggle(source, String(event.get("skill", "")), bool(event.get("enabled", false)), point)
 			"stun":
 				_on_stun_event(source, target, point, String(event.get("skill", "")), int(event.get("duration_ticks", 0)))
+			"break":
+				_on_break_event(source, target, point, String(event.get("reason", "")), int(event.get("duration_ticks", 0)))
+			"moonlight":
+				_on_moonlight_event(source, amount, point)
 			"auto":
 				_on_auto_event(source, String(event.get("reason", "")))
 			"talk":
@@ -3202,6 +3213,33 @@ func _on_skill_toggle(source: String, skill_id: String, enabled: bool, _point: V
 	else:
 		var height := float(players[source]["actor"].height_m)
 		hud.add_float(display + Vector3.UP * (height + 0.5), text, Color("#ffbe7a") if enabled else Color("#c8b79b"))
+
+
+func _on_break_event(source: String, target: String, point: Vector3, reason: String, _duration_ticks: int) -> void:
+	if reason != "broken":
+		return
+	var display := Vector3(point.x, 0.0, point.z)
+	if monsters.has(target) or players.has(target):
+		display = _actor_world(target)
+	if display != Vector3.INF:
+		hud.add_float(display + Vector3.UP * 2.1, "失衡 · 破绽", Color("#ffd27a"), true)
+	if target == self_id:
+		_shake_camera(0.08)
+		hud.add_float(_actor_world(self_id) + Vector3.UP * 2.45, "被破势击溃", Color("#ffb45c"))
+	if source == self_id or target == self_id:
+		audio.play("warrior_stun", -4.0)
+	else:
+		audio.play_at("warrior_stun", Vector3(point.x, 1.0, point.z), -7.0)
+
+
+func _on_moonlight_event(source: String, spent: int, point: Vector3) -> void:
+	var display := _actor_world(source) if players.has(source) else Vector3(point.x, 0.0, point.z)
+	if display != Vector3.INF:
+		hud.add_float(display + Vector3.UP * 2.6, "月辉解放 · %d" % spent, Color("#c9b4ff"), true)
+	if source == self_id:
+		hud.add_banner("月辉解放", Color("#c9b4ff"), 1.2)
+		_shake_camera(0.06)
+	audio.play("enhance", -2.0)
 
 
 func _on_stun_event(source: String, target: String, _point: Vector3, _skill_id: String, duration_ticks: int) -> void:
@@ -4196,6 +4234,8 @@ func _update_hud(_delta: float) -> void:
 				"world_pos": display, "height_m": float(entry["actor"].height_m),
 				"warning": int(state.get("warning", 0)), "telegraph_ticks": int(entry["telegraph_ticks"]),
 				"state": String(state.get("state", "idle")), "boss": config.has("boss"),
+				"poise": int(state.get("poise", 0)), "poise_max": int(state.get("poise_max", 0)),
+				"broken": int(state.get("broken", 0)),
 			}
 			views.append(view)
 			if distance <= 7.5 and distance < nearest_distance:
@@ -4226,6 +4266,8 @@ func _update_hud(_delta: float) -> void:
 			"hp": int(state.get("hp", 0)), "max_hp": int(state.get("max_hp", 1)),
 			"distance": Vector2(display.x - self_display.x, display.z - self_display.z).length(),
 			"warning": int(state.get("warning", 0)),
+			"poise": int(state.get("poise", 0)), "poise_max": int(state.get("poise_max", 0)),
+			"broken": int(state.get("broken", 0)),
 			"selected": selected == focus, "boss": config.has("boss"),
 			"warning_total": int(state.get("warning_total", monsters[focus]["telegraph_ticks"])),
 			"asset": String(config.get("asset", "")),

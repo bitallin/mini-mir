@@ -103,7 +103,7 @@ func inventoryTestProfile() *growthProfile {
 		},
 		Sets: map[string]setRules{
 			"set.test": {DisplayName: "测试套装", Bonuses: []setBonusRule{
-				{Pieces: 2, Attack: 3, Defense: 2, MaxHP: 10},
+				{Pieces: 2, Bonuses: map[string]int{"attack": 3, "defense": 2, "max_hp": 10}},
 			}},
 		},
 	}
@@ -781,12 +781,12 @@ func TestInventoryExportPreservesStackFlagsAndDistinctSetPieces(t *testing.T) {
 	ring2 := ownedItem{ID: "bag.902", Item: "item.test_ring"}
 	progress.bag = append(progress.bag, armor, ring, ring2)
 	progress.equipment = map[string]string{"weapon": "starter", "armor": armor.ID, "ring_1": ring.ID, "ring_2": ring2.ID}
-	attack, defense, maxHP, counts := h.world.growth.setBonuses(progress)
+	stats, counts := h.world.growth.setBonuses(progress)
 	if counts["set.test"] != 2 {
 		t.Fatalf("duplicate set ring counted twice: %+v", counts)
 	}
-	if attack != 3 || defense != 2 || maxHP != 10 {
-		t.Fatalf("set bonus mismatch with duplicate ring: %d %d %d", attack, defense, maxHP)
+	if stats["attack"] != 3 || stats["defense"] != 2 || stats["max_hp"] != 10 {
+		t.Fatalf("set bonus mismatch with duplicate ring: %+v", stats)
 	}
 	_ = peer
 }

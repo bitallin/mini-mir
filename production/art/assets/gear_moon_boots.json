@@ -1,0 +1,44 @@
+{
+  "id": "asset.gear_moon_boots",
+  "display_name": "月卫战靴",
+  "category": "gear",
+  "version": 1,
+  "seed": 517,
+  "purpose": "equipment_base_gear",
+  "generator": "gear",
+  "rights": "Internal original geometry generated from this specification",
+  "units": "m",
+  "origin": "character_space",
+  "attachment_socket": "character_space",
+  "slot": "boots",
+  "style": "greaves",
+  "materials": [
+    "GearMoonMetal",
+    "GearMoonCloth"
+  ],
+  "palette": {
+    "base": "7b86a8",
+    "base_dark": "3d4560",
+    "base_light": "c3cde6",
+    "trim": "d6c38a",
+    "glow": "b48cff",
+    "leather": "2d2a45",
+    "deep": "121324"
+  },
+  "geometry": {
+    "spread_m": 0.135,
+    "boot_height_m": 0.18,
+    "shaft_top_m": 0.34,
+    "radius_m": 0.088
+  },
+  "budget": {
+    "triangles": 1500,
+    "materials": 2,
+    "bytes": 460000,
+    "texture_max_px": 256,
+    "lod1_max_ratio": 0.82
+  },
+  "lod": {
+    "decimate_ratio": 0.65
+  }
+}

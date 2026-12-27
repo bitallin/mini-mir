@@ -67,10 +67,20 @@ type itemRules struct {
 	LevelReq     int           `json:"level_req,omitempty"`
 	Starter      bool          `json:"starter"`
 	TradePeer    string        `json:"trade_peer,omitempty"`
-	AffixPool    []string      `json:"affix_pool,omitempty"`
-	SetID        string        `json:"set_id,omitempty"`
-	StackMax     int           `json:"stack_max,omitempty"`
-	Use          *itemUseRules `json:"use,omitempty"`
+	AffixPool    []string          `json:"affix_pool,omitempty"`
+	FixedAffixes []string          `json:"fixed_affixes,omitempty"`
+	UniqueEffect *itemUniqueEffect `json:"unique_effect,omitempty"`
+	SetID        string            `json:"set_id,omitempty"`
+	StackMax     int               `json:"stack_max,omitempty"`
+	Use          *itemUseRules     `json:"use,omitempty"`
+}
+
+// itemUniqueEffect is the rule effect carried by 传世 (unique) equipment. Each
+// effect lands exactly once per character even if an item is duplicated.
+type itemUniqueEffect struct {
+	ID          string `json:"id"`
+	DisplayName string `json:"display_name"`
+	Description string `json:"description"`
 }
 
 type currencyRules struct {
@@ -112,10 +122,10 @@ type bagExpandRules struct {
 }
 
 type setBonusRule struct {
-	Pieces  int `json:"pieces"`
-	Attack  int `json:"attack,omitempty"`
-	Defense int `json:"defense,omitempty"`
-	MaxHP   int `json:"max_hp,omitempty"`
+	Pieces       int            `json:"pieces"`
+	Bonuses      map[string]int `json:"bonuses,omitempty"`
+	Effect       string         `json:"effect,omitempty"`
+	EffectParams map[string]int `json:"effect_params,omitempty"`
 }
 
 type setRules struct {
@@ -127,6 +137,8 @@ type affixRules struct {
 	ID          string   `json:"id"`
 	DisplayName string   `json:"display_name"`
 	Stat        string   `json:"stat"`
+	Growth      string   `json:"growth,omitempty"`
+	MinTier     int      `json:"min_tier,omitempty"`
 	Min         int      `json:"min"`
 	Max         int      `json:"max"`
 	Slots       []string `json:"slots"`
@@ -179,6 +191,7 @@ type growthProfile struct {
 	BagExpand   *bagExpandRules          `json:"bag_expand,omitempty"`
 	Salvage     map[string]salvageRule   `json:"salvage,omitempty"`
 	Enhance     *enhanceRules            `json:"enhance,omitempty"`
+	AffixGrowth map[string][]int         `json:"affix_growth,omitempty"`
 	Sets        map[string]setRules      `json:"sets,omitempty"`
 }
 
@@ -433,8 +446,73 @@ func validItemSlot(slot string) bool {
 	}
 }
 
+// gearStats are the 24 additive attributes an affix or set bonus may grant.
+var gearStats = map[string]bool{
+	"attack": true, "defense": true, "max_hp": true, "max_mp": true,
+	"crit_rate": true, "crit_damage": true, "attack_speed": true, "damage_bonus": true,
+	"break_power": true, "damage_reduction": true, "poise": true, "life_steal": true,
+	"mana_regen": true, "cooldown_reduction": true, "move_speed": true,
+	"fire_damage": true, "frost_damage": true, "shadow_damage": true,
+	"fire_resist": true, "frost_resist": true, "shadow_resist": true,
+	"moonlight_max": true, "moonlight_gain": true, "moonlight_power": true,
+}
+
+var uniqueEffectIDs = map[string]bool{
+	"effect.moon_haste": true, "effect.still_night": true, "effect.frost_vow": true,
+	"effect.vigil_seal": true, "effect.dawn_sigil": true, "effect.moon_stride": true,
+}
+
 func validAffixStat(stat string) bool {
-	return stat == "attack" || stat == "defense" || stat == "max_hp"
+	return gearStats[stat]
+}
+
+func validAffixGrowth(growth string) bool {
+	return growth == "" || growth == "flat" || growth == "percent" || growth == "rate"
+}
+
+func affixMinTier(rule affixRules) int {
+	if rule.MinTier < 1 {
+		return 1
+	}
+	return rule.MinTier
+}
+
+func roundScaled(value, percent int) int {
+	if value <= 0 {
+		return 0
+	}
+	scaled := (value*percent + 50) / 100
+	if scaled < 1 {
+		scaled = 1
+	}
+	return scaled
+}
+
+// affixMultiplier returns the tier growth multiplier (in percent) for an affix.
+func (g *growth) affixMultiplier(rule affixRules, tier int) int {
+	if g == nil || g.profile == nil || rule.Growth == "" {
+		return 100
+	}
+	curve := g.profile.AffixGrowth[rule.Growth]
+	if len(curve) == 0 {
+		return 100
+	}
+	if tier < 1 {
+		tier = 1
+	}
+	if tier > len(curve) {
+		tier = len(curve)
+	}
+	if curve[tier-1] > 0 {
+		return curve[tier-1]
+	}
+	return 100
+}
+
+// affixRange returns the effective [min, max] roll range at the item's tier.
+func (g *growth) affixRange(rule affixRules, tier int) (int, int) {
+	mult := g.affixMultiplier(rule, tier)
+	return roundScaled(rule.Min, mult), roundScaled(rule.Max, mult)
 }
 
 func itemLevelReq(item itemRules) int {
@@ -530,6 +608,7 @@ func validateGrowthProfile(profile *growthProfile) error {
 	}
 	for id, rule := range profile.Affixes {
 		if id != rule.ID || id == "" || rule.DisplayName == "" || !validAffixStat(rule.Stat) ||
+			!validAffixGrowth(rule.Growth) || rule.MinTier < 0 || rule.MinTier > 10 ||
 			rule.Min < 1 || rule.Max < rule.Min || rule.Max > 100 || rule.Weight < 1 || rule.Weight > 100 || len(rule.Slots) == 0 {
 			return fmt.Errorf("growth profile %s has invalid affix %s", profile.ID, id)
 		}
@@ -539,6 +618,19 @@ func validateGrowthProfile(profile *growthProfile) error {
 				return fmt.Errorf("growth profile %s affix %s has invalid slots", profile.ID, id)
 			}
 			seen[slot] = true
+		}
+	}
+	if len(profile.AffixGrowth) > 0 {
+		for _, curveName := range []string{"flat", "percent", "rate"} {
+			curve := profile.AffixGrowth[curveName]
+			if len(curve) != 10 || curve[0] != 100 {
+				return fmt.Errorf("growth profile %s has invalid affix_growth curve %s", profile.ID, curveName)
+			}
+			for index := 1; index < len(curve); index++ {
+				if curve[index] <= curve[index-1] || curve[index] > 1000 {
+					return fmt.Errorf("growth profile %s has invalid affix_growth curve %s", profile.ID, curveName)
+				}
+			}
 		}
 	}
 	counts := map[string]int{"common": 0, "rare": 1, "epic": 2}
@@ -580,6 +672,7 @@ func validateGrowthProfile(profile *growthProfile) error {
 				}
 			}
 			seenAffixes := make(map[string]bool, len(item.AffixPool))
+			eligibleStats := make(map[string]bool)
 			for _, affixID := range item.AffixPool {
 				rule, ok := profile.Affixes[affixID]
 				if !ok || seenAffixes[affixID] {
@@ -595,14 +688,51 @@ func validateGrowthProfile(profile *growthProfile) error {
 				if !allowed {
 					return fmt.Errorf("growth profile %s item %s affix %s does not allow slot %s", profile.ID, id, affixID, item.Slot)
 				}
+				if affixMinTier(rule) > itemTier(item) {
+					return fmt.Errorf("growth profile %s item %s affix %s unlocks above item tier", profile.ID, id, affixID)
+				}
+				eligibleStats[rule.Stat] = true
 				seenAffixes[affixID] = true
 			}
-			if len(item.AffixPool) > 0 && len(profile.Affixes) == 0 {
+			if len(item.AffixPool) > 0 && len( profile.Affixes) == 0 {
 				return fmt.Errorf("growth profile %s item %s has affixes without definitions", profile.ID, id)
+			}
+			if len(item.AffixPool) > 0 && len(eligibleStats) < counts[item.Rarity] {
+				return fmt.Errorf("growth profile %s item %s affix pool lacks distinct stats", profile.ID, id)
+			}
+			if len(item.FixedAffixes) > 0 || item.UniqueEffect != nil {
+				if len(item.FixedAffixes) == 0 || len(item.FixedAffixes) > 3 || len(item.AffixPool) != 0 || item.UniqueEffect == nil {
+					return fmt.Errorf("growth profile %s item %s has invalid unique definition", profile.ID, id)
+				}
+				effect := item.UniqueEffect
+				if !uniqueEffectIDs[effect.ID] || effect.DisplayName == "" || effect.Description == "" || item.SetID != "" {
+					return fmt.Errorf("growth profile %s item %s has invalid unique effect", profile.ID, id)
+				}
+				fixedSeen := make(map[string]bool, len(item.FixedAffixes))
+				fixedStats := make(map[string]bool, len(item.FixedAffixes))
+				for _, affixID := range item.FixedAffixes {
+					rule, ok := profile.Affixes[affixID]
+					if !ok || fixedSeen[affixID] || fixedStats[rule.Stat] {
+						return fmt.Errorf("growth profile %s item %s has invalid fixed affix %s", profile.ID, id, affixID)
+					}
+					allowed := false
+					for _, slot := range rule.Slots {
+						if slot == item.Slot {
+							allowed = true
+							break
+						}
+					}
+					if !allowed || affixMinTier(rule) > itemTier(item) {
+						return fmt.Errorf("growth profile %s item %s fixed affix %s is not allowed", profile.ID, id, affixID)
+					}
+					fixedSeen[affixID] = true
+					fixedStats[rule.Stat] = true
+				}
 			}
 		case kindConsumable, kindMaterial, kindSpecial:
 			if item.StackMax < 1 || item.StackMax > 999 || item.Slot != "" || item.Asset != "" ||
 				item.Starter || item.TradePeer != "" || len(item.AffixPool) != 0 || item.SetID != "" ||
+				len(item.FixedAffixes) != 0 || item.UniqueEffect != nil ||
 				item.AttackBonus != 0 || item.DefenseBonus != 0 || item.MaxHPBonus != 0 ||
 				item.Tier != 0 || item.LevelReq != 0 {
 				return fmt.Errorf("growth profile %s has invalid item %s", profile.ID, id)
@@ -759,11 +889,15 @@ func (g *growth) playerSnapshot(p *player) *playerGrowthState {
 	calculated := g.calculateStats(p)
 	stats := map[string]int{}
 	for _, key := range characterAdditiveStats {
+		if key == "xp_bonus" {
+			continue // 元属性：经验加成不进入战斗属性面板
+		}
 		if value := calculated.Values[key]; value != 0 {
 			stats[key] = value
 		}
 	}
-	stats["damage_reduction"] = int(math.Round(damageReductionPercent(calculated.Defense)))
+	stats["defense_reduction"] = calculated.Values["defense_reduction"]
+	stats["effective_hp"] = calculated.Values["effective_hp"]
 	state := &playerGrowthState{
 		Level: progress.level, XP: progress.xp, XPNext: g.xpNext(progress.level),
 		Attack: calculated.Attack, Defense: calculated.Defense, MaxHP: calculated.MaxHP, MaxMP: calculated.MaxMP,
@@ -859,8 +993,34 @@ func (g *growth) resolveEquipSlot(progress *progressState, instance string, item
 	return keys[0], true
 }
 
+// rollItemAffixes rolls random affixes for an item, or materialises the fixed
+// max-rolled affixes of 传世 (unique) equipment. A single item never repeats an
+// affix stat, and affixes unlock only once the item tier reaches min_tier.
 func (g *growth) rollItemAffixes(item itemRules) ([]ownedAffix, bool) {
-	if len(item.AffixPool) == 0 || len(g.profile.Affixes) == 0 {
+	if g == nil || g.profile == nil || len(g.profile.Affixes) == 0 {
+		return nil, false
+	}
+	tier := itemTier(item)
+	if len(item.FixedAffixes) > 0 {
+		affixes := make([]ownedAffix, 0, len(item.FixedAffixes))
+		seenStats := make(map[string]bool, len(item.FixedAffixes))
+		seenIDs := make(map[string]bool, len(item.FixedAffixes))
+		for _, id := range item.FixedAffixes {
+			rule, ok := g.profile.Affixes[id]
+			if !ok || seenIDs[id] || seenStats[rule.Stat] || affixMinTier(rule) > tier {
+				continue
+			}
+			_, max := g.affixRange(rule, tier)
+			affixes = append(affixes, ownedAffix{ID: rule.ID, Stat: rule.Stat, Value: max})
+			seenIDs[id] = true
+			seenStats[rule.Stat] = true
+		}
+		if len(affixes) == 0 {
+			return nil, false
+		}
+		return affixes, false
+	}
+	if len(item.AffixPool) == 0 {
 		return nil, false
 	}
 	count := g.affixCount(item.Rarity)
@@ -869,47 +1029,99 @@ func (g *growth) rollItemAffixes(item itemRules) ([]ownedAffix, bool) {
 	}
 	pool := make([]affixRules, 0, len(item.AffixPool))
 	for _, id := range item.AffixPool {
-		if rule, ok := g.profile.Affixes[id]; ok {
+		if rule, ok := g.profile.Affixes[id]; ok && affixMinTier(rule) <= tier {
 			pool = append(pool, rule)
 		}
 	}
 	if len(pool) == 0 {
 		return nil, false
 	}
-	if count > len(pool) {
-		count = len(pool)
-	}
 	affixes := make([]ownedAffix, 0, count)
+	usedStats := make(map[string]bool, count)
 	perfect := true
 	for len(affixes) < count {
-		total := 0
+		candidates := make([]affixRules, 0, len(pool))
 		for _, rule := range pool {
+			if !usedStats[rule.Stat] {
+				candidates = append(candidates, rule)
+			}
+		}
+		if len(candidates) == 0 {
+			break
+		}
+		total := 0
+		for _, rule := range candidates {
 			total += rule.Weight
 		}
 		pick := g.rng.Intn(total)
 		chosen := 0
-		for index, rule := range pool {
+		for index, rule := range candidates {
 			pick -= rule.Weight
 			if pick < 0 {
 				chosen = index
 				break
 			}
 		}
-		rule := pool[chosen]
-		pool = append(pool[:chosen], pool[chosen+1:]...)
-		value := rule.Min
-		if rule.Max > rule.Min {
-			value += g.rng.Intn(rule.Max - rule.Min + 1)
+		rule := candidates[chosen]
+		next := make([]affixRules, 0, len(pool)-1)
+		for _, candidate := range pool {
+			if candidate.ID != rule.ID {
+				next = append(next, candidate)
+			}
 		}
-		if value != rule.Max {
+		pool = next
+		usedStats[rule.Stat] = true
+		min, max := g.affixRange(rule, tier)
+		value := min
+		if max > min {
+			value += g.rng.Intn(max - min + 1)
+		}
+		if value != max {
 			perfect = false
 		}
 		affixes = append(affixes, ownedAffix{ID: rule.ID, Stat: rule.Stat, Value: value})
+	}
+	if len(affixes) == 0 {
+		return nil, false
 	}
 	return affixes, perfect
 }
 
 func (g *growth) validateOwnedAffixes(item itemRules, affixes []ownedAffix, perfect bool) error {
+	tier := itemTier(item)
+	if len(item.FixedAffixes) > 0 {
+		if len(affixes) != len(item.FixedAffixes) {
+			return fmt.Errorf("item %s fixed affixes are incomplete", item.ID)
+		}
+		if perfect {
+			return fmt.Errorf("item %s unique affixes cannot be perfect", item.ID)
+		}
+		seen := make(map[string]bool, len(affixes))
+		seenStats := make(map[string]bool, len(affixes))
+		for _, affix := range affixes {
+			rule, ok := g.profile.Affixes[affix.ID]
+			if !ok || seen[affix.ID] || seenStats[rule.Stat] {
+				return fmt.Errorf("item %s has an invalid affix %s", item.ID, affix.ID)
+			}
+			valid := false
+			for _, id := range item.FixedAffixes {
+				if id == affix.ID {
+					valid = true
+					break
+				}
+			}
+			if !valid || affixMinTier(rule) > tier {
+				return fmt.Errorf("item %s has an invalid affix %s", item.ID, affix.ID)
+			}
+			_, max := g.affixRange(rule, tier)
+			if rule.Stat != affix.Stat || affix.Value != max {
+				return fmt.Errorf("item %s has an out-of-range affix %s", item.ID, affix.ID)
+			}
+			seen[affix.ID] = true
+			seenStats[rule.Stat] = true
+		}
+		return nil
+	}
 	if len(affixes) == 0 {
 		if perfect {
 			return fmt.Errorf("item without affixes marked perfect")
@@ -928,13 +1140,24 @@ func (g *growth) validateOwnedAffixes(item itemRules, affixes []ownedAffix, perf
 		allowed[id] = true
 	}
 	seen := make(map[string]bool, len(affixes))
+	seenStats := make(map[string]bool, len(affixes))
 	allMax := true
 	for _, affix := range affixes {
 		if !allowed[affix.ID] || seen[affix.ID] {
 			return fmt.Errorf("item %s has an invalid affix %s", item.ID, affix.ID)
 		}
 		rule, ok := g.profile.Affixes[affix.ID]
-		if !ok || rule.Stat != affix.Stat || affix.Value < rule.Min || affix.Value > rule.Max {
+		if !ok || rule.Stat != affix.Stat {
+			return fmt.Errorf("item %s has an out-of-range affix %s", item.ID, affix.ID)
+		}
+		if seenStats[rule.Stat] {
+			return fmt.Errorf("item %s repeats affix stat %s", item.ID, rule.Stat)
+		}
+		if affixMinTier(rule) > tier {
+			return fmt.Errorf("item %s affix %s unlocks above its tier", item.ID, affix.ID)
+		}
+		min, max := g.affixRange(rule, tier)
+		if affix.Value < min || affix.Value > max {
 			return fmt.Errorf("item %s has an out-of-range affix %s", item.ID, affix.ID)
 		}
 		slotOK := false
@@ -947,10 +1170,11 @@ func (g *growth) validateOwnedAffixes(item itemRules, affixes []ownedAffix, perf
 		if !slotOK {
 			return fmt.Errorf("item %s affix %s does not allow its slot", item.ID, affix.ID)
 		}
-		if affix.Value != rule.Max {
+		if affix.Value != max {
 			allMax = false
 		}
 		seen[affix.ID] = true
+		seenStats[rule.Stat] = true
 	}
 	if perfect != allMax {
 		return fmt.Errorf("item %s perfect flag is inconsistent", item.ID)
@@ -1289,6 +1513,9 @@ func (g *growth) syncMax(p *player, f *fighter) {
 	stats := g.calculateStats(p)
 	oldMaxHP, oldMaxMP := f.maxHP, f.maxMP
 	f.maxHP, f.maxMP = stats.MaxHP, stats.MaxMP
+	if moonMax := max(1, stats.value("moonlight_max")); f.moonlight > moonMax {
+		f.moonlight = moonMax
+	}
 	if f.alive {
 		if f.maxHP != oldMaxHP {
 			f.hp = min(f.maxHP, max(1, f.hp+(f.maxHP-oldMaxHP)))

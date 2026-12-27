@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "affix.emberward",
+  "display_name": "炎抗",
+  "stat": "fire_resist",
+  "growth": "percent",
+  "min_tier": 1,
+  "min": 4,
+  "max": 8,
+  "slots": [
+    "armor",
+    "helmet",
+    "belt",
+    "boots",
+    "necklace",
+    "bracelet"
+  ],
+  "weight": 18
+}

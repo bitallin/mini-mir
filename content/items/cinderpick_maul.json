@@ -7,6 +7,16 @@
   "slot": "weapon",
   "rarity": "rare",
   "attack_bonus": 48,
+  "tier": 3,
+  "level_req": 10,
   "starter": false,
+  "affix_pool": [
+    "affix.keen",
+    "affix.butcher",
+    "affix.precise",
+    "affix.breaker",
+    "affix.ember",
+    "affix.moondraw"
+  ],
   "trade_peer": "item.emberbrand_sword"
 }

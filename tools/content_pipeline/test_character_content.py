@@ -35,11 +35,15 @@ class CharacterContentTests(unittest.TestCase):
                          json.dumps(server_again, sort_keys=True, ensure_ascii=False))
         self.assertEqual(self.client["id"], "character.core")
         self.assertEqual([group["key"] for group in self.client["groups"]],
-                         ["base", "offense", "survival", "special", "elements", "versus"])
+                         ["base", "offense", "defense", "tempo", "elements", "moonlight"])
         stats = {entry["key"]: entry for entry in self.client["stats"]}
-        self.assertEqual(len(stats), 24)
-        self.assertEqual(stats["damage_reduction"]["group"], "survival")
-        self.assertTrue(stats["damage_reduction"]["derived"])
+        self.assertEqual(len(stats), 26)
+        self.assertEqual(stats["defense_reduction"]["group"], "base")
+        self.assertTrue(stats["defense_reduction"]["derived"])
+        self.assertEqual(stats["effective_hp"]["group"], "defense")
+        self.assertTrue(stats["effective_hp"]["derived"])
+        self.assertFalse(stats["damage_reduction"].get("derived", False))
+        self.assertEqual(stats["damage_reduction"]["group"], "defense")
         for key, entry in stats.items():
             self.assertIn(entry["group"], [g["key"] for g in self.client["groups"]], key)
             self.assertIn(entry["format"], ("int", "percent", "percent1"), key)
@@ -49,8 +53,14 @@ class CharacterContentTests(unittest.TestCase):
         self.assertEqual(rules["quickbar_slots"], 4)
         self.assertEqual(rules["starting_skill"], "skill.flame_wheel")
         self.assertEqual(rules["starting_title"], "title.night_watch")
-        additive = set(stats) - {"damage_reduction"}
-        self.assertEqual(set(rules["caps"]), additive - {"max_hp", "max_mp", "attack", "defense"})
+        self.assertEqual(rules["pvp_damage_coefficient"], 60)
+        self.assertEqual(rules["base_moonlight_max"], 100)
+        self.assertEqual(rules["moonlight_cost_min"], 50)
+        self.assertEqual(rules["player_poise_max"], 100)
+        additive = set(stats) - {"defense_reduction", "effective_hp"}
+        self.assertNotIn("xp_bonus", stats)
+        self.assertEqual(set(rules["caps"]),
+                         (additive - {"max_hp", "max_mp", "attack", "defense"}) | {"xp_bonus"})
 
         self.assertEqual(set(self.client["skills"]), {
             "skill.flame_wheel", "skill.moon_cleave", "skill.iron_vow",
@@ -105,19 +115,25 @@ class CharacterContentTests(unittest.TestCase):
 
         self.assertEqual(set(self.client["buffs"]), {
             "buff.ember_afterglow", "buff.iron_vow", "buff.moon_blessing",
-            "buff.fire_blade", "buff.battle_trance",
+            "buff.fire_blade", "buff.battle_trance", "buff.moon_haste", "buff.moon_stride",
             "debuff.armor_break", "debuff.sun_scorch", "debuff.stunned", "debuff.frostbite",
         })
         self.assertEqual(self.client["buffs"]["debuff.stunned"]["control"], "stun")
         self.assertEqual(self.server["buffs"]["debuff.stunned"]["control"], "stun")
         self.assertEqual(self.client["buffs"]["buff.battle_trance"]["effects"],
-                         {"attack": 10, "attack_speed": 8, "move_speed": 4, "defense": -4, "pve_reduction": -5})
+                         {"attack": 10, "attack_speed": 8, "move_speed": 4, "defense": -4, "damage_reduction": -5})
         frostbite = self.client["buffs"]["debuff.frostbite"]
         self.assertEqual(frostbite["kind"], "debuff")
         self.assertTrue(all(value < 0 for value in frostbite["effects"].values()))
         self.assertEqual(frostbite["duration_ticks"], 100)
         self.assertEqual(self.server["buffs"]["buff.iron_vow"]["effects"],
-                         {"defense": 12, "pve_reduction": 10})
+                         {"defense": 12, "damage_reduction": 10})
+        self.assertEqual(self.client["skills"]["skill.ember_heart"]["passive_bonus"],
+                         {"max_hp": 14, "damage_reduction": 1})
+        self.assertEqual(self.client["skills"]["skill.wild_charge"]["break_value"], 40)
+        self.assertEqual(self.client["skills"]["skill.sky_cleave"]["break_value"], 30)
+        self.assertEqual(self.client["skills"]["skill.slaughter_sword"]["break_value"], 8)
+        self.assertEqual(self.server["skills"]["skill.fire_sword"]["break_value"], 25)
 
         titles = {title["id"]: title for title in self.client["titles"]}
         self.assertEqual(set(titles), {
@@ -155,7 +171,9 @@ class CharacterContentTests(unittest.TestCase):
 
         self.assertEqual(set(self.client["guilds"]), {"guild.nightwatch", "guild.emberforge"})
         self.assertEqual(self.client["guilds"]["guild.nightwatch"]["bonuses"],
-                         {"pve_reduction": 5, "frost_resist": 10, "shadow_resist": 10})
+                         {"damage_reduction": 3, "frost_resist": 10, "shadow_resist": 10, "poise": 5})
+        self.assertEqual(self.client["guilds"]["guild.emberforge"]["bonuses"],
+                         {"damage_bonus": 5, "fire_damage": 5, "fire_resist": 10})
         self.assertEqual(set(self.client["artifacts"]), {"artifact.moon_heart"})
         artifact = self.client["artifacts"]["artifact.moon_heart"]
         self.assertEqual((artifact["effect"], artifact["unlock_level"], artifact["cooldown_ticks"]),
@@ -218,8 +236,8 @@ class CharacterContentTests(unittest.TestCase):
             build_maps.load_character_content(self.schema_dir, REPO / "content/character",
                                               bad_skills, self.quests)
         bad_skills = copy.deepcopy(self.skills)
-        bad_skills["skill.ember_heart"]["passive_bonus"] = {"damage_reduction": 5}
-        with self.assertRaisesRegex(ValueError, "unknown stat damage_reduction"):
+        bad_skills["skill.ember_heart"]["passive_bonus"] = {"effective_hp": 5}
+        with self.assertRaisesRegex(ValueError, "unknown stat effective_hp"):
             build_maps.load_character_content(self.schema_dir, REPO / "content/character",
                                               bad_skills, self.quests)
         bad_skills = copy.deepcopy(self.skills)
@@ -265,7 +283,7 @@ class CharacterContentTests(unittest.TestCase):
         self.assertIn("must be in an earlier tier", load_mutated(
             lambda r: r["talents"]["nodes"][1].update({"requires": ["talent.duelist"]})))
         self.assertIn("is not one of", load_mutated(
-            lambda r: r["talents"]["nodes"][0]["bonuses"].update({"damage_reduction": 5})))
+            lambda r: r["talents"]["nodes"][0]["bonuses"].update({"defense_reduction": 5})))
         self.assertIn("debuff debuff.bad must not grant positive",
                       self._mutated_buff_error())
 

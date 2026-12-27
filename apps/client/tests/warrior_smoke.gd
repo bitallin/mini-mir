@@ -1143,10 +1143,10 @@ func _check_stats_consistent(label: String) -> bool:
 		_fail("%s: breakdown missing" % label)
 		return false
 	var breakdown: Dictionary = breakdown_raw
-	var keys := ["attack", "max_hp", "max_mp", "defense", "crit_damage", "mana_regen", "pve_reduction",
-		"pve_damage", "frost_resist", "shadow_resist", "fire_resist", "fire_damage", "frost_damage",
-		"shadow_damage", "skill_damage", "life_steal", "move_speed", "attack_speed",
-		"cooldown_reduction", "xp_bonus", "pvp_damage", "pvp_reduction", "crit_rate"]
+	var keys := ["attack", "max_hp", "max_mp", "defense", "crit_damage", "mana_regen", "damage_reduction",
+		"damage_bonus", "break_power", "poise", "frost_resist", "shadow_resist", "fire_resist", "fire_damage",
+		"frost_damage", "shadow_damage", "life_steal", "move_speed", "attack_speed",
+		"cooldown_reduction", "crit_rate", "moonlight_max", "moonlight_gain", "moonlight_power"]
 	for key in keys:
 		var sources: Variant = breakdown.get(key, {})
 		if not sources is Dictionary:
@@ -1155,15 +1155,15 @@ func _check_stats_consistent(label: String) -> bool:
 		for source_key: Variant in (sources as Dictionary).keys():
 			total += int((sources as Dictionary)[source_key])
 		if total != int(stats.get(key, 0)):
-			# Negative totals clamp at zero for most stats (e.g. 战意 pve_reduction -5 with no bonus).
+			# Negative totals clamp at zero for most stats (e.g. 战意 damage_reduction -5 with no bonus).
 			if total < 0 and int(stats.get(key, 0)) == 0:
 				continue
 			_fail("%s: breakdown %s total=%d but stats=%d (%s)" % [label, key, total, int(stats.get(key, 0)), str(sources)])
 			return false
 	var defense := int(stats.get("defense", 0))
-	var expected_reduction := int(round(100.0 * float(defense) / float(100 + defense)))
-	if int(stats.get("damage_reduction", 0)) != expected_reduction:
-		_fail("%s: damage_reduction=%d expected %d" % [label, int(stats.get("damage_reduction", 0)), expected_reduction])
+	var expected_reduction := int(round(100.0 * float(defense) / float(100 + maxi(0, defense))))
+	if int(stats.get("defense_reduction", 0)) != expected_reduction:
+		_fail("%s: defense_reduction=%d expected %d" % [label, int(stats.get("defense_reduction", 0)), expected_reduction])
 		return false
 	return true
 

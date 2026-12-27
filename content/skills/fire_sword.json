@@ -37,5 +37,6 @@
   "imbue_bonus_per_level": 15,
   "imbue_radius_m": 1.8,
   "imbue_splash_percent": 60,
-  "self_buff": "buff.fire_blade"
+  "self_buff": "buff.fire_blade",
+  "break_value": 25
 }

@@ -93,6 +93,7 @@ type monsterRules struct {
 	Timings     monsterTimings `json:"timings"`
 	Boss        *bossRules     `json:"boss,omitempty"`
 	OnHitBuff   string         `json:"on_hit_buff,omitempty"`
+	PoiseMax    int            `json:"poise_max,omitempty"`
 }
 
 type spawnDef struct {
@@ -147,6 +148,11 @@ type combatPlayerState struct {
 	Duel        string             `json:"duel,omitempty"`
 	Nav         *navView           `json:"nav,omitempty"`
 	TravelCD    int                `json:"travel_cd,omitempty"`
+	Moonlight    int               `json:"moonlight,omitempty"`
+	MoonlightMax int               `json:"moonlight_max,omitempty"`
+	Poise        int               `json:"poise,omitempty"`
+	PoiseMax     int               `json:"poise_max,omitempty"`
+	BreakStun    int               `json:"break_stun,omitempty"`
 	Growth      *playerGrowthState `json:"-"`
 	Brief       *playerGrowthBrief `json:"-"`
 }
@@ -175,6 +181,11 @@ type combatPlayerWire struct {
 	Duel        string          `json:"duel,omitempty"`
 	Nav         *navView        `json:"nav,omitempty"`
 	TravelCD    int             `json:"travel_cd,omitempty"`
+	Moonlight    int            `json:"moonlight,omitempty"`
+	MoonlightMax int            `json:"moonlight_max,omitempty"`
+	Poise        int            `json:"poise,omitempty"`
+	PoiseMax     int            `json:"poise_max,omitempty"`
+	BreakStun    int            `json:"break_stun,omitempty"`
 	Growth      json.RawMessage `json:"growth,omitempty"`
 }
 
@@ -187,6 +198,8 @@ func (s combatPlayerState) MarshalJSON() ([]byte, error) {
 		AimX: s.AimX, AimZ: s.AimZ, Respawn: s.Respawn,
 		Skill: s.Skill, SkillCD: s.SkillCD, SkillCDs: s.SkillCDs, Buffs: s.Buffs, ArtifactCD: s.ArtifactCD,
 		Auto: s.Auto, Quest: s.Quest, Duel: s.Duel, Nav: s.Nav, TravelCD: s.TravelCD,
+		Moonlight: s.Moonlight, MoonlightMax: s.MoonlightMax, Poise: s.Poise, PoiseMax: s.PoiseMax,
+		BreakStun: s.BreakStun,
 	}
 	switch {
 	case s.Growth != nil:
@@ -216,6 +229,8 @@ func (s *combatPlayerState) UnmarshalJSON(data []byte) error {
 	s.Skill, s.SkillCD, s.SkillCDs, s.Buffs, s.ArtifactCD = wire.Skill, wire.SkillCD, wire.SkillCDs, wire.Buffs, wire.ArtifactCD
 	s.Auto, s.Quest, s.Duel = wire.Auto, wire.Quest, wire.Duel
 	s.Nav, s.TravelCD = wire.Nav, wire.TravelCD
+	s.Moonlight, s.MoonlightMax, s.Poise, s.PoiseMax, s.BreakStun =
+		wire.Moonlight, wire.MoonlightMax, wire.Poise, wire.PoiseMax, wire.BreakStun
 	s.Growth, s.Brief = nil, nil
 	raw := bytes.TrimSpace(wire.Growth)
 	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
@@ -240,15 +255,20 @@ func (s *combatPlayerState) UnmarshalJSON(data []byte) error {
 // playerCombatState is the durable part of a fighter; transient swing and
 // input state is never checkpointed.
 type playerCombatState struct {
-	HP         int            `json:"hp"`
-	MP         *int           `json:"mp,omitempty"`
-	Alive      bool           `json:"alive"`
-	Respawn    int            `json:"respawn,omitempty"`
-	Target     string         `json:"target,omitempty"`
-	Buffs      map[string]int `json:"buffs,omitempty"`
-	SkillCDs   map[string]int `json:"skill_cds,omitempty"`
-	ArtifactCD int            `json:"artifact_cd,omitempty"`
-	PKDecay    int            `json:"pk_decay,omitempty"`
+	HP             int            `json:"hp"`
+	MP             *int           `json:"mp,omitempty"`
+	Alive          bool           `json:"alive"`
+	Respawn        int            `json:"respawn,omitempty"`
+	Target         string         `json:"target,omitempty"`
+	Buffs          map[string]int `json:"buffs,omitempty"`
+	SkillCDs       map[string]int `json:"skill_cds,omitempty"`
+	ArtifactCD     int            `json:"artifact_cd,omitempty"`
+	PKDecay        int            `json:"pk_decay,omitempty"`
+	Moonlight      *int           `json:"moonlight,omitempty"`
+	MoonlightIdle  int            `json:"moonlight_idle,omitempty"`
+	Poise          int            `json:"poise,omitempty"`
+	PoiseImmune    int            `json:"poise_immune,omitempty"`
+	PoiseDecayIdle int            `json:"poise_decay_idle,omitempty"`
 }
 
 // mapCombatState is the durable shared monster state for one map instance.
@@ -274,6 +294,10 @@ type monsterState struct {
 	Shape        string  `json:"shape,omitempty"`
 	RadiusM      float64 `json:"radius_m,omitempty"`
 	AttackCount  int     `json:"attack_count,omitempty"`
+	Poise        int     `json:"poise,omitempty"`
+	PoiseMax     int     `json:"poise_max,omitempty"`
+	PoiseDecay   int     `json:"poise_decay,omitempty"`
+	Broken       int     `json:"broken,omitempty"`
 }
 
 type combatEvent struct {
@@ -345,6 +369,12 @@ type fighter struct {
 	procMisses     map[string]int
 	artifactCD     int
 	pkDecay        int
+	moonlight      int
+	moonlightIdle  int
+	poise          int
+	poiseIdle      int
+	poiseImmune    int
+	breakStun      int
 	selectedTarget string
 	respawn        int
 	aimX, aimZ     float64
@@ -389,6 +419,9 @@ type combatMonster struct {
 	windupNova   bool
 	attackCount  int
 	buffs        map[string]int
+	poise        int
+	poiseDecay   int
+	broken       int
 }
 
 type combat struct {
@@ -762,6 +795,12 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 			return
 		}
 		c.startPlayerSkill(w, p, f, input.SkillID)
+	case "moonlight":
+		if !f.alive {
+			c.emitDenied(p, "dead")
+			return
+		}
+		c.startMoonlightBurst(w, p, f)
 	case "interact":
 		if !f.alive {
 			c.emitDenied(p, "dead")
@@ -1026,6 +1065,9 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 		}
 		if f.alive {
 			c.tickBuffs(w, p, f)
+			if c.characterActive() {
+				c.tickPlayerBreakAndMoonlight(w, p, f)
+			}
 			if c.characterActive() && w.growth != nil {
 				progress := w.growth.ensureProgress(p)
 				if progress.pkValue > 0 {
@@ -1132,6 +1174,9 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 			c.startPlayerSkill(w, p, f, queued)
 		}
 		if p.autoHunt {
+			if c.characterActive() && f.moonlight >= 80 && !c.nav.inSafeZone(p.X, p.Z) {
+				c.startMoonlightBurst(w, p, f)
+			}
 			if f.swing != 0 {
 				continue
 			}
@@ -1505,6 +1550,12 @@ func (c *combat) resolvePlayerSwing(w *instance, p *player, f *fighter) {
 			X: opponent.X, Z: opponent.Z,
 		})
 		c.hurtPlayer(w, opponent, final, p.ID)
+		if c.characterActive() {
+			c.gainMoonlight(w, p, f, c.moonlightHitGain(""))
+			if opponent.fighter != nil && opponent.fighter.alive {
+				c.applyBreakToPlayer(w, p, opponent, c.breakForSkill(""), p.ID)
+			}
+		}
 		c.triggerBasicHitEffects(w, p, f, nil, opponent)
 		return
 	}
@@ -1560,8 +1611,16 @@ func (c *combat) applyMonsterDamageEvent(w *instance, p *player, f *fighter, m *
 			element = skill.Element
 		}
 	}
+	if m.broken > 0 && c.characterActive() {
+		if vuln := c.character.Rules.BreakVulnerabilityPct; vuln > 0 {
+			damage = max(1, int(math.Round(float64(damage)*(1.0+float64(vuln)/100.0))))
+		}
+	}
 	if multiplier := c.monsterVulnerability(m, element); multiplier != 1.0 {
 		damage = max(1, int(math.Round(float64(damage)*multiplier)))
+	}
+	if c.characterActive() && m.broken > 0 && c.hasUniqueEffect(p, uniqueFrostVow) {
+		damage = max(1, int(math.Round(float64(damage)*1.12)))
 	}
 	before := m.hp
 	m.hp = max(0, m.hp-damage)
@@ -1580,36 +1639,57 @@ func (c *combat) applyMonsterDamageEvent(w *instance, p *player, f *fighter, m *
 		X: m.x, Z: m.z,
 	})
 	c.applyLifeSteal(w, p, f, damage)
+	if c.characterActive() && f != nil && f.alive {
+		base := c.moonlightHitGain(skillID)
+		if params, ok := c.setEffectParams(p, setEffectEmberEcho); ok && c.monsterHasDebuff(m) {
+			base = max(1, int(math.Round(float64(base)*float64(100+params["moonlight_gain_percent"])/100.0)))
+		}
+		c.gainMoonlight(w, p, f, base)
+	}
 	if rules.Boss != nil && m.hp > 0 && before*100 > rules.Stats.MaxHP*rules.Boss.EnrageHPPercent &&
 		m.hp*100 <= rules.Stats.MaxHP*rules.Boss.EnrageHPPercent {
 		c.emit(eventEnrage, m.id, "", 0, m.x, m.z, 0, 0)
 	}
 	if m.hp == 0 {
-		m.state = combatStateDead
-		m.warning, m.recover, m.target = 0, 0, ""
-		m.buffs = nil
-		m.respawn = rules.Timings.RespawnTicks
-		if f != nil && f.selectedTarget == m.id {
-			c.setSelectedTarget(f, "")
-		}
-		c.emit(eventDeath, m.id, p.ID, 0, m.x, m.z, 0, 0)
-		if c.growth != nil {
-			if rules.Boss != nil {
-				c.growth.rewardBossKill(w, p, m, rules.Boss)
-			} else {
-				c.growth.rewardKill(w, p, m)
-			}
-		}
-		if w.quests != nil {
-			w.quests.onKill(w, p, m.template)
-		}
+		c.monsterKilled(w, p, f, m, rules)
 		return true
+	}
+	if c.characterActive() && f != nil && f.alive {
+		c.addMonsterBreak(w, p, f, m, c.breakForSkill(skillID))
 	}
 	if m.state == combatStateIdle || m.state == combatStateReturn {
 		m.state = combatStateChase
 		m.target = p.ID
 	}
 	return false
+}
+
+// monsterKilled runs the shared death bookkeeping for every monster damage
+// source (regular hits, procs, imbues and 月辉解放).
+func (c *combat) monsterKilled(w *instance, p *player, f *fighter, m *combatMonster, rules monsterRules) {
+	m.state = combatStateDead
+	m.warning, m.warningTotal, m.recover, m.target = 0, 0, 0, ""
+	m.windupShape, m.windupRadius, m.windupNova = "", 0, false
+	m.buffs = nil
+	m.poise, m.poiseDecay, m.broken = 0, 0, 0
+	m.respawn = rules.Timings.RespawnTicks
+	if f != nil && f.selectedTarget == m.id {
+		c.setSelectedTarget(f, "")
+	}
+	c.emit(eventDeath, m.id, p.ID, 0, m.x, m.z, 0, 0)
+	if c.characterActive() && p != nil && f != nil && f.alive {
+		c.gainMoonlight(w, p, f, c.character.Rules.MoonlightGainKill)
+	}
+	if c.growth != nil {
+		if rules.Boss != nil {
+			c.growth.rewardBossKill(w, p, m, rules.Boss)
+		} else {
+			c.growth.rewardKill(w, p, m)
+		}
+	}
+	if w.quests != nil {
+		w.quests.onKill(w, p, m.template)
+	}
 }
 
 func (c *combat) hurtPlayer(w *instance, target *player, amount int, source string) {
@@ -1621,12 +1701,10 @@ func (c *combat) hurtPlayerPen(w *instance, target *player, amount int, source s
 	if f == nil || !f.alive || amount <= 0 {
 		return
 	}
-	c.noteCombat(target)
 	sourcePlayer := false
 	sourceElement := ""
-	var killer *player
 	if w != nil {
-		if killer = w.playerByID(source); killer != nil {
+		if killer := w.playerByID(source); killer != nil {
 			sourcePlayer = true
 		}
 	}
@@ -1638,6 +1716,49 @@ func (c *combat) hurtPlayerPen(w *instance, target *player, amount int, source s
 	amount = c.mitigateIncomingPen(target, amount, sourcePlayer, sourceElement, armorPenPercent)
 	if amount <= 0 {
 		amount = 1
+	}
+	c.applyPlayerDamage(w, target, amount, source)
+	if !sourcePlayer && f.alive && f.hp > 0 && c.characterActive() {
+		base := int(math.Round(float64(amount) / float64(max(1, f.maxHP)) * 100.0))
+		if base > 0 {
+			c.applyBreakToPlayer(w, nil, target, base, source)
+		}
+	}
+}
+
+// hurtPlayerMoonlight applies already-mitigated 月辉解放 damage to a player.
+func (c *combat) hurtPlayerMoonlight(w *instance, target *player, amount int, source string) {
+	f := target.fighter
+	if f == nil || !f.alive || amount <= 0 {
+		return
+	}
+	c.applyPlayerDamage(w, target, amount, source)
+}
+
+// applyPlayerDamage deducts final damage, runs the artifact lethal guard and
+// the death/PK bookkeeping shared by every player damage source.
+func (c *combat) applyPlayerDamage(w *instance, target *player, amount int, source string) {
+	f := target.fighter
+	if f == nil || !f.alive || amount <= 0 {
+		return
+	}
+	c.noteCombat(target)
+	f.moonlightIdle = 0
+	sourcePlayer := false
+	var killer *player
+	if w != nil {
+		if killer = w.playerByID(source); killer != nil {
+			sourcePlayer = true
+		}
+	}
+	if c.characterActive() {
+		if killer != nil && killer != target && c.hasUniqueEffect(killer, uniqueFrostVow) &&
+			(f.breakStun > 0 || c.isStunned(f)) {
+			amount = max(1, int(math.Round(float64(amount)*1.12)))
+		}
+		if f.maxHP > 0 && f.hp*100 < f.maxHP*30 && c.hasUniqueEffect(target, uniqueVigilSeal) {
+			amount = max(1, int(math.Round(float64(amount)*0.88)))
+		}
 	}
 	if c.characterActive() && w != nil && w.growth != nil {
 		progress := w.growth.ensureProgress(target)
@@ -1667,6 +1788,8 @@ func (c *combat) hurtPlayerPen(w *instance, target *player, amount int, source s
 	f.swing, f.swingTotal, f.swingImpact, f.swingTarget, f.swingSkill = 0, 0, 0, "", ""
 	f.swingHit, f.bufferedSkill = false, ""
 	f.dashTicks = 0
+	f.moonlight, f.moonlightIdle = 0, 0
+	f.poise, f.poiseIdle, f.poiseImmune, f.breakStun = 0, 0, 0, 0
 	c.setSelectedTarget(f, "")
 	f.attackHeld, f.attackPending = false, false
 	f.respawn = c.rules.RespawnTicks
@@ -1677,6 +1800,9 @@ func (c *combat) hurtPlayerPen(w *instance, target *player, amount int, source s
 		c.clearBuffs(target, target.ID, "cleared")
 	}
 	if c.characterActive() && w.growth != nil && sourcePlayer && killer != nil && killer != target {
+		if killer.fighter != nil && killer.fighter.alive {
+			c.gainMoonlight(w, killer, killer.fighter, c.character.Rules.MoonlightGainKill)
+		}
 		inDuel := w.duels != nil && (w.duels.inDuel(target.ID) || w.duels.inDuel(killer.ID))
 		if !inDuel && !c.nav.inSafeZone(target.X, target.Z) {
 			victimProgress := w.growth.ensureProgress(target)
@@ -1711,6 +1837,8 @@ func (c *combat) respawnPlayer(p *player, f *fighter) {
 	f.skillCDs = make(map[string]int)
 	f.buffs = make(map[string]int)
 	f.procMisses = nil
+	f.moonlight, f.moonlightIdle = 0, 0
+	f.poise, f.poiseIdle, f.poiseImmune, f.breakStun = 0, 0, 0, 0
 	c.setSelectedTarget(f, "")
 	f.attackHeld, f.attackPending = false, false
 	f.lastX, f.lastZ = 1, 0
@@ -1826,10 +1954,28 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 					m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 					m.damageBy = nil
 					m.buffs = nil
+					m.poise, m.poiseDecay, m.broken = 0, 0, 0
 					c.emit(eventRespawn, m.id, "", 0, m.x, m.z, 0, 0)
 				}
 			}
 			continue
+		}
+		if m.broken > 0 {
+			m.broken--
+			if m.broken == 0 {
+				c.emitEvent(combatEvent{Kind: eventBreak, Target: m.id, Reason: "recovered", X: m.x, Z: m.z})
+			}
+			continue
+		}
+		if m.poise > 0 && c.characterActive() {
+			if m.poiseDecay > 0 {
+				m.poiseDecay--
+			} else if step := max(1, c.character.Rules.BreakDecayStepTicks); c.tick%uint64(step) == 0 {
+				m.poise = max(0, m.poise-c.character.Rules.BreakDecayAmount)
+				if m.poise == 0 {
+					m.poiseDecay = 0
+				}
+			}
 		}
 		for id, remaining := range m.buffs {
 			if remaining <= 1 {
@@ -1996,6 +2142,9 @@ func (c *combat) resolveMonsterImpact(w *instance, m *combatMonster, rules monst
 	}
 	if lockTarget != nil && !hit[lockTarget.ID] && lockTarget.fighter.alive && !c.nav.inSafeZone(lockTarget.X, lockTarget.Z) {
 		c.emit(eventDodge, m.id, lockTarget.ID, 0, lockTarget.X, lockTarget.Z, m.aimX, m.aimZ)
+		if c.characterActive() && lockTarget.fighter != nil {
+			c.gainMoonlight(w, lockTarget, lockTarget.fighter, c.character.Rules.MoonlightGainDodge)
+		}
 	}
 }
 
@@ -2040,6 +2189,13 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 				ID: p.ID, HP: pf.hp, MaxHP: pf.maxHP, MP: pf.mp, MaxMP: pf.maxMP, Alive: pf.alive,
 				Target: pf.selectedTarget, Swing: pf.swing, AimX: pf.aimX, AimZ: pf.aimZ,
 				Respawn: pf.respawn, Skill: pf.swingSkill,
+			}
+			if p.ID == viewer.ID && c.characterActive() && c.growth != nil {
+				state.Moonlight = pf.moonlight
+				state.MoonlightMax = c.growth.calculateStats(p).value("moonlight_max")
+				state.Poise = pf.poise
+				state.PoiseMax = c.character.Rules.PlayerPoiseMax
+				state.BreakStun = pf.breakStun
 			}
 			if pf.swing > 0 {
 				state.SwingTotal = pf.swingTotal
@@ -2105,6 +2261,10 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 			ID: m.id, Template: m.template, X: m.x, Z: m.z, HP: m.hp,
 			MaxHP: c.profile.Monsters[m.template].Stats.MaxHP, State: m.state,
 			Warning: m.warning, AimX: m.aimX, AimZ: m.aimZ, Target: m.target, Respawn: m.respawn,
+			Poise: m.poise, Broken: m.broken,
+		}
+		if c.characterActive() {
+			state.PoiseMax = c.monsterPoiseMax(m)
 		}
 		if m.state == combatStateWindup {
 			state.WarningTotal = m.warningTotal
@@ -2191,9 +2351,12 @@ func (c *combat) primarySkillID(p *player) string {
 func (c *combat) exportPlayerCombat(p *player) *playerCombatState {
 	f := c.ensureFighter(p)
 	mp := f.mp
+	moon := f.moonlight
 	state := &playerCombatState{
 		HP: f.hp, MP: &mp, Alive: f.alive, Respawn: f.respawn, Target: f.selectedTarget,
 		ArtifactCD: f.artifactCD, PKDecay: f.pkDecay,
+		Moonlight: &moon, MoonlightIdle: f.moonlightIdle,
+		Poise: f.poise, PoiseImmune: f.poiseImmune, PoiseDecayIdle: f.poiseIdle,
 	}
 	if len(f.buffs) > 0 {
 		state.Buffs = copyIntMap(f.buffs)
@@ -2213,6 +2376,8 @@ func (c *combat) restorePlayerCombat(p *player, saved *playerCombatState) {
 	f.buffs = make(map[string]int)
 	f.procMisses = nil
 	f.artifactCD, f.pkDecay = 0, 0
+	f.moonlight, f.moonlightIdle = 0, 0
+	f.poise, f.poiseIdle, f.poiseImmune, f.breakStun = 0, 0, 0, 0
 	f.attackHeld, f.attackPending, f.denyTicks = false, false, 0
 	f.actionSeq, f.ackActionSeq, f.aimX, f.aimZ = 0, 0, 0, 0
 	f.lastX, f.lastZ = 1, 0
@@ -2253,6 +2418,16 @@ func (c *combat) restorePlayerCombat(p *player, saved *playerCombatState) {
 	} else {
 		f.mp = f.maxMP
 	}
+	if c.characterActive() {
+		moonMax := max(1, c.growth.calculateStats(p).value("moonlight_max"))
+		if saved.Moonlight != nil {
+			f.moonlight = min(max(*saved.Moonlight, 0), moonMax)
+		}
+		f.moonlightIdle = min(max(saved.MoonlightIdle, 0), max(c.character.Rules.MoonlightDecayDelay, 0))
+		f.poise = min(max(saved.Poise, 0), max(c.character.Rules.PlayerPoiseMax-1, 0))
+		f.poiseIdle = min(max(saved.PoiseDecayIdle, 0), max(c.character.Rules.BreakDecayDelayTicks, 0))
+		f.poiseImmune = min(max(saved.PoiseImmune, 0), max(c.character.Rules.PlayerBreakImmunity, 0))
+	}
 	if saved.Alive && saved.HP > 0 {
 		f.alive = true
 		f.hp = min(max(saved.HP, 1), f.maxHP)
@@ -2281,6 +2456,7 @@ func (c *combat) exportMapCombat() *mapCombatState {
 			State: m.state, Warning: m.warning, WarningTotal: m.warningTotal, Recover: m.recover,
 			AimX: m.aimX, AimZ: m.aimZ, Target: m.target, Respawn: m.respawn,
 			Shape: m.windupShape, RadiusM: m.windupRadius, AttackCount: m.attackCount,
+			Poise: m.poise, PoiseMax: c.monsterPoiseMax(m), PoiseDecay: m.poiseDecay, Broken: m.broken,
 		})
 	}
 	return saved
@@ -2325,6 +2501,14 @@ func (c *combat) restoreMapCombat(saved *mapCombatState) {
 		m.warning, m.warningTotal, m.recover, m.respawn = 0, 0, 0, 0
 		m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 		m.attackCount = max(state.AttackCount, 0)
+		m.poise = 0
+		m.poiseDecay = 0
+		m.broken = 0
+		if c.characterActive() {
+			m.poise = min(max(state.Poise, 0), c.monsterPoiseMax(m))
+			m.poiseDecay = min(max(state.PoiseDecay, 0), c.character.Rules.BreakDecayDelayTicks)
+			m.broken = min(max(state.Broken, 0), max(c.character.Rules.MonsterStaggerTicks, c.character.Rules.BossStaggerTicks))
+		}
 		m.aimX, m.aimZ = state.AimX, state.AimZ
 		if math.Hypot(m.aimX, m.aimZ) < 1e-6 {
 			m.aimX, m.aimZ = 1, 0
@@ -2336,6 +2520,12 @@ func (c *combat) restoreMapCombat(saved *mapCombatState) {
 		if hp == 0 {
 			m.state = combatStateDead
 			m.respawn = min(max(state.Respawn, 1), rules.Timings.RespawnTicks)
+			m.target = ""
+			m.poise, m.poiseDecay, m.broken = 0, 0, 0
+			continue
+		}
+		if m.broken > 0 {
+			m.state = combatStateIdle
 			m.target = ""
 			continue
 		}

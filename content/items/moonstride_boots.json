@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "item.moonstride_boots",
+  "display_name": "逐月履",
+  "kind": "equipment",
+  "asset": "asset.gear_moon_boots",
+  "slot": "boots",
+  "rarity": "epic",
+  "attack_bonus": 0,
+  "defense_bonus": 10,
+  "max_hp_bonus": 18,
+  "tier": 3,
+  "level_req": 12,
+  "starter": false,
+  "fixed_affixes": [
+    "affix.lightfoot",
+    "affix.stalwart"
+  ],
+  "unique_effect": {
+    "id": "effect.moon_stride",
+    "display_name": "逐月",
+    "description": "月辉解放后 3 秒内移动速度 +25%。"
+  }
+}

@@ -1,6 +1,6 @@
 # 角色面板与角色系统设计（装备 · 状态 · 属性 · 技能 · 成长）
 
-**Status:** implemented（工程完成，产品负责人验收待确认） · **Updated:** 2026-12-23
+**Status:** implemented（工程完成，产品负责人验收待确认） · **Updated:** 2026-12-28
 [GDD](../../GAME_DESIGN.md) · [UI 规范](../../UI_UX_DESIGN.md) · [装备设计](../equipment/design.md) · [背包设计](../inventory/design.md) · [ADR-015](../../../decisions/README.md)
 
 ## 1. 目标与边界
@@ -10,7 +10,7 @@
 1. **角色入口**：底部切换基础、特殊、外观、属性。状态、技能与成长从「菜单」进入。
 2. **装备**：基础页只展示实时 3D 角色和左右各 6 个装备位，第 12 位为玉佩。特殊页设异戒 2、神兵传承 1、神器 1、世界印章 1、魂骨 6、命兽 3、文明遗器 3、古代铭文 4（两两分组）。神器沿用独立成长数据。
 3. **状态（Status）**：角色基础信息（角色名、等级、经验、生命、魔法）、当前称号、行会（盟约）及福利、位置与 PK 状态（和平/纷争、PK 值、安全区/野外/决斗/阵亡）、增益与减益效果列表（名称、类别、剩余时间、效果说明）。
-4. **属性（Stats）**：按 `基础 / 攻击 / 生存 / 特殊 / 元素 / 对抗(PvE·PvP)` 六组展示全部属性有效值；选中任一属性查看来源明细（基础/等级/装备/强化/词缀/套装/被动/天赋/增益/行会）与公式/实际生效说明。
+4. **属性（Stats）**：按 `根基 / 攻伐 / 守御 / 流转 / 元素 / 月辉` 六组展示全部属性有效值（含只读派生：防御减伤、有效生命）；选中任一属性查看来源明细（基础/等级/装备/强化/词缀/套装/被动/天赋/增益/行会）与公式/实际生效说明。
 5. **技能（Skills）**：主动与被动技能列表、技能等级、学习与升级（技能点 + 金币）、效果/冷却/魔法消耗/元素与范围；4 格快捷技能栏配置与服务端权威校验；HUD 四技能弧直接渲染快捷栏并实时显示冷却/魔法是否足够。
 6. **成长（Growth，扩展体系入口）**：二级页签 `天赋 / 称号 / 时装 / 神器`。区分“装备=数值+外显主体”“时装=只改变外显的幻化层”“独立养成=天赋（构筑）、称号（表达）、神器（改变规则）”，为后续特殊装备/宝石等扩展保留稳定边界。
 7. **统一属性来源**：服务端 `character.go` 作为唯一属性聚合与结算入口，输出 `attack/defense/max_hp/max_mp/stats/breakdown`，战斗、面板、HUD、对比与测试共用同一结果，禁止客户端自行推算权威数值。
@@ -107,11 +107,11 @@
 
 ### 4.4 属性（Stats）
 
-- **左栏 196×456**：属性分组纵向列表（`基础 / 攻击 / 生存 / 特殊 / 元素 / 对抗`），每组显示名称、属性项数量与已有非零来源的概要；选中组以金边高亮。
+- **左栏 196×456**：属性分组纵向列表（`根基 / 攻伐 / 守御 / 流转 / 元素 / 月辉`），每组显示名称、属性项数量与已有非零来源的概要；选中组以金边高亮。
 - **右栏 704×456** 分上下两区：
   - 上区（280 高）为当前组属性卡两列排布（每行高 52）：左侧属性名 + 格式标签（数值/百分比），右侧有效值（大号纸白，非零属性金/品质色提示），下方一行来源摘要（如 `装备 +12 · 天赋 +4 · 增益 +6`）；选中行纸白描边+脉冲。
   - 下区（164 高）为选中属性详情：名称、有效值、说明文字、来源明细表（按 基础/等级/装备/词缀/强化/套装/被动/天赋/增益/行会 列出非零项与数值，正绿负红），以及实际生效说明（由内容目录 `effective_hint` 给出，如防御减伤公式、攻速折算挥击 Tick、冷却缩减后的实际冷却、魔法回复每秒点数、上限截断说明）。
-- 属性值全部来自服务端 `growth.attack/defense/max_hp/max_mp/stats/breakdown`；`damage_reduction` 由服务端同一公式 `100×防御/(100+防御)` 计算后下发或由客户端按相同公式显示一位小数（与受击公式一致）。
+- 属性值全部来自服务端 `growth.attack/defense/max_hp/max_mp/stats/breakdown`；派生项 `defense_reduction`（`100×防御/(100+防御)`，1 位小数）与 `effective_hp`（`max_hp/((1-防御减伤)×(1-免伤))`）由服务端计算并随 `stats` 下发，客户端仅在缺省快照时按同公式兜底显示。
 
 ### 4.5 技能（Skills）
 
@@ -160,34 +160,39 @@
 
 ### 5.1 属性目录与分组（`content/character/core.json`）
 
-属性目录由内容驱动（客户端展示标签/分组/格式/说明/生效提示；服务端承载数值公式与上限）。
+六组：`根基 / 攻伐 / 守御 / 流转 / 元素 / 月辉`。24 条可加属性 + 2 条只读派生（`defense_reduction` 防御减伤、`effective_hp` 有效生命）；`xp_bonus` 为元属性，保留在服务端可加集合与上限表但不进入战斗属性目录与快照 `stats`。
 
-| 组 | 键 | 中文 | 格式 | 默认/来源 | 真实生效 |
-| --- | --- | --- | --- | --- | --- |
-| 基础 | `max_hp` | 生命上限 | 数值 | 等级+装备+词缀+强化+套装+天赋+被动+增益+行会 | 玩家最大生命与当前生命调整 |
-| 基础 | `max_mp` | 魔法上限 | 数值 | 规则基础值 + 等级×成长 + 来源 | 玩家最大魔法与当前魔法调整 |
-| 基础 | `attack` | 攻击力 | 数值 | 同上 | 普攻/技能基础伤害（含普攻挥击与战技倍率） |
-| 基础 | `defense` | 防御力 | 数值 | 同上 | 受击减伤 `100/(100+防御)`（最低 1） |
-| 攻击 | `crit_rate` | 暴击率 | 百分比 | 天赋/被动/增益（上限 100） | 对怪物/PVP 命中按概率暴击（服务端唯一 RNG） |
-| 攻击 | `crit_damage` | 暴击伤害 | 百分比 | 基础 150% + 来源 | 暴击时伤害 × `crit_damage/100` |
-| 攻击 | `attack_speed` | 攻击速度 | 百分比 | 天赋/被动/增益（上限 100） | 普攻挥击 Tick = `max(6, round(基础挥击 × 100/(100+攻速)))` |
-| 攻击 | `skill_damage` | 战技增伤 | 百分比 | 天赋/增益 | 主动伤害技能最终伤害 ×`(1+skill_damage/100)` |
-| 生存 | `life_steal` | 生命偷取 | 百分比 | 天赋 | 对怪物造成伤害后回复 `floor(伤害×life_steal/100)` 生命 |
-| 生存 | `damage_reduction` | 防御减伤 | 百分比(1位小数) | 派生：`100×防御/(100+防御)` | 与受击公式一致（只读派生属性） |
-| 生存 | `move_speed` | 移动速度 | 百分比 | 天赋/减益（上限 50，下限 -50） | 玩家移动步长 ×`(1+move_speed/100)` |
-| 生存 | `mana_regen` | 魔法回复 | 数值/秒 | 基础 2 + 天赋/增益 | 每 20 Tick 累积回复；满蓝不再增加 |
-| 特殊 | `cooldown_reduction` | 冷却缩减 | 百分比 | 天赋（上限 60） | 有效冷却 Tick = `max(10, round(基础冷却×(100-冷却缩减)/100))` |
-| 特殊 | `xp_bonus` | 经验加成 | 百分比 | 天赋/增益（上限 100） | 击杀与任务经验 `amount += floor(amount×xp_bonus/100)` |
-| 元素 | `fire_damage` | 火焰伤害 | 百分比 | 天赋/增益/行会 | 火焰技能伤害 ×`(1+fire_damage/100)` |
-| 元素 | `frost_damage` | 冰霜伤害 | 百分比 | 天赋/增益 | 冰霜技能伤害加成（为后续冰霜技能预留并已接入结算） |
-| 元素 | `shadow_damage` | 暗影伤害 | 百分比 | 天赋/增益 | 暗影技能伤害 ×`(1+shadow_damage/100)` |
-| 元素 | `fire_resist` | 火焰抗性 | 百分比 | 行会（上限 75） | 受到火焰怪物伤害 ×`(1-火抗/100)` |
-| 元素 | `frost_resist` | 冰霜抗性 | 百分比 | 行会（上限 75） | 受到冰霜怪物伤害 ×`(1-霜抗/100)` |
-| 元素 | `shadow_resist` | 暗影抗性 | 百分比 | 行会（上限 75） | 受到暗影怪物伤害 ×`(1-暗抗/100)` |
-| 对抗 | `pve_damage` | 对怪物增伤 | 百分比 | 天赋/行会 | 对怪物伤害 ×`(1+pve_damage/100)` |
-| 对抗 | `pve_reduction` | 受怪减伤 | 百分比 | 天赋/增益/行会（上限 75） | 受怪物伤害 ×`(1-pve_reduction/100)` |
-| 对抗 | `pvp_damage` | 对玩家增伤 | 百分比 | 天赋 | 对玩家（决斗/纷争）伤害 ×`(1+pvp_damage/100)` |
-| 对抗 | `pvp_reduction` | 受玩家减伤 | 百分比 | 天赋（上限 75） | 受玩家伤害 ×`(1-pvp_reduction/100)` |
+| 组 | 键 | 中文 | 格式 | 说明 | 上限 | 主要来源 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 根基 | `max_hp` | 生命上限 | 数值 | 角色的最大生命值，决定倒地前可承受的伤害。 | — | 等级+装备 |
+| 根基 | `max_mp` | 魔法上限 | 数值 | 施放主动战技所需的魔法资源上限。 | — | 等级 |
+| 根基 | `attack` | 攻击力 | 数值 | 普通攻击、战技与月辉解放的基础伤害来源。 | — | 等级、武器 |
+| 根基 | `defense` | 防御力 | 数值 | 按 100/(100+防御) 比例降低所受伤害（最低 1 点）。 | — | 防具 |
+| 根基 | `defense_reduction` | 防御减伤 | 百分比(1位) | 由防御力换算的实际减伤比例（只读派生）。 | — | 派生（只读） |
+| 攻伐 | `crit_rate` | 暴击率 | 百分比 | 攻击命中时造成暴击的概率，暴击由服务端统一判定。 | 100% | 词缀、天赋、被动 |
+| 攻伐 | `crit_damage` | 暴击伤害 | 百分比 | 暴击时的伤害倍率，基础为 150%。 | 400% | 词缀、天赋 |
+| 攻伐 | `attack_speed` | 攻击速度 | 百分比 | 提高普通攻击频率，缩短挥击周期。 | 100% | 词缀、天赋 |
+| 攻伐 | `damage_bonus` | 增伤 | 百分比 | 提高造成的全部直接伤害（普攻、战技与持续伤害）。 | 100% | 盟约、天赋 |
+| 攻伐 | `break_power` | 破势 | 百分比 | 提高命中时对目标破势条的累积效率。 | 100% | 词缀、天赋、武器 |
+| 守御 | `damage_reduction` | 免伤 | 百分比 | 按比例降低受到的全部伤害（怪物与玩家通用）。 | 75% | 天赋、套装、防具词缀 |
+| 守御 | `effective_hp` | 有效生命 | 数值 | 计入防御减伤与免伤后可承受的直接物理伤害总量（只读派生）。 | — | 派生（只读） |
+| 守御 | `poise` | 定力 | 百分比 | 稳固架势：降低受到的控制时长与破势累积。 | 60% | 防具词缀、天赋、盟约 |
+| 守御 | `life_steal` | 生命偷取 | 百分比 | 对怪物造成伤害后按比例回复自身生命。 | 50% | 词缀、天赋 |
+| 守御 | `mana_regen` | 魔法回复 | 数值 | 每秒自动回复的魔法值。 | 30% | 天赋、增益 |
+| 流转 | `cooldown_reduction` | 冷却缩减 | 百分比 | 缩短主动战技的冷却时间（上限 60%）。 | 60% | 天赋、饰品 |
+| 流转 | `move_speed` | 移动速度 | 百分比 | 提高或降低角色的移动速度（最低 -50%，上限 50%）。 | 50% | 天赋、增益 |
+| 元素 | `fire_damage` | 火焰伤害 | 百分比 | 提升火焰属性战技的伤害（余烬之力）。 | 100% | 词缀、天赋、盟约 |
+| 元素 | `frost_damage` | 冰霜伤害 | 百分比 | 提升冰霜属性战技的伤害。 | 100% | 词缀、天赋 |
+| 元素 | `shadow_damage` | 暗影伤害 | 百分比 | 提升暗影属性战技的伤害。 | 100% | 词缀、天赋 |
+| 元素 | `fire_resist` | 火焰抗性 | 百分比 | 减少受到的火焰属性伤害（上限 75%）。 | 75% | 盟约、防具词缀 |
+| 元素 | `frost_resist` | 冰霜抗性 | 百分比 | 减少受到的冰霜属性伤害（上限 75%）。 | 75% | 盟约、防具词缀 |
+| 元素 | `shadow_resist` | 暗影抗性 | 百分比 | 减少受到的暗影属性伤害（上限 75%）。 | 75% | 盟约、防具词缀 |
+| 月辉 | `moonlight_max` | 月辉上限 | 数值 | 月辉槽的容量，基础 100。 | 200% | 天赋、饰品、盟约 |
+| 月辉 | `moonlight_gain` | 月辉获取 | 百分比 | 提高战斗行为获取的月辉值。 | 100% | 词缀、天赋 |
+| 月辉 | `moonlight_power` | 月辉增伤 | 百分比 | 提高月辉解放的爆发伤害。 | 100% | 饰品、天赋、特殊装备 |
+
+- 规则常量（`rules`）：`pvp_damage_coefficient=60`（PvP 最终伤害 ×60%，替代 PvE/PvP 四属性）；破势：`basic_attack_break=4`、`break_vulnerability_percent=20`、`monster_poise_normal=40`、`monster_poise_boss=180`、`monster_stagger_ticks=50`、`boss_stagger_ticks=40`、`player_poise_max=100`、`player_stagger_ticks=20`、`player_break_immunity_ticks=160`、`break_decay_delay_ticks=60`、`break_decay_step_ticks=20`、`break_decay_amount=10`；月辉：`base_moonlight_max=100`、`moonlight_gain_attack=3`、`moonlight_gain_skill=5`、`moonlight_gain_break=20`、`moonlight_gain_kill=10`、`moonlight_gain_dodge=10`、`moonlight_cost_min=50`、`moonlight_burst_percent=200`、`moonlight_burst_radius_m=2.2`、`moonlight_decay_delay_ticks=160`、`moonlight_decay_step_ticks=20`、`moonlight_decay_amount=5`。
+- 技能可声明 `break_value`（0..100，普攻取 `basic_attack_break`）：焰轮斩/月弧斩/半月弯刀 8、刺杀剑术 12、逐日剑法 20、烈火引爆 25、开天斩 30、野蛮冲撞 40、攻杀 proc 8；怪物可选 `poise_max` 覆盖默认值。
 
 ### 5.2 统一结算模型（`character.go`）
 
@@ -195,30 +200,34 @@
 playerStats = character.calculate(playerProgress, fighterBuffState, level, combatRules)
 
 Sources:
-  base      基础规则（character.rules / growth.player）
+  base      基础规则（character.rules / growth.player；含 base_moonlight_max）
   level     (level-1) × per_level
-  equip     已穿戴装备基础属性（含强化前的原始基础）
-  enhance   强化带来的增量（只放大非零基础属性，与原规则一致）
+  equip     已穿戴装备基础属性
+  enhance   强化带来的增量（只放大非零基础属性）
   affix     已穿戴装备词缀
-  set       已穿戴套装按不同物品定义去重后的激活奖励
+  set       已穿戴套装奖励
   passive   已学被动技能：passive_bonus[stat] × skill_level
   talent    已加点天赋：node.bonuses[stat] × rank
-  buff      当前增益（正）/减益（负）效果合计
-  guild     所属行会盟约福利
+  buff      当前增益/减益 + 姿态开关合计（可为负）
+  guild     所属盟约福利
 
 final[stat] = clamp(sum(sources), caps[stat])
-damage_reduction (derived) = 100 × final.defense / (100 + final.defense)
+defense_reduction = round(100 × defense / (100 + defense))
+effective_hp = round(max_hp / ((1 - defense_reduction/100) × (1 - damage_reduction/100)))
 max_mp = rules.base_mana + (level-1) × rules.mana_per_level + bonus(max_mp)
 ```
 
-- `breakdown` 下发所有非零来源分项；`stats` 下发 22 个可加属性最终值；顶层兼容字段 `attack/defense/max_hp` + 新 `max_mp` 保持一致。
+- `breakdown` 下发所有非零来源分项；`stats` 下发 24 条可加属性（`xp_bonus` 除外）的最终值与 2 条派生值；顶层兼容字段 `attack/defense/max_hp/max_mp` 保持一致。
 - 伤害管线（服务端唯一）：
   1. 基础伤害：普攻 `attack`；技能 `max(1, attack × (damage_percent + (level-1)×damage_per_level) / 100)`。
   2. 暴击：若 `crit_rate > 0` 且服务端 RNG 命中，`damage = max(1, round(damage × crit_damage / 100))`，事件带 `crit=true`。
-  3. 目标类别：对怪物应用 `(1 + pve_damage/100) × (1 + skill_damage/100) × (1 + 对应元素伤害/100)`；对玩家应用 `(1 + pvp_damage/100) × (1 + skill_damage/100) × (1 + 对应元素伤害/100)`。
-  4. 受击：玩家防御减伤 `100/(100+def)` → 按来源（怪物元素/玩家）应用对应抗性与 `pve_reduction/pvp_reduction` → 若已装备神器且冷却为 0 且此次伤害将导致死亡，则保留 1 点生命、触发神器冷却并记录事件（本次伤害其余照常扣除生命至 1）。
-  5. 生命偷取在命中怪物后按实际伤害回复（不超过生命上限）。
-- 默认所有新属性为 0（暴击伤害 150、魔法回复 2），既有角色 / 旧测试数值不变。
+  3. 增伤桶：`× (1 + damage_bonus/100)`；伤害战技另乘 `(1 + 对应元素伤害/100)`；对失衡目标再 ×`(1 + break_vulnerability_percent/100)`。
+  4. 对玩家：上述结果 × `pvp_damage_coefficient/100`（60%）。
+  5. 受击：防御减伤 `100/(100+def)`（可被技能破甲削减）→ 对应元素抗性 → 通用免伤 `damage_reduction` → 最低 1 点；若已装备神器且冷却为 0 且此次伤害将导致死亡，则保留 1 点生命并触发神器冷却。
+  6. 生命偷取在命中怪物后按实际伤害回复（不超过生命上限）。
+  7. 月辉解放：`攻击力 × (消耗月辉/100 × moonlight_burst_percent/100) × (1 + moonlight_power/100)`，无视防御/元素抗性、不暴击、不吃增伤/元素/破绽；对玩家 × PvP 系数；仅再乘目标免伤。
+  8. 控制时长与受破势累积 ×`(100 - poise)/100`。
+- 默认所有新属性为 0（暴击伤害 150、魔法回复 2、月辉上限 100）。
 
 ### 5.3 技能、魔法与快捷栏
 
@@ -239,7 +248,7 @@ max_mp = rules.base_mana + (level-1) × rules.mana_per_level + bonus(max_mp)
 
 ### 5.4 增益与减益（Buff / Debuff）
 
-- 内容定义：`id`、`display_name`、`description`、`kind`（buff/debuff）、`duration_ticks`（1..1200）、`icon`、`effects{stat: 有符号整数}`。效果按同名刷新持续时间（不叠加层数，避免无限堆叠）。
+- 内容定义：`id`、`display_name`、`description`、`kind`（buff/debuff）、`duration_ticks`（1..1200）、`icon`、`effects{stat: 有符号整数}`（仅可加属性）。效果按同名刷新持续时间（不叠加层数，避免无限堆叠）；`control:"stun"` 的眩晕时长对玩家按 定力 缩减（`max(1, round(duration×(100-定力)/100))`），事件 `duration_ticks` 同步为缩减后的值。
 - 来源：技能命中（`self_buff`）、主城治疗 NPC 服务（月泉祝福：治疗同时回满魔法并施加 `buff.moon_blessing` 30 s）、怪物命中（`monster.on_hit_buff`，霜羽鸦命中施加 `debuff.frostbite` 5 s）。
 - 运行态：`fighter.buffs map[string]buffState{id, remaining}`；每 Tick 递减，归零移除并发出过期事件；变化时触发生命上限调整；持久化在 `playerCombatState.buffs`（剩余 Tick 校验 ≤ 定义上限、ID 合法、不重复）。玩家死亡/复活清除减益与增益？死亡时清空增益与减益（保持复活干净）；重连保留（检查点/内存）。
 - 同步：快照本人 `buffs[{id, remaining_ticks}]`；事件 `buff`（`buff`、`target/source`、`reason=applied/expired`、`duration`、`amount`?）；客户端 HUD 浮字、状态页实时列表与音效。
@@ -270,8 +279,8 @@ max_mp = rules.base_mana + (level-1) × rules.mana_per_level + bonus(max_mp)
 ### 5.8 行会（盟约）
 
 - 内容 `guilds`：`id`、`display_name`、`motto`、`description`、`perk` 说明与 `bonuses{stat: 值}`、图标键。
-  - `guild.nightwatch` 守夜盟约：`pve_reduction +5`、`frost_resist +10`、`shadow_resist +10`。
-  - `guild.emberforge` 余烬商会：`pve_damage +5`、`fire_damage +5`、`fire_resist +10`。
+  - `guild.nightwatch` 守夜盟约：`damage_reduction +3`、`frost_resist +10`、`shadow_resist +10`、`poise +5`。
+  - `guild.emberforge` 余烬商会：`damage_bonus +5`、`fire_damage +5`、`fire_resist +10`。
 - 动作 `guild`（`guild_id`，空串退出）：校验盟约存在、玩家存活且在安全区（`not_in_safe_zone`）；加入/切换/退出写入 `progress_state.guild`（空串为无）。事件 `guild`（`guild`、`reason=joined/left/unknown_guild`）；快照本人 `guild`，公开摘要 `guild`；属性来源 `breakdown.guild`。
 - 取舍：本切片不做玩家自建行会/审批/行会聊天/排行/领地；内容驱动的“盟约”已具备真实身份标签、福利与持久化，后续可把玩家行会作为同一 `guild` 字段的第二种来源扩展而不改面板结构。
 
@@ -295,8 +304,23 @@ max_mp = rules.base_mana + (level-1) × rules.mana_per_level + bonus(max_mp)
   - 既有：`level/xp/bag/equipped/equipment/first_drop_granted/supply_kit_granted/pickups/currencies/bag_capacity/bag_next/inventory_ops`
   - 新增可选：`skills`、`skill_points`、`quickbar`、`titles`、`title`、`talents`、`fashion`、`fashion_show`、`guild`、`pk_mode`、`pk_value`、`artifact`。
   - 旧档缺失时归一化为初始值（已学焰轮斩 1 级、快捷栏主槽、默认称号、天赋空、无幻化、无行会、和平、无神器），严格校验非法值（未知 ID/等级越界/前置不满足/重复/槽位不符/幻化未拥有）拒绝恢复。
-- `characters.combat_state` 与 `position_checkpoints.combat_state` JSONB：新增 `mp`、`buffs[{id, remaining}]`、`skill_cds{id: ticks}`、`artifact_cd`、`pk_decay`；旧档缺失时 `mp` 恢复为 `max_mp`、其余为空/0；校验范围与引用。
+- `characters.combat_state` 与 `position_checkpoints.combat_state` JSONB：新增 `mp`、`buffs[{id, remaining}]`、`skill_cds{id: ticks}`、`artifact_cd`、`pk_decay`、`moonlight/moonlight_idle`、`poise/poise_decay_idle/poise_immune`（恢复时按属性上限截断）；旧档缺失时 `mp` 恢复为 `max_mp`、其余为空/0；校验范围与引用。
 - 所有新动作在既有单写入者 20 Tick 中执行，随版本号脏检查进入检查点；瞬时演出（冷却/Buff 剩余/魔法回复）不单独触发持久化直到变化阈值或既有检查点调度。
+
+### 5.12 破势与失衡（`break_moon.go`）
+
+- **怪物破势条**：上限取怪物 `poise_max`，未声明时领主 `monster_poise_boss=180`、其余 `monster_poise_normal=40`。命中累积 `round(基础破势 × (1+破势%/100))`；`break_decay_delay_ticks` 内未再受破势则每 `break_decay_step_ticks` 衰减 `break_decay_amount`。
+- **失衡**：破势条满 → 打断前摇/恢复并进入 `broken`（普通 50 Tick、领主 40 Tick），期间不行动、不再累积破势，所受伤害 ×`(1+break_vulnerability_percent/100)`（破绽 +20%）；结束时发出 `break(reason=recovered)`。`monsterState` 快照携带 `poise/poise_max/broken`，随地图检查点持久化并在重生时清零。
+- **玩家破势条**：上限 `player_poise_max=100`。受怪物命中按 `round(实际伤害/生命上限×100)` 累积，受玩家命中按招式 `break_value` 累积，均乘 `(1+攻击方破势%)×(1-定力%)`；满值触发硬直 `player_stagger_ticks=20` 并获得 `player_break_immunity_ticks=160` 的免疫（期间不再累积），事件 `break(reason=broken, duration_ticks)`。
+- **定力**：缩短玩家受控时长与受破势累积（上限 60%）。
+- **月辉联动**：造成任意目标失衡 +`moonlight_gain_break`。
+
+### 5.13 月辉（`break_moon.go` + 战斗快照）
+
+- **月辉槽**：`0..月辉上限`（`base_moonlight_max=100`，受属性加成），随玩家战斗检查点持久化（`moonlight/moonlight_idle`），倒地与重生清零；脱战 `moonlight_decay_delay_ticks=160` 后每 `moonlight_decay_step_ticks=20` 衰减 `moonlight_decay_amount=5`。
+- **获取**：普攻命中 +`moonlight_gain_attack`、战技/触发技/溅射命中 +`moonlight_gain_skill`、造成失衡 +`moonlight_gain_break`、击杀 +`moonlight_gain_kill`、被锁定攻击被走位闪避（`dodge` 事件）+`moonlight_gain_dodge`，均 ×`(1+月辉获取%/100)` 并截断在上限。
+- **月辉解放**（动作 `"moonlight"`，键位 `V`，自动战斗在 ≥80 时自动施放）：要求存活、未眩晕、非安全区且月辉 ≥ `moonlight_cost_min=50`（否则 `denied not_enough_moonlight`）；消耗全部月辉，对半径 `moonlight_burst_radius_m=2.2` 内怪物与可命中玩家造成月辉伤害，发出事件 `moonlight(amount=消耗月辉)` 与 `hit(reason=moonlight)`；无视防御/元素抗性/暴击/增伤，仅受 `moonlight_power`、目标免伤与 PvP 系数影响。
+- **快照**：本人 `combat.players[i]` 携带 `moonlight/moonlight_max/poise/poise_max/break_stun`；HUD 底部显示月辉条与 `[V]` 提示，目标框与怪物名牌显示破势条与「失衡」。
 
 ## 6. 服务端技术方案（Go 权威）
 

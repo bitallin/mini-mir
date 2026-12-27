@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "affix.spring",
+  "display_name": "灵泉",
+  "stat": "max_mp",
+  "growth": "flat",
+  "min_tier": 1,
+  "min": 4,
+  "max": 10,
+  "slots": [
+    "necklace",
+    "ring",
+    "bracelet",
+    "medal"
+  ],
+  "weight": 18
+}

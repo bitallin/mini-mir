@@ -597,6 +597,10 @@ func _character_snapshot(tick: int) -> Dictionary:
 			"x": 1.0, "z": 2.0, "amount": 10, "crit": true},
 		{"seq": 14, "tick": 1, "kind": "heal", "source": "1", "target": "1",
 			"x": 1.0, "z": 2.0, "amount": 10},
+		{"seq": 15, "tick": 1, "kind": "moonlight", "source": "1",
+			"x": 1.0, "z": 2.0, "amount": 100, "reason": "burst"},
+		{"seq": 16, "tick": 1, "kind": "break", "source": "1", "target": "monster.1",
+			"x": 1.0, "z": 2.0, "reason": "broken", "duration_ticks": 50},
 	]
 	var player: Dictionary = packet["combat"]["players"][0]
 	player["mp"] = 55
@@ -604,6 +608,10 @@ func _character_snapshot(tick: int) -> Dictionary:
 	player["skill_cds"] = {"skill.flame_wheel": 40}
 	player["buffs"] = [{"id": "buff.iron_vow", "remaining_ticks": 200}]
 	player["artifact_cd"] = 30
+	player["moonlight"] = 60
+	player["moonlight_max"] = 100
+	player["poise"] = 20
+	player["poise_max"] = 100
 	var growth: Dictionary = player["growth"]
 	growth["max_mp"] = 70
 	growth["equipment"] = {"weapon": "starter"}
@@ -646,6 +654,9 @@ func _check_character_protocol() -> void:
 		_fail("character buffs were not parsed")
 	if int(self_state.get("artifact_cd", -1)) != 30:
 		_fail("character artifact_cd was not parsed")
+	if int(self_state.get("moonlight", -1)) != 60 or int(self_state.get("moonlight_max", -1)) != 100 \
+			or int(self_state.get("poise", -1)) != 20 or int(self_state.get("poise_max", -1)) != 100:
+		_fail("character moonlight/poise fields were not parsed: " + str(self_state))
 	var growth: Dictionary = self_state.get("growth", {})
 	if (growth.get("skills", {}) as Dictionary) != {"skill.flame_wheel": 2} \
 			or int(growth.get("skill_points", -1)) != 1 \
@@ -671,8 +682,13 @@ func _check_character_protocol() -> void:
 			or int((growth.get("breakdown", {}) as Dictionary).get("attack", {}).get("base", 0)) != 60:
 		_fail("character stats/breakdown were not parsed")
 	var events: Array = link.events
-	if events.size() != 14:
+	if events.size() != 16:
 		_fail("character events count mismatch: %d" % events.size())
+	if String((events[14] as Dictionary).get("kind", "")) != "moonlight" \
+			or int((events[14] as Dictionary).get("amount", 0)) != 100 \
+			or String((events[15] as Dictionary).get("kind", "")) != "break" \
+			or int((events[15] as Dictionary).get("duration_ticks", 0)) != 50:
+		_fail("moonlight/break events were not parsed: " + str(events))
 	if String((events[1] as Dictionary).get("buff", "")) != "buff.iron_vow" \
 			or not bool((events[8] as Dictionary).get("enabled", false)) \
 			or String((events[10] as Dictionary).get("mode", "")) != "free" \

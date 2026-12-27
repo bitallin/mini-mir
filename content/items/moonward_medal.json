@@ -15,8 +15,10 @@
   "affix_pool": [
     "affix.keen",
     "affix.precise",
-    "affix.vital",
-    "affix.guardian"
+    "affix.authority",
+    "affix.ironwall",
+    "affix.moonwrath",
+    "affix.vital"
   ],
   "set_id": "set.moonward"
 }

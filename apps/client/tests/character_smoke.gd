@@ -1128,10 +1128,10 @@ func _check_stats_consistent(label: String) -> bool:
 		_fail("%s: breakdown missing" % label)
 		return false
 	var breakdown: Dictionary = breakdown_raw
-	var keys := ["attack", "max_hp", "max_mp", "defense", "crit_damage", "mana_regen", "pve_reduction",
-		"pve_damage", "frost_resist", "shadow_resist", "fire_resist", "fire_damage", "frost_damage",
-		"shadow_damage", "skill_damage", "life_steal", "move_speed", "attack_speed",
-		"cooldown_reduction", "xp_bonus", "pvp_damage", "pvp_reduction", "crit_rate"]
+	var keys := ["attack", "max_hp", "max_mp", "defense", "crit_damage", "mana_regen", "damage_reduction",
+		"damage_bonus", "break_power", "poise", "frost_resist", "shadow_resist", "fire_resist", "fire_damage",
+		"frost_damage", "shadow_damage", "life_steal", "move_speed", "attack_speed",
+		"cooldown_reduction", "crit_rate", "moonlight_max", "moonlight_gain", "moonlight_power"]
 	for key in keys:
 		var sources: Variant = breakdown.get(key, {})
 		if not sources is Dictionary:
@@ -1143,9 +1143,15 @@ func _check_stats_consistent(label: String) -> bool:
 			_fail("%s: breakdown %s total=%d but stats=%d (%s)" % [label, key, total, int(stats.get(key, 0)), str(sources)])
 			return false
 	var defense := int(stats.get("defense", 0))
-	var expected_reduction := int(round(100.0 * float(defense) / float(100 + defense)))
-	if int(stats.get("damage_reduction", 0)) != expected_reduction:
-		_fail("%s: damage_reduction=%d expected %d" % [label, int(stats.get("damage_reduction", 0)), expected_reduction])
+	var expected_reduction := int(round(100.0 * float(defense) / float(100 + maxi(0, defense))))
+	if int(stats.get("defense_reduction", 0)) != expected_reduction:
+		_fail("%s: defense_reduction=%d expected %d" % [label, int(stats.get("defense_reduction", 0)), expected_reduction])
+		return false
+	var max_hp := int(stats.get("max_hp", 0))
+	var reduction := clampi(int(stats.get("damage_reduction", 0)), 0, 90)
+	var expected_hp := int(round(float(max_hp) / maxf(0.01, (1.0 - float(expected_reduction) / 100.0) * (1.0 - float(reduction) / 100.0))))
+	if absi(int(stats.get("effective_hp", 0)) - expected_hp) > 1:
+		_fail("%s: effective_hp=%d expected ~%d" % [label, int(stats.get("effective_hp", 0)), expected_hp])
 		return false
 	return true
 
@@ -1731,20 +1737,20 @@ func _run() -> void:
 		_tap_rect((rects["stats_rows"] as Array)[0])
 		await process_frame
 	panel = _shadow_panel()
-	# Select survival -> damage_reduction (derived).
+	# Select base -> defense_reduction (derived).
 	rects = bag.layout_rects()
-	var survival_index := _stat_group_index(bag, "survival")
-	_tap_rect((rects["stats_groups"] as Array)[survival_index])
+	var base_index := _stat_group_index(bag, "base")
+	_tap_rect((rects["stats_groups"] as Array)[base_index])
 	await process_frame
 	await process_frame
 	rects = bag.layout_rects()
-	var reduction_row := _stat_row_index(bag, "survival", "damage_reduction")
-	_check(reduction_row >= 0 and reduction_row < (rects["stats_rows"] as Array).size(), "damage reduction row missing")
+	var reduction_row := _stat_row_index(bag, "base", "defense_reduction")
+	_check(reduction_row >= 0 and reduction_row < (rects["stats_rows"] as Array).size(), "defense reduction row missing")
 	_tap_rect((rects["stats_rows"] as Array)[reduction_row])
 	await process_frame
-	_check(panel != null and String(panel.get("stats_selected")) == "damage_reduction", "damage reduction not selected")
+	_check(panel != null and String(panel.get("stats_selected")) == "defense_reduction", "defense reduction not selected")
 	await _sleep_ms(100)
-	await _capture("19_stats_damage_reduction")
+	await _capture("19_stats_defense_reduction")
 	rects = bag.layout_rects()
 	var elements_index := _stat_group_index(bag, "elements")
 	_tap_rect((rects["stats_groups"] as Array)[elements_index])

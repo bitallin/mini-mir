@@ -21,11 +21,14 @@ const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "do
 	"use", "lock", "seen", "split", "sort", "salvage", "expand", "enhance", "buff", "heal",
 	"skill_learn", "skill_upgrade", "skill_assign", "skill_toggle", "skill_proc", "stun",
 	"title", "talent", "fashion", "fashion_show", "guild", "pk", "artifact",
-	"navigate", "travel", "waypoint", "consumable_assign"]
-const CHARACTER_STAT_KEYS := ["attack", "defense", "max_hp", "max_mp", "crit_rate", "crit_damage",
-	"attack_speed", "skill_damage", "life_steal", "damage_reduction", "move_speed", "mana_regen",
-	"cooldown_reduction", "xp_bonus", "fire_damage", "frost_damage", "shadow_damage",
-	"fire_resist", "frost_resist", "shadow_resist", "pve_damage", "pve_reduction", "pvp_damage", "pvp_reduction"]
+	"navigate", "travel", "waypoint", "consumable_assign", "break", "moonlight"]
+const CHARACTER_STAT_KEYS := ["max_hp", "max_mp", "attack", "defense", "defense_reduction",
+	"crit_rate", "crit_damage", "attack_speed", "damage_bonus", "break_power",
+	"damage_reduction", "effective_hp", "poise", "life_steal", "mana_regen",
+	"cooldown_reduction", "move_speed",
+	"fire_damage", "frost_damage", "shadow_damage",
+	"fire_resist", "frost_resist", "shadow_resist",
+	"moonlight_max", "moonlight_gain", "moonlight_power"]
 const BREAKDOWN_SOURCES := ["base", "level", "equip", "enhance", "affix", "set", "passive", "talent", "buff", "guild"]
 const EQUIPMENT_SLOTS := ["weapon", "helmet", "armor", "necklace", "bracelet_1", "bracelet_2",
 	"ring_1", "ring_2", "belt", "boots", "medal", "pendant",
@@ -126,6 +129,7 @@ var _ticket_url: String = ""
 var _ticket_deadline: int = 0
 var _ticket_waiting: bool = false
 var _pending_skill := ""
+var _pending_moonlight := false
 var _pending_interact := ""
 var _pending_auto_set := false
 var _pending_auto_enabled := false
@@ -360,6 +364,7 @@ func _handle_message(message: Dictionary, now: int) -> void:
 		_target_pending = false
 		_pickup_sent = false
 		_pending_skill = ""
+		_pending_moonlight = false
 		_pending_interact = ""
 		_pending_portal = ""
 		_pending_duel = ""
@@ -587,6 +592,12 @@ func request_skill(skill_id: String) -> bool:
 	if state != State.ONLINE or skill_id.is_empty() or skill_id.length() > 64:
 		return false
 	_pending_skill = skill_id
+	return true
+
+func request_moonlight() -> bool:
+	if state != State.ONLINE:
+		return false
+	_pending_moonlight = true
 	return true
 
 
@@ -852,6 +863,10 @@ func _send_skill(skill_id: String, now: int) -> bool:
 	_action_seq += 1
 	return _send({"type": "action", "action_seq": _action_seq, "action": "skill", "skill_id": skill_id}, now)
 
+func _send_moonlight(now: int) -> bool:
+	_action_seq += 1
+	return _send({"type": "action", "action_seq": _action_seq, "action": "moonlight"}, now)
+
 
 func _send_portal(portal_id: String, now: int) -> bool:
 	_action_seq += 1
@@ -880,6 +895,10 @@ func _pump_action(now: int) -> void:
 		if not _send_interact(_pending_interact, now):
 			return
 		_pending_interact = ""
+	if _pending_moonlight:
+		if not _send_moonlight(now):
+			return
+		_pending_moonlight = false
 	if not _pending_skill.is_empty():
 		if not _send_skill(_pending_skill, now):
 			return
@@ -1229,9 +1248,51 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			if not String(nav_target_value).is_empty() and not _valid_identifier(String(nav_target_value)):
 				return -1
 			nav_view = {"target_map": String(nav_target_value), "x": nav_x, "z": nav_z}
+		var moonlight := 0
+		if record.has("moonlight"):
+			var raw_moonlight: Variant = record.get("moonlight")
+			if not raw_moonlight is int and not raw_moonlight is float:
+				return -1
+			moonlight = int(raw_moonlight)
+			if moonlight < 0 or moonlight > 100000:
+				return -1
+		var moonlight_max := 0
+		if record.has("moonlight_max"):
+			var raw_moonlight_max: Variant = record.get("moonlight_max")
+			if not raw_moonlight_max is int and not raw_moonlight_max is float:
+				return -1
+			moonlight_max = int(raw_moonlight_max)
+			if moonlight_max < 0 or moonlight_max > 100000:
+				return -1
+		var poise := 0
+		if record.has("poise"):
+			var raw_poise: Variant = record.get("poise")
+			if not raw_poise is int and not raw_poise is float:
+				return -1
+			poise = int(raw_poise)
+			if poise < 0 or poise > 100000:
+				return -1
+		var poise_max := 0
+		if record.has("poise_max"):
+			var raw_poise_max: Variant = record.get("poise_max")
+			if not raw_poise_max is int and not raw_poise_max is float:
+				return -1
+			poise_max = int(raw_poise_max)
+			if poise_max < 0 or poise_max > 100000:
+				return -1
+		var break_stun := 0
+		if record.has("break_stun"):
+			var raw_break_stun: Variant = record.get("break_stun")
+			if not raw_break_stun is int and not raw_break_stun is float:
+				return -1
+			break_stun = int(raw_break_stun)
+			if break_stun < 0 or break_stun > 100000:
+				return -1
 		var player_state := {
 			"id": id, "hp": hp, "max_hp": maximum, "mp": mp, "max_mp": max_mp,
 			"alive": bool(alive_value),
+			"moonlight": moonlight, "moonlight_max": moonlight_max,
+			"poise": poise, "poise_max": poise_max, "break_stun": break_stun,
 			"target": String(target_value),
 			"swing": swing_ticks, "swing_total": swing_total, "swing_impact": swing_impact,
 			"respawn": maxi(0, int(record.get("respawn", 0))),
@@ -1293,6 +1354,9 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			"attack_count": maxi(0, int(record.get("attack_count", 0))),
 			"aim_x": float(record.get("aim_x", 0.0)), "aim_z": float(record.get("aim_z", 0.0)),
 			"target": str(record.get("target", "")), "respawn": maxi(0, int(record.get("respawn", 0))),
+			"poise": maxi(0, int(record.get("poise", 0))),
+			"poise_max": maxi(0, int(record.get("poise_max", 0))),
+			"broken": maxi(0, int(record.get("broken", 0))),
 		}
 	var raw_drops: Variant = combat.get("drops", [])
 	if not raw_drops is Array:
@@ -1891,6 +1955,7 @@ func _reject(code: String) -> void:
 	_pending_character.clear()
 	_inflight_ops.clear()
 	_pending_skill = ""
+	_pending_moonlight = false
 	_pending_interact = ""
 	_pending_portal = ""
 	_pending_duel = ""

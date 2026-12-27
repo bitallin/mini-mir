@@ -15,8 +15,10 @@
   "affix_pool": [
     "affix.keen",
     "affix.precise",
-    "affix.guardian",
-    "affix.vital"
+    "affix.flow",
+    "affix.vital",
+    "affix.ember",
+    "affix.moonwell"
   ],
   "set_id": "set.emberforge"
 }

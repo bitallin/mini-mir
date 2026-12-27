@@ -17,12 +17,20 @@ func testCharacterRules() *characterRules {
 			SkillPointsInitial: 1, SkillPointsPerLevel: 1, TalentPointsPerLevel: 1,
 			TalentResetGold: 80, PKKillValue: 10, PKDecayTicks: 40, ArtifactCooldown: 60,
 			QuickbarSlots: 4, StartingSkill: "skill.flame_wheel", StartingTitle: "title.night_watch",
+			PvPDamageCoefficient: 60, BasicAttackBreak: 4, BreakVulnerabilityPct: 20,
+			MonsterPoiseNormal: 40, MonsterPoiseBoss: 180, MonsterStaggerTicks: 50, BossStaggerTicks: 40,
+			PlayerPoiseMax: 100, PlayerStaggerTicks: 20, PlayerBreakImmunity: 160,
+			BreakDecayDelayTicks: 60, BreakDecayStepTicks: 20, BreakDecayAmount: 10,
+			BaseMoonlightMax: 100, MoonlightGainAttack: 3, MoonlightGainSkill: 5, MoonlightGainBreak: 20,
+			MoonlightGainKill: 10, MoonlightGainDodge: 10, MoonlightCostMin: 50, MoonlightBurstPercent: 200,
+			MoonlightBurstRadiusM: 2.2, MoonlightDecayDelay: 160, MoonlightDecayStep: 20, MoonlightDecayAmount: 5,
 			Caps: map[string]int{
-				"crit_rate": 100, "crit_damage": 400, "attack_speed": 100, "skill_damage": 200,
-				"life_steal": 50, "move_speed": 50, "mana_regen": 30, "cooldown_reduction": 60,
-				"xp_bonus": 100, "fire_damage": 100, "frost_damage": 100, "shadow_damage": 100,
+				"crit_rate": 100, "crit_damage": 400, "attack_speed": 100, "damage_bonus": 100, "break_power": 100,
+				"damage_reduction": 75, "poise": 60, "life_steal": 50, "move_speed": 50, "mana_regen": 30,
+				"cooldown_reduction": 60, "xp_bonus": 100,
+				"fire_damage": 100, "frost_damage": 100, "shadow_damage": 100,
 				"fire_resist": 75, "frost_resist": 75, "shadow_resist": 75,
-				"pve_damage": 100, "pve_reduction": 75, "pvp_damage": 100, "pvp_reduction": 75,
+				"moonlight_max": 200, "moonlight_gain": 100, "moonlight_power": 100,
 			},
 		},
 		Skills: map[string]characterSkillRules{
@@ -34,7 +42,7 @@ func testCharacterRules() *characterRules {
 					{Points: 1, Gold: 30}, {Points: 1, Gold: 50}, {Points: 2, Gold: 80}, {Points: 2, Gold: 120},
 				},
 				RangeM: 2.4, HalfAngleDeg: 75, CooldownTicks: 100,
-				DamagePercent: 150, DamagePerLevel: 15, SelfBuff: "buff.ember_afterglow",
+				DamagePercent: 150, DamagePerLevel: 15, SelfBuff: "buff.ember_afterglow", BreakValue: 8,
 			},
 			"skill.moon_cleave": {
 				ID: "skill.moon_cleave", DisplayName: "月弧斩", Kind: characterKindActive,
@@ -44,7 +52,7 @@ func testCharacterRules() *characterRules {
 					{Points: 1, Gold: 30}, {Points: 1, Gold: 50}, {Points: 2, Gold: 80}, {Points: 2, Gold: 120},
 				},
 				RangeM: 2.0, HalfAngleDeg: 65, CooldownTicks: 60,
-				DamagePercent: 115, DamagePerLevel: 12,
+				DamagePercent: 115, DamagePerLevel: 12, BreakValue: 8,
 			},
 			"skill.iron_vow": {
 				ID: "skill.iron_vow", DisplayName: "守夜壁垒", Kind: characterKindActive,
@@ -60,13 +68,13 @@ func testCharacterRules() *characterRules {
 				UpgradeCosts: []characterSkillCost{
 					{Points: 1, Gold: 30}, {Points: 1, Gold: 50}, {Points: 2, Gold: 80}, {Points: 2, Gold: 120},
 				},
-				PassiveBonus: map[string]int{"max_hp": 14, "pve_reduction": 1},
+				PassiveBonus: map[string]int{"max_hp": 14, "damage_reduction": 1},
 			},
 			"skill.test_precision": {
 				ID: "skill.test_precision", DisplayName: "测试精准", Kind: characterKindPassive,
 				Element: "physical", LevelReq: 1, MaxLevel: 1, ManaCost: 0,
 				PassiveBonus: map[string]int{
-					"crit_rate": 100, "crit_damage": 50, "skill_damage": 50, "pve_damage": 20,
+					"crit_rate": 100, "crit_damage": 50, "damage_bonus": 20,
 					"fire_damage": 10, "life_steal": 10,
 				},
 			},
@@ -82,9 +90,10 @@ func testCharacterRules() *characterRules {
 		},
 		Buffs: map[string]characterBuffRules{
 			"buff.ember_afterglow": {Kind: "buff", DurationTicks: 120, Effects: map[string]int{"attack": 6, "fire_damage": 10}},
-			"buff.iron_vow":        {Kind: "buff", DurationTicks: 200, Effects: map[string]int{"defense": 12, "pve_reduction": 10}},
-			"buff.moon_blessing":   {Kind: "buff", DurationTicks: 600, Effects: map[string]int{"mana_regen": 3, "pve_reduction": 5}},
+			"buff.iron_vow":        {Kind: "buff", DurationTicks: 200, Effects: map[string]int{"defense": 12, "damage_reduction": 10}},
+			"buff.moon_blessing":   {Kind: "buff", DurationTicks: 600, Effects: map[string]int{"mana_regen": 3, "damage_reduction": 5}},
 			"debuff.frostbite":     {Kind: "debuff", DurationTicks: 100, Effects: map[string]int{"defense": -6, "move_speed": -10}},
+			"debuff.stunned":       {Kind: "debuff", DurationTicks: 20, Control: buffControlStun, Effects: map[string]int{"move_speed": -50}},
 		},
 		Titles: map[string]characterTitleRules{
 			"title.night_watch":      {DisplayName: "守夜人", Condition: characterTitleCondition{Kind: "always"}},
@@ -101,11 +110,11 @@ func testCharacterRules() *characterRules {
 				},
 				"talent.flame_mastery": {
 					Branch: "branch.offense", DisplayName: "炽焰精通", Tier: 2, LevelReq: 2, MaxRank: 3,
-					Requires: []string{"talent.keen_edge"}, Bonuses: map[string]int{"fire_damage": 4, "skill_damage": 2},
+					Requires: []string{"talent.keen_edge"}, Bonuses: map[string]int{"fire_damage": 4, "damage_bonus": 1},
 				},
 				"talent.duelist": {
 					Branch: "branch.offense", DisplayName: "决斗本能", Tier: 3, LevelReq: 3, MaxRank: 2,
-					Requires: []string{"talent.flame_mastery"}, Bonuses: map[string]int{"pvp_damage": 5, "crit_rate": 2},
+					Requires: []string{"talent.flame_mastery"}, Bonuses: map[string]int{"crit_damage": 5, "crit_rate": 2},
 				},
 				"talent.iron_wall": {
 					Branch: "branch.defense", DisplayName: "铁壁", Tier: 1, LevelReq: 1, MaxRank: 3,
@@ -113,11 +122,11 @@ func testCharacterRules() *characterRules {
 				},
 				"talent.ember_aegis": {
 					Branch: "branch.defense", DisplayName: "余烬护体", Tier: 2, LevelReq: 2, MaxRank: 3,
-					Requires: []string{"talent.iron_wall"}, Bonuses: map[string]int{"pve_reduction": 4},
+					Requires: []string{"talent.iron_wall"}, Bonuses: map[string]int{"damage_reduction": 4},
 				},
 				"talent.moon_bulwark": {
 					Branch: "branch.defense", DisplayName: "月盾", Tier: 3, LevelReq: 3, MaxRank: 2,
-					Requires: []string{"talent.ember_aegis"}, Bonuses: map[string]int{"pvp_reduction": 5, "max_hp": 15},
+					Requires: []string{"talent.ember_aegis"}, Bonuses: map[string]int{"poise": 8, "max_hp": 15},
 				},
 				"talent.swift_step": {
 					Branch: "branch.utility", DisplayName: "疾行", Tier: 1, LevelReq: 1, MaxRank: 3,
@@ -134,8 +143,8 @@ func testCharacterRules() *characterRules {
 			},
 		},
 		Guilds: map[string]characterGuildRules{
-			"guild.nightwatch": {DisplayName: "守夜盟约", Bonuses: map[string]int{"pve_reduction": 5, "frost_resist": 10, "shadow_resist": 10}},
-			"guild.emberforge": {DisplayName: "余烬商会", Bonuses: map[string]int{"pve_damage": 5, "fire_damage": 5, "fire_resist": 10}},
+			"guild.nightwatch": {DisplayName: "守夜盟约", Bonuses: map[string]int{"damage_reduction": 5, "frost_resist": 10, "shadow_resist": 10}},
+			"guild.emberforge": {DisplayName: "余烬商会", Bonuses: map[string]int{"damage_bonus": 5, "fire_damage": 5, "fire_resist": 10}},
 		},
 		Artifacts: map[string]characterArtifactRules{
 			"artifact.moon_heart": {DisplayName: "月相之心", Effect: "lethal_guard", UnlockLevel: 2, CooldownTicks: 60},
@@ -302,11 +311,14 @@ func TestCharacterStatsBreakdownEquipmentAndPassive(t *testing.T) {
 	if growth.MaxHP != wantMaxHP+14 || state.Combat.Players[0].HP != wantMaxHP+14 {
 		t.Fatalf("passive max hp/heal mismatch: growth=%+v fighter=%+v", growth, state.Combat.Players[0])
 	}
-	if growth.Stats["pve_reduction"] != 1 || growth.Stats["damage_reduction"] != int(math.Round(damageReductionPercent(wantDefense))) {
+	if growth.Stats["damage_reduction"] != 1 || growth.Stats["defense_reduction"] != int(math.Round(damageReductionPercent(wantDefense))) {
 		t.Fatalf("passive derived stats mismatch: %+v", growth.Stats)
 	}
+	if growth.Stats["effective_hp"] != effectiveHP(wantMaxHP+14, wantDefense, growth.Stats["damage_reduction"]) {
+		t.Fatalf("effective hp mismatch: %+v", growth.Stats)
+	}
 	calculated = h.world.growth.calculateStats(p)
-	if calculated.Breakdown["max_hp"][sourcePassive] != 14 || calculated.Breakdown["pve_reduction"][sourcePassive] != 1 {
+	if calculated.Breakdown["max_hp"][sourcePassive] != 14 || calculated.Breakdown["damage_reduction"][sourcePassive] != 1 {
 		t.Fatalf("passive breakdown mismatch: %+v", calculated.Breakdown)
 	}
 }
@@ -417,7 +429,7 @@ func TestCharacterBuffsDebuffAndHealer(t *testing.T) {
 	if self.MP != 45 {
 		t.Fatalf("buff skill mana cost mismatch: %+v", self)
 	}
-	if self.Growth.Stats["defense"] != 12 || self.Growth.Stats["pve_reduction"] != 10 {
+	if self.Growth.Stats["defense"] != 12 || self.Growth.Stats["damage_reduction"] != 10 {
 		t.Fatalf("buff stats not applied: %+v", self.Growth.Stats)
 	}
 	if self.Growth.Breakdown["defense"][sourceBuff] != 12 {
@@ -591,7 +603,7 @@ func TestCharacterTitlesTalentsGuildPKArtifactAndFashion(t *testing.T) {
 	h.step(2)
 	state = h.snap(token)
 	growth = characterGrowth(t, state)
-	if growth.Guild != "guild.nightwatch" || growth.Stats["frost_resist"] != 10 || growth.Stats["pve_reduction"] != 5 ||
+	if growth.Guild != "guild.nightwatch" || growth.Stats["frost_resist"] != 10 || growth.Stats["damage_reduction"] != 5 ||
 		growth.Breakdown["frost_resist"][sourceGuild] != 10 {
 		t.Fatalf("guild stats mismatch: %+v", growth)
 	}
@@ -888,12 +900,13 @@ func TestCharacterCombatFormulaCapsAndModifiers(t *testing.T) {
 	world.growth.equip(world, p, p.fighter, "kit.1", "armor")
 	progress.skills["skill.test_precision"] = 1
 	stats := world.growth.calculateStats(p)
-	if stats.value("crit_rate") != 100 || stats.value("crit_damage") != 200 || stats.value("skill_damage") != 50 ||
-		stats.value("pve_damage") != 20 || stats.value("fire_damage") != 10 || stats.value("life_steal") != 10 {
+	if stats.value("crit_rate") != 100 || stats.value("crit_damage") != 200 || stats.value("damage_bonus") != 20 ||
+		stats.value("fire_damage") != 10 || stats.value("life_steal") != 10 {
 		t.Fatalf("precision passive stats missing: %+v", stats.Values)
 	}
 	final, crit := world.combat.outgoingMonsterDamage(p, p.fighter, 100, "skill.flame_wheel")
-	if !crit || final != 396 {
+	// 100 crit(200%) = 200, fire +10% = 220, 增伤 +20% = 264.
+	if !crit || final != 264 {
 		t.Fatalf("outgoing monster damage mismatch: final=%d crit=%v", final, crit)
 	}
 	// Life steal heals a fraction of damage dealt without exceeding max HP.
@@ -902,30 +915,34 @@ func TestCharacterCombatFormulaCapsAndModifiers(t *testing.T) {
 	if p.fighter.hp != 60 {
 		t.Fatalf("life steal heal mismatch: %d", p.fighter.hp)
 	}
-	// Incoming frost damage: defense 9 -> resist guild 10% -> pve_reduction 1% passive.
+	// Incoming frost damage: defense 9 -> resist guild 10% -> 免伤 6% (guild 5 + passive 1).
 	progress.guild = "guild.nightwatch"
 	progress.skills = map[string]int{"skill.flame_wheel": 1, "skill.ember_heart": 1}
 	stats = world.growth.calculateStats(p)
-	if stats.Defense != 9 || stats.value("frost_resist") != 10 || stats.value("pve_reduction") != 6 {
+	if stats.Defense != 9 || stats.value("frost_resist") != 10 || stats.value("damage_reduction") != 6 {
 		t.Fatalf("incoming setup stats mismatch: %+v", stats.Values)
 	}
 	got := world.combat.mitigateIncoming(p, 100, false, "frost")
-	// 100 * 100/109 = 92; frost res 10% -> 83; pve 6% -> 78.
+	// 100 * 100/109 = 92; frost res 10% -> 83; 免伤 6% -> 78.
 	if got != 78 {
 		t.Fatalf("frost mitigation mismatch: got %d want 78", got)
 	}
 	if got := world.combat.mitigateIncoming(p, 100, false, "physical"); got != 86 {
 		t.Fatalf("physical mitigation mismatch: got %d want 86", got)
 	}
-	// PvP mitigation skips PvE reduction and applies pvp_reduction.
+	// PvP uses the same defensive layers (defense, element resist, 免伤); the
+	// PvP coefficient is applied on the attacker's outgoing side instead.
 	progress.talents = map[string]int{"talent.iron_wall": 1, "talent.ember_aegis": 1, "talent.moon_bulwark": 1}
 	stats = world.growth.calculateStats(p)
-	if stats.Defense != 12 || stats.value("pvp_reduction") != 5 {
+	if stats.Defense != 12 || stats.value("damage_reduction") != 10 || stats.value("poise") != 8 {
 		t.Fatalf("pvp defense setup mismatch: %+v", stats.Values)
 	}
-	// 100 * 100/112 = 89; pvp_reduction 5% -> 85.
-	if got := world.combat.mitigateIncoming(p, 100, true, "frost"); got != 85 {
-		t.Fatalf("pvp mitigation mismatch: got %d want 85", got)
+	// 100 * 100/112 = 89; frost res 10% -> 80; 免伤 10% -> 72.
+	if got := world.combat.mitigateIncoming(p, 100, true, "frost"); got != 72 {
+		t.Fatalf("pvp mitigation mismatch: got %d want 72", got)
+	}
+	if final, crit := world.combat.outgoingPlayerDamage(p, 100, ""); crit || final != 60 {
+		t.Fatalf("pvp coefficient mismatch: final=%d crit=%v", final, crit)
 	}
 	// Attack speed, cooldown reduction and move speed from utility talents.
 	progress.talents = map[string]int{"talent.swift_step": 3, "talent.focus": 3}

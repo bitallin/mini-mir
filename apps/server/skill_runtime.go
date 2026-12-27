@@ -32,7 +32,13 @@ func skillShape(skill characterSkillRules) string {
 }
 
 func (c *combat) isStunned(f *fighter) bool {
-	if f == nil || len(f.buffs) == 0 || c == nil || c.character == nil {
+	if f == nil {
+		return false
+	}
+	if f.breakStun > 0 {
+		return true
+	}
+	if len(f.buffs) == 0 || c == nil || c.character == nil {
 		return false
 	}
 	for id, remaining := range f.buffs {
@@ -354,6 +360,12 @@ func (c *combat) resolveSkillSwing(w *instance, p *player, f *fighter, skill cha
 			X: opponent.X, Z: opponent.Z,
 		})
 		c.hurtPlayerPen(w, opponent, final, p.ID, skill.ArmorPenPercent)
+		if c.characterActive() && f.alive {
+			c.gainMoonlight(w, p, f, c.moonlightHitGain(skill.ID))
+			if opponent.fighter.alive {
+				c.applyBreakToPlayer(w, p, opponent, c.breakForSkill(skill.ID), p.ID)
+			}
+		}
 		if opponent.fighter.alive && skill.TargetBuff != "" {
 			c.applyBuff(w, opponent, skill.TargetBuff, p.ID)
 		}
@@ -441,6 +453,12 @@ func (c *combat) resolveDashSwing(w *instance, p *player, f *fighter, skill char
 			X: opponent.X, Z: opponent.Z,
 		})
 		c.hurtPlayerPen(w, opponent, final, p.ID, skill.ArmorPenPercent)
+		if c.characterActive() && f.alive {
+			c.gainMoonlight(w, p, f, c.moonlightHitGain(skill.ID))
+			if opponent.fighter.alive {
+				c.applyBreakToPlayer(w, p, opponent, c.breakForSkill(skill.ID), p.ID)
+			}
+		}
 		if opponent.fighter.alive && skill.TargetBuff != "" {
 			c.applyBuff(w, opponent, skill.TargetBuff, p.ID)
 		}
@@ -543,6 +561,12 @@ func (c *combat) consumeImbue(w *instance, p *player, f *fighter, primaryMonster
 			Skill: imbueSkill.ID, Reason: "fire_blade", X: primaryPlayer.X, Z: primaryPlayer.Z,
 		})
 		c.hurtPlayerPen(w, primaryPlayer, final, p.ID, 0)
+		if c.characterActive() && f.alive {
+			c.gainMoonlight(w, p, f, c.moonlightHitGain(imbueSkill.ID))
+			if primaryPlayer.fighter.alive {
+				c.applyBreakToPlayer(w, p, primaryPlayer, c.breakForSkill(imbueSkill.ID), p.ID)
+			}
+		}
 	}
 	splashPercent := imbueSkill.ImbueSplashPercent
 	if splashPercent <= 0 {
@@ -575,6 +599,12 @@ func (c *combat) consumeImbue(w *instance, p *player, f *fighter, primaryMonster
 			Skill: imbueSkill.ID, X: candidate.X, Z: candidate.Z,
 		})
 		c.hurtPlayerPen(w, candidate, final, p.ID, 0)
+		if c.characterActive() && f.alive {
+			c.gainMoonlight(w, p, f, c.moonlightHitGain(imbueSkill.ID))
+			if candidate.fighter.alive {
+				c.applyBreakToPlayer(w, p, candidate, c.breakForSkill(imbueSkill.ID), p.ID)
+			}
+		}
 	}
 }
 
@@ -653,6 +683,12 @@ func (c *combat) triggerBasicAttackProcs(w *instance, p *player, f *fighter, m *
 				Skill: id, Reason: "proc", X: opponent.X, Z: opponent.Z,
 			})
 			c.hurtPlayerPen(w, opponent, final, p.ID, 0)
+			if c.characterActive() && f.alive {
+				c.gainMoonlight(w, p, f, c.moonlightHitGain(id))
+				if opponent.fighter.alive {
+					c.applyBreakToPlayer(w, p, opponent, c.breakForSkill(id), p.ID)
+				}
+			}
 		}
 	}
 }

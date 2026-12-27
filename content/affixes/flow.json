@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "affix.flow",
+  "display_name": "泉涌",
+  "stat": "mana_regen",
+  "growth": "percent",
+  "min_tier": 1,
+  "min": 1,
+  "max": 2,
+  "slots": [
+    "necklace",
+    "ring",
+    "bracelet",
+    "medal"
+  ],
+  "weight": 16
+}

@@ -41,5 +41,6 @@
   "damage_per_level": 12,
   "armor_pen_percent": 50,
   "far_bonus_percent": 25,
-  "far_distance_m": 1.8
+  "far_distance_m": 1.8,
+  "break_value": 12
 }

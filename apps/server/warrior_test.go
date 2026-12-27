@@ -102,7 +102,7 @@ func testWarriorRules() *characterRules {
 	}
 	rules.Buffs["buff.fire_blade"] = characterBuffRules{Kind: "buff", DurationTicks: 100, Effects: map[string]int{"fire_damage": 8}}
 	rules.Buffs["buff.battle_trance"] = characterBuffRules{Kind: "buff", DurationTicks: 600, Effects: map[string]int{
-		"attack": 10, "attack_speed": 8, "move_speed": 4, "defense": -4, "pve_reduction": -5,
+		"attack": 10, "attack_speed": 8, "move_speed": 4, "defense": -4, "damage_reduction": -5,
 	}}
 	rules.Buffs["debuff.armor_break"] = characterBuffRules{Kind: "debuff", DurationTicks: 160, Effects: map[string]int{"defense": -10}}
 	rules.Buffs["debuff.sun_scorch"] = characterBuffRules{Kind: "debuff", DurationTicks: 140, Effects: map[string]int{"defense": -4, "fire_resist": -15}}
@@ -300,12 +300,12 @@ func TestWarriorBattleTranceToggleStatsAndPersistence(t *testing.T) {
 		t.Fatalf("toggle snapshot mismatch: %+v", growth.Toggles)
 	}
 	if growth.Stats["attack"] != 70 || growth.Stats["attack_speed"] != 8 || growth.Stats["move_speed"] != 4 ||
-		growth.Stats["defense"] != 0 || growth.Stats["pve_reduction"] != 0 {
+		growth.Stats["defense"] != 0 || growth.Stats["damage_reduction"] != 0 {
 		t.Fatalf("toggle stats mismatch: %+v", growth.Stats)
 	}
 	stats := h.world.growth.calculateStats(p)
 	if stats.Breakdown["attack"][sourceBuff] != 10 || stats.Breakdown["defense"][sourceBuff] != -4 ||
-		stats.Breakdown["pve_reduction"][sourceBuff] != -5 {
+		stats.Breakdown["damage_reduction"][sourceBuff] != -5 {
 		t.Fatalf("toggle breakdown mismatch: %+v", stats.Breakdown)
 	}
 	if ticks := h.world.combat.effectiveSwingTicks(p, 18); ticks != 17 {
@@ -777,7 +777,9 @@ func TestWarriorPvPArmorBreakAndPierce(t *testing.T) {
 	h.step(16)
 	stateA := h.snap(tokenA)
 	effectiveDefense := int(math.Round(float64(defenseBefore) * 0.5))
-	expectedPierce := max(1, int(math.Round(101.0*100.0/float64(100+effectiveDefense))))
+	// PvP coefficient 60% is applied on the attacker side before mitigation.
+	pvpHit := max(1, int(math.Round(101.0*0.6)))
+	expectedPierce := max(1, int(math.Round(float64(pvpHit)*100.0/float64(100+effectiveDefense))))
 	if event, ok := findEventReason(stateA.Combat.Events, eventHurt, ""); !ok || event.Amount != expectedPierce {
 		t.Fatalf("pierce pvp damage mismatch: expected %d events=%+v", expectedPierce, stateA.Combat.Events)
 	}

@@ -192,6 +192,11 @@
     "on_hit_buff": {
       "type": "string",
       "pattern": "^(buff|debuff)\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "poise_max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
     }
   }
 }

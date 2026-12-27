@@ -16,11 +16,27 @@
   "level_req": 1,
   "max_level": 5,
   "self_buff": "buff.ember_afterglow",
-  "learn_cost": {"points": 1, "gold": 20},
+  "learn_cost": {
+    "points": 1,
+    "gold": 20
+  },
   "upgrade_costs": [
-    {"points": 1, "gold": 30},
-    {"points": 1, "gold": 50},
-    {"points": 2, "gold": 80},
-    {"points": 2, "gold": 120}
-  ]
+    {
+      "points": 1,
+      "gold": 30
+    },
+    {
+      "points": 1,
+      "gold": 50
+    },
+    {
+      "points": 2,
+      "gold": 80
+    },
+    {
+      "points": 2,
+      "gold": 120
+    }
+  ],
+  "break_value": 8
 }

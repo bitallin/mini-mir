@@ -15,11 +15,27 @@
   "mana_cost": 8,
   "level_req": 2,
   "max_level": 5,
-  "learn_cost": {"points": 1, "gold": 30},
+  "learn_cost": {
+    "points": 1,
+    "gold": 30
+  },
   "upgrade_costs": [
-    {"points": 1, "gold": 40},
-    {"points": 1, "gold": 60},
-    {"points": 2, "gold": 90},
-    {"points": 2, "gold": 130}
-  ]
+    {
+      "points": 1,
+      "gold": 40
+    },
+    {
+      "points": 1,
+      "gold": 60
+    },
+    {
+      "points": 2,
+      "gold": 90
+    },
+    {
+      "points": 2,
+      "gold": 130
+    }
+  ],
+  "break_value": 8
 }

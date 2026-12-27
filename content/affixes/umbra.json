@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "affix.umbra",
+  "display_name": "幽影",
+  "stat": "shadow_damage",
+  "growth": "percent",
+  "min_tier": 2,
+  "min": 2,
+  "max": 4,
+  "slots": [
+    "weapon",
+    "ring",
+    "necklace",
+    "medal"
+  ],
+  "weight": 12
+}

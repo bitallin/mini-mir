@@ -3,8 +3,10 @@
   "id": "affix.stalwart",
   "display_name": "坚固",
   "stat": "defense",
+  "growth": "flat",
+  "min_tier": 1,
   "min": 2,
-  "max": 6,
+  "max": 5,
   "slots": [
     "armor",
     "helmet",

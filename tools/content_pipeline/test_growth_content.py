@@ -115,14 +115,17 @@ class GrowthContentTests(unittest.TestCase):
         self.assertEqual(public["items"]["item.lost_moonspine"], {
             "display_name": "失落月脊", "kind": "equipment", "asset": "asset.lost_moonspine", "slot": "weapon",
             "rarity": "rare", "attack_bonus": 20, "defense_bonus": 0, "max_hp_bonus": 0,
-            "tier": 1, "level_req": 1, "starter": False,
+            "tier": 2, "level_req": 6, "starter": False,
+            "affix_pool": ["affix.keen", "affix.butcher", "affix.precise", "affix.breaker",
+                           "affix.ember", "affix.moondraw"],
         })
         public_text = json.dumps(client["growth"], ensure_ascii=False)
         for hidden in ("xp_to_next", "ownership_ticks", "drop_lifetime_ticks", "max_ground_drops", "weight", "monsters", "max_level"):
             self.assertNotIn(hidden, public_text)
         authority = server["growth"]["map.nightfall_ashroad"]
         self.assertEqual(set(authority), {"id", "map", "player", "first_drop", "slots", "affix_counts", "affixes", "items", "monsters",
-                                          "currencies", "bag_expand", "salvage", "enhance", "sets"})
+                                          "currencies", "bag_expand", "salvage", "enhance", "affix_growth", "sets"})
+        self.assertEqual(authority["affix_growth"], self.growth_record["affix_growth"])
         self.assertEqual(authority["first_drop"], "item.lost_moonspine")
         self.assertEqual(authority["monsters"]["monster.ash_hound"]["xp"], 25)
         self.assertEqual(authority["monsters"]["monster.ash_hound"]["drops"][0]["weight"], 12)
@@ -193,6 +196,7 @@ class GrowthContentTests(unittest.TestCase):
             self.compile()
         items = copy.deepcopy(self.item_records)
         items["lost_moonspine"]["starter"] = True
+        items["lost_moonspine"]["level_req"] = 1
         self.write_records(self.items, items)
         with self.assertRaisesRegex(ValueError, "exactly one starter item"):
             self.compile()

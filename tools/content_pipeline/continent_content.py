@@ -417,6 +417,29 @@ TRADE_PEERS = {
 }
 
 
+def weapon_progression(rarity, attack_bonus):
+    """Archive a legacy continent weapon into the tier curves and affix pools."""
+    if attack_bonus < 20:
+        item_tier = 1
+    elif attack_bonus < 40:
+        item_tier = 2
+    elif attack_bonus < 60:
+        item_tier = 3
+    elif attack_bonus < 90:
+        item_tier = 4
+    else:
+        item_tier = 5
+    level_req = 2 if item_tier == 1 else item_tier * 4 - 2
+    if rarity == "epic":
+        pool = (["butcher", "keen", "precise", "deadly", "swift", "breaker"] if item_tier <= 2
+                else ["butcher", "keen", "deadly", "authority", "moonwrath", "moondraw"])
+    elif item_tier <= 1:
+        pool = ["keen", "butcher", "precise", "swift", "deadly"]
+    else:
+        pool = ["keen", "butcher", "precise", "breaker", "ember", "moondraw"]
+    return item_tier, level_req, pool
+
+
 def weapon_assets():
     specs, textures, registry, items = {}, {}, {}, {}
     for (slug, name, style, tier, bonus, seed, region, materials, accent, curve, scale) in WEAPON_ROWS:
@@ -456,10 +479,13 @@ def weapon_assets():
             "preview": preview_path("continent-weapons"),
             "import": {"format": "glb", "y_up": True, "fps": 30, "generate_lods": True},
         }
+        item_tier, level_req, pool = weapon_progression(tier, bonus)
         items[slug] = {
             "schema_version": 1, "id": f"item.{slug}", "display_name": name, "kind": "equipment",
             "asset": asset_id, "slot": "weapon", "rarity": tier, "attack_bonus": bonus,
+            "tier": item_tier, "level_req": level_req,
             "starter": False,
+            "affix_pool": [f"affix.{affix}" for affix in pool],
         }
         if slug in TRADE_PEERS:
             items[slug]["trade_peer"] = f"item.{TRADE_PEERS[slug]}"
@@ -508,7 +534,7 @@ MONSTER_ROWS = [
     ("bishop_morgen", "莫尔根主教", "bishop_morgen", "crypt",
      stats(2400, 28, 1.55, 6.5, 11.0, 2.8, 3.2, 180, 1.0, 1.7, "ring"),
      {"telegraph_ticks": 26, "recover_ticks": 26, "respawn_ticks": 900},
-     boss(45, 1.2, 1.3, 14, 2, 3.8, 1.35, 6), 420, [("morgen_moonscythe", 100)]),
+     boss(45, 1.2, 1.3, 14, 2, 3.8, 1.35, 6), 420, [("morgen_moonscythe", 96), ("still_night_crown", 4)]),
 
     ("mire_toad", "泥沼巨蟾", "mire_toad", "mire",
      stats(420, 26, 1.7, 4.6, 8.0, 2.0, 2.3, 38, 0.6, 1.5),
@@ -529,7 +555,7 @@ MONSTER_ROWS = [
     ("mire_matriarch", "沼泽母后", "mire_matriarch", "mire",
      stats(5600, 44, 1.6, 6.5, 11.0, 2.6, 3.6, 70, 1.15, 1.6),
      {"telegraph_ticks": 26, "recover_ticks": 28, "respawn_ticks": 1020},
-     boss(50, 1.2, 1.3, 15, 3, 4.4, 1.3, 6), 900, [("serla_tidescepter", 100)]),
+     boss(50, 1.2, 1.3, 15, 3, 4.4, 1.3, 6), 900, [("serla_tidescepter", 96), ("vigil_seal", 4)]),
 
     ("magma_imp", "熔岩小鬼", "magma_imp", "forge",
      stats(760, 42, 2.45, 5.0, 8.5, 1.8, 2.1, 36, 0.45, 1.4),
@@ -550,7 +576,7 @@ MONSTER_ROWS = [
     ("forge_tyrant", "卡戎·熔炉暴君", "forge_tyrant", "forge",
      stats(9800, 78, 1.45, 7.0, 12.0, 3.0, 3.8, 180, 1.25, 1.7, "ring"),
      {"telegraph_ticks": 32, "recover_ticks": 30, "respawn_ticks": 1080},
-     boss(45, 1.25, 1.4, 16, 2, 4.8, 1.5, 8), 1700, [("karon_forgehammer", 100)]),
+     boss(45, 1.25, 1.4, 16, 2, 4.8, 1.5, 8), 1700, [("karon_forgehammer", 96), ("dusk_moonblade", 4)]),
 
     ("frost_raven", "霜羽鸦", "frost_raven", "frost",
      stats(1180, 58, 2.7, 5.5, 9.0, 1.9, 2.2, 34, 0.5, 1.45),
@@ -571,7 +597,7 @@ MONSTER_ROWS = [
     ("frost_duchess", "伊瑟琳·霜鸦公爵", "frost_duchess", "frost",
      stats(13800, 104, 1.8, 7.0, 12.0, 2.9, 3.7, 48, 1.05, 1.65),
      {"telegraph_ticks": 28, "recover_ticks": 26, "respawn_ticks": 1140},
-     boss(50, 1.25, 1.45, 16, 3, 4.9, 1.5, 8), 2600, [("yselin_frostscythe", 100)]),
+     boss(50, 1.25, 1.45, 16, 3, 4.9, 1.5, 8), 2600, [("yselin_frostscythe", 96), ("frost_vow", 4)]),
 
     ("star_acolyte", "星蚀信徒", "star_acolyte", "abyss",
      stats(1950, 84, 1.9, 5.4, 9.0, 2.2, 2.6, 36, 0.55, 1.5),
@@ -588,11 +614,11 @@ MONSTER_ROWS = [
     ("eclipse_walker", "蚀月行者", "eclipse_walker", "abyss",
      stats(19000, 120, 1.95, 7.0, 13.0, 2.8, 3.6, 46, 1.05, 1.65),
      {"telegraph_ticks": 26, "recover_ticks": 24, "respawn_ticks": 1140},
-     boss(45, 1.3, 1.4, 17, 2, 4.7, 1.35, 5), 3800, [("eclipse_shardblade", 100)]),
+     boss(45, 1.3, 1.4, 17, 2, 4.7, 1.35, 5), 3800, [("eclipse_shardblade", 96), ("dawn_sigil", 4)]),
     ("abyss_moonlord", "厄里倪斯·深渊月主", "abyss_moonlord", "abyss",
      stats(24000, 132, 1.7, 7.0, 12.0, 3.1, 4.0, 180, 1.25, 1.7, "ring"),
      {"telegraph_ticks": 32, "recover_ticks": 28, "respawn_ticks": 1200},
-     boss(40, 1.25, 1.5, 18, 2, 5.2, 1.55, 9), 5200, [("erinys_moonblade", 100)]),
+     boss(40, 1.25, 1.5, 18, 2, 5.2, 1.55, 9), 5200, [("erinys_moonblade", 96), ("moonstride_boots", 4)]),
 ]
 
 
@@ -1738,7 +1764,8 @@ def build_all():
     items = {
         "moss_iron_spear": {"schema_version": 1, "id": "item.moss_iron_spear", "display_name": "苔铁叶矛",
                             "kind": "equipment", "asset": "asset.moss_iron_spear", "slot": "weapon",
-                            "rarity": "common", "attack_bonus": 0, "starter": True},
+                            "rarity": "common", "attack_bonus": 0, "tier": 1, "level_req": 1,
+                            "starter": True},
         **weapon_items,
     }
     # Existing legacy items remain in content/items; only new items are emitted here.

@@ -141,6 +141,43 @@
           ]
         }
       }
+    },
+    "fixed_affixes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^affix\\.[a-z][a-z0-9_]{0,63}$"
+      }
+    },
+    "unique_effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "display_name",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^effect\\.[a-z][a-z0-9_]{0,63}$"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "pattern": "\\S"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        }
+      }
     }
   },
   "allOf": [
@@ -200,6 +237,28 @@
         "required": [
           "stack_max"
         ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "consumable",
+              "material",
+              "special"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "fixed_affixes": false,
+          "unique_effect": false
+        }
       }
     }
   ]

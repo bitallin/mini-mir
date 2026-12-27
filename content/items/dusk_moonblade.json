@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "item.dusk_moonblade",
+  "display_name": "烬月长夜",
+  "kind": "equipment",
+  "asset": "asset.emberbrand_sword",
+  "slot": "weapon",
+  "rarity": "epic",
+  "attack_bonus": 84,
+  "defense_bonus": 0,
+  "max_hp_bonus": 0,
+  "tier": 4,
+  "level_req": 15,
+  "starter": false,
+  "fixed_affixes": [
+    "affix.butcher",
+    "affix.moonwrath"
+  ],
+  "unique_effect": {
+    "id": "effect.moon_haste",
+    "display_name": "烬月余韵",
+    "description": "月辉解放后 6 秒内攻击速度 +15%。"
+  }
+}

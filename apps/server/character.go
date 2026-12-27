@@ -62,17 +62,20 @@ const (
 )
 
 // characterAdditiveStats are the catalog keys whose values sum from sources and
-// may appear in buffs, passives, talents and guilds. damage_reduction is
-// derived from defense on read and is never stored as an additive stat.
+// may appear in buffs, passives, talents and guilds. defense_reduction and
+// effective_hp are derived on read and are never stored as additive stats.
 var characterAdditiveStats = []string{
 	"max_hp", "max_mp", "attack", "defense",
-	"crit_rate", "crit_damage", "attack_speed", "skill_damage",
-	"life_steal", "move_speed", "mana_regen",
-	"cooldown_reduction", "xp_bonus",
+	"crit_rate", "crit_damage", "attack_speed", "damage_bonus", "break_power",
+	"damage_reduction", "poise", "life_steal", "mana_regen",
+	"cooldown_reduction", "move_speed", "xp_bonus",
 	"fire_damage", "frost_damage", "shadow_damage",
 	"fire_resist", "frost_resist", "shadow_resist",
-	"pve_damage", "pve_reduction", "pvp_damage", "pvp_reduction",
+	"moonlight_max", "moonlight_gain", "moonlight_power",
 }
+
+// characterDerivedStats are read-only values computed from the additive stats.
+var characterDerivedStats = []string{"defense_reduction", "effective_hp"}
 
 var characterStatMinimums = map[string]int{
 	"max_hp":     1,
@@ -116,7 +119,35 @@ type characterRuleValues struct {
 	QuickbarSlots        int            `json:"quickbar_slots"`
 	StartingSkill        string         `json:"starting_skill"`
 	StartingTitle        string         `json:"starting_title"`
-	Caps                 map[string]int `json:"caps"`
+	PvPDamageCoefficient int            `json:"pvp_damage_coefficient"`
+
+	BasicAttackBreak        int `json:"basic_attack_break"`
+	BreakVulnerabilityPct   int `json:"break_vulnerability_percent"`
+	MonsterPoiseNormal      int `json:"monster_poise_normal"`
+	MonsterPoiseBoss        int `json:"monster_poise_boss"`
+	MonsterStaggerTicks     int `json:"monster_stagger_ticks"`
+	BossStaggerTicks        int `json:"boss_stagger_ticks"`
+	PlayerPoiseMax          int `json:"player_poise_max"`
+	PlayerStaggerTicks      int `json:"player_stagger_ticks"`
+	PlayerBreakImmunity     int `json:"player_break_immunity_ticks"`
+	BreakDecayDelayTicks    int `json:"break_decay_delay_ticks"`
+	BreakDecayStepTicks     int `json:"break_decay_step_ticks"`
+	BreakDecayAmount        int `json:"break_decay_amount"`
+
+	BaseMoonlightMax      int     `json:"base_moonlight_max"`
+	MoonlightGainAttack   int     `json:"moonlight_gain_attack"`
+	MoonlightGainSkill    int     `json:"moonlight_gain_skill"`
+	MoonlightGainBreak    int     `json:"moonlight_gain_break"`
+	MoonlightGainKill     int     `json:"moonlight_gain_kill"`
+	MoonlightGainDodge    int     `json:"moonlight_gain_dodge"`
+	MoonlightCostMin      int     `json:"moonlight_cost_min"`
+	MoonlightBurstPercent int     `json:"moonlight_burst_percent"`
+	MoonlightBurstRadiusM float64 `json:"moonlight_burst_radius_m"`
+	MoonlightDecayDelay   int     `json:"moonlight_decay_delay_ticks"`
+	MoonlightDecayStep    int     `json:"moonlight_decay_step_ticks"`
+	MoonlightDecayAmount  int     `json:"moonlight_decay_amount"`
+
+	Caps map[string]int `json:"caps"`
 }
 
 type characterSkillCost struct {
@@ -168,6 +199,7 @@ type characterSkillRules struct {
 	ImbueBonusPerLevel      int                      `json:"imbue_bonus_per_level,omitempty"`
 	ImbueRadiusM            float64                  `json:"imbue_radius_m,omitempty"`
 	ImbueSplashPercent      int                      `json:"imbue_splash_percent,omitempty"`
+	BreakValue              int                      `json:"break_value,omitempty"`
 	SelfBuff                string                   `json:"self_buff,omitempty"`
 	TargetBuff              string                   `json:"target_buff,omitempty"`
 	PassiveBonus            map[string]int           `json:"passive_bonus,omitempty"`
@@ -274,7 +306,33 @@ func validateCharacterRules(c *characterRules) error {
 		rules.TalentResetGold < 0 || rules.TalentResetGold > 1000000 ||
 		rules.PKKillValue < 0 || rules.PKKillValue > 1000 ||
 		rules.PKDecayTicks < 1 || rules.PKDecayTicks > 100000 ||
-		rules.ArtifactCooldown < 0 || rules.ArtifactCooldown > 100000 {
+		rules.ArtifactCooldown < 0 || rules.ArtifactCooldown > 100000 ||
+		rules.PvPDamageCoefficient < 1 || rules.PvPDamageCoefficient > 100 ||
+		rules.BasicAttackBreak < 0 || rules.BasicAttackBreak > 100 ||
+		rules.BreakVulnerabilityPct < 0 || rules.BreakVulnerabilityPct > 200 ||
+		rules.MonsterPoiseNormal < 1 || rules.MonsterPoiseNormal > 10000 ||
+		rules.MonsterPoiseBoss < 1 || rules.MonsterPoiseBoss > 10000 ||
+		rules.MonsterStaggerTicks < 1 || rules.MonsterStaggerTicks > 400 ||
+		rules.BossStaggerTicks < 1 || rules.BossStaggerTicks > 400 ||
+		rules.PlayerPoiseMax < 1 || rules.PlayerPoiseMax > 10000 ||
+		rules.PlayerStaggerTicks < 1 || rules.PlayerStaggerTicks > 400 ||
+		rules.PlayerBreakImmunity < 0 || rules.PlayerBreakImmunity > 2400 ||
+		rules.BreakDecayDelayTicks < 0 || rules.BreakDecayDelayTicks > 1200 ||
+		rules.BreakDecayStepTicks < 1 || rules.BreakDecayStepTicks > 1200 ||
+		rules.BreakDecayAmount < 0 || rules.BreakDecayAmount > 1000 ||
+		rules.BaseMoonlightMax < 0 || rules.BaseMoonlightMax > 1000 ||
+		rules.MoonlightGainAttack < 0 || rules.MoonlightGainAttack > 100 ||
+		rules.MoonlightGainSkill < 0 || rules.MoonlightGainSkill > 100 ||
+		rules.MoonlightGainBreak < 0 || rules.MoonlightGainBreak > 100 ||
+		rules.MoonlightGainKill < 0 || rules.MoonlightGainKill > 100 ||
+		rules.MoonlightGainDodge < 0 || rules.MoonlightGainDodge > 100 ||
+		rules.MoonlightCostMin < 1 || rules.MoonlightCostMin > 1000 ||
+		rules.MoonlightBurstPercent < 0 || rules.MoonlightBurstPercent > 1000 ||
+		math.IsNaN(rules.MoonlightBurstRadiusM) || math.IsInf(rules.MoonlightBurstRadiusM, 0) ||
+		rules.MoonlightBurstRadiusM < 0.5 || rules.MoonlightBurstRadiusM > 8.0 ||
+		rules.MoonlightDecayDelay < 0 || rules.MoonlightDecayDelay > 2400 ||
+		rules.MoonlightDecayStep < 1 || rules.MoonlightDecayStep > 1200 ||
+		rules.MoonlightDecayAmount < 0 || rules.MoonlightDecayAmount > 100 {
 		return fmt.Errorf("character rules %s have out-of-range values", c.ID)
 	}
 	for key, cap := range rules.Caps {
@@ -314,6 +372,9 @@ func validateCharacterRules(c *characterRules) error {
 				skill.ImbueBonusPercent != 0 || skill.ImbueBonusPerLevel != 0 ||
 				skill.ImbueRadiusM != 0 || skill.ImbueSplashPercent != 0 {
 				return fmt.Errorf("character rules %s passive skill %s has active fields", c.ID, id)
+			}
+			if skill.BreakValue < 0 || skill.BreakValue > 100 {
+				return fmt.Errorf("character rules %s passive skill %s has invalid break value", c.ID, id)
 			}
 			if len(skill.PassiveBonus) == 0 && skill.Proc == nil {
 				return fmt.Errorf("character rules %s passive skill %s needs passive_bonus or proc", c.ID, id)
@@ -355,7 +416,7 @@ func validateCharacterRules(c *characterRules) error {
 				return fmt.Errorf("character rules %s skill %s references invalid target buff %s", c.ID, id, skill.TargetBuff)
 			}
 		}
-		if skill.ArmorPenPercent < 0 || skill.ArmorPenPercent > 100 ||
+		if skill.ArmorPenPercent < 0 || skill.ArmorPenPercent > 100 || skill.BreakValue < 0 || skill.BreakValue > 100 ||
 			skill.FarBonusPercent < 0 || skill.FarBonusPercent > 100 ||
 			math.IsNaN(skill.FarDistanceM) || math.IsInf(skill.FarDistanceM, 0) ||
 			skill.FarDistanceM < 0 || skill.FarDistanceM > 5 ||
@@ -381,7 +442,7 @@ func validateCharacterRules(c *characterRules) error {
 				skill.ExecuteThresholdPercent != 0 || skill.ExecuteBonusPercent != 0 ||
 				skill.DashDistanceM != 0 || skill.DashHitRadiusM != 0 ||
 				skill.ImbueBonusPercent != 0 || skill.ImbueBonusPerLevel != 0 ||
-				skill.ImbueRadiusM != 0 || skill.ImbueSplashPercent != 0 || skill.TargetBuff != "" {
+				skill.ImbueRadiusM != 0 || skill.ImbueSplashPercent != 0 || skill.TargetBuff != "" || skill.BreakValue != 0 {
 				return fmt.Errorf("character rules %s toggle skill %s has active fields", c.ID, id)
 			}
 			continue
@@ -645,6 +706,7 @@ func (g *growth) calculateStats(p *player) characterStats {
 		add(sourceLevel, "max_mp", (progress.level-1)*rules.ManaPerLevel)
 		add(sourceBase, "mana_regen", rules.BaseManaRegen)
 		add(sourceBase, "crit_damage", baseCritDamage)
+		add(sourceBase, "moonlight_max", rules.BaseMoonlightMax)
 	}
 	keys := make([]string, 0, len(progress.equipment))
 	for key := range progress.equipment {
@@ -675,10 +737,15 @@ func (g *growth) calculateStats(p *player) characterStats {
 			add(sourceAffix, affix.Stat, affix.Value)
 		}
 	}
-	setAttack, setDefense, setMaxHP, _ := g.setBonuses(progress)
-	add(sourceSet, "attack", setAttack)
-	add(sourceSet, "defense", setDefense)
-	add(sourceSet, "max_hp", setMaxHP)
+	setStats, _ := g.setBonuses(progress)
+	setKeys := make([]string, 0, len(setStats))
+	for stat := range setStats {
+		setKeys = append(setKeys, stat)
+	}
+	sort.Strings(setKeys)
+	for _, stat := range setKeys {
+		add(sourceSet, stat, setStats[stat])
+	}
 	if g.hasCharacter() {
 		skillIDs := make([]string, 0, len(progress.skills))
 		for id := range progress.skills {
@@ -800,7 +867,26 @@ func (g *growth) calculateStats(p *player) characterStats {
 	out.Defense = out.Values["defense"]
 	out.MaxHP = out.Values["max_hp"]
 	out.MaxMP = out.Values["max_mp"]
+	out.Values["defense_reduction"] = int(math.Round(damageReductionPercent(out.Defense)))
+	out.Values["effective_hp"] = effectiveHP(out.MaxHP, out.Defense, out.Values["damage_reduction"])
 	return out
+}
+
+// effectiveHP is the derived 有效生命 readout: max HP divided by every layer of
+// direct mitigation the character currently has (defense and 免伤).
+func effectiveHP(maxHP, defense, reductionPercent int) int {
+	if maxHP <= 0 {
+		return 0
+	}
+	keep := 1.0 - damageReductionPercent(defense)/100.0
+	if reductionPercent > 0 {
+		reduction := min(reductionPercent, 90)
+		keep *= 1.0 - float64(reduction)/100.0
+	}
+	if keep <= 0.01 {
+		keep = 0.01
+	}
+	return int(math.Round(float64(maxHP) / keep))
 }
 
 func (g *growth) characterStatsFor(p *player) characterStats {
@@ -1136,8 +1222,9 @@ func roundDamage(value float64) int {
 	return int(math.Round(value))
 }
 
-// outgoingMonsterDamage applies critical hits, skill damage, element damage and
-// PvE bonuses for one hit against a monster.
+// outgoingMonsterDamage applies critical hits, element bonuses, 增伤 and the
+// outgoing damage pipeline for one hit against a monster. 破绽 is applied by
+// applyMonsterDamageEvent because it depends on the target's break state.
 func (c *combat) outgoingMonsterDamage(p *player, f *fighter, base int, skillID string) (int, bool) {
 	if base <= 0 {
 		return 0, false
@@ -1160,15 +1247,12 @@ func (c *combat) outgoingMonsterDamage(p *player, f *fighter, base int, skillID 
 	}
 	if skillID != "" {
 		if skill, ok := c.skills[skillID]; ok && skillAppliesDamageBonuses(skill) {
-			if bonus := stats.value("skill_damage"); bonus > 0 {
-				value *= 1.0 + float64(bonus)/100.0
-			}
 			if elementBonus := elementDamageBonus(stats, skill.Element); elementBonus > 0 {
 				value *= 1.0 + float64(elementBonus)/100.0
 			}
 		}
 	}
-	if bonus := stats.value("pve_damage"); bonus > 0 {
+	if bonus := stats.value("damage_bonus"); bonus > 0 {
 		value *= 1.0 + float64(bonus)/100.0
 	}
 	return roundDamage(value), crit
@@ -1192,45 +1276,25 @@ func elementDamageBonus(stats characterStats, element string) int {
 	}
 }
 
-// outgoingPlayerDamage applies PvP offense for one hit against another player.
+// outgoingPlayerDamage applies the PvP coefficient on top of the regular
+// offensive pipeline for one hit against another player.
 func (c *combat) outgoingPlayerDamage(p *player, base int, skillID string) (int, bool) {
-	if base <= 0 {
+	final, crit := c.outgoingMonsterDamage(p, p.fighter, base, skillID)
+	if final <= 0 {
 		return 0, false
 	}
-	if c.growth == nil || !c.growth.hasCharacter() || p == nil {
-		return base, false
+	coef := 100
+	if c.characterActive() {
+		coef = c.character.Rules.PvPDamageCoefficient
 	}
-	stats := c.growth.calculateStats(p)
-	value := float64(base)
-	crit := false
-	if chance := stats.value("crit_rate"); chance > 0 {
-		roll := 0
-		if c.rng != nil {
-			roll = c.rng.Intn(100)
-		}
-		if roll < chance {
-			crit = true
-			value *= float64(max(1, stats.value("crit_damage"))) / 100.0
-		}
+	if coef != 100 {
+		final = max(1, int(math.Round(float64(final)*float64(coef)/100.0)))
 	}
-	if skillID != "" {
-		if skill, ok := c.skills[skillID]; ok && skillAppliesDamageBonuses(skill) {
-			if bonus := stats.value("skill_damage"); bonus > 0 {
-				value *= 1.0 + float64(bonus)/100.0
-			}
-			if elementBonus := elementDamageBonus(stats, skill.Element); elementBonus > 0 {
-				value *= 1.0 + float64(elementBonus)/100.0
-			}
-		}
-	}
-	if bonus := stats.value("pvp_damage"); bonus > 0 {
-		value *= 1.0 + float64(bonus)/100.0
-	}
-	return roundDamage(value), crit
+	return final, crit
 }
 
-// mitigateIncoming applies defense, element resistance and PvE/PvP reduction in
-// a fixed order. Without character rules only the legacy defense formula runs,
+// mitigateIncoming applies defense, element resistance and 免伤 in a fixed
+// order. Without character rules only the legacy defense formula runs,
 // preserving existing damage numbers exactly.
 func (c *combat) mitigateIncoming(target *player, amount int, sourcePlayer bool, sourceElement string) int {
 	return c.mitigateIncomingPen(target, amount, sourcePlayer, sourceElement, 0)
@@ -1260,12 +1324,6 @@ func (c *combat) mitigateIncomingPen(target *player, amount int, sourcePlayer bo
 	if defense > 0 {
 		amount = max(1, int(math.Round(float64(amount)*100.0/float64(100+defense))))
 	}
-	if sourcePlayer {
-		if reduction := stats.value("pvp_reduction"); reduction > 0 {
-			amount = max(1, int(math.Round(float64(amount)*(100.0-float64(min(reduction, 90)))/100.0)))
-		}
-		return amount
-	}
 	if sourceElement != "" {
 		resist := 0
 		switch sourceElement {
@@ -1280,7 +1338,23 @@ func (c *combat) mitigateIncomingPen(target *player, amount int, sourcePlayer bo
 			amount = max(1, int(math.Round(float64(amount)*(100.0-float64(min(resist, 90)))/100.0)))
 		}
 	}
-	if reduction := stats.value("pve_reduction"); reduction > 0 {
+	if reduction := stats.value("damage_reduction"); reduction > 0 {
+		amount = max(1, int(math.Round(float64(amount)*(100.0-float64(min(reduction, 90)))/100.0)))
+	}
+	return amount
+}
+
+// mitigateMoonlight applies only 免伤 to 月辉解放 damage: it ignores defense,
+// element resistance, critical hits and generic 增伤/元素 bonuses.
+func (c *combat) mitigateMoonlight(target *player, amount int) int {
+	if amount <= 0 {
+		return 0
+	}
+	if c.growth == nil || !c.growth.hasCharacter() {
+		return amount
+	}
+	stats := c.growth.calculateStats(target)
+	if reduction := stats.value("damage_reduction"); reduction > 0 {
 		amount = max(1, int(math.Round(float64(amount)*(100.0-float64(min(reduction, 90)))/100.0)))
 	}
 	return amount
@@ -1302,10 +1376,22 @@ func (c *combat) applyBuff(w *instance, target *player, buffID, source string) b
 		return false
 	}
 	f := target.fighter
+	if buff.Control == buffControlStun && c.hasUniqueEffect(target, uniqueStillNight) && c.growth != nil {
+		if poise := c.growth.calculateStats(target).value("poise"); poise >= 30 {
+			c.emitDenied(target, "stun_immune")
+			return false
+		}
+	}
 	if f.buffs == nil {
 		f.buffs = make(map[string]int)
 	}
-	f.buffs[buffID] = buff.DurationTicks
+	duration := buff.DurationTicks
+	if buff.Control == buffControlStun && c.growth != nil && c.growth.hasCharacter() {
+		if poise := c.growth.calculateStats(target).value("poise"); poise > 0 {
+			duration = max(1, int(math.Round(float64(buff.DurationTicks)*float64(100-min(poise, 90))/100.0)))
+		}
+	}
+	f.buffs[buffID] = duration
 	if buff.Control == buffControlStun {
 		f.swing, f.swingTarget, f.swingSkill = 0, "", ""
 		f.dashTicks = 0
@@ -1318,7 +1404,7 @@ func (c *combat) applyBuff(w *instance, target *player, buffID, source string) b
 	f.version++
 	c.emitEvent(combatEvent{
 		Kind: eventBuff, Source: source, Target: target.ID, Buff: buffID,
-		Duration: buff.DurationTicks, X: target.X, Z: target.Z,
+		Duration: duration, X: target.X, Z: target.Z,
 	})
 	return true
 }

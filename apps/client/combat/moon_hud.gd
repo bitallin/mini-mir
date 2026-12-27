@@ -97,6 +97,17 @@ func footer(h, r: Rect2) -> void:
 	bar.position.y += 19
 	gauge(h, bar, float(h.self_mp)/maxi(1,h.self_max_mp), Color("#2066b1"), trail.y)
 	h._text(11, bar.position+Vector2(0,11.5), "%d / %d" % [h.self_mp,h.self_max_mp], WHITE, CENTER,width,true,2)
+	var moon_max := maxi(1, h.self_moonlight_max)
+	if h.self_moonlight_max > 0:
+		var moon_bar := Rect2(p+Vector2(65,45), Vector2(width-70,4))
+		h.draw_rect(moon_bar, Color("#16152a"))
+		var moon_ratio := clampf(float(h.self_moonlight)/float(moon_max), 0.0, 1.0)
+		if moon_ratio > 0.0:
+			h.draw_rect(Rect2(moon_bar.position, Vector2(moon_bar.size.x*moon_ratio,4)),
+				Color("#c9b4ff") if h.self_moonlight >= 50 else Color("#7669b8"))
+		h._text(9, Vector2(moon_bar.position.x, moon_bar.position.y+3.0),
+			"月辉 %d/%d%s" % [h.self_moonlight, moon_max, "  [V] 解放" if h.self_moonlight >= 50 else ""],
+			WHITE if h.self_moonlight >= 50 else Color("#9d94c4"), HORIZONTAL_ALIGNMENT_RIGHT, moon_bar.size.x, true, 2)
 	var xp := clampf(float(h.self_xp)/maxi(1,h.self_xp_next),0,1)
 	if h.has_growth and h.self_xp_next <= 0:
 		xp = 1
@@ -139,6 +150,18 @@ func target(h, r: Rect2) -> void:
 	var bar := Rect2(p+Vector2(46,21),Vector2(177,15))
 	gauge(h,bar,float(t.hp)/maxi(1,t.max_hp),h.RED)
 	h._text(11,bar.position+Vector2(0,11),"%d / %d" % [t.hp,t.max_hp],WHITE,CENTER,177,true,2)
+	var poise_max := int(t.get("poise_max",0))
+	var broken := int(t.get("broken",0))
+	if poise_max > 0 or broken > 0:
+		var poise_bar := Rect2(p+Vector2(46,38), Vector2(177,5))
+		plate(h,poise_bar,Color("#060c18"),LINE,3,1,false)
+		if broken > 0:
+			plate(h,poise_bar.grow(-1),Color("#ffd27a"),Color.TRANSPARENT,2,0,false)
+			h._text(10,p+Vector2(146,16),"失衡",Color("#ffd27a"),HORIZONTAL_ALIGNMENT_RIGHT,75,true,2)
+		else:
+			var poise_ratio := clampf(float(t.get("poise",0))/float(poise_max),0.0,1.0)
+			if poise_ratio > 0.01:
+				plate(h,Rect2(poise_bar.position+Vector2(1,1),Vector2(175*poise_ratio,3)),Color("#c9a7ff"),Color.TRANSPARENT,2,0,false)
 	if warning>0:
 		bar.position.y += 25
 		gauge(h,bar,1.0-float(warning)/maxi(warning,t.get("warning_total",warning)),Color("#c4842a"))

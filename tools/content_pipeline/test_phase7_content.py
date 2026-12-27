@@ -140,7 +140,7 @@ class Phase7ContentTests(unittest.TestCase):
         self.assertEqual(public_growth["item.crown_moonspine"]["rarity"], "epic")
         self.assertEqual(set(public_growth["item.crown_moonspine"]), {
             "display_name", "kind", "asset", "slot", "rarity", "attack_bonus", "defense_bonus",
-            "max_hp_bonus", "tier", "level_req", "starter",
+            "max_hp_bonus", "tier", "level_req", "starter", "affix_pool",
         })
 
     def test_partial_boss_mapping_and_invalid_portals_are_rejected(self):

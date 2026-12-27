@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "affix.focus",
+  "display_name": "专注",
+  "stat": "cooldown_reduction",
+  "growth": "rate",
+  "min_tier": 2,
+  "min": 1,
+  "max": 2,
+  "slots": [
+    "necklace",
+    "ring",
+    "bracelet",
+    "medal"
+  ],
+  "weight": 10
+}

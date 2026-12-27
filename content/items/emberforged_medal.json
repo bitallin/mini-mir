@@ -14,8 +14,9 @@
   "starter": false,
   "affix_pool": [
     "affix.keen",
-    "affix.guardian",
-    "affix.precise"
+    "affix.precise",
+    "affix.flow",
+    "affix.vital"
   ],
   "set_id": "set.emberforge"
 }

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "item.dawn_sigil",
+  "display_name": "破晓徽",
+  "kind": "equipment",
+  "asset": "asset.gear_moon_medal",
+  "slot": "medal",
+  "rarity": "epic",
+  "attack_bonus": 8,
+  "defense_bonus": 8,
+  "max_hp_bonus": 0,
+  "tier": 3,
+  "level_req": 12,
+  "starter": false,
+  "fixed_affixes": [
+    "affix.authority",
+    "affix.ironwall"
+  ],
+  "unique_effect": {
+    "id": "effect.dawn_sigil",
+    "display_name": "破晓",
+    "description": "造成失衡时回复 8% 最大生命。"
+  }
+}

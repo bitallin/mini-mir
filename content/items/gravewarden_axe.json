@@ -7,6 +7,15 @@
   "slot": "weapon",
   "rarity": "rare",
   "attack_bonus": 18,
+  "tier": 1,
+  "level_req": 2,
   "starter": false,
+  "affix_pool": [
+    "affix.keen",
+    "affix.butcher",
+    "affix.precise",
+    "affix.swift",
+    "affix.deadly"
+  ],
   "trade_peer": "item.cryptbone_blade"
 }

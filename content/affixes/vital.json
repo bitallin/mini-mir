@@ -3,8 +3,10 @@
   "id": "affix.vital",
   "display_name": "活力",
   "stat": "max_hp",
+  "growth": "flat",
+  "min_tier": 1,
   "min": 8,
-  "max": 24,
+  "max": 20,
   "slots": [
     "armor",
     "helmet",

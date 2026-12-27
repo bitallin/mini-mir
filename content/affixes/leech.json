@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "affix.leech",
+  "display_name": "噬血",
+  "stat": "life_steal",
+  "growth": "percent",
+  "min_tier": 2,
+  "min": 1,
+  "max": 2,
+  "slots": [
+    "weapon",
+    "ring",
+    "medal",
+    "bracelet"
+  ],
+  "weight": 10
+}

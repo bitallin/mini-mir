@@ -103,25 +103,36 @@ ENHANCE = {
     ],
 }
 
+# Tier growth curves for equipment affixes: multiplier in percent per tier (T1..T10).
+AFFIX_GROWTH = {
+    "flat": [100, 122, 149, 182, 222, 271, 330, 402, 490, 598],
+    "percent": [100, 115, 132, 152, 175, 201, 232, 267, 307, 350],
+    "rate": [100, 108, 117, 126, 136, 147, 159, 171, 184, 200],
+}
+
 SETS = {
     "set.ashhide": {
         "display_name": "烬皮行者",
         "bonuses": [
-            {"pieces": 4, "attack": 0, "defense": 3, "max_hp": 20},
-            {"pieces": 6, "attack": 5, "defense": 4, "max_hp": 30},
+            {"pieces": 2, "bonuses": {"max_hp": 15}},
+            {"pieces": 4, "bonuses": {"damage_reduction": 2}},
+            {"pieces": 6, "bonuses": {"poise": 5}},
         ],
     },
     "set.emberforge": {
         "display_name": "余烬锻军",
         "bonuses": [
-            {"pieces": 4, "attack": 5, "defense": 3, "max_hp": 20},
-            {"pieces": 6, "attack": 8, "defense": 5, "max_hp": 40},
+            {"pieces": 2, "bonuses": {"fire_damage": 6}},
+            {"pieces": 4, "bonuses": {"break_power": 6}},
+            {"pieces": 6, "effect": "ember_echo", "effect_params": {"moonlight_gain_percent": 20}},
         ],
     },
     "set.moonward": {
         "display_name": "月卫誓约",
         "bonuses": [
-            {"pieces": 3, "attack": 8, "defense": 4, "max_hp": 40},
+            {"pieces": 2, "bonuses": {"moonlight_max": 15}},
+            {"pieces": 4, "bonuses": {"poise": 8}},
+            {"pieces": 6, "effect": "moon_resonance", "effect_params": {"refund_percent": 20}},
         ],
     },
 }
@@ -136,7 +147,10 @@ SET_ASSIGNMENTS = {
         "emberforged_bracer", "emberforged_medal", "embertear_pendant",
         "embersignet_ring",
     ],
-    "set.moonward": ["moonward_cuirass", "moonward_medal", "moonoath_ring"],
+    "set.moonward": [
+        "moonward_cuirass", "moonward_helm", "moonward_boots",
+        "moonward_bracer", "moonoath_ring", "moonward_medal",
+    ],
 }
 
 # Appended to the Quartermaster Bran one-time supply kit (after the 10 gear pieces).
@@ -175,9 +189,14 @@ def growth_rules():
                 for cost in ENHANCE["costs"]
             ],
         },
+        "affix_growth": {curve: list(values) for curve, values in AFFIX_GROWTH.items()},
         "sets": {
             set_id: {"display_name": rule["display_name"],
-                     "bonuses": [dict(bonus) for bonus in rule["bonuses"]]}
+                     "bonuses": [
+                         {key: (dict(value) if isinstance(value, dict) else value)
+                          for key, value in bonus.items()}
+                         for bonus in rule["bonuses"]
+                     ]}
             for set_id, rule in SETS.items()
         },
     }

@@ -37,5 +37,6 @@
   "half_angle_deg": 115.0,
   "cooldown_ticks": 40,
   "damage_percent": 110,
-  "damage_per_level": 10
+  "damage_per_level": 10,
+  "break_value": 8
 }

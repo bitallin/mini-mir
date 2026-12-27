@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "affix.lightfoot",
+  "display_name": "轻身",
+  "stat": "move_speed",
+  "growth": "rate",
+  "min_tier": 1,
+  "min": 1,
+  "max": 2,
+  "slots": [
+    "boots",
+    "belt",
+    "necklace"
+  ],
+  "weight": 14
+}

@@ -39,5 +39,6 @@
   "cooldown_ticks": 320,
   "damage_percent": 250,
   "damage_per_level": 20,
-  "target_buff": "debuff.sun_scorch"
+  "target_buff": "debuff.sun_scorch",
+  "break_value": 20
 }

@@ -264,6 +264,8 @@ static func denial_text(reason: String) -> String:
 			return "附近没有安全落点"
 		"stunned":
 			return "受控中无法行动"
+		"stun_immune":
+			return "定力守护 · 免疫眩晕"
 		_:
 			return "无法执行"
 

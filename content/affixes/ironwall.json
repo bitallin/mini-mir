@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "affix.ironwall",
+  "display_name": "铁壁",
+  "stat": "damage_reduction",
+  "growth": "percent",
+  "min_tier": 3,
+  "min": 1,
+  "max": 2,
+  "slots": [
+    "armor",
+    "helmet",
+    "belt",
+    "boots",
+    "medal"
+  ],
+  "weight": 8
+}

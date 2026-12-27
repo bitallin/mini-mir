@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "affix.moonwrath",
+  "display_name": "月怒",
+  "stat": "moonlight_power",
+  "growth": "percent",
+  "min_tier": 3,
+  "min": 2,
+  "max": 5,
+  "slots": [
+    "weapon",
+    "ring",
+    "medal",
+    "bracelet"
+  ],
+  "weight": 8
+}

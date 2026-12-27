@@ -13,9 +13,12 @@
   "level_req": 4,
   "starter": false,
   "affix_pool": [
+    "affix.bulwark",
     "affix.stalwart",
     "affix.vital",
-    "affix.bulwark"
+    "affix.tempered",
+    "affix.resolve",
+    "affix.emberward"
   ],
   "set_id": "set.emberforge"
 }

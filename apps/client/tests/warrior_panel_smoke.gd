@@ -47,7 +47,7 @@ func _initialize() -> void:
 			"appearance": {"weapon": "item.moss_iron_spear"},
 			"bag": [{"id": "starter", "item": "item.moss_iron_spear"}], "bag_capacity": 36,
 			"currencies": {"gold": 500, "moon_essence": 12},
-			"stats": {"attack": 80, "defense": 12, "max_hp": 160, "max_mp": 70, "fire_damage": 8, "pve_reduction": 1},
+			"stats": {"attack": 80, "defense": 12, "max_hp": 160, "max_mp": 70, "fire_damage": 8, "damage_reduction": 1},
 			"breakdown": {"attack": {"base": 60}, "defense": {"equip": 12}, "max_hp": {"base": 120}},
 			"skills": learned, "skill_points": 3,
 			"quickbar": ["skill.flame_wheel", "skill.battle_trance", "skill.half_moon", "skill.wild_charge"],

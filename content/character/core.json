@@ -15,11 +15,39 @@
     "quickbar_slots": 4,
     "starting_skill": "skill.flame_wheel",
     "starting_title": "title.night_watch",
+    "pvp_damage_coefficient": 60,
+    "basic_attack_break": 4,
+    "break_vulnerability_percent": 20,
+    "monster_poise_normal": 40,
+    "monster_poise_boss": 180,
+    "monster_stagger_ticks": 50,
+    "boss_stagger_ticks": 40,
+    "player_poise_max": 100,
+    "player_stagger_ticks": 20,
+    "player_break_immunity_ticks": 160,
+    "break_decay_delay_ticks": 60,
+    "break_decay_step_ticks": 20,
+    "break_decay_amount": 10,
+    "base_moonlight_max": 100,
+    "moonlight_gain_attack": 3,
+    "moonlight_gain_skill": 5,
+    "moonlight_gain_break": 20,
+    "moonlight_gain_kill": 10,
+    "moonlight_gain_dodge": 10,
+    "moonlight_cost_min": 50,
+    "moonlight_burst_percent": 200,
+    "moonlight_burst_radius_m": 2.2,
+    "moonlight_decay_delay_ticks": 160,
+    "moonlight_decay_step_ticks": 20,
+    "moonlight_decay_amount": 5,
     "caps": {
       "crit_rate": 100,
       "crit_damage": 400,
       "attack_speed": 100,
-      "skill_damage": 200,
+      "damage_bonus": 100,
+      "break_power": 100,
+      "damage_reduction": 75,
+      "poise": 60,
       "life_steal": 50,
       "move_speed": 50,
       "mana_regen": 30,
@@ -31,42 +59,41 @@
       "fire_resist": 75,
       "frost_resist": 75,
       "shadow_resist": 75,
-      "pve_damage": 100,
-      "pve_reduction": 75,
-      "pvp_damage": 100,
-      "pvp_reduction": 75
+      "moonlight_max": 200,
+      "moonlight_gain": 100,
+      "moonlight_power": 100
     }
   },
   "groups": [
     {
       "key": "base",
-      "label": "基础",
-      "subtitle": "生命、魔法与攻防根基"
+      "label": "根基",
+      "subtitle": "生命、魔法、攻击与防御"
     },
     {
       "key": "offense",
-      "label": "攻击",
-      "subtitle": "暴击、攻速与战技伤害"
+      "label": "攻伐",
+      "subtitle": "暴击、攻速、增伤与破势"
     },
     {
-      "key": "survival",
-      "label": "生存",
-      "subtitle": "减伤、吸取与机动回复"
+      "key": "defense",
+      "label": "守御",
+      "subtitle": "免伤、定力、吸取与回复"
     },
     {
-      "key": "special",
-      "label": "特殊",
-      "subtitle": "冷却效率与经验收益"
+      "key": "tempo",
+      "label": "流转",
+      "subtitle": "冷却缩减与移动速度"
     },
     {
       "key": "elements",
       "label": "元素",
-      "subtitle": "火焰、冰霜、暗影与抗性"
+      "subtitle": "余烬、冰霜、暗影的伤害与抗性"
     },
     {
-      "key": "versus",
-      "label": "对抗",
-      "subtitle": "对怪物与对玩家的增减伤"
+      "key": "moonlight",
+      "label": "月辉",
+      "subtitle": "月辉槽的容量、获取与解放"
     }
   ],
   "stats": [
@@ -91,7 +118,7 @@
       "group": "base",
       "label": "攻击力",
       "format": "int",
-      "description": "普通攻击与战技倍率的基础伤害来源。",
+      "description": "普通攻击、战技与月辉解放的基础伤害来源。",
       "effective_hint": "等级成长 + 装备基础/强化/词缀/套装 + 被动/天赋/增益/行会"
     },
     {
@@ -100,7 +127,16 @@
       "label": "防御力",
       "format": "int",
       "description": "按 100/(100+防御) 比例降低所受伤害（最低 1 点）。",
-      "effective_hint": "每点防御按 100/(100+当前防御) 计算减伤，具体比例见“防御减伤”"
+      "effective_hint": "每点防御按 100/(100+当前防御) 减少直接伤害与持续伤害的来源；月辉伤害无视防御"
+    },
+    {
+      "key": "defense_reduction",
+      "group": "base",
+      "label": "防御减伤",
+      "format": "percent1",
+      "description": "由防御力换算的实际减伤比例（只读派生）。",
+      "effective_hint": "派生值：100 × 防御 / (100 + 防御)，与受击公式一致",
+      "derived": true
     },
     {
       "key": "crit_rate",
@@ -108,7 +144,7 @@
       "label": "暴击率",
       "format": "percent",
       "description": "攻击命中时造成暴击的概率，暴击由服务端统一判定。",
-      "effective_hint": "生效上限 100%；达到后每次命中必定暴击"
+      "effective_hint": "生效上限 100%；达到后每次命中必定暴击；月辉解放不会暴击"
     },
     {
       "key": "crit_damage",
@@ -127,41 +163,57 @@
       "effective_hint": "挥击周期 = max(6, round(基础 18 Tick × 100/(100+攻速%)))"
     },
     {
-      "key": "skill_damage",
+      "key": "damage_bonus",
       "group": "offense",
-      "label": "战技增伤",
+      "label": "增伤",
       "format": "percent",
-      "description": "提升所有主动伤害战技的最终伤害。",
-      "effective_hint": "战技伤害 ×(1 + 战技增伤%/100)"
+      "description": "提高造成的全部直接伤害（普攻、战技与持续伤害）。",
+      "effective_hint": "最终伤害 ×(1 + 增伤%/100)；对月辉解放无效；对玩家伤害另乘 PvP 系数"
+    },
+    {
+      "key": "break_power",
+      "group": "offense",
+      "label": "破势",
+      "format": "percent",
+      "description": "提高命中时对目标破势条的累积效率。",
+      "effective_hint": "破势累积 ×(1 + 破势%/100)；条满触发目标失衡 2.5 秒，失衡期间受伤 +20%"
+    },
+    {
+      "key": "damage_reduction",
+      "group": "defense",
+      "label": "免伤",
+      "format": "percent",
+      "description": "按比例降低受到的全部伤害（怪物与玩家通用）。",
+      "effective_hint": "所受伤害 ×(1 - 免伤%/100)，与防御、元素抗性依次相乘"
+    },
+    {
+      "key": "effective_hp",
+      "group": "defense",
+      "label": "有效生命",
+      "format": "int",
+      "description": "计入防御减伤与免伤后可承受的直接物理伤害总量（只读派生）。",
+      "effective_hint": "派生值：生命上限 / ((1 - 防御减伤%) × (1 - 免伤%))",
+      "derived": true
+    },
+    {
+      "key": "poise",
+      "group": "defense",
+      "label": "定力",
+      "format": "percent",
+      "description": "稳固架势：降低受到的控制时长与破势累积。",
+      "effective_hint": "实际控制时长与受破势累积 ×(1 - 定力%/100)，上限 60%"
     },
     {
       "key": "life_steal",
-      "group": "survival",
+      "group": "defense",
       "label": "生命偷取",
       "format": "percent",
       "description": "对怪物造成伤害后按比例回复自身生命。",
       "effective_hint": "回复量 = floor(实际伤害 × 生命偷取%/100)"
     },
     {
-      "key": "damage_reduction",
-      "group": "survival",
-      "label": "防御减伤",
-      "format": "percent1",
-      "description": "由防御力换算的实际受击减伤比例。",
-      "effective_hint": "派生值：100 × 防御 / (100 + 防御)，与受击公式一致",
-      "derived": true
-    },
-    {
-      "key": "move_speed",
-      "group": "survival",
-      "label": "移动速度",
-      "format": "percent",
-      "description": "提高或降低角色的移动速度（最低 -50%，上限 50%）。",
-      "effective_hint": "移动步长 ×(1 + 移动速度%/100)，自动寻路与手动移动一致"
-    },
-    {
       "key": "mana_regen",
-      "group": "survival",
+      "group": "defense",
       "label": "魔法回复",
       "format": "int",
       "description": "每秒自动回复的魔法值。",
@@ -169,26 +221,26 @@
     },
     {
       "key": "cooldown_reduction",
-      "group": "special",
+      "group": "tempo",
       "label": "冷却缩减",
       "format": "percent",
       "description": "缩短主动战技的冷却时间（上限 60%）。",
       "effective_hint": "有效冷却 = max(10, round(基础冷却 Tick ×(100 - 冷却缩减%)/100))"
     },
     {
-      "key": "xp_bonus",
-      "group": "special",
-      "label": "经验加成",
+      "key": "move_speed",
+      "group": "tempo",
+      "label": "移动速度",
       "format": "percent",
-      "description": "提高击杀与任务获得的经验值。",
-      "effective_hint": "经验 = 基础经验 + floor(基础经验 × 经验加成%/100)"
+      "description": "提高或降低角色的移动速度（最低 -50%，上限 50%）。",
+      "effective_hint": "移动步长 ×(1 + 移动速度%/100)，自动寻路与手动移动一致"
     },
     {
       "key": "fire_damage",
       "group": "elements",
       "label": "火焰伤害",
       "format": "percent",
-      "description": "提升火焰属性战技的伤害。",
+      "description": "提升火焰属性战技的伤害（余烬之力）。",
       "effective_hint": "火焰战技伤害 ×(1 + 火焰伤害%/100)"
     },
     {
@@ -212,56 +264,48 @@
       "group": "elements",
       "label": "火焰抗性",
       "format": "percent",
-      "description": "减少来自火焰属性怪物的伤害（上限 75%）。",
-      "effective_hint": "火焰怪物伤害 ×(1 - 火焰抗性%/100)"
+      "description": "减少受到的火焰属性伤害（上限 75%）。",
+      "effective_hint": "受到火焰伤害 ×(1 - 火焰抗性%/100)"
     },
     {
       "key": "frost_resist",
       "group": "elements",
       "label": "冰霜抗性",
       "format": "percent",
-      "description": "减少来自冰霜属性怪物的伤害（上限 75%）。",
-      "effective_hint": "冰霜怪物伤害 ×(1 - 冰霜抗性%/100)"
+      "description": "减少受到的冰霜属性伤害（上限 75%）。",
+      "effective_hint": "受到冰霜伤害 ×(1 - 冰霜抗性%/100)"
     },
     {
       "key": "shadow_resist",
       "group": "elements",
       "label": "暗影抗性",
       "format": "percent",
-      "description": "减少来自暗影属性怪物的伤害（上限 75%）。",
-      "effective_hint": "暗影怪物伤害 ×(1 - 暗影抗性%/100)"
+      "description": "减少受到的暗影属性伤害（上限 75%）。",
+      "effective_hint": "受到暗影伤害 ×(1 - 暗影抗性%/100)"
     },
     {
-      "key": "pve_damage",
-      "group": "versus",
-      "label": "对怪物增伤",
-      "format": "percent",
-      "description": "提高对怪物造成的所有伤害。",
-      "effective_hint": "对怪物伤害 ×(1 + 对怪物增伤%/100)"
+      "key": "moonlight_max",
+      "group": "moonlight",
+      "label": "月辉上限",
+      "format": "int",
+      "description": "月辉槽的容量，基础 100。",
+      "effective_hint": "月辉命中敌人、造成失衡、击杀与闪避时累积；脱战 8 秒后衰减"
     },
     {
-      "key": "pve_reduction",
-      "group": "versus",
-      "label": "受怪减伤",
+      "key": "moonlight_gain",
+      "group": "moonlight",
+      "label": "月辉获取",
       "format": "percent",
-      "description": "减少来自怪物的伤害（上限 75%）。",
-      "effective_hint": "受怪物伤害 ×(1 - 受怪减伤%/100)"
+      "description": "提高战斗行为获取的月辉值。",
+      "effective_hint": "月辉累积 ×(1 + 月辉获取%/100)"
     },
     {
-      "key": "pvp_damage",
-      "group": "versus",
-      "label": "对玩家增伤",
+      "key": "moonlight_power",
+      "group": "moonlight",
+      "label": "月辉增伤",
       "format": "percent",
-      "description": "提高在决斗与纷争模式中对玩家造成的伤害。",
-      "effective_hint": "对玩家伤害 ×(1 + 对玩家增伤%/100)"
-    },
-    {
-      "key": "pvp_reduction",
-      "group": "versus",
-      "label": "受玩家减伤",
-      "format": "percent",
-      "description": "减少来自玩家（决斗与纷争）的伤害（上限 75%）。",
-      "effective_hint": "受玩家伤害 ×(1 - 受玩家减伤%/100)"
+      "description": "提高月辉解放的爆发伤害。",
+      "effective_hint": "月辉伤害 = 攻击力 ×(消耗月辉/100 × 200%) ×(1 + 月辉增伤%/100)"
     }
   ],
   "buffs": {
@@ -278,24 +322,24 @@
     },
     "buff.iron_vow": {
       "display_name": "守夜壁垒",
-      "description": "守夜人的战意壁垒：防御 +12，受怪减伤 +10%。",
+      "description": "守夜人的战意壁垒：防御 +12，免伤 +10%。",
       "kind": "buff",
       "duration_ticks": 200,
       "icon": "iron_vow",
       "effects": {
         "defense": 12,
-        "pve_reduction": 10
+        "damage_reduction": 10
       }
     },
     "buff.moon_blessing": {
       "display_name": "月泉祝福",
-      "description": "月泉祭司的祝福：每秒魔法回复 +3，受怪减伤 +5%。",
+      "description": "月泉祭司的祝福：每秒魔法回复 +3，免伤 +5%。",
       "kind": "buff",
       "duration_ticks": 600,
       "icon": "moon_blessing",
       "effects": {
         "mana_regen": 3,
-        "pve_reduction": 5
+        "damage_reduction": 5
       }
     },
     "buff.fire_blade": {
@@ -310,7 +354,7 @@
     },
     "buff.battle_trance": {
       "display_name": "战意",
-      "description": "战意姿态：攻击 +10、攻速 +8%、移速 +4%，防御 -4、受怪减伤 -5%。",
+      "description": "战意姿态：攻击 +10、攻速 +8%、移速 +4%，防御 -4、免伤 -5%。",
       "kind": "buff",
       "duration_ticks": 600,
       "icon": "battle_trance",
@@ -319,7 +363,7 @@
         "attack_speed": 8,
         "move_speed": 4,
         "defense": -4,
-        "pve_reduction": -5
+        "damage_reduction": -5
       }
     },
     "debuff.armor_break": {
@@ -363,6 +407,26 @@
       "effects": {
         "defense": -6,
         "move_speed": -10
+      }
+    },
+    "buff.moon_haste": {
+      "display_name": "月辉疾行",
+      "description": "烬月长夜的回响：攻击速度 +15%，持续 6 秒。",
+      "kind": "buff",
+      "duration_ticks": 120,
+      "icon": "ember_afterglow",
+      "effects": {
+        "attack_speed": 15
+      }
+    },
+    "buff.moon_stride": {
+      "display_name": "逐月",
+      "description": "逐月履的祝福：移动速度 +25%，持续 3 秒。",
+      "kind": "buff",
+      "duration_ticks": 60,
+      "icon": "moon_blessing",
+      "effects": {
+        "move_speed": 25
       }
     }
   },
@@ -462,7 +526,7 @@
         "branch": "branch.offense",
         "tier": 2,
         "display_name": "炽焰精通",
-        "description": "引燃战技：每级火焰伤害 +4%、战技增伤 +2%。",
+        "description": "引燃战技：每级火焰伤害 +4%、增伤 +1%。",
         "max_rank": 3,
         "requires": [
           "talent.keen_edge"
@@ -470,7 +534,7 @@
         "level_req": 2,
         "bonuses": {
           "fire_damage": 4,
-          "skill_damage": 2
+          "damage_bonus": 1
         },
         "icon": "talent_flame_mastery"
       },
@@ -479,14 +543,14 @@
         "branch": "branch.offense",
         "tier": 3,
         "display_name": "决斗本能",
-        "description": "洞察破绽：每级对玩家增伤 +5%、暴击率 +2%。",
+        "description": "洞察破绽：每级暴击伤害 +5%、暴击率 +2%。",
         "max_rank": 2,
         "requires": [
           "talent.flame_mastery"
         ],
         "level_req": 3,
         "bonuses": {
-          "pvp_damage": 5,
+          "crit_damage": 5,
           "crit_rate": 2
         },
         "icon": "talent_duelist"
@@ -510,14 +574,14 @@
         "branch": "branch.defense",
         "tier": 2,
         "display_name": "余烬护体",
-        "description": "余烬覆甲：每级受怪减伤 +4%。",
+        "description": "余烬覆甲：每级免伤 +4%。",
         "max_rank": 3,
         "requires": [
           "talent.iron_wall"
         ],
         "level_req": 2,
         "bonuses": {
-          "pve_reduction": 4
+          "damage_reduction": 4
         },
         "icon": "talent_ember_aegis"
       },
@@ -526,14 +590,14 @@
         "branch": "branch.defense",
         "tier": 3,
         "display_name": "月盾",
-        "description": "月辉庇护：每级受玩家减伤 +5%、生命上限 +15。",
+        "description": "月辉庇护：每级定力 +8%、生命上限 +15。",
         "max_rank": 2,
         "requires": [
           "talent.ember_aegis"
         ],
         "level_req": 3,
         "bonuses": {
-          "pvp_reduction": 5,
+          "poise": 8,
           "max_hp": 15
         },
         "icon": "talent_moon_bulwark"
@@ -594,22 +658,23 @@
       "display_name": "守夜盟约",
       "motto": "火不尽，夜不眠",
       "description": "余烬月城的守望者结社，以守御与抗性庇护同行者。",
-      "perk": "受怪减伤 +5%，冰霜抗性 +10%，暗影抗性 +10%",
+      "perk": "免伤 +3%，冰霜抗性 +10%，暗影抗性 +10%，定力 +5%",
       "icon": "guild_nightwatch",
       "bonuses": {
-        "pve_reduction": 5,
+        "damage_reduction": 3,
         "frost_resist": 10,
-        "shadow_resist": 10
+        "shadow_resist": 10,
+        "poise": 5
       }
     },
     "guild.emberforge": {
       "display_name": "余烬商会",
       "motto": "炉火不熄，利刃自来",
       "description": "盘踞月井集市的锻造与行商联合，追逐烈焰与锋刃。",
-      "perk": "对怪增伤 +5%，火焰伤害 +5%，火焰抗性 +10%",
+      "perk": "增伤 +5%，火焰伤害 +5%，火焰抗性 +10%",
       "icon": "guild_emberforge",
       "bonuses": {
-        "pve_damage": 5,
+        "damage_bonus": 5,
         "fire_damage": 5,
         "fire_resist": 10
       }

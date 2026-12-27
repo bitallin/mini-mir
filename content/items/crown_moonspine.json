@@ -2,9 +2,20 @@
   "schema_version": 1,
   "id": "item.crown_moonspine",
   "display_name": "烬冠月脊",
+  "kind": "equipment",
   "asset": "asset.crown_moonspine",
   "slot": "weapon",
   "rarity": "epic",
   "attack_bonus": 35,
-  "starter": false
+  "tier": 2,
+  "level_req": 6,
+  "starter": false,
+  "affix_pool": [
+    "affix.butcher",
+    "affix.keen",
+    "affix.precise",
+    "affix.deadly",
+    "affix.swift",
+    "affix.breaker"
+  ]
 }

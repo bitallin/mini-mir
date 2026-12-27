@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "item.still_night_crown",
+  "display_name": "静夜冠",
+  "kind": "equipment",
+  "asset": "asset.gear_moon_helm",
+  "slot": "helmet",
+  "rarity": "epic",
+  "attack_bonus": 0,
+  "defense_bonus": 12,
+  "max_hp_bonus": 32,
+  "tier": 3,
+  "level_req": 12,
+  "starter": false,
+  "fixed_affixes": [
+    "affix.tempered",
+    "affix.resolve"
+  ],
+  "unique_effect": {
+    "id": "effect.still_night",
+    "display_name": "静夜之心",
+    "description": "定力达到 30% 时免疫眩晕。"
+  }
+}

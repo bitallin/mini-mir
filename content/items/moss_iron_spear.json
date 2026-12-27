@@ -6,5 +6,7 @@
   "slot": "weapon",
   "rarity": "common",
   "attack_bonus": 0,
+  "tier": 1,
+  "level_req": 1,
   "starter": true
 }

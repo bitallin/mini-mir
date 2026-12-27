@@ -14,7 +14,10 @@
   "starter": false,
   "affix_pool": [
     "affix.stalwart",
-    "affix.vital"
+    "affix.vital",
+    "affix.lightfoot",
+    "affix.resolve",
+    "affix.frostward"
   ],
   "set_id": "set.emberforge"
 }

@@ -16,6 +16,7 @@ signal expand_requested
 signal enhance_requested(item_id: String)
 signal seen_requested(item_id: String)
 signal skill_requested(skill_id: String)
+signal moonlight_requested()
 signal auto_requested(enabled: bool)
 signal interact_requested(npc_id: String)
 signal duel_requested(target_id: String)
@@ -203,6 +204,11 @@ var self_skill := ""
 var self_skill_cd := 0
 var self_mp := 0
 var self_max_mp := 0
+var self_moonlight := 0
+var self_moonlight_max := 0
+var self_poise := 0
+var self_poise_max := 0
+var self_break_stun := 0
 var self_skill_cds: Dictionary = {}
 var self_toggles: Dictionary = {}
 var self_buffs: Array = []
@@ -794,6 +800,11 @@ func set_online(value: bool, text := "") -> void:
 		self_travel_cd = 0
 		self_mp = 0
 		self_max_mp = 0
+		self_moonlight = 0
+		self_moonlight_max = 0
+		self_poise = 0
+		self_poise_max = 0
+		self_break_stun = 0
 		self_skill_cds = {}
 		self_toggles = {}
 		self_buffs = []
@@ -850,6 +861,11 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 	self_skill_cd = maxi(0, int(state.get("skill_cd", 0)))
 	self_mp = maxi(0, int(state.get("mp", 0)))
 	self_max_mp = maxi(0, int(state.get("max_mp", 0)))
+	self_moonlight = maxi(0, int(state.get("moonlight", 0)))
+	self_moonlight_max = maxi(0, int(state.get("moonlight_max", 0)))
+	self_poise = maxi(0, int(state.get("poise", 0)))
+	self_poise_max = maxi(0, int(state.get("poise_max", 0)))
+	self_break_stun = maxi(0, int(state.get("break_stun", 0)))
 	self_skill_cds = state.get("skill_cds", {}) if state.get("skill_cds") is Dictionary else {}
 	self_buffs = state.get("buffs", []) if state.get("buffs") is Array else []
 	self_artifact_cd = maxi(0, int(state.get("artifact_cd", 0)))
@@ -1718,6 +1734,12 @@ func _request_skill() -> void:
 	_request_skill_slot(0)
 
 
+func _request_moonlight() -> void:
+	if not self_alive or input_blocked() or not online:
+		return
+	moonlight_requested.emit()
+
+
 func _request_skill_slot(index: int) -> void:
 	if not _skill_slot_usable(index):
 		if ui_audio != null and online and has_self and self_alive:
@@ -1884,6 +1906,11 @@ func _input(event: InputEvent) -> void:
 		if key_code == KEY_R or key.physical_keycode == KEY_R:
 			if key.pressed and not key.echo:
 				_request_auto()
+				get_viewport().set_input_as_handled()
+			return
+		if key_code == KEY_V or key.physical_keycode == KEY_V:
+			if key.pressed and not key.echo:
+				_request_moonlight()
 				get_viewport().set_input_as_handled()
 			return
 		if key.keycode == KEY_TAB or key.physical_keycode == KEY_TAB:
@@ -2992,6 +3019,7 @@ func _draw_monster_label(view: Dictionary, point: Vector2, tier: String, focused
 		var small_bar := Rect2(point + Vector2(-20, 2), Vector2(40, 3))
 		draw_rect(small_bar.grow(1.0), Color("#0b0d0fe6"))
 		draw_rect(Rect2(small_bar.position, Vector2(small_bar.size.x * ratio, small_bar.size.y)), _src_color(RED, 0.9))
+		_draw_poise_bar(view, Rect2(point + Vector2(-20, 6), Vector2(40, 2)), 1.0)
 		return
 	_text(11, point + Vector2(-38, 0), String(view.get("name", "")),
 		WARN if warning > 0 else (GOLD if focused else Color("#d99a5c")),
@@ -3001,6 +3029,7 @@ func _draw_monster_label(view: Dictionary, point: Vector2, tier: String, focused
 	draw_rect(bar.grow(1.5), Color("#0b0d0ff2"))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)),
 		RED_LIGHT if focused else (Color("#e07b4a") if boss else RED))
+	_draw_poise_bar(view, Rect2(point + Vector2(-28, 11.5), Vector2(56, 2.5)), 1.6)
 	if warning > 0:
 		var total := maxi(1, int(view.get("telegraph_ticks", 1)))
 		var remaining := clampf(float(warning) / float(total), 0.0, 1.0)
@@ -3010,6 +3039,21 @@ func _draw_monster_label(view: Dictionary, point: Vector2, tier: String, focused
 		UI.skin(self, "marker", Rect2(point + Vector2(-5, -15), Vector2(10, 10)), GOLD)
 		if bool(target_view.get("selected", false)):
 			UI.skin(self, "ring", Rect2(point + Vector2(-8, -20), Vector2(16, 16)), GOLD)
+
+
+func _draw_poise_bar(view: Dictionary, bar: Rect2, grow: float) -> void:
+	var poise_max := int(view.get("poise_max", 0))
+	var broken := int(view.get("broken", 0))
+	if poise_max <= 0 and broken <= 0:
+		return
+	draw_rect(bar.grow(grow), Color("#0b0d0fe6"))
+	if broken > 0:
+		draw_rect(bar, Color("#ffd27a"))
+		_text(9, bar.position + Vector2(-10, -3), "失衡", Color("#ffd27a"), HORIZONTAL_ALIGNMENT_CENTER, 76.0, true, 3)
+		return
+	var ratio := clampf(float(view.get("poise", 0)) / maxf(1.0, float(poise_max)), 0.0, 1.0)
+	if ratio > 0.0:
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Color("#c9a7ff"))
 
 
 func _drop_font() -> Font:

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "affix.moondraw",
+  "display_name": "月引",
+  "stat": "moonlight_gain",
+  "growth": "percent",
+  "min_tier": 2,
+  "min": 3,
+  "max": 6,
+  "slots": [
+    "weapon",
+    "necklace",
+    "ring",
+    "bracelet"
+  ],
+  "weight": 12
+}

@@ -199,11 +199,42 @@ func validateInventoryRules(profile *growthProfile) error {
 		}
 		previous := 0
 		for _, bonus := range rule.Bonuses {
-			if bonus.Pieces < 1 || bonus.Pieces > 11 || bonus.Pieces <= previous ||
-				bonus.Attack < 0 || bonus.Defense < 0 || bonus.MaxHP < 0 {
+			if bonus.Pieces < 1 || bonus.Pieces > 11 || bonus.Pieces <= previous {
 				return fmt.Errorf("growth profile %s set %s has invalid bonuses", profile.ID, setID)
 			}
+			if len(bonus.Bonuses) == 0 && bonus.Effect == "" {
+				return fmt.Errorf("growth profile %s set %s bonus has no effect", profile.ID, setID)
+			}
+			if len(bonus.Bonuses) > 4 {
+				return fmt.Errorf("growth profile %s set %s bonus has too many stats", profile.ID, setID)
+			}
+			for stat, value := range bonus.Bonuses {
+				if !gearStats[stat] || value < 0 || value > 5000 {
+					return fmt.Errorf("growth profile %s set %s has invalid stat %s", profile.ID, setID, stat)
+				}
+			}
+			switch bonus.Effect {
+			case "":
+				if len(bonus.EffectParams) != 0 {
+					return fmt.Errorf("growth profile %s set %s has stray effect params", profile.ID, setID)
+				}
+			case "ember_echo":
+				if len(bonus.Bonuses) != 0 || len(bonus.EffectParams) != 1 ||
+					bonus.EffectParams["moonlight_gain_percent"] < 1 || bonus.EffectParams["moonlight_gain_percent"] > 100 {
+					return fmt.Errorf("growth profile %s set %s has invalid ember_echo", profile.ID, setID)
+				}
+			case "moon_resonance":
+				if len(bonus.Bonuses) != 0 || len(bonus.EffectParams) != 1 ||
+					bonus.EffectParams["refund_percent"] < 1 || bonus.EffectParams["refund_percent"] > 100 {
+					return fmt.Errorf("growth profile %s set %s has invalid moon_resonance", profile.ID, setID)
+				}
+			default:
+				return fmt.Errorf("growth profile %s set %s has unknown effect %s", profile.ID, setID, bonus.Effect)
+			}
 			previous = bonus.Pieces
+		}
+		if previous > assigned[setID] {
+			return fmt.Errorf("growth profile %s set %s needs %d pieces but has %d", profile.ID, setID, previous, assigned[setID])
 		}
 	}
 	return nil
@@ -510,12 +541,13 @@ func (g *growth) enhanceCap(item itemRules) int {
 	return g.profile.Enhance.CapByTier[tier-1]
 }
 
-func (g *growth) setBonuses(progress *progressState) (int, int, int, map[string]int) {
+// setPieceCounts counts distinct equipped set pieces per set id.
+func (g *growth) setPieceCounts(progress *progressState) map[string]int {
 	counts := make(map[string]int)
-	seenPieces := make(map[string]map[string]bool)
 	if g == nil || g.profile == nil || len(g.profile.Sets) == 0 || progress == nil {
-		return 0, 0, 0, counts
+		return counts
 	}
+	seenPieces := make(map[string]map[string]bool)
 	for _, instance := range progress.equipment {
 		owned, ok := g.ownedItemForInstance(progress, instance)
 		if !ok {
@@ -536,26 +568,93 @@ func (g *growth) setBonuses(progress *progressState) (int, int, int, map[string]
 		pieces[item.ID] = true
 		counts[item.SetID]++
 	}
+	return counts
+}
+
+// setBonuses sums the generic stat bonuses of every active 2/4/6 threshold
+// across the equipped sets and returns them with the per-set piece counts.
+func (g *growth) setBonuses(progress *progressState) (map[string]int, map[string]int) {
+	stats := make(map[string]int)
+	counts := g.setPieceCounts(progress)
+	if g == nil || g.profile == nil || len(counts) == 0 {
+		return stats, counts
+	}
 	setIDs := make([]string, 0, len(counts))
 	for setID := range counts {
 		setIDs = append(setIDs, setID)
 	}
 	sort.Strings(setIDs)
-	attack, defense, maxHP := 0, 0, 0
 	for _, setID := range setIDs {
 		rule, ok := g.profile.Sets[setID]
 		if !ok {
 			continue
 		}
 		for _, bonus := range rule.Bonuses {
-			if counts[setID] >= bonus.Pieces {
-				attack += bonus.Attack
-				defense += bonus.Defense
-				maxHP += bonus.MaxHP
+			if counts[setID] < bonus.Pieces {
+				continue
+			}
+			for stat, value := range bonus.Bonuses {
+				stats[stat] += value
 			}
 		}
 	}
-	return attack, defense, maxHP, counts
+	return stats, counts
+}
+
+// activeSetEffect returns the params of an active threshold rule effect, such
+// as ember_echo or moon_resonance.
+func (g *growth) activeSetEffect(progress *progressState, effect string) (map[string]int, bool) {
+	if g == nil || g.profile == nil || progress == nil || effect == "" {
+		return nil, false
+	}
+	counts := g.setPieceCounts(progress)
+	if len(counts) == 0 {
+		return nil, false
+	}
+	setIDs := make([]string, 0, len(counts))
+	for setID := range counts {
+		setIDs = append(setIDs, setID)
+	}
+	sort.Strings(setIDs)
+	for _, setID := range setIDs {
+		rule, ok := g.profile.Sets[setID]
+		if !ok {
+			continue
+		}
+		for _, bonus := range rule.Bonuses {
+			if bonus.Effect != effect || counts[setID] < bonus.Pieces {
+				continue
+			}
+			params := make(map[string]int, len(bonus.EffectParams))
+			for key, value := range bonus.EffectParams {
+				params[key] = value
+			}
+			return params, true
+		}
+	}
+	return nil, false
+}
+
+// hasEquippedEffect reports whether any equipped item carries a 传世 rule
+// effect. Effects never stack: presence is a boolean.
+func (g *growth) hasEquippedEffect(progress *progressState, effectID string) bool {
+	if g == nil || g.profile == nil || progress == nil || effectID == "" {
+		return false
+	}
+	for _, instance := range progress.equipment {
+		owned, ok := g.ownedItemForInstance(progress, instance)
+		if !ok {
+			continue
+		}
+		item, ok := g.profile.Items[owned.Item]
+		if !ok || item.UniqueEffect == nil {
+			continue
+		}
+		if item.UniqueEffect.ID == effectID {
+			return true
+		}
+	}
+	return false
 }
 
 func (g *growth) findInventoryOp(progress *progressState, requestID, op, payload string) (*inventoryOp, bool) {

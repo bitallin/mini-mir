@@ -15,8 +15,10 @@
   "affix_pool": [
     "affix.bulwark",
     "affix.tempered",
-    "affix.stalwart",
-    "affix.vital"
+    "affix.resolve",
+    "affix.ironwall",
+    "affix.vital",
+    "affix.frostward"
   ],
   "set_id": "set.moonward"
 }

@@ -7,5 +7,15 @@
   "slot": "weapon",
   "rarity": "epic",
   "attack_bonus": 94,
-  "starter": false
+  "tier": 5,
+  "level_req": 18,
+  "starter": false,
+  "affix_pool": [
+    "affix.butcher",
+    "affix.keen",
+    "affix.deadly",
+    "affix.authority",
+    "affix.moonwrath",
+    "affix.moondraw"
+  ]
 }

@@ -872,6 +872,8 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                     **({"boss": monsters[monster_id]["boss"]} if "boss" in monsters[monster_id] else {}),
                     **({"on_hit_buff": monsters[monster_id]["on_hit_buff"]}
                        if "on_hit_buff" in monsters[monster_id] else {}),
+                    **({"poise_max": monsters[monster_id]["poise_max"]}
+                       if "poise_max" in monsters[monster_id] else {}),
                 }
                 for monster_id in used_monsters
             },
@@ -951,9 +953,13 @@ def load_affix_content(schema_dir, affix_dir):
 
 EQUIPMENT_ONLY_FIELDS = (
     "slot", "attack_bonus", "defense_bonus", "max_hp_bonus", "tier", "level_req",
-    "starter", "trade_peer", "affix_pool", "set_id",
+    "starter", "trade_peer", "affix_pool", "set_id", "fixed_affixes", "unique_effect",
 )
-INVENTORY_RULE_KEYS = ("currencies", "bag_expand", "salvage", "enhance", "sets")
+INVENTORY_RULE_KEYS = ("currencies", "bag_expand", "salvage", "enhance", "affix_growth", "sets")
+KNOWN_UNIQUE_EFFECTS = {
+    "effect.moon_haste", "effect.still_night", "effect.frost_vow",
+    "effect.vigil_seal", "effect.dawn_sigil", "effect.moon_stride",
+}
 
 
 def supply_kit_slots(items, supply_kit):
@@ -1024,21 +1030,34 @@ def validate_inventory_rules(path, record, items, base_capacity):
                 raise ValueError(f"{path}: enhance cost {level} references unknown item {entry['item']}")
             if items[entry["item"]].get("kind") != "material":
                 raise ValueError(f"{path}: enhance cost {level} item {entry['item']} is not a material")
+    growth_curves = rules.get("affix_growth", {})
+    if set(growth_curves) != {"flat", "percent", "rate"}:
+        raise ValueError(f"{path}: affix_growth must define flat, percent and rate curves")
+    for curve, values in growth_curves.items():
+        if len(values) != 10 or values[0] != 100 or any(b <= a for a, b in zip(values, values[1:])):
+            raise ValueError(f"{path}: affix_growth.{curve} must be 10 strictly increasing multipliers starting at 100")
     sets = rules["sets"]
-    assigned_sets = set()
+    assigned_sets = {}
     for item_id, item in items.items():
         set_id = item.get("set_id")
         if not set_id:
             continue
         if set_id not in sets:
             raise ValueError(f"{path}: item {item_id} references unknown set {set_id}")
-        assigned_sets.add(set_id)
+        assigned_sets.setdefault(set_id, []).append(item_id)
     for set_id, set_rule in sets.items():
         if set_id not in assigned_sets:
             raise ValueError(f"{path}: set {set_id} has no equipment")
         pieces = [bonus["pieces"] for bonus in set_rule["bonuses"]]
         if pieces != sorted(set(pieces)):
             raise ValueError(f"{path}: set {set_id} bonuses must have unique ascending pieces")
+        if pieces[-1] > len(assigned_sets[set_id]):
+            raise ValueError(f"{path}: set {set_id} needs {pieces[-1]} pieces but has {len(assigned_sets[set_id])}")
+        for bonus in set_rule["bonuses"]:
+            if bonus.get("effect") == "ember_echo" and bonus.get("effect_params", {}).get("moonlight_gain_percent", 0) <= 0:
+                raise ValueError(f"{path}: set {set_id} ember_echo needs moonlight_gain_percent")
+            if bonus.get("effect") == "moon_resonance" and bonus.get("effect_params", {}).get("refund_percent", 0) <= 0:
+                raise ValueError(f"{path}: set {set_id} moon_resonance needs refund_percent")
     return rules
 
 
@@ -1087,9 +1106,34 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
                 for affix_id in record["affix_pool"]:
                     if affix_id not in affixes:
                         raise ValueError(f"{path}: unknown affix {affix_id}")
-                    if record["slot"] not in affixes[affix_id]["slots"]:
+                    affix = affixes[affix_id]
+                    if record["slot"] not in affix["slots"]:
                         raise ValueError(f"{path}: affix {affix_id} does not allow slot {record['slot']}")
+                    if affix["min_tier"] > normalized["tier"]:
+                        raise ValueError(
+                            f"{path}: affix {affix_id} unlocks at tier {affix['min_tier']} above item tier {normalized['tier']}")
                 normalized["affix_pool"] = list(record["affix_pool"])
+            if record.get("fixed_affixes"):
+                if not affixes:
+                    raise ValueError(f"{path}: item fixed_affixes requires affix sources")
+                for affix_id in record["fixed_affixes"]:
+                    if affix_id not in affixes:
+                        raise ValueError(f"{path}: unknown affix {affix_id}")
+                    affix = affixes[affix_id]
+                    if record["slot"] not in affix["slots"]:
+                        raise ValueError(f"{path}: affix {affix_id} does not allow slot {record['slot']}")
+                    if affix["min_tier"] > normalized["tier"]:
+                        raise ValueError(
+                            f"{path}: affix {affix_id} unlocks at tier {affix['min_tier']} above item tier {normalized['tier']}")
+                if "unique_effect" not in record:
+                    raise ValueError(f"{path}: fixed_affixes require a unique_effect")
+                normalized["fixed_affixes"] = list(record["fixed_affixes"])
+            if record.get("unique_effect"):
+                if record["unique_effect"]["id"] not in KNOWN_UNIQUE_EFFECTS:
+                    raise ValueError(f"{path}: unknown unique effect {record['unique_effect']['id']}")
+                if "fixed_affixes" not in record:
+                    raise ValueError(f"{path}: unique_effect requires fixed_affixes")
+                normalized["unique_effect"] = dict(record["unique_effect"])
             if normalized["starter"] and (normalized["slot"] != "weapon" or normalized["level_req"] != 1):
                 raise ValueError(f"{path}: starter item must be a level-1 weapon")
         else:
@@ -1150,6 +1194,25 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
         affix_counts.update(record.get("affix_counts", {}))
         if affix_counts["common"] > affix_counts["rare"] or affix_counts["rare"] > affix_counts["epic"]:
             raise ValueError(f"{path}: affix_counts must be non-decreasing by rarity")
+        for item_id, item in items.items():
+            if item.get("kind") != "equipment":
+                continue
+            if item.get("fixed_affixes"):
+                fixed = item["fixed_affixes"]
+                if len({affixes[affix_id]["stat"] for affix_id in fixed}) != len(fixed):
+                    raise ValueError(f"{path}: item {item_id} fixed_affixes repeat a stat")
+                continue
+            pool = item.get("affix_pool", [])
+            if not pool:
+                if affix_counts[item["rarity"]] > 0:
+                    raise ValueError(f"{path}: item {item_id} has no affix_pool for rarity {item['rarity']}")
+                continue
+            eligible = [affixes[affix_id] for affix_id in pool if affixes[affix_id]["min_tier"] <= item["tier"]]
+            stats = {affix["stat"] for affix in eligible}
+            if len(stats) < affix_counts[item["rarity"]]:
+                raise ValueError(
+                    f"{path}: item {item_id} affix_pool has {len(stats)} distinct stats, needs {affix_counts[item['rarity']]}")
+
         supply_kit = list(player.get("supply_kit", []))
         if len(supply_kit) > 32:
             raise ValueError(f"{path}: supply_kit is too long")
@@ -1204,6 +1267,10 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
                 })
                 if item.get("affix_pool"):
                     entry["affix_pool"] = list(item["affix_pool"])
+                if item.get("fixed_affixes"):
+                    entry["fixed_affixes"] = list(item["fixed_affixes"])
+                if item.get("unique_effect"):
+                    entry["unique_effect"] = dict(item["unique_effect"])
                 if item.get("set_id"):
                     entry["set_id"] = item["set_id"]
             else:
@@ -1246,6 +1313,7 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
             "bag_expand": dict(rules["bag_expand"]),
             "salvage": dict(rules["salvage"]),
             "enhance": dict(rules["enhance"]),
+            "affix_growth": {curve: list(values) for curve, values in rules["affix_growth"].items()},
             "sets": dict(rules["sets"]),
         }
     if not server_profiles:
@@ -1510,15 +1578,16 @@ def load_event_content(schema_dir, event_dir):
 
 
 CHARACTER_STAT_KEYS = (
-    "max_hp", "max_mp", "attack", "defense",
-    "crit_rate", "crit_damage", "attack_speed", "skill_damage",
-    "life_steal", "damage_reduction", "move_speed", "mana_regen",
-    "cooldown_reduction", "xp_bonus",
+    "max_hp", "max_mp", "attack", "defense", "defense_reduction",
+    "crit_rate", "crit_damage", "attack_speed", "damage_bonus", "break_power",
+    "damage_reduction", "effective_hp", "poise", "life_steal", "mana_regen",
+    "cooldown_reduction", "move_speed",
     "fire_damage", "frost_damage", "shadow_damage",
     "fire_resist", "frost_resist", "shadow_resist",
-    "pve_damage", "pve_reduction", "pvp_damage", "pvp_reduction",
+    "moonlight_max", "moonlight_gain", "moonlight_power",
 )
-CHARACTER_GROUPS = ("base", "offense", "survival", "special", "elements", "versus")
+CHARACTER_GROUPS = ("base", "offense", "defense", "tempo", "elements", "moonlight")
+CHARACTER_DERIVED_STATS = {"defense_reduction": "base", "effective_hp": "defense"}
 
 
 def _validate_skill_costs(skill_id, record, additive_keys):
@@ -1620,14 +1689,17 @@ def load_character_content(schema_dir, character_dir, skills, quests):
         unknown = sorted(set(stat_keys) - set(CHARACTER_STAT_KEYS))
         raise ValueError(f"{path}: stats catalog mismatch missing={missing} unknown={unknown}")
     for entry in record["stats"]:
-        is_derived = entry["key"] == "damage_reduction"
+        derived_group = CHARACTER_DERIVED_STATS.get(entry["key"])
+        is_derived = derived_group is not None
         if bool(entry.get("derived", False)) != is_derived:
-            raise ValueError(f"{path}: only damage_reduction may be marked derived")
-        if is_derived and entry["group"] != "survival":
-            raise ValueError(f"{path}: damage_reduction must stay in the survival group")
+            raise ValueError(f"{path}: only {sorted(CHARACTER_DERIVED_STATS)} may be marked derived")
+        if is_derived and entry["group"] != derived_group:
+            raise ValueError(f"{path}: {entry['key']} must stay in the {derived_group} group")
         if entry["group"] not in group_keys:
             raise ValueError(f"{path}: stat {entry['key']} has unknown group {entry['group']}")
     additive_keys = {entry["key"] for entry in record["stats"] if not entry.get("derived", False)}
+    # 元属性（经验加成等）可被天赋/被动引用，但不进入战斗属性面板目录。
+    additive_keys |= {"xp_bonus"}
 
     buffs = record["buffs"]
     for buff_id, buff in buffs.items():
@@ -1734,6 +1806,8 @@ def load_character_content(schema_dir, character_dir, skills, quests):
                 entry["passive_bonus"] = dict(skill.get("passive_bonus", {}))
             if skill.get("proc"):
                 entry["proc"] = dict(skill["proc"])
+            if skill.get("break_value"):
+                entry["break_value"] = skill["break_value"]
         else:
             effect = skill.get("effect", "damage")
             entry["effect"] = effect
@@ -1742,7 +1816,8 @@ def load_character_content(schema_dir, character_dir, skills, quests):
                         "damage_per_level", "armor_pen_percent", "far_bonus_percent", "far_distance_m",
                         "execute_threshold_percent", "execute_bonus_percent", "dash_distance_m",
                         "dash_hit_radius_m", "imbue_bonus_percent", "imbue_bonus_per_level",
-                        "imbue_radius_m", "imbue_splash_percent", "self_buff", "target_buff"):
+                        "imbue_radius_m", "imbue_splash_percent", "self_buff", "target_buff",
+                        "break_value"):
                 if key in skill:
                     entry[key] = skill[key]
         return entry

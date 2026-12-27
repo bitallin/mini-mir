@@ -21,9 +21,10 @@ const SOURCE_LABELS := {
 }
 const SOURCE_ORDER := ["base", "level", "equip", "enhance", "affix", "set", "passive", "talent", "buff", "guild"]
 const STAT_GLYPHS := {
-    "base": "gem", "offense": "sword", "survival": "shield", "special": "flare",
-    "elements": "diamond", "versus": "badge",
+    "base": "gem", "offense": "sword", "defense": "shield", "tempo": "flare",
+    "elements": "diamond", "moonlight": "badge",
 }
+const DERIVED_STATS := ["defense_reduction", "effective_hp"]
 const ELEMENT_LABELS := {
     "physical": "物理", "fire": "火焰", "frost": "冰霜", "shadow": "暗影", "": "—",
 }
@@ -141,12 +142,12 @@ func _groups(bag) -> Array:
     if raw is Array and not (raw as Array).is_empty():
         return raw
     return [
-        {"key": "base", "label": "基础", "subtitle": "生命、魔法与攻防根基"},
-        {"key": "offense", "label": "攻击", "subtitle": "暴击、攻速与战技伤害"},
-        {"key": "survival", "label": "生存", "subtitle": "减伤、吸取与机动回复"},
-        {"key": "special", "label": "特殊", "subtitle": "冷却效率与经验收益"},
-        {"key": "elements", "label": "元素", "subtitle": "火焰、冰霜、暗影与抗性"},
-        {"key": "versus", "label": "对抗", "subtitle": "对怪物与对玩家的增减伤"},
+        {"key": "base", "label": "根基", "subtitle": "生命、魔法、攻击与防御"},
+        {"key": "offense", "label": "攻伐", "subtitle": "暴击、攻速、增伤与破势"},
+        {"key": "defense", "label": "守御", "subtitle": "免伤、定力、吸取与回复"},
+        {"key": "tempo", "label": "流转", "subtitle": "冷却缩减与移动速度"},
+        {"key": "elements", "label": "元素", "subtitle": "余烬、冰霜、暗影的伤害与抗性"},
+        {"key": "moonlight", "label": "月辉", "subtitle": "月辉槽的容量、获取与解放"},
     ]
 
 
@@ -172,16 +173,22 @@ func _group_stats(bag, group_key: String) -> Array:
 
 func _stat_value(bag, key: String) -> float:
     var stats := _stats(bag)
-    if key == "damage_reduction":
+    if stats.has(key):
+        return float(int(stats.get(key, 0)))
+    # Fallback derivations when an older snapshot omits the derived readouts.
+    if key == "defense_reduction":
         var defense := int(stats.get("defense", 0))
-        return 100.0 * float(defense) / float(100 + defense) if defense > 0 else 0.0
-    return float(int(stats.get(key, 0)))
+        return roundf(100.0 * float(defense) / float(100 + defense)) if defense > 0 else 0.0
+    if key == "effective_hp":
+        var max_hp := int(stats.get("max_hp", 0))
+        var dr := _stat_value(bag, "defense_reduction")
+        var reduction := clampf(float(int(stats.get("damage_reduction", 0))), 0.0, 90.0)
+        var keep := (1.0 - dr / 100.0) * (1.0 - reduction / 100.0)
+        return roundf(float(max_hp) / maxf(0.01, keep))
+    return 0.0
 
 
 func _format_stat(def: Dictionary, value: float) -> String:
-    var key := String(def.get("key", ""))
-    if key == "damage_reduction":
-        return "%.1f%%" % value
     var format := String(def.get("format", "int"))
     if format == "percent":
         return "%d%%" % int(round(value))
@@ -191,9 +198,11 @@ func _format_stat(def: Dictionary, value: float) -> String:
 
 
 func _source_summary(bag, key: String) -> String:
-    if key == "damage_reduction":
+    if key == "defense_reduction":
         var defense := int(_stats(bag).get("defense", 0))
         return "由防御 %d 推导" % defense
+    if key == "effective_hp":
+        return "由生命、防御与免伤推导"
     var sources: Variant = _breakdown(bag).get(key, {})
     if not sources is Dictionary or (sources as Dictionary).is_empty():
         return "无加成来源"
@@ -451,7 +460,7 @@ func _stat_change_text(bag, bonuses: Dictionary, sign_prefix := "") -> String:
         var def := _stat_def(bag, key)
         var format := String(def.get("format", "int"))
         var signed_value := "%s%d" % [sign_prefix, value] if value > 0 else str(value)
-        if format == "percent" or format == "percent1" or key == "damage_reduction":
+        if format == "percent" or format == "percent1":
             parts.append("%s %s%%" % [String(def.get("label", key)), signed_value])
         else:
             parts.append("%s %s" % [String(def.get("label", key)), signed_value])
@@ -1050,7 +1059,7 @@ func _draw_status(bag, rects: Dictionary, scale: float, now: int) -> void:
     var summary_y := left.position.y + 398.0 * scale
     var attack := int(stats.get("attack", growth.get("attack", 0)))
     var defense := int(stats.get("defense", growth.get("defense", 0)))
-    var reduction := _stat_value(bag, "damage_reduction")
+    var reduction := _stat_value(bag, "defense_reduction")
     var cards := [
         ["攻击", str(attack), UI.GOLD], ["防御", str(defense), UI.RARE],
         ["减伤", "%.1f%%" % reduction, UI.GREEN], ["神器", "已装备" if not String(growth.get("artifact", "")).is_empty() else "未装备", UI.EPIC],
@@ -1294,7 +1303,7 @@ func _draw_stats(bag, rects: Dictionary, scale: float) -> void:
     line_y += 10.0 * scale
     UI.text(bag, bag.call("_fs", 10), Vector2(dx, line_y), "加成来源", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
     line_y += 20.0 * scale
-    if stats_selected == "damage_reduction":
+    if stats_selected == "defense_reduction":
         var defense := int(_stats(bag).get("defense", 0))
         UI.text(bag, bag.call("_fs", 10), Vector2(dx, line_y),
             "防御力 %d  →  100 / (100 + %d) = %.1f%%" % [defense, defense, value], UI.PAPER)
@@ -1302,6 +1311,13 @@ func _draw_stats(bag, rects: Dictionary, scale: float) -> void:
         UI.text(bag, bag.call("_fs", 9), Vector2(dx, line_y),
             "防御来源：" + _source_summary(bag, "defense"), UI.MUTED,
             HORIZONTAL_ALIGNMENT_LEFT, dw)
+        line_y += 20.0 * scale
+    elif stats_selected == "effective_hp":
+        var max_hp := int(_stats(bag).get("max_hp", 0))
+        var dr := _stat_value(bag, "defense_reduction")
+        var reduction := int(_stats(bag).get("damage_reduction", 0))
+        UI.text(bag, bag.call("_fs", 10), Vector2(dx, line_y),
+            "生命 %d ÷ ((1 - 防御减伤 %.1f%%) × (1 - 免伤 %d%%)) = %d" % [max_hp, dr, reduction, int(round(value))], UI.PAPER)
         line_y += 20.0 * scale
     else:
         var sources: Variant = _breakdown(bag).get(stats_selected, {})
@@ -1333,41 +1349,46 @@ func _draw_stats(bag, rects: Dictionary, scale: float) -> void:
 func _effective_text(bag, key: String, value: float, def: Dictionary) -> String:
     var hint := String(def.get("effective_hint", ""))
     match key:
-        "damage_reduction":
+        "defense_reduction":
             var defense := int(_stats(bag).get("defense", 0))
-            return "当前防御 %d，实际减伤 %.1f%%；受到伤害最低为 1 点。" % [defense, value]
+            return "当前防御 %d，实际减伤 %.1f%%；受到直接伤害最低为 1 点。" % [defense, value]
+        "effective_hp":
+            return "按当前防御减伤与免伤折算：直接承受物理伤害约可扛 %d 点。" % int(round(value))
         "crit_rate":
             return "实际暴击率 %.0f%%（上限 100%%）；触发后按暴击伤害倍率结算。" % minf(value, 100.0)
         "crit_damage":
             return "暴击时造成 %.0f%% 伤害。" % value
         "attack_speed":
-            return "普攻与施法后摇节奏加快：实际间隔倍率 %.2f（100 / (100 + 攻速)）。" % (100.0 / (100.0 + value))
-        "skill_damage":
-            return "主动伤害战技最终伤害提高 %.0f%%。" % value
+            return "普攻与伤害战技的挥击周期缩短：实际间隔倍率 %.2f（100 / (100 + 攻速)）。" % (100.0 / (100.0 + value))
+        "damage_bonus":
+            return "全部直接伤害提高 %.0f%%；对月辉解放无效。" % value
+        "break_power":
+            return "命中对目标破势条的累积提高 %.0f%%；条满使其失衡 2.5 秒。" % value
+        "damage_reduction":
+            return "受到的全部伤害降低 %.0f%%（上限 75%%）。" % value
+        "poise":
+            return "受控时长与受破势累积降低 %.0f%%（上限 60%%）。" % value
         "cooldown_reduction":
             return "战技冷却缩短 %.0f%%：实际冷却倍率 %.2f（上限 60%%）。" % [value, 1.0 - value / 100.0]
         "life_steal":
-            return "造成伤害的 %.0f%% 转化为自身生命（上限 50%%）。" % value
+            return "对怪物造成伤害的 %.0f%% 转化为自身生命（上限 50%%）。" % value
         "move_speed":
             return "实际移动速度倍率 %.2f（上限 +50%%，最低 -50%%）。" % (1.0 + value / 100.0)
         "mana_regen":
             return "每秒回复 %d 点魔法（基础 2 + 来源加成）。" % int(value)
         "xp_bonus":
             return "击杀与任务获得经验额外 +%.0f%%。" % value
-        "pve_damage":
-            return "对怪物造成的伤害 +%.0f%%。" % value
-        "pve_reduction":
-            return "受到怪物伤害 -%.0f%%（上限 75%%）。" % value
-        "pvp_damage":
-            return "对玩家造成的伤害 +%.0f%%。" % value
-        "pvp_reduction":
-            return "受到玩家伤害 -%.0f%%（上限 75%%）。" % value
         "fire_damage", "frost_damage", "shadow_damage":
-            return "对应元素伤害 +%.0f%%。" % value
+            return "对应元素战技伤害 +%.0f%%。" % value
         "fire_resist", "frost_resist", "shadow_resist":
             return "受到对应元素伤害 -%.0f%%（上限 75%%）。" % value
+        "moonlight_max":
+            return "月辉槽上限 %d；命中、造成失衡、击杀与闪避累积月辉。" % int(value)
+        "moonlight_gain":
+            return "获得月辉提高 %.0f%%；约 15–25 秒可攒满一槽。" % value
+        "moonlight_power":
+            return "月辉解放伤害提高 %.0f%%。" % value
     return hint if not hint.is_empty() else "按服务端公式参与结算。"
-
 
 func _artifact_def(bag, artifact_id: String) -> Dictionary:
     for def in _artifact_defs(bag):

@@ -14,21 +14,50 @@
     "cost": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["points", "gold"],
+      "required": [
+        "points",
+        "gold"
+      ],
       "properties": {
-        "points": { "type": "integer", "minimum": 0, "maximum": 5 },
-        "gold": { "type": "integer", "minimum": 0, "maximum": 100000 }
+        "points": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "gold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
       }
     },
     "passiveStat": {
       "enum": [
-        "max_hp", "max_mp", "attack", "defense",
-        "crit_rate", "crit_damage", "attack_speed", "skill_damage",
-        "life_steal", "move_speed", "mana_regen",
-        "cooldown_reduction", "xp_bonus",
-        "fire_damage", "frost_damage", "shadow_damage",
-        "fire_resist", "frost_resist", "shadow_resist",
-        "pve_damage", "pve_reduction", "pvp_damage", "pvp_reduction"
+        "max_hp",
+        "max_mp",
+        "attack",
+        "defense",
+        "crit_rate",
+        "crit_damage",
+        "attack_speed",
+        "damage_bonus",
+        "break_power",
+        "damage_reduction",
+        "poise",
+        "life_steal",
+        "move_speed",
+        "mana_regen",
+        "cooldown_reduction",
+        "xp_bonus",
+        "fire_damage",
+        "frost_damage",
+        "shadow_damage",
+        "fire_resist",
+        "frost_resist",
+        "shadow_resist",
+        "moonlight_max",
+        "moonlight_gain",
+        "moonlight_power"
       ]
     },
     "buffRef": {
@@ -38,122 +67,451 @@
     "proc": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["trigger", "chance_percent", "damage_percent"],
+      "required": [
+        "trigger",
+        "chance_percent",
+        "damage_percent"
+      ],
       "properties": {
-        "trigger": { "const": "basic_attack" },
-        "chance_percent": { "type": "integer", "minimum": 1, "maximum": 100 },
-        "chance_per_level": { "type": "integer", "minimum": 0, "maximum": 50 },
-        "damage_percent": { "type": "integer", "minimum": 10, "maximum": 300 },
-        "damage_per_level": { "type": "integer", "minimum": 0, "maximum": 100 },
-        "pity_misses": { "type": "integer", "minimum": 0, "maximum": 20 },
-        "element": { "enum": ["physical", "fire", "frost", "shadow"] }
+        "trigger": {
+          "const": "basic_attack"
+        },
+        "chance_percent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "chance_per_level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "damage_percent": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 300
+        },
+        "damage_per_level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "pity_misses": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "element": {
+          "enum": [
+            "physical",
+            "fire",
+            "frost",
+            "shadow"
+          ]
+        }
       }
     }
   },
   "properties": {
-    "schema_version": { "const": 1 },
-    "id": { "type": "string", "pattern": "^skill\\.[a-z][a-z0-9_]{0,63}$" },
-    "display_name": { "type": "string", "minLength": 1, "maxLength": 16 },
-    "description": { "type": "string", "minLength": 1, "maxLength": 80 },
-    "kind": { "enum": ["active", "passive"] },
-    "effect": { "enum": ["damage", "buff", "imbue", "dash", "toggle"] },
-    "icon": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" },
-    "element": { "enum": ["physical", "fire", "frost", "shadow"] },
-    "level_req": { "type": "integer", "minimum": 1, "maximum": 50 },
-    "max_level": { "type": "integer", "minimum": 1, "maximum": 10 },
-    "mana_cost": { "type": "integer", "minimum": 0, "maximum": 999 },
-    "learn_cost": { "$ref": "#/$defs/cost" },
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^skill\\.[a-z][a-z0-9_]{0,63}$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "kind": {
+      "enum": [
+        "active",
+        "passive"
+      ]
+    },
+    "effect": {
+      "enum": [
+        "damage",
+        "buff",
+        "imbue",
+        "dash",
+        "toggle"
+      ]
+    },
+    "icon": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "element": {
+      "enum": [
+        "physical",
+        "fire",
+        "frost",
+        "shadow"
+      ]
+    },
+    "level_req": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "max_level": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "mana_cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999
+    },
+    "learn_cost": {
+      "$ref": "#/$defs/cost"
+    },
     "upgrade_costs": {
       "type": "array",
       "maxItems": 9,
-      "items": { "$ref": "#/$defs/cost" }
+      "items": {
+        "$ref": "#/$defs/cost"
+      }
     },
-    "shape": { "enum": ["cone", "line", "dash"] },
-    "range_m": { "type": "number", "minimum": 1.2, "maximum": 6.0 },
-    "half_angle_deg": { "type": "number", "minimum": 30.0, "maximum": 180.0 },
-    "line_width_m": { "type": "number", "minimum": 0.4, "maximum": 2.5 },
-    "min_range_m": { "type": "number", "minimum": 0.0, "maximum": 3.0 },
-    "cast_ticks": { "type": "integer", "minimum": 6, "maximum": 60 },
-    "impact_ticks": { "type": "integer", "minimum": 1, "maximum": 59 },
-    "cooldown_ticks": { "type": "integer", "minimum": 20, "maximum": 1200 },
-    "damage_percent": { "type": "integer", "minimum": 50, "maximum": 300 },
-    "damage_per_level": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "armor_pen_percent": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "far_bonus_percent": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "far_distance_m": { "type": "number", "minimum": 0.5, "maximum": 5.0 },
-    "execute_threshold_percent": { "type": "integer", "minimum": 1, "maximum": 99 },
-    "execute_bonus_percent": { "type": "integer", "minimum": 1, "maximum": 200 },
-    "dash_distance_m": { "type": "number", "minimum": 1.0, "maximum": 5.0 },
-    "dash_hit_radius_m": { "type": "number", "minimum": 0.5, "maximum": 3.0 },
-    "imbue_bonus_percent": { "type": "integer", "minimum": 10, "maximum": 300 },
-    "imbue_bonus_per_level": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "imbue_radius_m": { "type": "number", "minimum": 0.5, "maximum": 4.0 },
-    "imbue_splash_percent": { "type": "integer", "minimum": 1, "maximum": 100 },
-    "self_buff": { "$ref": "#/$defs/buffRef" },
-    "target_buff": { "$ref": "#/$defs/buffRef" },
+    "shape": {
+      "enum": [
+        "cone",
+        "line",
+        "dash"
+      ]
+    },
+    "range_m": {
+      "type": "number",
+      "minimum": 1.2,
+      "maximum": 6.0
+    },
+    "half_angle_deg": {
+      "type": "number",
+      "minimum": 30.0,
+      "maximum": 180.0
+    },
+    "line_width_m": {
+      "type": "number",
+      "minimum": 0.4,
+      "maximum": 2.5
+    },
+    "min_range_m": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 3.0
+    },
+    "cast_ticks": {
+      "type": "integer",
+      "minimum": 6,
+      "maximum": 60
+    },
+    "impact_ticks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 59
+    },
+    "cooldown_ticks": {
+      "type": "integer",
+      "minimum": 20,
+      "maximum": 1200
+    },
+    "damage_percent": {
+      "type": "integer",
+      "minimum": 50,
+      "maximum": 300
+    },
+    "damage_per_level": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "armor_pen_percent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "far_bonus_percent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "far_distance_m": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 5.0
+    },
+    "execute_threshold_percent": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+    },
+    "execute_bonus_percent": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "dash_distance_m": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 5.0
+    },
+    "dash_hit_radius_m": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 3.0
+    },
+    "imbue_bonus_percent": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 300
+    },
+    "imbue_bonus_per_level": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "imbue_radius_m": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 4.0
+    },
+    "imbue_splash_percent": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "self_buff": {
+      "$ref": "#/$defs/buffRef"
+    },
+    "target_buff": {
+      "$ref": "#/$defs/buffRef"
+    },
     "passive_bonus": {
       "type": "object",
       "minProperties": 1,
       "maxProperties": 4,
-      "propertyNames": { "$ref": "#/$defs/passiveStat" },
+      "propertyNames": {
+        "$ref": "#/$defs/passiveStat"
+      },
       "additionalProperties": {
         "type": "integer",
         "minimum": 1,
         "maximum": 500
       }
     },
-    "proc": { "$ref": "#/$defs/proc" }
+    "proc": {
+      "$ref": "#/$defs/proc"
+    },
+    "break_value": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    }
   },
   "allOf": [
     {
       "if": {
-        "properties": { "kind": { "const": "passive" } },
-        "required": ["kind"]
+        "properties": {
+          "kind": {
+            "const": "passive"
+          }
+        },
+        "required": [
+          "kind"
+        ]
       },
       "then": {
         "anyOf": [
-          { "required": ["passive_bonus"] },
-          { "required": ["proc"] }
+          {
+            "required": [
+              "passive_bonus"
+            ]
+          },
+          {
+            "required": [
+              "proc"
+            ]
+          }
         ],
         "not": {
           "anyOf": [
-            { "required": ["range_m"] },
-            { "required": ["half_angle_deg"] },
-            { "required": ["line_width_m"] },
-            { "required": ["min_range_m"] },
-            { "required": ["cast_ticks"] },
-            { "required": ["impact_ticks"] },
-            { "required": ["cooldown_ticks"] },
-            { "required": ["damage_percent"] },
-            { "required": ["damage_per_level"] },
-            { "required": ["armor_pen_percent"] },
-            { "required": ["far_bonus_percent"] },
-            { "required": ["far_distance_m"] },
-            { "required": ["execute_threshold_percent"] },
-            { "required": ["execute_bonus_percent"] },
-            { "required": ["dash_distance_m"] },
-            { "required": ["dash_hit_radius_m"] },
-            { "required": ["imbue_bonus_percent"] },
-            { "required": ["imbue_bonus_per_level"] },
-            { "required": ["imbue_radius_m"] },
-            { "required": ["imbue_splash_percent"] },
-            { "required": ["self_buff"] },
-            { "required": ["target_buff"] },
-            { "required": ["shape"] }
+            {
+              "required": [
+                "range_m"
+              ]
+            },
+            {
+              "required": [
+                "half_angle_deg"
+              ]
+            },
+            {
+              "required": [
+                "line_width_m"
+              ]
+            },
+            {
+              "required": [
+                "min_range_m"
+              ]
+            },
+            {
+              "required": [
+                "cast_ticks"
+              ]
+            },
+            {
+              "required": [
+                "impact_ticks"
+              ]
+            },
+            {
+              "required": [
+                "cooldown_ticks"
+              ]
+            },
+            {
+              "required": [
+                "damage_percent"
+              ]
+            },
+            {
+              "required": [
+                "damage_per_level"
+              ]
+            },
+            {
+              "required": [
+                "armor_pen_percent"
+              ]
+            },
+            {
+              "required": [
+                "far_bonus_percent"
+              ]
+            },
+            {
+              "required": [
+                "far_distance_m"
+              ]
+            },
+            {
+              "required": [
+                "execute_threshold_percent"
+              ]
+            },
+            {
+              "required": [
+                "execute_bonus_percent"
+              ]
+            },
+            {
+              "required": [
+                "dash_distance_m"
+              ]
+            },
+            {
+              "required": [
+                "dash_hit_radius_m"
+              ]
+            },
+            {
+              "required": [
+                "imbue_bonus_percent"
+              ]
+            },
+            {
+              "required": [
+                "imbue_bonus_per_level"
+              ]
+            },
+            {
+              "required": [
+                "imbue_radius_m"
+              ]
+            },
+            {
+              "required": [
+                "imbue_splash_percent"
+              ]
+            },
+            {
+              "required": [
+                "self_buff"
+              ]
+            },
+            {
+              "required": [
+                "target_buff"
+              ]
+            },
+            {
+              "required": [
+                "shape"
+              ]
+            }
           ]
         }
       },
       "else": {
         "anyOf": [
-          { "required": ["effect"], "properties": { "effect": { "const": "toggle" } } },
           {
-            "required": ["cooldown_ticks"],
+            "required": [
+              "effect"
+            ],
+            "properties": {
+              "effect": {
+                "const": "toggle"
+              }
+            }
+          },
+          {
+            "required": [
+              "cooldown_ticks"
+            ],
             "anyOf": [
-              { "not": { "required": ["effect"] } },
-              { "required": ["effect"], "properties": { "effect": { "enum": ["damage", "imbue"] } } },
               {
-                "required": ["cast_ticks", "impact_ticks"],
-                "properties": { "effect": { "enum": ["buff", "dash"] } }
+                "not": {
+                  "required": [
+                    "effect"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "effect"
+                ],
+                "properties": {
+                  "effect": {
+                    "enum": [
+                      "damage",
+                      "imbue"
+                    ]
+                  }
+                }
+              },
+              {
+                "required": [
+                  "cast_ticks",
+                  "impact_ticks"
+                ],
+                "properties": {
+                  "effect": {
+                    "enum": [
+                      "buff",
+                      "dash"
+                    ]
+                  }
+                }
               }
             ]
           }
@@ -163,11 +521,38 @@
     {
       "if": {
         "allOf": [
-          { "required": ["kind"], "properties": { "kind": { "const": "active" } } },
+          {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "active"
+              }
+            }
+          },
           {
             "anyOf": [
-              { "not": { "required": ["effect"] } },
-              { "required": ["effect"], "properties": { "effect": { "enum": ["damage", "imbue"] } } }
+              {
+                "not": {
+                  "required": [
+                    "effect"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "effect"
+                ],
+                "properties": {
+                  "effect": {
+                    "enum": [
+                      "damage",
+                      "imbue"
+                    ]
+                  }
+                }
+              }
             ]
           }
         ]
@@ -175,8 +560,16 @@
       "then": {
         "not": {
           "anyOf": [
-            { "required": ["cast_ticks"] },
-            { "required": ["impact_ticks"] }
+            {
+              "required": [
+                "cast_ticks"
+              ]
+            },
+            {
+              "required": [
+                "impact_ticks"
+              ]
+            }
           ]
         }
       }
@@ -184,27 +577,84 @@
     {
       "if": {
         "allOf": [
-          { "required": ["kind"], "properties": { "kind": { "const": "active" } } },
+          {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "active"
+              }
+            }
+          },
           {
             "anyOf": [
-              { "not": { "required": ["effect"] } },
-              { "required": ["effect"], "properties": { "effect": { "const": "damage" } } }
+              {
+                "not": {
+                  "required": [
+                    "effect"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "effect"
+                ],
+                "properties": {
+                  "effect": {
+                    "const": "damage"
+                  }
+                }
+              }
             ]
           }
         ]
       },
       "then": {
-        "required": ["range_m", "damage_percent"],
+        "required": [
+          "range_m",
+          "damage_percent"
+        ],
         "anyOf": [
-          { "required": ["half_angle_deg"] },
-          { "required": ["shape", "line_width_m"], "properties": { "shape": { "const": "line" } } }
+          {
+            "required": [
+              "half_angle_deg"
+            ]
+          },
+          {
+            "required": [
+              "shape",
+              "line_width_m"
+            ],
+            "properties": {
+              "shape": {
+                "const": "line"
+              }
+            }
+          }
         ],
         "not": {
           "anyOf": [
-            { "required": ["passive_bonus"] },
-            { "required": ["proc"] },
-            { "required": ["imbue_bonus_percent"] },
-            { "required": ["dash_distance_m"] }
+            {
+              "required": [
+                "passive_bonus"
+              ]
+            },
+            {
+              "required": [
+                "proc"
+              ]
+            },
+            {
+              "required": [
+                "imbue_bonus_percent"
+              ]
+            },
+            {
+              "required": [
+                "dash_distance_m"
+              ]
+            }
           ]
         }
       }
@@ -212,21 +662,71 @@
     {
       "if": {
         "allOf": [
-          { "required": ["kind"], "properties": { "kind": { "const": "active" } } },
-          { "required": ["effect"], "properties": { "effect": { "const": "buff" } } }
+          {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "active"
+              }
+            }
+          },
+          {
+            "required": [
+              "effect"
+            ],
+            "properties": {
+              "effect": {
+                "const": "buff"
+              }
+            }
+          }
         ]
       },
       "then": {
-        "required": ["self_buff", "range_m", "half_angle_deg"],
+        "required": [
+          "self_buff",
+          "range_m",
+          "half_angle_deg"
+        ],
         "not": {
           "anyOf": [
-            { "required": ["damage_percent"] },
-            { "required": ["damage_per_level"] },
-            { "required": ["passive_bonus"] },
-            { "required": ["proc"] },
-            { "required": ["target_buff"] },
-            { "required": ["imbue_bonus_percent"] },
-            { "required": ["dash_distance_m"] }
+            {
+              "required": [
+                "damage_percent"
+              ]
+            },
+            {
+              "required": [
+                "damage_per_level"
+              ]
+            },
+            {
+              "required": [
+                "passive_bonus"
+              ]
+            },
+            {
+              "required": [
+                "proc"
+              ]
+            },
+            {
+              "required": [
+                "target_buff"
+              ]
+            },
+            {
+              "required": [
+                "imbue_bonus_percent"
+              ]
+            },
+            {
+              "required": [
+                "dash_distance_m"
+              ]
+            }
           ]
         }
       }
@@ -234,22 +734,76 @@
     {
       "if": {
         "allOf": [
-          { "required": ["kind"], "properties": { "kind": { "const": "active" } } },
-          { "required": ["effect"], "properties": { "effect": { "const": "imbue" } } }
+          {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "active"
+              }
+            }
+          },
+          {
+            "required": [
+              "effect"
+            ],
+            "properties": {
+              "effect": {
+                "const": "imbue"
+              }
+            }
+          }
         ]
       },
       "then": {
-        "required": ["self_buff", "imbue_bonus_percent", "imbue_radius_m"],
+        "required": [
+          "self_buff",
+          "imbue_bonus_percent",
+          "imbue_radius_m"
+        ],
         "not": {
           "anyOf": [
-            { "required": ["damage_percent"] },
-            { "required": ["damage_per_level"] },
-            { "required": ["range_m"] },
-            { "required": ["half_angle_deg"] },
-            { "required": ["passive_bonus"] },
-            { "required": ["proc"] },
-            { "required": ["target_buff"] },
-            { "required": ["dash_distance_m"] }
+            {
+              "required": [
+                "damage_percent"
+              ]
+            },
+            {
+              "required": [
+                "damage_per_level"
+              ]
+            },
+            {
+              "required": [
+                "range_m"
+              ]
+            },
+            {
+              "required": [
+                "half_angle_deg"
+              ]
+            },
+            {
+              "required": [
+                "passive_bonus"
+              ]
+            },
+            {
+              "required": [
+                "proc"
+              ]
+            },
+            {
+              "required": [
+                "target_buff"
+              ]
+            },
+            {
+              "required": [
+                "dash_distance_m"
+              ]
+            }
           ]
         }
       }
@@ -257,18 +811,57 @@
     {
       "if": {
         "allOf": [
-          { "required": ["kind"], "properties": { "kind": { "const": "active" } } },
-          { "required": ["effect"], "properties": { "effect": { "const": "dash" } } }
+          {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "active"
+              }
+            }
+          },
+          {
+            "required": [
+              "effect"
+            ],
+            "properties": {
+              "effect": {
+                "const": "dash"
+              }
+            }
+          }
         ]
       },
       "then": {
-        "required": ["range_m", "dash_distance_m", "dash_hit_radius_m", "damage_percent"],
+        "required": [
+          "range_m",
+          "dash_distance_m",
+          "dash_hit_radius_m",
+          "damage_percent"
+        ],
         "not": {
           "anyOf": [
-            { "required": ["passive_bonus"] },
-            { "required": ["proc"] },
-            { "required": ["self_buff"] },
-            { "required": ["imbue_bonus_percent"] }
+            {
+              "required": [
+                "passive_bonus"
+              ]
+            },
+            {
+              "required": [
+                "proc"
+              ]
+            },
+            {
+              "required": [
+                "self_buff"
+              ]
+            },
+            {
+              "required": [
+                "imbue_bonus_percent"
+              ]
+            }
           ]
         }
       }
@@ -276,26 +869,94 @@
     {
       "if": {
         "allOf": [
-          { "required": ["kind"], "properties": { "kind": { "const": "active" } } },
-          { "required": ["effect"], "properties": { "effect": { "const": "toggle" } } }
+          {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "active"
+              }
+            }
+          },
+          {
+            "required": [
+              "effect"
+            ],
+            "properties": {
+              "effect": {
+                "const": "toggle"
+              }
+            }
+          }
         ]
       },
       "then": {
-        "required": ["self_buff"],
+        "required": [
+          "self_buff"
+        ],
         "not": {
           "anyOf": [
-            { "required": ["range_m"] },
-            { "required": ["half_angle_deg"] },
-            { "required": ["cast_ticks"] },
-            { "required": ["impact_ticks"] },
-            { "required": ["cooldown_ticks"] },
-            { "required": ["damage_percent"] },
-            { "required": ["damage_per_level"] },
-            { "required": ["passive_bonus"] },
-            { "required": ["proc"] },
-            { "required": ["target_buff"] },
-            { "required": ["imbue_bonus_percent"] },
-            { "required": ["dash_distance_m"] }
+            {
+              "required": [
+                "range_m"
+              ]
+            },
+            {
+              "required": [
+                "half_angle_deg"
+              ]
+            },
+            {
+              "required": [
+                "cast_ticks"
+              ]
+            },
+            {
+              "required": [
+                "impact_ticks"
+              ]
+            },
+            {
+              "required": [
+                "cooldown_ticks"
+              ]
+            },
+            {
+              "required": [
+                "damage_percent"
+              ]
+            },
+            {
+              "required": [
+                "damage_per_level"
+              ]
+            },
+            {
+              "required": [
+                "passive_bonus"
+              ]
+            },
+            {
+              "required": [
+                "proc"
+              ]
+            },
+            {
+              "required": [
+                "target_buff"
+              ]
+            },
+            {
+              "required": [
+                "imbue_bonus_percent"
+              ]
+            },
+            {
+              "required": [
+                "dash_distance_m"
+              ]
+            }
           ]
         }
       }

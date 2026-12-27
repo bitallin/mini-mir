@@ -443,23 +443,123 @@
                   "minimum": 1,
                   "maximum": 11
                 },
-                "attack": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000
+                "bonuses": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "maxProperties": 4,
+                  "propertyNames": {
+                    "enum": [
+                      "attack",
+                      "defense",
+                      "max_hp",
+                      "max_mp",
+                      "crit_rate",
+                      "crit_damage",
+                      "attack_speed",
+                      "damage_bonus",
+                      "break_power",
+                      "damage_reduction",
+                      "poise",
+                      "life_steal",
+                      "mana_regen",
+                      "cooldown_reduction",
+                      "move_speed",
+                      "fire_damage",
+                      "frost_damage",
+                      "shadow_damage",
+                      "fire_resist",
+                      "frost_resist",
+                      "shadow_resist",
+                      "moonlight_max",
+                      "moonlight_gain",
+                      "moonlight_power"
+                    ]
+                  },
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": -1000,
+                    "maximum": 5000
+                  }
                 },
-                "defense": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000
+                "effect": {
+                  "enum": [
+                    "ember_echo",
+                    "moon_resonance"
+                  ]
                 },
-                "max_hp": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 5000
+                "effect_params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "minProperties": 1,
+                  "properties": {
+                    "moonlight_gain_percent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "refund_percent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    }
+                  }
                 }
-              }
+              },
+              "anyOf": [
+                {
+                  "required": [
+                    "bonuses"
+                  ]
+                },
+                {
+                  "required": [
+                    "effect",
+                    "effect_params"
+                  ]
+                }
+              ]
             }
+          }
+        }
+      }
+    },
+    "affix_growth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "flat",
+        "percent",
+        "rate"
+      ],
+      "properties": {
+        "flat": {
+          "type": "array",
+          "minItems": 10,
+          "maxItems": 10,
+          "items": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 1000
+          }
+        },
+        "percent": {
+          "type": "array",
+          "minItems": 10,
+          "maxItems": 10,
+          "items": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 1000
+          }
+        },
+        "rate": {
+          "type": "array",
+          "minItems": 10,
+          "maxItems": 10,
+          "items": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 1000
           }
         }
       }

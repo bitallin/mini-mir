@@ -80,7 +80,27 @@ const LEVEL_FILTERS := [
 const SORT_OPTIONS := [
 	["quality", "品质"], ["level", "等级"], ["slot", "部位"], ["recent", "获得"], ["name", "名称"],
 ]
-const STAT_LABELS := {"attack": "攻击", "defense": "防御", "max_hp": "生命"}
+const STAT_LABELS := {
+	"attack": "攻击", "defense": "防御", "max_hp": "生命", "max_mp": "魔法",
+	"crit_rate": "暴击率", "crit_damage": "暴击伤害", "attack_speed": "攻速", "damage_bonus": "增伤",
+	"break_power": "破势", "damage_reduction": "免伤", "poise": "定力", "life_steal": "吸血",
+	"mana_regen": "回魔", "cooldown_reduction": "冷却缩减", "move_speed": "移速",
+	"fire_damage": "火焰伤害", "frost_damage": "冰霜伤害", "shadow_damage": "暗影伤害",
+	"fire_resist": "火焰抗性", "frost_resist": "冰霜抗性", "shadow_resist": "暗影抗性",
+	"moonlight_max": "月辉上限", "moonlight_gain": "月辉获取", "moonlight_power": "月辉增伤",
+}
+const STAT_SUFFIX := {
+	"crit_rate": "%", "crit_damage": "%", "attack_speed": "%", "damage_bonus": "%",
+	"break_power": "%", "damage_reduction": "%", "poise": "%", "life_steal": "%",
+	"mana_regen": "%", "cooldown_reduction": "%", "move_speed": "%",
+	"fire_damage": "%", "frost_damage": "%", "shadow_damage": "%",
+	"fire_resist": "%", "frost_resist": "%", "shadow_resist": "%",
+	"moonlight_gain": "%", "moonlight_power": "%",
+}
+const SET_EFFECT_TEXT := {
+	"ember_echo": "余烬回响：对灼烧或日灼目标造成伤害时，月辉获取 +%d%%",
+	"moon_resonance": "月相共鸣：月辉解放后返还 %d%% 已消耗月辉",
+}
 const RARITY_RANK := {"common": 0, "rare": 1, "epic": 2}
 const KIND_RANK := {"equipment": 0, "consumable": 1, "material": 2, "special": 3}
 # Relative worth of attack / defense / max_hp when judging an equipment swap.
@@ -1169,17 +1189,34 @@ func _set_bonus_summary(set_id: String, count: int) -> String:
 			if not bonus_value is Dictionary:
 				continue
 			var bonus: Dictionary = bonus_value
-			if count < int(bonus.get("pieces", 0)):
+			var pieces := int(bonus.get("pieces", 0))
+			if count < pieces:
 				continue
 			var stat_parts: Array[String] = []
-			if int(bonus.get("attack", 0)) > 0:
-				stat_parts.append("攻击+%d" % int(bonus.get("attack", 0)))
-			if int(bonus.get("defense", 0)) > 0:
-				stat_parts.append("防御+%d" % int(bonus.get("defense", 0)))
-			if int(bonus.get("max_hp", 0)) > 0:
-				stat_parts.append("生命+%d" % int(bonus.get("max_hp", 0)))
+			var raw_stats: Variant = bonus.get("bonuses", {})
+			if raw_stats is Dictionary:
+				for stat_key: Variant in (raw_stats as Dictionary).keys():
+					var stat := String(stat_key)
+					var amount := int((raw_stats as Dictionary)[stat_key])
+					if amount != 0:
+						stat_parts.append("%s+%d%s" % [
+							String(STAT_LABELS.get(stat, stat)), amount, String(STAT_SUFFIX.get(stat, ""))])
+			var effect := String(bonus.get("effect", ""))
+			if not effect.is_empty():
+				var effect_params: Variant = bonus.get("effect_params", {})
+				var params: Dictionary = effect_params if effect_params is Dictionary else {}
+				var template := String(SET_EFFECT_TEXT.get(effect, ""))
+				if not template.is_empty():
+					var amount := 0
+					if effect == "ember_echo":
+						amount = int(params.get("moonlight_gain_percent", 0))
+					elif effect == "moon_resonance":
+						amount = int(params.get("refund_percent", 0))
+					stat_parts.append(template % amount if template.contains("%d") else template)
+				else:
+					stat_parts.append(effect)
 			if not stat_parts.is_empty():
-				parts.append("%d件 %s" % [int(bonus.get("pieces", 0)), " ".join(stat_parts)])
+				parts.append("%d件 %s" % [pieces, " ".join(stat_parts)])
 	return " / ".join(parts)
 
 
@@ -2509,6 +2546,14 @@ func _draw_detail(card: Rect2, entry: Dictionary, definition: Dictionary, has_en
 			if _equipped_slot_of(String(entry.get("id", ""))).is_empty() and int(info.get("set_after", 0)) > count:
 				set_text += " → %d" % int(info.get("set_after", 0))
 			lines.append({"text": set_text, "tint": UI.GOLD if count > 0 else UI.ASH, "size": 10, "bold": false})
+		var unique_effect: Variant = definition.get("unique_effect", {})
+		if unique_effect is Dictionary and not (unique_effect as Dictionary).is_empty():
+			var effect: Dictionary = unique_effect
+			var effect_text := "传世·%s：%s" % [
+				String(effect.get("display_name", "")), String(effect.get("description", ""))]
+			var wrapped_effect := _wrap_width(effect_text, 34)
+			for index in mini(2, wrapped_effect.size()):
+				lines.append({"text": wrapped_effect[index], "tint": UI.GOLD, "size": 10, "bold": true})
 		if _has_base_stats(definition):
 			var cap := _enhance_cap(definition)
 			var level := _entry_enhance(entry)
@@ -2864,7 +2909,8 @@ func _affix_text(affix: Dictionary) -> String:
 			stat = String(affix_map.get("stat", ""))
 	var value := int(affix.get("value", 0))
 	var stat_label := String(STAT_LABELS.get(stat, stat))
-	return "%s +%d%s" % [name, value, stat_label]
+	var suffix := String(STAT_SUFFIX.get(stat, ""))
+	return "%s +%d%s%s" % [name, value, suffix, stat_label]
 
 
 func _format_cost(cost: Dictionary) -> String:
