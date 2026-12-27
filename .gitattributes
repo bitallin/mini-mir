@@ -3,3 +3,5 @@ production/art/external/** -text
 production/art/prototypes/warrior/external/** -text
 # Godot rewrites .import metadata with LF on Windows too; keep the index and worktree LF.
 *.import text eol=lf
+# External CC0 map kit textures are kept byte-for-byte against their SHA-256 records.
+production/art/kits/** -text

@@ -50,3 +50,11 @@
 
 - **原创矢量图标**：`tools/content_pipeline/inventory_content.py` 维护 40 个物品/材料/消耗图形与 10 个货币/UI 图标规格，`generate_inventory_content.py` 确定性生成 `apps/client/combat/icons/items/<slug>.svg`（无外部素材/授权依赖）；`tools/content_pipeline/test_inventory_content.py` 校验重复生成逐字节一致、文件集合与物品 `icon`/货币 `icon` 引用一致。
 - **程序化 UI 音效**：`production/art/audio/audio.json` 增加 `ui.use`（-8 dB）/`ui.lock`（-10 dB）/`ui.split`（-10 dB）/`ui.salvage`（-7 dB）/`ui.enhance`（-6 dB），`build_sound.py` 生成 WAV 与账本，`sync_runtime.py` 同步 26 条运行时音频及清单，`combat_audio.gd` 在 `UI` 总线按音量表播放；`production/art/audio` 7 项测试与 `make content-test` 通过。
+
+## 第一大陆地图套件（2026-12-27）
+
+- **源与归属**：每块大陆一套地图套件，源在 `production/art/kits/<kit>/kit.json`：贴图清单（1K CC0 PBR diffuse/normal/arm，逐件记录作者、原址、许可与 SHA-256）+ 按分区主题（`city/wild/crypt/mire/forge/frost/abyss`）给出的地表三层（`earth/road/paving`）、结构件（`paving/road/stone/stone_light/dark_stone/deep_stone/rock/wood/roof/bark`）参数与地纹（`inlay`）。第一套为 `embermoon`「余火巡夜」。地图样式 `production/art/maps/<slug>.json` 通过 `kit: {id, theme}` 引用，样式与调色板仍是唯一来源。
+- **发布**：`tools/content_pipeline/sync_map_kits.py`（`make content` 调用）校验主题、表面与 CC0/哈希后，把贴图复制到 `apps/client/assets/generated/map_kit/`（512² 上限、mipmap、VRAM 压缩 S3TC/ETC2、法线按普通 RGB 压缩，30 张合计约 5.2 MB），并写 `apps/client/generated/map_kits.json`；同时为新贴图写入 `.import` 参数。`test_map_kits.py` 覆盖正常同步、篡改、未知贴图、投影、许可、颜色、地纹与越界路径。
+- **运行时**：`combat_stage.gd` 的 `_map_material` 先按 `style.kit` 生成 `combat/map_kit_ground.gdshader`（顶点色 R=道路 / B=铺装三层混合）或 `combat/map_kit_surface.gdshader`（地表 XZ 平铺 + 地纹；结构件三向投影并登记到 `_cutaway_materials` 参与主角视线剖切），未覆盖的材质与无 `kit` 的旧地图继续用原纯色/原剖切/发光材质；世界空间投影不需要地图 GLB 提供 UV。色调与地纹色在线性空间传入（不带 `source_color`）。`map_kit_smoke.gd` 校验清单、贴图导入、17 张地图样式与旧地图回退。
+- **地标造型**：`production/generators/embermoon_landmarks.py` 是同一套件的造型库（共用图元 + 余烬月城/边关/副本地标与陈设），`continent_map.py` 负责地表、铺装、散点并调用造型库；`Bark/Root` 材质走套件 `bark` 表面。旧地图 `nightfall_ashroad`、`crown_sanctum` 仍用 `map_scene.py`，`frostfall_outpost` 用 `continent_map.py` 但无 `kit`（纯色 + 新造型）。
+- **验收与边界**：17 张第一大陆地图实机渲染见 [地图套件 · 余火巡夜](../reports/MAP_KIT_EMBERMOON.md)；树冠与冰/雪仍为纯色材质，移动端真机帧时未采集。

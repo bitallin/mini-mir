@@ -1,0 +1,1307 @@
+{
+  "schema_version": 1,
+  "id": "embermoon",
+  "display_name": "烬月大陆 · 余火巡夜",
+  "continent": "continent.embermoon",
+  "review": {
+    "status": "selected",
+    "selected": "2026-12-27",
+    "candidate": "A 余火巡夜",
+    "note": "负责人选定候选 A；地表/结构 PBR 材质与地纹见 themes，光照在 STYLE_LIGHTING。"
+  },
+  "textures": {
+    "cobblestone_floor_06": {
+      "source": "source.polyhaven.cobblestone_floor_06",
+      "asset": "cobblestone_floor_06",
+      "name": "Cobblestone Floor 06",
+      "author": "Amal Kumar (All)",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "origin": "https://polyhaven.com/a/cobblestone_floor_06",
+      "retrieved": "2026-12-27",
+      "files": {
+        "diffuse": "textures/cobblestone_floor_06/cobblestone_floor_06_diffuse_1k.jpg",
+        "normal": "textures/cobblestone_floor_06/cobblestone_floor_06_nor_gl_1k.jpg",
+        "arm": "textures/cobblestone_floor_06/cobblestone_floor_06_arm_1k.jpg"
+      },
+      "sha256": {
+        "diffuse": "8d9b2f0c41ac5e03c80a155ebe363f6f2f1adc954de06be475b0dec4210a1e57",
+        "normal": "ab4554f04a0837de31d87fa7c92479a0e496f85b3331a8212f2188ad56e405c8",
+        "arm": "d60496c991768bca17e0c8106a6fedffbb995740a0f2a34db90fdfeb089ad467"
+      }
+    },
+    "cobblestone_floor_02": {
+      "source": "source.polyhaven.cobblestone_floor_02",
+      "asset": "cobblestone_floor_02",
+      "name": "Cobblestone Floor 02",
+      "author": "Rob Tuytel (All)",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "origin": "https://polyhaven.com/a/cobblestone_floor_02",
+      "retrieved": "2026-12-27",
+      "files": {
+        "diffuse": "textures/cobblestone_floor_02/cobblestone_floor_02_diffuse_1k.jpg",
+        "normal": "textures/cobblestone_floor_02/cobblestone_floor_02_nor_gl_1k.jpg",
+        "arm": "textures/cobblestone_floor_02/cobblestone_floor_02_arm_1k.jpg"
+      },
+      "sha256": {
+        "diffuse": "b1be7866d908135276ae6bdb566cf81789caf3092d12ad1c1915131fc747fd53",
+        "normal": "838f9f169956fceac4996967ff14dfcbc47b658bbedf1e60c0cd4536977aa064",
+        "arm": "f61135d12778a24379f880b549db0772410bb68f30bd8678131d50a1ce142920"
+      }
+    },
+    "burned_ground_01": {
+      "source": "source.polyhaven.burned_ground_01",
+      "asset": "burned_ground_01",
+      "name": "Burned Ground 01",
+      "author": "Rob Tuytel (All)",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "origin": "https://polyhaven.com/a/burned_ground_01",
+      "retrieved": "2026-12-27",
+      "files": {
+        "diffuse": "textures/burned_ground_01/burned_ground_01_diffuse_1k.jpg",
+        "normal": "textures/burned_ground_01/burned_ground_01_nor_gl_1k.jpg",
+        "arm": "textures/burned_ground_01/burned_ground_01_arm_1k.jpg"
+      },
+      "sha256": {
+        "diffuse": "be83310cad64d23539e628f14525af651a03646f5a1cc6029bd19a9446ea72f9",
+        "normal": "86125af02b64b05b0079dd6fa08ffae11878a3f9f50326a265e94c7a64cba865",
+        "arm": "fb7f6cd3a2f240712bf6cb21ca2a54072da5a8a4a0cba897f93c3b435a2a8caa"
+      }
+    },
+    "dry_ground_01": {
+      "source": "source.polyhaven.dry_ground_01",
+      "asset": "dry_ground_01",
+      "name": "Dry Ground 01",
+      "author": "Rob Tuytel (All)",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "origin": "https://polyhaven.com/a/dry_ground_01",
+      "retrieved": "2026-12-27",
+      "files": {
+        "diffuse": "textures/dry_ground_01/dry_ground_01_diffuse_1k.jpg",
+        "normal": "textures/dry_ground_01/dry_ground_01_nor_gl_1k.jpg",
+        "arm": "textures/dry_ground_01/dry_ground_01_arm_1k.jpg"
+      },
+      "sha256": {
+        "diffuse": "75222fc97a82b635a09cf8f2891dd58bc42e49599b9fda920b2c50193fe85e9f",
+        "normal": "8faf30f0656721f861dba573006c3f90e38fcda8dad481d2369145b114c6b45e",
+        "arm": "e6627e56850bf5021162081bbd886fbb38465850dbcee854b9b5deedfb2c3fed"
+      }
+    },
+    "medieval_blocks_05": {
+      "source": "source.polyhaven.medieval_blocks_05",
+      "asset": "medieval_blocks_05",
+      "name": "Medieval Blocks 05",
+      "author": "Rob Tuytel (All)",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "origin": "https://polyhaven.com/a/medieval_blocks_05",
+      "retrieved": "2026-12-27",
+      "files": {
+        "diffuse": "textures/medieval_blocks_05/medieval_blocks_05_diffuse_1k.jpg",
+        "normal": "textures/medieval_blocks_05/medieval_blocks_05_nor_gl_1k.jpg",
+        "arm": "textures/medieval_blocks_05/medieval_blocks_05_arm_1k.jpg"
+      },
+      "sha256": {
+        "diffuse": "dbaf760ed384c2202f2723b1a846bf4e2f9b128e4e7eb5fe549f51fdbbc4db84",
+        "normal": "f8cf72d17b2f15b981921fd5cb29cf8daa721f754fe8996794b705dbbee7b28c",
+        "arm": "4c4b918f1126d75956a74a3fef7d56b59e1f42a01bbefedc2e5facbea7b0b4c6"
+      }
+    },
+    "castle_wall_slates": {
+      "source": "source.polyhaven.castle_wall_slates",
+      "asset": "castle_wall_slates",
+      "name": "Castle Wall Slates",
+      "author": "Rob Tuytel (All)",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "origin": "https://polyhaven.com/a/castle_wall_slates",
+      "retrieved": "2026-12-27",
+      "files": {
+        "diffuse": "textures/castle_wall_slates/castle_wall_slates_diffuse_1k.jpg",
+        "normal": "textures/castle_wall_slates/castle_wall_slates_nor_gl_1k.jpg",
+        "arm": "textures/castle_wall_slates/castle_wall_slates_arm_1k.jpg"
+      },
+      "sha256": {
+        "diffuse": "1c42fe616560553caf8f61f298750e6a2cee06bf2a4af9156a930057d02da003",
+        "normal": "9be1475eb6dde811e8cea0f950f2700ed75bc23c7b3fd66b6d7731c639b7faba",
+        "arm": "b43fb950dc5396c5dc1b747191bb5e044c9d59ba6e9a8376cd0973faf367a01e"
+      }
+    },
+    "dark_rock": {
+      "source": "source.polyhaven.dark_rock",
+      "asset": "dark_rock",
+      "name": "Dark Rock",
+      "author": "Amal Kumar (All)",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "origin": "https://polyhaven.com/a/dark_rock",
+      "retrieved": "2026-12-27",
+      "files": {
+        "diffuse": "textures/dark_rock/dark_rock_diffuse_1k.jpg",
+        "normal": "textures/dark_rock/dark_rock_nor_gl_1k.jpg",
+        "arm": "textures/dark_rock/dark_rock_arm_1k.jpg"
+      },
+      "sha256": {
+        "diffuse": "7e1148b1749b2200de463b943d4c8994bb24467c96418aa3c283bf65c30e7300",
+        "normal": "0693d68d1a01b07389c7db22f56f9519ef572135bc2c1e59afbcdb6f52130fcc",
+        "arm": "face3801e899586af4868008705fcd5fe7a587aae88a13f18aadc3b2568300ca"
+      }
+    },
+    "dark_wooden_planks": {
+      "source": "source.polyhaven.dark_wooden_planks",
+      "asset": "dark_wooden_planks",
+      "name": "Dark Wooden Planks",
+      "author": "Amal Kumar (All)",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "origin": "https://polyhaven.com/a/dark_wooden_planks",
+      "retrieved": "2026-12-27",
+      "files": {
+        "diffuse": "textures/dark_wooden_planks/dark_wooden_planks_diffuse_1k.jpg",
+        "normal": "textures/dark_wooden_planks/dark_wooden_planks_nor_gl_1k.jpg",
+        "arm": "textures/dark_wooden_planks/dark_wooden_planks_arm_1k.jpg"
+      },
+      "sha256": {
+        "diffuse": "e8216baa6b2d701b5523fcb904d45570acf7b96d160ef815e96e2dbfa82bdd9b",
+        "normal": "87a7b26bc674477865d4589c6589200bfa649a6461422bf56f5600c05a470206",
+        "arm": "8cb87b3d886d26a3baf72a829e4fb3f0e2b97b5f43dad44bdd7fd7fe4d4ea762"
+      }
+    },
+    "clay_roof_tiles_03": {
+      "source": "source.polyhaven.clay_roof_tiles_03",
+      "asset": "clay_roof_tiles_03",
+      "name": "Clay Roof Tiles 03",
+      "author": "Amal Kumar (All)",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "origin": "https://polyhaven.com/a/clay_roof_tiles_03",
+      "retrieved": "2026-12-27",
+      "files": {
+        "diffuse": "textures/clay_roof_tiles_03/clay_roof_tiles_03_diffuse_1k.jpg",
+        "normal": "textures/clay_roof_tiles_03/clay_roof_tiles_03_nor_gl_1k.jpg",
+        "arm": "textures/clay_roof_tiles_03/clay_roof_tiles_03_arm_1k.jpg"
+      },
+      "sha256": {
+        "diffuse": "6719293429932a27c8ed3526b22cd65d1cd1d43194ce30fa5f4590bb3c513844",
+        "normal": "7db087939613b6b0ef1d0c21a3956eafcf7e9d0f146267290e409448f1adc17b",
+        "arm": "0553be64eb6f3338da2b3d68bc5eb0a867d016d2dcd10a3fb9fd8d349fb7382d"
+      }
+    },
+    "tree_bark_03": {
+      "source": "source.polyhaven.tree_bark_03",
+      "asset": "tree_bark_03",
+      "name": "Tree Bark 03",
+      "author": "Rob Tuytel (All)",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "origin": "https://polyhaven.com/a/tree_bark_03",
+      "retrieved": "2026-12-27",
+      "files": {
+        "diffuse": "textures/tree_bark_03/tree_bark_03_diffuse_1k.jpg",
+        "normal": "textures/tree_bark_03/tree_bark_03_nor_gl_1k.jpg",
+        "arm": "textures/tree_bark_03/tree_bark_03_arm_1k.jpg"
+      },
+      "sha256": {
+        "diffuse": "2b48c669a1787d708b1c10b3c726fddf9007099d5eb8873e316d388a8079a12b",
+        "normal": "36d355a7cb1d5158aa4ae8d36792ec1a4e47434063d7d13d0c56dfeb805c237f",
+        "arm": "1f8ee91fdd8b57b2f2d6cec3b630daefb354b2d2cc0d2d520c71f6f890d3b9fd"
+      }
+    }
+  },
+  "themes": {
+    "city": {
+      "inlay": {
+        "mode": 1,
+        "center": [
+          0.0,
+          0.0
+        ],
+        "color": "d8a55e",
+        "opacity": 0.85,
+        "emit": 0.1
+      },
+      "surfaces": {
+        "ground": {
+          "earth": {
+            "tex": "burned_ground_01",
+            "tile": 9.0,
+            "tint": "b4bfce",
+            "brightness": 2.97,
+            "saturation": 0.25,
+            "contrast": 1.05,
+            "normal": 0.9,
+            "projection": 0
+          },
+          "road": {
+            "tex": "cobblestone_floor_02",
+            "tile": 4.6,
+            "tint": "bccadb",
+            "brightness": 2.0,
+            "saturation": 0.22,
+            "contrast": 1.0,
+            "normal": 0.9,
+            "projection": 0
+          },
+          "paving": {
+            "tex": "cobblestone_floor_06",
+            "tile": 4.4,
+            "tint": "c6d4ea",
+            "brightness": 4.11,
+            "saturation": 0.14,
+            "contrast": 1.0,
+            "normal": 0.9,
+            "projection": 0
+          }
+        },
+        "paving": {
+          "tex": "cobblestone_floor_06",
+          "tile": 4.4,
+          "tint": "c6d4ea",
+          "brightness": 4.11,
+          "saturation": 0.14,
+          "contrast": 1.04,
+          "normal": 0.85,
+          "projection": 0,
+          "macro": 0.14
+        },
+        "road": {
+          "tex": "cobblestone_floor_02",
+          "tile": 4.6,
+          "tint": "bccadb",
+          "brightness": 2.0,
+          "saturation": 0.22,
+          "contrast": 1.0,
+          "normal": 0.85,
+          "projection": 0
+        },
+        "stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "b8c6d8",
+          "brightness": 2.08,
+          "saturation": 0.25,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "stone_light": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "e6e0d2",
+          "brightness": 2.42,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "dark_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "8b96a3",
+          "brightness": 1.69,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "rock": {
+          "tex": "dark_rock",
+          "tile": 3.4,
+          "tint": "b4c2d4",
+          "brightness": 12.27,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "wood": {
+          "tex": "dark_wooden_planks",
+          "tile": 1.8,
+          "tint": "d8c3b0",
+          "brightness": 2.52,
+          "saturation": 0.75,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "roof": {
+          "tex": "clay_roof_tiles_03",
+          "tile": 2.2,
+          "tint": "5d6b7e",
+          "brightness": 3.98,
+          "saturation": 0.25,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "deep_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "8b96a3",
+          "brightness": 1.22,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "bark": {
+          "tex": "tree_bark_03",
+          "tile": 1.4,
+          "tint": "3d2f27",
+          "brightness": 5.51,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        }
+      }
+    },
+    "wild": {
+      "inlay": {
+        "mode": 1,
+        "center": [
+          -56.0,
+          0.0
+        ],
+        "color": "d8a55e",
+        "opacity": 0.72,
+        "emit": 0.08
+      },
+      "surfaces": {
+        "ground": {
+          "earth": {
+            "tex": "burned_ground_01",
+            "tile": 9.0,
+            "tint": "b4bfce",
+            "brightness": 2.97,
+            "saturation": 0.25,
+            "contrast": 1.05,
+            "normal": 0.9,
+            "projection": 0
+          },
+          "road": {
+            "tex": "cobblestone_floor_02",
+            "tile": 4.6,
+            "tint": "bccadb",
+            "brightness": 2.0,
+            "saturation": 0.22,
+            "contrast": 1.0,
+            "normal": 0.9,
+            "projection": 0
+          },
+          "paving": {
+            "tex": "cobblestone_floor_06",
+            "tile": 4.4,
+            "tint": "c6d4ea",
+            "brightness": 4.11,
+            "saturation": 0.14,
+            "contrast": 1.0,
+            "normal": 0.9,
+            "projection": 0
+          }
+        },
+        "paving": {
+          "tex": "cobblestone_floor_06",
+          "tile": 4.4,
+          "tint": "c6d4ea",
+          "brightness": 4.11,
+          "saturation": 0.14,
+          "contrast": 1.04,
+          "normal": 0.85,
+          "projection": 0,
+          "macro": 0.14
+        },
+        "road": {
+          "tex": "cobblestone_floor_02",
+          "tile": 4.6,
+          "tint": "bccadb",
+          "brightness": 2.0,
+          "saturation": 0.22,
+          "contrast": 1.0,
+          "normal": 0.85,
+          "projection": 0
+        },
+        "stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "b8c6d8",
+          "brightness": 2.08,
+          "saturation": 0.25,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "stone_light": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "e6e0d2",
+          "brightness": 2.42,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "dark_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "8b96a3",
+          "brightness": 1.69,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "rock": {
+          "tex": "dark_rock",
+          "tile": 3.4,
+          "tint": "b4c2d4",
+          "brightness": 12.27,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "wood": {
+          "tex": "dark_wooden_planks",
+          "tile": 1.8,
+          "tint": "d8c3b0",
+          "brightness": 2.52,
+          "saturation": 0.75,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "roof": {
+          "tex": "clay_roof_tiles_03",
+          "tile": 2.2,
+          "tint": "5d6b7e",
+          "brightness": 3.98,
+          "saturation": 0.25,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "deep_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "8b96a3",
+          "brightness": 1.22,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1
+        },
+        "bark": {
+          "tex": "tree_bark_03",
+          "tile": 1.4,
+          "tint": "352a23",
+          "brightness": 5.52,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        }
+      }
+    },
+    "crypt": {
+      "inlay": {
+        "mode": 0,
+        "center": [
+          0.0,
+          0.0
+        ],
+        "color": "9aa58f",
+        "opacity": 0.0,
+        "emit": 0.0
+      },
+      "surfaces": {
+        "ground": {
+          "earth": {
+            "tex": "dry_ground_01",
+            "tile": 8.5,
+            "tint": "343843",
+            "brightness": 6.4,
+            "saturation": 0.38,
+            "contrast": 1.0,
+            "normal": 0.9,
+            "projection": 0,
+            "macro": 0.12
+          },
+          "road": {
+            "tex": "medieval_blocks_05",
+            "tile": 4.4,
+            "tint": "5b5b66",
+            "brightness": 4.63,
+            "saturation": 0.3,
+            "contrast": 1.0,
+            "normal": 0.85,
+            "projection": 0,
+            "macro": 0.12
+          },
+          "paving": {
+            "tex": "cobblestone_floor_02",
+            "tile": 4.6,
+            "tint": "565460",
+            "brightness": 7.61,
+            "saturation": 0.25,
+            "contrast": 1.0,
+            "normal": 0.85,
+            "projection": 0,
+            "macro": 0.12
+          }
+        },
+        "paving": {
+          "tex": "cobblestone_floor_02",
+          "tile": 4.4,
+          "tint": "565460",
+          "brightness": 7.99,
+          "saturation": 0.212,
+          "contrast": 1.02,
+          "normal": 0.8,
+          "projection": 0,
+          "macro": 0.12
+        },
+        "road": {
+          "tex": "medieval_blocks_05",
+          "tile": 4.4,
+          "tint": "5b5b66",
+          "brightness": 4.87,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.82,
+          "projection": 0,
+          "macro": 0.12
+        },
+        "stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "6b6f7a",
+          "brightness": 5.86,
+          "saturation": 0.3,
+          "contrast": 1.02,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "stone_light": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "949aa6",
+          "brightness": 5.86,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "dark_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "252834",
+          "brightness": 5.4,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "deep_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "1d202b",
+          "brightness": 5.41,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "rock": {
+          "tex": "dark_rock",
+          "tile": 3.4,
+          "tint": "2f3440",
+          "brightness": 192.48,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "wood": {
+          "tex": "dark_wooden_planks",
+          "tile": 1.8,
+          "tint": "3d2f2c",
+          "brightness": 18.15,
+          "saturation": 0.45,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "roof": {
+          "tex": "clay_roof_tiles_03",
+          "tile": 2.2,
+          "tint": "3d4756",
+          "brightness": 9.83,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "bark": {
+          "tex": "tree_bark_03",
+          "tile": 1.4,
+          "tint": "33292a",
+          "brightness": 5.51,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        }
+      }
+    },
+    "mire": {
+      "inlay": {
+        "mode": 0,
+        "center": [
+          0.0,
+          0.0
+        ],
+        "color": "9a8a4f",
+        "opacity": 0.0,
+        "emit": 0.0
+      },
+      "surfaces": {
+        "ground": {
+          "earth": {
+            "tex": "burned_ground_01",
+            "tile": 8.5,
+            "tint": "2d3a2c",
+            "brightness": 13.44,
+            "saturation": 0.38,
+            "contrast": 1.0,
+            "normal": 0.9,
+            "projection": 0,
+            "macro": 0.12
+          },
+          "road": {
+            "tex": "medieval_blocks_05",
+            "tile": 4.4,
+            "tint": "54543c",
+            "brightness": 4.64,
+            "saturation": 0.3,
+            "contrast": 1.0,
+            "normal": 0.85,
+            "projection": 0,
+            "macro": 0.12
+          },
+          "paving": {
+            "tex": "cobblestone_floor_02",
+            "tile": 4.6,
+            "tint": "4b4c3a",
+            "brightness": 7.61,
+            "saturation": 0.25,
+            "contrast": 1.0,
+            "normal": 0.85,
+            "projection": 0,
+            "macro": 0.12
+          }
+        },
+        "paving": {
+          "tex": "cobblestone_floor_02",
+          "tile": 4.4,
+          "tint": "4b4c3a",
+          "brightness": 7.99,
+          "saturation": 0.212,
+          "contrast": 1.02,
+          "normal": 0.8,
+          "projection": 0,
+          "macro": 0.12
+        },
+        "road": {
+          "tex": "medieval_blocks_05",
+          "tile": 4.4,
+          "tint": "54543c",
+          "brightness": 4.87,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.82,
+          "projection": 0,
+          "macro": 0.12
+        },
+        "stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "626049",
+          "brightness": 5.86,
+          "saturation": 0.3,
+          "contrast": 1.02,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "stone_light": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "8b8867",
+          "brightness": 5.86,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "dark_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "252d22",
+          "brightness": 5.39,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "deep_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "1d251d",
+          "brightness": 5.39,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "rock": {
+          "tex": "dark_rock",
+          "tile": 3.4,
+          "tint": "2e3529",
+          "brightness": 192.26,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "wood": {
+          "tex": "dark_wooden_planks",
+          "tile": 1.8,
+          "tint": "3c2c1f",
+          "brightness": 18.12,
+          "saturation": 0.45,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "roof": {
+          "tex": "clay_roof_tiles_03",
+          "tile": 2.2,
+          "tint": "333c27",
+          "brightness": 9.84,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "bark": {
+          "tex": "tree_bark_03",
+          "tile": 1.4,
+          "tint": "332a1d",
+          "brightness": 5.51,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        }
+      }
+    },
+    "forge": {
+      "inlay": {
+        "mode": 0,
+        "center": [
+          0.0,
+          0.0
+        ],
+        "color": "c08442",
+        "opacity": 0.0,
+        "emit": 0.0
+      },
+      "surfaces": {
+        "ground": {
+          "earth": {
+            "tex": "dry_ground_01",
+            "tile": 8.5,
+            "tint": "3a2c28",
+            "brightness": 6.41,
+            "saturation": 0.38,
+            "contrast": 1.0,
+            "normal": 0.9,
+            "projection": 0,
+            "macro": 0.12
+          },
+          "road": {
+            "tex": "medieval_blocks_05",
+            "tile": 4.4,
+            "tint": "5b4a44",
+            "brightness": 4.64,
+            "saturation": 0.3,
+            "contrast": 1.0,
+            "normal": 0.85,
+            "projection": 0,
+            "macro": 0.12
+          },
+          "paving": {
+            "tex": "cobblestone_floor_06",
+            "tile": 4.6,
+            "tint": "53423c",
+            "brightness": 18.6,
+            "saturation": 0.25,
+            "contrast": 1.0,
+            "normal": 0.85,
+            "projection": 0,
+            "macro": 0.12
+          }
+        },
+        "paving": {
+          "tex": "cobblestone_floor_06",
+          "tile": 4.4,
+          "tint": "53423c",
+          "brightness": 19.53,
+          "saturation": 0.212,
+          "contrast": 1.02,
+          "normal": 0.8,
+          "projection": 0,
+          "macro": 0.12
+        },
+        "road": {
+          "tex": "medieval_blocks_05",
+          "tile": 4.4,
+          "tint": "5b4a44",
+          "brightness": 4.87,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.82,
+          "projection": 0,
+          "macro": 0.12
+        },
+        "stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "5e534c",
+          "brightness": 5.86,
+          "saturation": 0.3,
+          "contrast": 1.02,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "stone_light": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "8b7b70",
+          "brightness": 5.86,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "dark_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "231c1a",
+          "brightness": 5.38,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "deep_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "1b1615",
+          "brightness": 5.35,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "rock": {
+          "tex": "dark_rock",
+          "tile": 3.4,
+          "tint": "2c2725",
+          "brightness": 192.64,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "wood": {
+          "tex": "dark_wooden_planks",
+          "tile": 1.8,
+          "tint": "3f2b1f",
+          "brightness": 18.11,
+          "saturation": 0.45,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "roof": {
+          "tex": "clay_roof_tiles_03",
+          "tile": 2.2,
+          "tint": "332724",
+          "brightness": 9.85,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "bark": {
+          "tex": "tree_bark_03",
+          "tile": 1.4,
+          "tint": "35261c",
+          "brightness": 5.52,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        }
+      }
+    },
+    "frost": {
+      "inlay": {
+        "mode": 0,
+        "center": [
+          0.0,
+          0.0
+        ],
+        "color": "b0c4d4",
+        "opacity": 0.0,
+        "emit": 0.0
+      },
+      "surfaces": {
+        "ground": {
+          "earth": {
+            "tex": "dry_ground_01",
+            "tile": 8.5,
+            "tint": "384854",
+            "brightness": 6.41,
+            "saturation": 0.38,
+            "contrast": 1.0,
+            "normal": 0.9,
+            "projection": 0,
+            "macro": 0.12
+          },
+          "road": {
+            "tex": "cobblestone_floor_02",
+            "tile": 4.4,
+            "tint": "6f7d8c",
+            "brightness": 7.96,
+            "saturation": 0.3,
+            "contrast": 1.0,
+            "normal": 0.85,
+            "projection": 0,
+            "macro": 0.12
+          },
+          "paving": {
+            "tex": "medieval_blocks_05",
+            "tile": 4.6,
+            "tint": "5f6d7d",
+            "brightness": 4.43,
+            "saturation": 0.25,
+            "contrast": 1.0,
+            "normal": 0.85,
+            "projection": 0,
+            "macro": 0.12
+          }
+        },
+        "paving": {
+          "tex": "medieval_blocks_05",
+          "tile": 4.4,
+          "tint": "5f6d7d",
+          "brightness": 4.66,
+          "saturation": 0.212,
+          "contrast": 1.02,
+          "normal": 0.8,
+          "projection": 0,
+          "macro": 0.12
+        },
+        "road": {
+          "tex": "cobblestone_floor_02",
+          "tile": 4.4,
+          "tint": "6f7d8c",
+          "brightness": 8.36,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.82,
+          "projection": 0,
+          "macro": 0.12
+        },
+        "stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "728293",
+          "brightness": 5.86,
+          "saturation": 0.3,
+          "contrast": 1.02,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "stone_light": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "a3b5c6",
+          "brightness": 5.86,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "dark_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "25323f",
+          "brightness": 5.4,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "deep_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "1d2935",
+          "brightness": 5.39,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "rock": {
+          "tex": "dark_rock",
+          "tile": 3.4,
+          "tint": "303d4c",
+          "brightness": 192.48,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "wood": {
+          "tex": "dark_wooden_planks",
+          "tile": 1.8,
+          "tint": "3e3631",
+          "brightness": 18.12,
+          "saturation": 0.45,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "roof": {
+          "tex": "clay_roof_tiles_03",
+          "tile": 2.2,
+          "tint": "2c3e57",
+          "brightness": 9.83,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "bark": {
+          "tex": "tree_bark_03",
+          "tile": 1.4,
+          "tint": "352d2a",
+          "brightness": 5.52,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        }
+      }
+    },
+    "abyss": {
+      "inlay": {
+        "mode": 0,
+        "center": [
+          0.0,
+          0.0
+        ],
+        "color": "b99a5c",
+        "opacity": 0.0,
+        "emit": 0.0
+      },
+      "surfaces": {
+        "ground": {
+          "earth": {
+            "tex": "burned_ground_01",
+            "tile": 8.5,
+            "tint": "2b2440",
+            "brightness": 13.44,
+            "saturation": 0.38,
+            "contrast": 1.0,
+            "normal": 0.9,
+            "projection": 0,
+            "macro": 0.12
+          },
+          "road": {
+            "tex": "medieval_blocks_05",
+            "tile": 4.4,
+            "tint": "4e4663",
+            "brightness": 4.64,
+            "saturation": 0.3,
+            "contrast": 1.0,
+            "normal": 0.85,
+            "projection": 0,
+            "macro": 0.12
+          },
+          "paving": {
+            "tex": "cobblestone_floor_06",
+            "tile": 4.6,
+            "tint": "443d5a",
+            "brightness": 18.59,
+            "saturation": 0.25,
+            "contrast": 1.0,
+            "normal": 0.85,
+            "projection": 0,
+            "macro": 0.12
+          }
+        },
+        "paving": {
+          "tex": "cobblestone_floor_06",
+          "tile": 4.4,
+          "tint": "443d5a",
+          "brightness": 19.52,
+          "saturation": 0.212,
+          "contrast": 1.02,
+          "normal": 0.8,
+          "projection": 0,
+          "macro": 0.12
+        },
+        "road": {
+          "tex": "medieval_blocks_05",
+          "tile": 4.4,
+          "tint": "4e4663",
+          "brightness": 4.87,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.82,
+          "projection": 0,
+          "macro": 0.12
+        },
+        "stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "5a5378",
+          "brightness": 5.86,
+          "saturation": 0.3,
+          "contrast": 1.02,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "stone_light": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "8c84ae",
+          "brightness": 5.86,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "dark_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "201a30",
+          "brightness": 5.41,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "deep_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "181326",
+          "brightness": 5.36,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "rock": {
+          "tex": "dark_rock",
+          "tile": 3.4,
+          "tint": "272238",
+          "brightness": 192.61,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "wood": {
+          "tex": "dark_wooden_planks",
+          "tile": 1.8,
+          "tint": "32283e",
+          "brightness": 18.15,
+          "saturation": 0.45,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "roof": {
+          "tex": "clay_roof_tiles_03",
+          "tile": 2.2,
+          "tint": "2b2148",
+          "brightness": 9.84,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "bark": {
+          "tex": "tree_bark_03",
+          "tile": 1.4,
+          "tint": "2c2437",
+          "brightness": 5.52,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "source.polyhaven.medieval_blocks_05",
+  "asset": "medieval_blocks_05",
+  "name": "Medieval Blocks 05",
+  "author": "Rob Tuytel (All)",
+  "source": "https://polyhaven.com/a/medieval_blocks_05",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "retrieved": "2026-12-27",
+  "resolution": "1k",
+  "files": {
+    "Diffuse": {
+      "file": "medieval_blocks_05_diffuse_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_05/medieval_blocks_05_diff_1k.jpg",
+      "bytes": 653290,
+      "sha256": "dbaf760ed384c2202f2723b1a846bf4e2f9b128e4e7eb5fe549f51fdbbc4db84"
+    },
+    "nor_gl": {
+      "file": "medieval_blocks_05_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_05/medieval_blocks_05_nor_gl_1k.jpg",
+      "bytes": 1167772,
+      "sha256": "f8cf72d17b2f15b981921fd5cb29cf8daa721f754fe8996794b705dbbee7b28c"
+    },
+    "arm": {
+      "file": "medieval_blocks_05_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_05/medieval_blocks_05_arm_1k.jpg",
+      "bytes": 188538,
+      "sha256": "4c4b918f1126d75956a74a3fef7d56b59e1f42a01bbefedc2e5facbea7b0b4c6"
+    }
+  },
+  "tags": [
+    "blocks",
+    "road",
+    "stones",
+    "gaps"
+  ]
+}

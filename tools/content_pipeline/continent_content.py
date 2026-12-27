@@ -1351,7 +1351,7 @@ STYLE_PALETTES = {
         "water": "2d4a52", "lava": "5c7f76", "ice": "9fc7c4", "ice_light": "d7f2ee",
         "snow": "c6d9d6", "crystal": "7fd4b4", "crystal_dark": "3f7e72", "star": "d9fff5",
         "bone": "e3d9bd", "bone_light": "f6efd9", "bone_dark": "9f9782",
-        "mushroom": "6f9282", "reed": "6a7d6d", "roof": "3d4756",
+        "mushroom": "6f9282", "reed": "6a7d6d", "roof": "3d4756", "bark": "33292a",
     },
     "mire": {
         "earth": "2d3a2c", "verge": "1c271d", "road": "54543c", "paving": "4b4c3a",
@@ -1363,7 +1363,7 @@ STYLE_PALETTES = {
         "water": "264a46", "lava": "3d5a48", "ice": "8fb6a0", "ice_light": "c6e3d0",
         "snow": "c3d6bf", "crystal": "a4d86c", "crystal_dark": "4d7a3c", "star": "e4ffb0",
         "bone": "d9d2ae", "bone_light": "f0e8c8", "bone_dark": "96917a",
-        "mushroom": "a6c760", "reed": "7d9852", "roof": "333c27",
+        "mushroom": "a6c760", "reed": "7d9852", "roof": "333c27", "bark": "332a1d",
     },
     "forge": {
         "earth": "3a2c28", "verge": "251b18", "road": "5b4a44", "paving": "53423c",
@@ -1375,7 +1375,7 @@ STYLE_PALETTES = {
         "water": "3b2e2a", "lava": "e0521c", "ice": "a08272", "ice_light": "d3b09b",
         "snow": "ccae9e", "crystal": "d18b3f", "crystal_dark": "7d4728", "star": "ffe0a8",
         "bone": "e0d0b0", "bone_light": "f7e8c8", "bone_dark": "9d8e76",
-        "mushroom": "b07a45", "reed": "806a49", "roof": "332724",
+        "mushroom": "b07a45", "reed": "806a49", "roof": "332724", "bark": "35261c",
     },
     "frost": {
         "earth": "384854", "verge": "24323d", "road": "6f7d8c", "paving": "5f6d7d",
@@ -1387,7 +1387,7 @@ STYLE_PALETTES = {
         "water": "2c5a78", "lava": "4a7c9a", "ice": "bfe8ff", "ice_light": "e6f7ff",
         "snow": "dbe7f2", "crystal": "9fe6ff", "crystal_dark": "4d86a8", "star": "f0fcff",
         "bone": "dfe8ea", "bone_light": "f6fbfc", "bone_dark": "9ba9b0",
-        "mushroom": "8bb6c8", "reed": "7c98a4", "roof": "2c3e57",
+        "mushroom": "8bb6c8", "reed": "7c98a4", "roof": "2c3e57", "bark": "352d2a",
     },
     "abyss": {
         "earth": "2b2440", "verge": "1b162c", "road": "4e4663", "paving": "443d5a",
@@ -1399,7 +1399,7 @@ STYLE_PALETTES = {
         "water": "2a2a5a", "lava": "6d3c9a", "ice": "9b9be0", "ice_light": "d4d0ff",
         "snow": "cfcaef", "crystal": "c48cff", "crystal_dark": "6d47a8", "star": "7bf0ff",
         "bone": "d7cce8", "bone_light": "f1eaff", "bone_dark": "9286a8",
-        "mushroom": "a06ed8", "reed": "7f6cae", "roof": "2b2148",
+        "mushroom": "a06ed8", "reed": "7f6cae", "roof": "2b2148", "bark": "2c2437",
     },
     "wild": {
         "earth": "414a44", "verge": "2c3631", "road": "6f6a5e", "paving": "5c5950",
@@ -1411,7 +1411,7 @@ STYLE_PALETTES = {
         "water": "2e5257", "lava": "d9622a", "ice": "a9cdd0", "ice_light": "d9f0f0",
         "snow": "ccdddd", "crystal": "a07fe0", "crystal_dark": "5c4890", "star": "f2e6ff",
         "bone": "e0d6bc", "bone_light": "f5eedb", "bone_dark": "99907c",
-        "mushroom": "9a8f5a", "reed": "7d8a55", "roof": "4a3a34",
+        "mushroom": "9a8f5a", "reed": "7d8a55", "roof": "4a3a34", "bark": "352a23",
     },
     "city": {
         "earth": "3f3a3d", "verge": "2b272c", "road": "6f6460", "paving": "6b6060",
@@ -1423,7 +1423,7 @@ STYLE_PALETTES = {
         "water": "355a6a", "lava": "d9622a", "ice": "a9cdd0", "ice_light": "d9f0f0",
         "snow": "ccdddd", "crystal": "a07fe0", "crystal_dark": "5c4890", "star": "f7ecff",
         "bone": "e0d6bc", "bone_light": "f5eedb", "bone_dark": "99907c",
-        "mushroom": "9a8f5a", "reed": "7d8a55", "roof": "4a3432",
+        "mushroom": "9a8f5a", "reed": "7d8a55", "roof": "4a3432", "bark": "3d2f27",
     },
 }
 
@@ -1438,11 +1438,17 @@ STYLE_LIGHTING = {
               "sun_color": "e6f4ff", "sun_energy": 0.66, "fill_color": "a3b9db", "fill_energy": 0.26},
     "abyss": {"background": "0d0a1a", "ambient_color": "c5afdf", "ambient_energy": 0.44,
               "sun_color": "d9c9ff", "sun_energy": 0.60, "fill_color": "9287d6", "fill_energy": 0.24},
-    "wild": {"background": "1b2420", "ambient_color": "d3e0d3", "ambient_energy": 0.46,
-             "sun_color": "fae8cd", "sun_energy": 0.66, "fill_color": "aecac2", "fill_energy": 0.24},
-    "city": {"background": "1b1b26", "ambient_color": "e4d2c4", "ambient_energy": 0.48,
-             "sun_color": "ffe0b8", "sun_energy": 0.72, "fill_color": "aec2dc", "fill_energy": 0.24},
+    "wild": {"background": "0f1420", "ambient_color": "8fa8cc", "ambient_energy": 0.56,
+             "sun_color": "ffd8ae", "sun_energy": 0.92, "fill_color": "7c9ac8", "fill_energy": 0.24,
+             "env_saturation": 1.0, "env_contrast": 1.04},
+    "city": {"background": "0f1420", "ambient_color": "8fa8cc", "ambient_energy": 0.56,
+             "sun_color": "ffd8ae", "sun_energy": 0.92, "fill_color": "7c9ac8", "fill_energy": 0.24,
+             "env_saturation": 1.0, "env_contrast": 1.04},
 }
+
+# 第一大陆地图套件：地表/结构 PBR 材质与地纹在 production/art/kits/embermoon/kit.json，
+# 这里只记录每张地图用哪套套件和哪个分区主题。
+CONTINENT_MAP_KIT = {"id": "embermoon", "texture_manifest": "res://generated/map_kits.json"}
 
 MAP_INFO = {
     "embermoon_city": (CITY_ID, "余烬月城 · 不灭月泉", (104, 80), (0, 16), "city", 2101),
@@ -1524,6 +1530,7 @@ def make_map_style(slug):
         "origin": "map_center_xz", "units": "m", "biome": biome,
         "palette": dict(STYLE_PALETTES[biome]),
         "lighting": dict(STYLE_LIGHTING[biome]),
+        "kit": {"id": CONTINENT_MAP_KIT["id"], "theme": biome},
         "ground": {"grid_m": 1.0 if biome != "city" else 1.25,
                    "road_falloff_m": 1.2, "paving_tile_m": 2.8 if biome == "city" else 1.8},
         "trees": {"trunk_radius_m": 0.18, "base_height_m": 3.6, "sides": 9},

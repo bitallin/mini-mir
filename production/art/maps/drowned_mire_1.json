@@ -46,7 +46,8 @@
     "bone_dark": "96917a",
     "mushroom": "a6c760",
     "reed": "7d9852",
-    "roof": "333c27"
+    "roof": "333c27",
+    "bark": "332a1d"
   },
   "lighting": {
     "background": "0d1714",
@@ -56,6 +57,10 @@
     "sun_energy": 0.58,
     "fill_color": "86afa0",
     "fill_energy": 0.24
+  },
+  "kit": {
+    "id": "embermoon",
+    "theme": "mire"
   },
   "ground": {
     "grid_m": 1.0,

@@ -1,0 +1,45 @@
+{
+  "id": "source.polyhaven.burned_ground_01",
+  "asset": "burned_ground_01",
+  "name": "Burned Ground 01",
+  "author": "Rob Tuytel (All)",
+  "source": "https://polyhaven.com/a/burned_ground_01",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "retrieved": "2026-12-27",
+  "resolution": "1k",
+  "files": {
+    "Diffuse": {
+      "file": "burned_ground_01_diffuse_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/burned_ground_01/burned_ground_01_diff_1k.jpg",
+      "bytes": 1033112,
+      "sha256": "be83310cad64d23539e628f14525af651a03646f5a1cc6029bd19a9446ea72f9"
+    },
+    "nor_gl": {
+      "file": "burned_ground_01_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/burned_ground_01/burned_ground_01_nor_gl_1k.jpg",
+      "bytes": 366727,
+      "sha256": "86125af02b64b05b0079dd6fa08ffae11878a3f9f50326a265e94c7a64cba865"
+    },
+    "arm": {
+      "file": "burned_ground_01_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/burned_ground_01/burned_ground_01_arm_1k.jpg",
+      "bytes": 227733,
+      "sha256": "fb7f6cd3a2f240712bf6cb21ca2a54072da5a8a4a0cba897f93c3b435a2a8caa"
+    }
+  },
+  "tags": [
+    "mud",
+    "burned",
+    "fire",
+    "dirt",
+    "ash",
+    "plant debris",
+    "plant litter",
+    "leaves",
+    "dry leaves",
+    "dry grass",
+    "gravel",
+    "gravelly"
+  ]
+}

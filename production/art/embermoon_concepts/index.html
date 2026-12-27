@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>烬月大陆 · 月泉至关外</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1560px;background:#141514;color:#eee6d7;font:15px/1.5 "Microsoft YaHei",sans-serif;padding:20px 3vw 28px}
+header,section,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,section,footer{justify-content:space-between}
+h1,h2{font-family:"STZhongsong",serif;margin:0;letter-spacing:.07em}
+h1{font-size:clamp(22px,2vw,32px)}
+h2{font-size:20px}
+em{font:600 14px/1.4 Georgia,serif;color:#eca16b;letter-spacing:.08em;margin-right:10px}
+small,footer,span{font-size:13px;color:#b7b1a8}
+nav{gap:6px}
+button,a{color:inherit;font:inherit;cursor:pointer}
+button{border:1px solid #554940;background:none;padding:6px 12px;border-radius:3px}
+button:hover,button[aria-pressed=true]{color:#ffcb9a;background:#382921;border-color:#af7451}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px;margin:16px 0}
+main.focus{grid-template-columns:minmax(0,1fr);max-width: min(100%, 142vh);margin-inline:auto}
+article{min-width:0}
+section{gap:5px;margin-bottom:6px}
+.scene{display:block;position:relative;cursor:zoom-in;width:100%;padding:0;border:0}
+.focus .scene{cursor:zoom-out}
+.scene img{display:block;width:100%}
+svg{position:absolute;inset:0;width:100%;height:100%;fill:#0a0b0ad9;stroke:#dfaf6e;stroke-width:1;visibility:hidden}
+.mask svg{visibility:visible}
+aside{display:flex;align-items:center;gap:12px;margin-top:7px;flex-wrap:wrap;font-size:13px;color:#d3c5b4}
+aside a{display:flex;align-items:center;gap:6px;text-decoration:none}
+aside a:hover,footer a:hover{color:#ffbb82}
+aside img{width:30px;height:23px;object-fit:cover;border:1px solid #716353}
+footer{border-top:1px solid #453c36;padding-top:12px}
+@media(max-width:840px){main{grid-template-columns:1fr}button{padding:6px 9px}header{gap:8px}}
+</style>
+<header>
+  <div><h1>烬月大陆 · 月泉至关外</h1><small>边境聚落　／　场景概念评选　　点击画面放大，方向键切换</small></div>
+  <nav aria-label="场景选择">
+    <button data-view="all" aria-pressed="true">并排</button>
+    <button data-view="0">现状</button>
+    <button data-view="1">木寨</button>
+    <button data-view="2">石关</button>
+    <button data-view="3">林渡</button>
+    <button id="mask" aria-pressed="false">模拟界面遮挡</button>
+  </nav>
+</header>
+<main>
+  <article>
+    <section><h2><em>00</em>余烬月城</h2><span>项目实拍 · 战斗实验室</span></section>
+    <button class="scene"><img src="../../../docs/reports/warrior-attack-system/keyframes/game_camera_dir2_windup_vfx_off.png" alt="现有月城的方砖与喷泉"></button>
+    <aside>现有机位参照
+      <a href="../../../docs/reports/camera/real_server/travel_city_peer.png">查看带界面的月城 ↗</a>
+      <a href="../../../docs/reports/map_candidates/board.png">工坊材质试装 ↗</a>
+    </aside>
+  </article>
+  <article>
+    <section><h2><em>01</em>余火木寨</h2><span>铁匠炉照亮归途，车辙通向寨门</span></section>
+    <button class="scene"><img src="stockade.png" alt="铁匠铺、焦木栅栏和补缀兽皮"></button>
+    <aside>建议用材<a data-tex="dark_wooden_planks">旧木</a><a data-tex="dry_ground_rocks">砾土</a><a data-tex="cobblestone_floor_02">碎石路</a></aside>
+  </article>
+  <article>
+    <section><h2><em>02</em>残月石关</h2><span>幸存者在断拱下搭棚，出关便是灰原</span></section>
+    <button class="scene"><img src="moonpass.png" alt="月形断拱下的边关营地"></button>
+    <aside>建议用材<a data-tex="medieval_blocks_05">旧砌石</a><a data-tex="dark_rock_02">暗岩</a><a data-tex="dry_ground_01">灰土</a></aside>
+  </article>
+  <article>
+    <section><h2><em>03</em>灰林猎渡</h2><span>过桥进入焦林，沿溪寻找猎户</span></section>
+    <button class="scene"><img src="ford.png" alt="猎户兽皮棚、溪桥与火后新芽"></button>
+    <aside>建议用材<a data-tex="burned_ground_01">焦土</a><a data-tex="dark_rock">溪石</a><a data-tex="dark_wooden_planks">桥板</a></aside>
+  </article>
+</main>
+<footer>
+  <span>01 – 03 为原创概念图，机位与人物比例有差异。遮挡范围按项目 960 × 540 截图估算。</span>
+  <span>材质色样取自本地 Poly Haven 资产，点击查看原贴图。　<a href="SOURCE.json">生成记录</a></span>
+</footer>
+<template id="zones">
+  <svg aria-hidden="true" viewBox="0 0 960 540">
+    <rect x="12" y="10" width="345" height="64" rx="8"/><rect x="12" y="82" width="200" height="27" rx="4"/>
+    <rect x="12" y="117" width="156" height="102" rx="6"/><rect x="12" y="229" width="30" height="172" rx="6"/>
+    <rect x="569" y="12" width="267" height="38" rx="6"/><circle cx="896" cy="61" r="47"/>
+    <rect x="846" y="108" width="101" height="16" rx="4"/><circle cx="117" cy="421" r="55"/>
+    <rect x="286" y="494" width="388" height="32" rx="6"/>
+    <circle cx="877" cy="440" r="46"/><circle cx="824" cy="373" r="28"/><circle cx="767" cy="407" r="28"/>
+    <circle cx="731" cy="462" r="28"/><circle cx="798" cy="462" r="28"/><circle cx="871" cy="329" r="19"/>
+    <circle cx="925" cy="329" r="21"/><circle cx="925" cy="376" r="20"/><circle cx="928" cy="480" r="13"/>
+  </svg>
+</template>
+<script>
+const board = document.querySelector('main');
+const cards = [...board.querySelectorAll('article')];
+const views = document.querySelectorAll('[data-view]');
+let active = 'all';
+function show(view) {
+  active = view;
+  board.classList.toggle('focus', view !== 'all');
+  cards.forEach((card,i) => card.hidden = view !== 'all' && view !== String(i));
+  views.forEach(button => button.setAttribute('aria-pressed', button.dataset.view === view));
+}
+views.forEach(button => button.onclick = () => show(button.dataset.view));
+cards.forEach((card,i) => {
+  const scene = card.querySelector('.scene');
+  scene.append(document.querySelector('#zones').content.cloneNode(true));
+  scene.onclick = () => show(active === 'all' ? String(i) : 'all');
+});
+document.querySelectorAll('[data-tex]').forEach(link => {
+  const tex = link.dataset.tex;
+  link.href = '../map_candidates/textures/' + tex + '/' + tex + '_diffuse_1k.jpg';
+  const swatch = new Image();
+  swatch.src = link.href;
+  swatch.alt = '';
+  link.prepend(swatch);
+});
+document.querySelector('#mask').onclick = event => {
+  event.currentTarget.setAttribute('aria-pressed', board.classList.toggle('mask'));
+};
+document.addEventListener('keydown', event => {
+  if(event.altKey || event.metaKey || event.ctrlKey) return;
+  if(event.key === 'Escape') show('all');
+  if(event.key === 'ArrowRight' || event.key === 'ArrowLeft'){
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    show(String(((active === 'all' ? 0 : Number(active)) + step + cards.length) % cards.length));
+  }
+});
+</script>
+</html>

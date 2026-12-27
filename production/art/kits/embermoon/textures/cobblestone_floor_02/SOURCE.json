@@ -1,0 +1,39 @@
+{
+  "id": "source.polyhaven.cobblestone_floor_02",
+  "asset": "cobblestone_floor_02",
+  "name": "Cobblestone Floor 02",
+  "author": "Rob Tuytel (All)",
+  "source": "https://polyhaven.com/a/cobblestone_floor_02",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "retrieved": "2026-12-27",
+  "resolution": "1k",
+  "files": {
+    "Diffuse": {
+      "file": "cobblestone_floor_02_diffuse_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_02/cobblestone_floor_02_diff_1k.jpg",
+      "bytes": 221882,
+      "sha256": "b1be7866d908135276ae6bdb566cf81789caf3092d12ad1c1915131fc747fd53"
+    },
+    "nor_gl": {
+      "file": "cobblestone_floor_02_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_02/cobblestone_floor_02_nor_gl_1k.jpg",
+      "bytes": 208641,
+      "sha256": "838f9f169956fceac4996967ff14dfcbc47b658bbedf1e60c0cd4536977aa064"
+    },
+    "arm": {
+      "file": "cobblestone_floor_02_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_02/cobblestone_floor_02_arm_1k.jpg",
+      "bytes": 189670,
+      "sha256": "f61135d12778a24379f880b549db0772410bb68f30bd8678131d50a1ce142920"
+    }
+  },
+  "tags": [
+    "cobblestone",
+    "plastered",
+    "cracked",
+    "fixed",
+    "smooth",
+    "pavement"
+  ]
+}

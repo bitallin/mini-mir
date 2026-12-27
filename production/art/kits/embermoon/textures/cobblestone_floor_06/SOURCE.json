@@ -1,0 +1,38 @@
+{
+  "id": "source.polyhaven.cobblestone_floor_06",
+  "asset": "cobblestone_floor_06",
+  "name": "Cobblestone Floor 06",
+  "author": "Amal Kumar (All)",
+  "source": "https://polyhaven.com/a/cobblestone_floor_06",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "retrieved": "2026-12-27",
+  "resolution": "1k",
+  "files": {
+    "Diffuse": {
+      "file": "cobblestone_floor_06_diffuse_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_06/cobblestone_floor_06_diff_1k.jpg",
+      "bytes": 878595,
+      "sha256": "8d9b2f0c41ac5e03c80a155ebe363f6f2f1adc954de06be475b0dec4210a1e57"
+    },
+    "nor_gl": {
+      "file": "cobblestone_floor_06_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_06/cobblestone_floor_06_nor_gl_1k.jpg",
+      "bytes": 1021828,
+      "sha256": "ab4554f04a0837de31d87fa7c92479a0e496f85b3331a8212f2188ad56e405c8"
+    },
+    "arm": {
+      "file": "cobblestone_floor_06_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_06/cobblestone_floor_06_arm_1k.jpg",
+      "bytes": 528667,
+      "sha256": "d60496c991768bca17e0c8106a6fedffbb995740a0f2a34db90fdfeb089ad467"
+    }
+  },
+  "tags": [
+    "old",
+    "rough",
+    "weathered",
+    "dirty",
+    "pavement"
+  ]
+}

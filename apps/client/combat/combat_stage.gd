@@ -9,6 +9,10 @@ const AUDIO = preload("res://combat/combat_audio.gd")
 const FEEDBACK = preload("res://combat/feedback_settings.gd")
 const GROUND_SHADER = preload("res://combat/combat_ground.gdshader")
 const CUTAWAY_SHADER = preload("res://combat/map_cutaway.gdshader")
+const KIT_GROUND_SHADER = preload("res://combat/map_kit_ground.gdshader")
+const KIT_SURFACE_SHADER = preload("res://combat/map_kit_surface.gdshader")
+const KIT_MANIFEST_PATH := "res://generated/map_kits.json"
+const KIT_TEXTURE_PATH := "res://assets/generated/map_kit/"
 const TELEGRAPH_SHADER = preload("res://combat/combat_telegraph.gdshader")
 const RING_TELEGRAPH_SHADER = preload("res://combat/combat_telegraph_ring.gdshader")
 const SLASH_SHADER = preload("res://combat/combat_slash.gdshader")
@@ -70,6 +74,8 @@ var gate_node: Node3D
 var gate_materials: Array[StandardMaterial3D] = []
 var gate_alpha := 1.0
 var _map_materials: Dictionary = {}
+var _kit_materials: Dictionary = {}
+var _kit_textures: Dictionary = {}
 var _asset_materials: Dictionary = {}
 var _shadow_material: StandardMaterial3D
 
@@ -283,9 +289,172 @@ func _palette_color(key: String) -> Color:
 	return Color("#" + value)
 
 
+static var _kit_manifest: Dictionary = {}
+static var _kit_manifest_ready := false
+
+
+func _kit_theme() -> Dictionary:
+	var ref: Variant = style.get("kit")
+	if not ref is Dictionary:
+		return {}
+	var kit_id := String(ref.get("id", ""))
+	var theme_id := String(ref.get("theme", ""))
+	if kit_id.is_empty() or theme_id.is_empty():
+		return {}
+	if not _kit_manifest_ready:
+		_kit_manifest_ready = true
+		var text := FileAccess.get_file_as_string(KIT_MANIFEST_PATH)
+		if not text.is_empty():
+			var parsed: Variant = JSON.parse_string(text)
+			if parsed is Dictionary:
+				_kit_manifest = parsed
+	return _kit_manifest.get("kits", {}).get(kit_id, {}).get("themes", {}).get(theme_id, {})
+
+
+func _kit_texture(tex_id: String, kind: String) -> Texture2D:
+	var key := "%s_%s" % [tex_id, kind]
+	if _kit_textures.has(key):
+		return _kit_textures[key]
+	var resource := "%s%s.jpg" % [KIT_TEXTURE_PATH, key]
+	var texture: Texture2D = load(resource) if ResourceLoader.exists(resource) else null
+	_kit_textures[key] = texture
+	return texture
+
+
+func _kit_color(value: Variant) -> Color:
+	# 着色器直接乘色调，这里先转线性，与 Art Bible 的 sRGB 色号保持一致观感。
+	var text := String(value) if value != null else "ffffff"
+	return Color("#" + text.trim_prefix("#")).srgb_to_linear()
+
+
+func _kit_surface(def: Dictionary, key: String, inlay: Dictionary = {}) -> ShaderMaterial:
+	if def.is_empty() or not def.has("tex"):
+		return null
+	var tex_id := String(def["tex"])
+	var diffuse := _kit_texture(tex_id, "diffuse")
+	var normal := _kit_texture(tex_id, "normal")
+	var arm := _kit_texture(tex_id, "arm")
+	if diffuse == null or normal == null or arm == null:
+		return null
+	var material := ShaderMaterial.new()
+	material.resource_name = key
+	material.shader = KIT_SURFACE_SHADER
+	material.set_shader_parameter("albedo_tex", diffuse)
+	material.set_shader_parameter("normal_tex", normal)
+	material.set_shader_parameter("arm_tex", arm)
+	material.set_shader_parameter("tint", _kit_color(def.get("tint")))
+	material.set_shader_parameter("brightness", float(def.get("brightness", 1.0)))
+	material.set_shader_parameter("saturation", float(def.get("saturation", 1.0)))
+	material.set_shader_parameter("contrast", float(def.get("contrast", 1.0)))
+	material.set_shader_parameter("tile_m", float(def.get("tile", 4.0)))
+	material.set_shader_parameter("normal_strength", float(def.get("normal", 0.7)))
+	material.set_shader_parameter("projection", int(def.get("projection", 0)))
+	material.set_shader_parameter("macro_strength", float(def.get("macro", 0.12)))
+	material.set_shader_parameter("roughness_scale", float(def.get("roughness_scale", 1.0)))
+	material.set_shader_parameter("roughness_min", float(def.get("roughness_min", 0.58)))
+	material.set_shader_parameter("ao_strength", float(def.get("ao", 1.0)))
+	material.set_shader_parameter("metallic_scale", float(def.get("metallic", 0.0)))
+	material.set_shader_parameter("cutout_strength", 0.0)
+	if not inlay.is_empty() and int(inlay.get("mode", 0)) > 0:
+		var center: Array = inlay.get("center", [0.0, 0.0])
+		material.set_shader_parameter("inlay_mode", int(inlay.get("mode", 0)))
+		material.set_shader_parameter("inlay_center", Vector2(float(center[0]), float(center[1])))
+		material.set_shader_parameter("inlay_color", _kit_color(inlay.get("color")))
+		material.set_shader_parameter("inlay_opacity", float(inlay.get("opacity", 0.8)))
+		material.set_shader_parameter("inlay_emit", float(inlay.get("emit", 0.0)))
+	return material
+
+
+func _kit_ground_material(def: Dictionary) -> ShaderMaterial:
+	if def.is_empty():
+		return null
+	var resolved := {}
+	for layer_name in ["earth", "road", "paving"]:
+		var layer: Dictionary = def.get(layer_name, {})
+		if layer.is_empty() or not layer.has("tex"):
+			return null
+		var tex_id := String(layer["tex"])
+		var diffuse := _kit_texture(tex_id, "diffuse")
+		var normal := _kit_texture(tex_id, "normal")
+		var arm := _kit_texture(tex_id, "arm")
+		if diffuse == null or normal == null or arm == null:
+			return null
+		resolved[layer_name] = [diffuse, normal, arm]
+	var material := ShaderMaterial.new()
+	material.resource_name = "Ground"
+	material.shader = KIT_GROUND_SHADER
+	for layer_name: String in resolved:
+		var layer: Dictionary = def[layer_name]
+		var sets: Array = resolved[layer_name]
+		material.set_shader_parameter(layer_name + "_albedo", sets[0])
+		material.set_shader_parameter(layer_name + "_normal", sets[1])
+		material.set_shader_parameter(layer_name + "_arm", sets[2])
+		material.set_shader_parameter(layer_name + "_tint", _kit_color(layer.get("tint")))
+		material.set_shader_parameter(layer_name + "_brightness", float(layer.get("brightness", 1.0)))
+		material.set_shader_parameter(layer_name + "_tile", float(layer.get("tile", 5.0)))
+		material.set_shader_parameter(layer_name + "_normal_strength", float(layer.get("normal", 0.8)))
+		material.set_shader_parameter(layer_name + "_saturation", float(layer.get("saturation", 0.85)))
+		material.set_shader_parameter(layer_name + "_contrast", float(layer.get("contrast", 1.0)))
+	material.set_shader_parameter("macro_strength", float(def.get("macro", 0.12)))
+	material.set_shader_parameter("roughness_min", float(def.get("roughness_min", 0.6)))
+	return material
+
+
+func _kit_material(key: String) -> Material:
+	if _kit_materials.has(key):
+		return _kit_materials[key]
+	var theme := _kit_theme()
+	if theme.is_empty():
+		return null
+	var surfaces: Dictionary = theme.get("surfaces", {})
+	var material: Material = null
+	if key == "Ground":
+		material = _kit_ground_material(surfaces.get("ground", {}))
+	else:
+		var def: Dictionary = {}
+		match key:
+			"Paving":
+				def = surfaces.get("paving", {})
+			"Road":
+				def = surfaces.get("road", {})
+			"Stone":
+				def = surfaces.get("stone", {})
+			"StoneLight":
+				def = surfaces.get("stone_light", {})
+			"DarkStone":
+				def = surfaces.get("dark_stone", {})
+			"DeepStone":
+				def = surfaces.get("deep_stone", {})
+			"Rock":
+				def = surfaces.get("rock", {})
+			"RockLight":
+				def = (surfaces.get("rock", {}) as Dictionary).duplicate()
+				def["brightness"] = float(def.get("brightness", 1.0)) * 1.2
+			"Wood":
+				def = surfaces.get("wood", {})
+			"Roof":
+				def = surfaces.get("roof", {})
+			"Bark", "Root":
+				def = surfaces.get("bark", {})
+		if not def.is_empty():
+			var inlay: Dictionary = theme.get("inlay", {}) if key in ["Paving", "Road"] else {}
+			var kit := _kit_surface(def, key, inlay)
+			if kit != null:
+				if key != "Paving" and key != "Road" and not key in NON_CUTAWAY_KEYS:
+					_cutaway_materials.append(kit)
+				material = kit
+	if material != null:
+		_kit_materials[key] = material
+	return material
+
+
 func _map_material(key: String) -> Material:
 	if _map_materials.has(key):
 		return _map_materials[key]
+	var kit_material := _kit_material(key)
+	if kit_material != null:
+		_map_materials[key] = kit_material
+		return kit_material
 	if key == "Ground":
 		var surface := ShaderMaterial.new()
 		surface.shader = GROUND_SHADER
@@ -357,6 +526,10 @@ func _make_lighting() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = _lighting_color("ambient_color", "dce8ef")
 	environment.ambient_light_energy = float(_lighting.get("ambient_energy", 0.42))
+	if _lighting.has("env_saturation") or _lighting.has("env_contrast"):
+		environment.adjustment_enabled = true
+		environment.adjustment_saturation = float(_lighting.get("env_saturation", 1.0))
+		environment.adjustment_contrast = float(_lighting.get("env_contrast", 1.0))
 	environment_node.environment = environment
 	add_child(environment_node)
 	var sun := DirectionalLight3D.new()

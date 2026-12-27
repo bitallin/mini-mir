@@ -1,0 +1,43 @@
+{
+  "id": "source.polyhaven.clay_roof_tiles_03",
+  "asset": "clay_roof_tiles_03",
+  "name": "Clay Roof Tiles 03",
+  "author": "Amal Kumar (All)",
+  "source": "https://polyhaven.com/a/clay_roof_tiles_03",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "retrieved": "2026-12-27",
+  "resolution": "1k",
+  "files": {
+    "Diffuse": {
+      "file": "clay_roof_tiles_03_diffuse_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_03/clay_roof_tiles_03_diff_1k.jpg",
+      "bytes": 970368,
+      "sha256": "6719293429932a27c8ed3526b22cd65d1cd1d43194ce30fa5f4590bb3c513844"
+    },
+    "nor_gl": {
+      "file": "clay_roof_tiles_03_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_03/clay_roof_tiles_03_nor_gl_1k.jpg",
+      "bytes": 974757,
+      "sha256": "7db087939613b6b0ef1d0c21a3956eafcf7e9d0f146267290e409448f1adc17b"
+    },
+    "arm": {
+      "file": "clay_roof_tiles_03_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_03/clay_roof_tiles_03_arm_1k.jpg",
+      "bytes": 620705,
+      "sha256": "0553be64eb6f3338da2b3d68bc5eb0a867d016d2dcd10a3fb9fd8d349fb7382d"
+    }
+  },
+  "tags": [
+    "weathered",
+    "uneven",
+    "clay",
+    "clay tiles",
+    "roof",
+    "roofing",
+    "tile roofing",
+    "overlapping tiles",
+    "traditional",
+    "traditional roofing "
+  ]
+}

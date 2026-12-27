@@ -46,16 +46,23 @@
     "bone_dark": "99907c",
     "mushroom": "9a8f5a",
     "reed": "7d8a55",
-    "roof": "4a3a34"
+    "roof": "4a3a34",
+    "bark": "352a23"
   },
   "lighting": {
-    "background": "1b2420",
-    "ambient_color": "d3e0d3",
-    "ambient_energy": 0.46,
-    "sun_color": "fae8cd",
-    "sun_energy": 0.66,
-    "fill_color": "aecac2",
-    "fill_energy": 0.24
+    "background": "0f1420",
+    "ambient_color": "8fa8cc",
+    "ambient_energy": 0.56,
+    "sun_color": "ffd8ae",
+    "sun_energy": 0.92,
+    "fill_color": "7c9ac8",
+    "fill_energy": 0.24,
+    "env_saturation": 1.0,
+    "env_contrast": 1.04
+  },
+  "kit": {
+    "id": "embermoon",
+    "theme": "wild"
   },
   "ground": {
     "grid_m": 1.0,

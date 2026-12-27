@@ -1,0 +1,37 @@
+{
+  "id": "source.polyhaven.tree_bark_03",
+  "asset": "tree_bark_03",
+  "name": "Tree Bark 03",
+  "author": "Rob Tuytel (All)",
+  "source": "https://polyhaven.com/a/tree_bark_03",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "retrieved": "2026-12-27",
+  "resolution": "1k",
+  "tags": [
+    "bark",
+    "moss",
+    "rough",
+    "old"
+  ],
+  "files": {
+    "Diffuse": {
+      "file": "tree_bark_03_diffuse_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tree_bark_03/tree_bark_03_diff_1k.jpg",
+      "bytes": 1046404,
+      "sha256": "2b48c669a1787d708b1c10b3c726fddf9007099d5eb8873e316d388a8079a12b"
+    },
+    "nor_gl": {
+      "file": "tree_bark_03_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tree_bark_03/tree_bark_03_nor_gl_1k.jpg",
+      "bytes": 1255491,
+      "sha256": "36d355a7cb1d5158aa4ae8d36792ec1a4e47434063d7d13d0c56dfeb805c237f"
+    },
+    "arm": {
+      "file": "tree_bark_03_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tree_bark_03/tree_bark_03_arm_1k.jpg",
+      "bytes": 858201,
+      "sha256": "1f8ee91fdd8b57b2f2d6cec3b630daefb354b2d2cc0d2d520c71f6f890d3b9fd"
+    }
+  }
+}

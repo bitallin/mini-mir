@@ -46,7 +46,8 @@
     "bone_dark": "9d8e76",
     "mushroom": "b07a45",
     "reed": "806a49",
-    "roof": "332724"
+    "roof": "332724",
+    "bark": "35261c"
   },
   "lighting": {
     "background": "170f0d",
@@ -56,6 +57,10 @@
     "sun_energy": 0.62,
     "fill_color": "a56e60",
     "fill_energy": 0.22
+  },
+  "kit": {
+    "id": "embermoon",
+    "theme": "forge"
   },
   "ground": {
     "grid_m": 1.0,

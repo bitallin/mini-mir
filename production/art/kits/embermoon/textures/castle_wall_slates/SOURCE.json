@@ -1,0 +1,40 @@
+{
+  "id": "source.polyhaven.castle_wall_slates",
+  "asset": "castle_wall_slates",
+  "name": "Castle Wall Slates",
+  "author": "Rob Tuytel (All)",
+  "source": "https://polyhaven.com/a/castle_wall_slates",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "retrieved": "2026-12-27",
+  "resolution": "1k",
+  "files": {
+    "Diffuse": {
+      "file": "castle_wall_slates_diffuse_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/castle_wall_slates/castle_wall_slates_diff_1k.jpg",
+      "bytes": 625282,
+      "sha256": "1c42fe616560553caf8f61f298750e6a2cee06bf2a4af9156a930057d02da003"
+    },
+    "nor_gl": {
+      "file": "castle_wall_slates_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/castle_wall_slates/castle_wall_slates_nor_gl_1k.jpg",
+      "bytes": 1072473,
+      "sha256": "9be1475eb6dde811e8cea0f950f2700ed75bc23c7b3fd66b6d7731c639b7faba"
+    },
+    "arm": {
+      "file": "castle_wall_slates_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/castle_wall_slates/castle_wall_slates_arm_1k.jpg",
+      "bytes": 298965,
+      "sha256": "b43fb950dc5396c5dc1b747191bb5e044c9d59ba6e9a8376cd0973faf367a01e"
+    }
+  },
+  "tags": [
+    "wall",
+    "rough",
+    "blocks",
+    "stacked",
+    "old",
+    "castle",
+    "medieval"
+  ]
+}

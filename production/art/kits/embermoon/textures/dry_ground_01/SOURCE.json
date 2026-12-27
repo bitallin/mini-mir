@@ -1,0 +1,45 @@
+{
+  "id": "source.polyhaven.dry_ground_01",
+  "asset": "dry_ground_01",
+  "name": "Dry Ground 01",
+  "author": "Rob Tuytel (All)",
+  "source": "https://polyhaven.com/a/dry_ground_01",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "retrieved": "2026-12-27",
+  "resolution": "1k",
+  "files": {
+    "Diffuse": {
+      "file": "dry_ground_01_diffuse_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_ground_01/dry_ground_01_diff_1k.jpg",
+      "bytes": 604799,
+      "sha256": "75222fc97a82b635a09cf8f2891dd58bc42e49599b9fda920b2c50193fe85e9f"
+    },
+    "nor_gl": {
+      "file": "dry_ground_01_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_ground_01/dry_ground_01_nor_gl_1k.jpg",
+      "bytes": 243523,
+      "sha256": "8faf30f0656721f861dba573006c3f90e38fcda8dad481d2369145b114c6b45e"
+    },
+    "arm": {
+      "file": "dry_ground_01_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_ground_01/dry_ground_01_arm_1k.jpg",
+      "bytes": 184324,
+      "sha256": "e6627e56850bf5021162081bbd886fbb38465850dbcee854b9b5deedfb2c3fed"
+    }
+  },
+  "tags": [
+    "dry",
+    "sand",
+    "mud",
+    "cracked",
+    "desert",
+    "baked",
+    "rough",
+    "fissured",
+    "baked earth",
+    "compact",
+    "brittle",
+    "parched"
+  ]
+}

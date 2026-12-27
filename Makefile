@@ -103,6 +103,8 @@ content: asset phase2-assets map-scene
 		cp "production/art/maps/$$map.json" "$(CLIENT)/generated/map_style_$$map.json"; \
 	done
 	cp production/art/maps/nightfall_ashroad.json "$(CLIENT)/generated/map_style.json"
+	"$(PYTHON_BIN)" tools/content_pipeline/sync_map_kits.py --repo-root . \
+		--target "$(CLIENT)/assets/generated/map_kit" --manifest "$(CLIENT)/generated/map_kits.json"
 	"$(PYTHON_BIN)" tools/content_pipeline/atlas_icons.py --repo-root .
 	"$(PYTHON_BIN)" tools/content_pipeline/atlas_art.py --repo-root .
 	"$(PYTHON_BIN)" tools/content_pipeline/sync_runtime.py --repo-root . \
@@ -126,6 +128,7 @@ client-check: client-import
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/map_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/assets_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/maps_smoke.gd
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/map_kit_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/touch_move_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/mobile_entry_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/world_connection_smoke.gd
