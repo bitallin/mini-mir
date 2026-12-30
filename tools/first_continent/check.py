@@ -7,7 +7,7 @@ Scenarios (all default):
              ownership, auto-hunt quest, trade/equip swap and reconnect;
              then a graceful server restart, account/character resume and
              PostgreSQL persistence assertions.
-* portals    every compiled continent portal (44 edges) transfers
+* portals    every compiled continent portal (48 edges) transfers
              through committed checkpoints and verifies destination map/spawn.
 * smoke      the shipped Godot client registers a fresh account through
              RealmEntry, walks the city with touch controls, uses all four
@@ -59,6 +59,7 @@ MAP_IDS = [
     "map.cinder_forge_1",
     "map.cinder_forge_2",
     "map.cinder_forge_3",
+    "map.cinder_forge_4",
     "map.frostcrow_keep_1",
     "map.frostcrow_keep_2",
     "map.frostcrow_keep_3",
@@ -71,7 +72,7 @@ MAP_IDS = [
 DUNGEON_BOSS_MAPS = {
     "map.bonecrypt_4",
     "map.drowned_mire_4",
-    "map.cinder_forge_3",
+    "map.cinder_forge_4",
     "map.frostcrow_keep_3",
     "map.abyssal_moonwell_4",
 }
@@ -489,10 +490,10 @@ async def scenario_portals(args, server: ServerProcess, database_url: str, outpu
     base_url = f"http://127.0.0.1:{server.port}"
     receipt, _ = await run_probe(args, base_url, database_url, "portals", probe_dir / "portals.json", 220)
     portals = receipt.get("portals", [])
-    require(receipt.get("count") == 44 and len(portals) == 44,
+    require(receipt.get("count") == 48 and len(portals) == 48,
             f"expected 44 continent portals, got {receipt.get('count')}/{len(portals)}")
     ids = [entry.get("portal") for entry in portals]
-    require(len(set(ids)) == 44, "portal ids are not unique")
+    require(len(set(ids)) == 48, "portal ids are not unique")
     for entry in portals:
         require(entry.get("notice") == entry.get("to"), f"portal notice mismatch: {entry}")
         arrival = entry.get("arrival", [])
@@ -718,9 +719,10 @@ async def scenario_tour(args, server: ServerProcess, container: str, database_ur
         ("drowned_mire_3", "map.drowned_mire_3", "scene.drowned_mire_3", -30, 0, "", 0, None),
         ("drowned_mire_4_boss", "map.drowned_mire_4", "scene.drowned_mire_4", 30, 0,
          "monster.mire_matriarch", 1, {"shape": "cone", "radius_m": 3.6}),
-        ("cinder_forge_1", "map.cinder_forge_1", "scene.cinder_forge_1", -11.62, 3.93, "", 0, None),
-        ("cinder_forge_2", "map.cinder_forge_2", "scene.cinder_forge_2", -11.62, 3.93, "", 0, None),
-        ("cinder_forge_3_boss", "map.cinder_forge_3", "scene.cinder_forge_3", 26.75, 3.93,
+        ("cinder_forge_1", "map.cinder_forge_1", "scene.cinder_forge_1", -10.0, 0.0, "", 0, None),
+        ("cinder_forge_2", "map.cinder_forge_2", "scene.cinder_forge_2", -10.0, 0.0, "", 0, None),
+        ("cinder_forge_3", "map.cinder_forge_3", "scene.cinder_forge_3", -16.0, 0.0, "", 0, None),
+        ("cinder_forge_4_boss", "map.cinder_forge_4", "scene.cinder_forge_4", 18.0, 10.0,
          "monster.forge_tyrant", 2, {"shape": "ring", "radius_m": 4.8}),
         ("frostcrow_keep_1", "map.frostcrow_keep_1", "scene.frostcrow_keep_1", -12.5, 4.12, "", 0, None),
         ("frostcrow_keep_2", "map.frostcrow_keep_2", "scene.frostcrow_keep_2", -11.62, 3.93, "", 0, None),

@@ -55,7 +55,7 @@ class MapKitTests(unittest.TestCase):
     def test_continent_styles_reference_known_kit_themes(self):
         data = cc.build_all()
         kit = json.loads((REPO / "production/art/kits/embermoon/kit.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(data["styles"]), 20)
+        self.assertEqual(len(data["styles"]), 21)
         for slug, style in data["styles"].items():
             self.assertEqual(style["kit"], {"id": "embermoon", "theme": style["biome"]}, slug)
             self.assertIn(style["kit"]["theme"], kit["themes"], slug)

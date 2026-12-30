@@ -189,11 +189,16 @@ def draw_symbol(canvas, symbol, px, py):
         canvas.disc(px, py, 4.2, LANDMARK)
 
 
-def render_minimap_png(layout, bounds_m, *, crypt=False, chasm=False, eclipse=False):
+def render_minimap_png(layout, bounds_m, *, crypt=False, chasm=False, forge=False, eclipse=False):
     minimap = layout["minimap"]
     width, height = minimap["width_px"], minimap["height_px"]
     scale = minimap["meters_per_px"]
-    if eclipse:
+    if forge:
+        canvas = Canvas(width, height, (18, 10, 9))
+        paving, corridor, safe = (104, 82, 70), (138, 106, 84), (176, 96, 46)
+        road_fill, road_edge, road_center = (150, 112, 78), (226, 150, 62), (255, 208, 128)
+        blocked, terrace = (58, 42, 38), (120, 86, 70)
+    elif eclipse:
         canvas = Canvas(width, height, (6, 10, 19))
         paving, corridor, safe = (78, 94, 124), (116, 134, 164), (46, 118, 132)
         road_fill, road_edge, road_center = (128, 140, 166), (212, 170, 94), (242, 214, 152)
@@ -317,6 +322,7 @@ def main():
         output = render_minimap_png(record["layout"], [96, 72],
                                    crypt=args.map_id.startswith("map.bonecrypt_"),
                                    chasm=args.map_id.startswith("map.drowned_mire_"),
+                                   forge=args.map_id.startswith("map.cinder_forge_"),
                                    eclipse=args.map_id.startswith("map.abyssal_moonwell_"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(output)

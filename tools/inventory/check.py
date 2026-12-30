@@ -50,6 +50,7 @@ MAP_IDS = [
     "map.cinder_forge_1",
     "map.cinder_forge_2",
     "map.cinder_forge_3",
+    "map.cinder_forge_4",
     "map.frostcrow_keep_1",
     "map.frostcrow_keep_2",
     "map.frostcrow_keep_3",

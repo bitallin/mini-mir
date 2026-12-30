@@ -339,7 +339,14 @@
             "star_dial",
             "armillary",
             "moon_phases",
-            "eclipse_throne"
+            "eclipse_throne",
+            "mine_derrick",
+            "cauldron_crane",
+            "wheel_core",
+            "forge_station",
+            "tyrant_anvil",
+            "forge_emblem",
+            "forge_shrine"
           ]
         },
         "position_xz": {
@@ -677,7 +684,7 @@
         "walkable_areas": {
           "type": "array",
           "minItems": 2,
-          "maxItems": 16,
+          "maxItems": 48,
           "items": {
             "$ref": "#/$defs/walkable"
           }

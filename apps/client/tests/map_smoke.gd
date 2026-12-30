@@ -132,6 +132,12 @@ func _check_route_and_travel_rules() -> void:
 	var chasm_gate: Dictionary = map_data.plan_route("map.embermoon_city", "map.drowned_mire_4", 5)
 	_check(not bool(chasm_gate.get("ok", true)) and String(chasm_gate.get("reason", "")) == "level_too_low",
 		"city -> Bone Chasm should be level gated below 6: %s" % chasm_gate)
+	var forge: Dictionary = map_data.plan_route("map.embermoon_city", "map.cinder_forge_4", 13)
+	_check(bool(forge.get("ok", false)) and (forge.get("hops", []) as Array).size() == 4,
+		"city -> Cinder Forge should cross all four floors: %s" % forge)
+	var forge_gate: Dictionary = map_data.plan_route("map.embermoon_city", "map.cinder_forge_4", 12)
+	_check(not bool(forge_gate.get("ok", true)) and String(forge_gate.get("reason", "")) == "level_too_low",
+		"city -> Cinder Forge should be level gated below 13: %s" % forge_gate)
 	var eclipse: Dictionary = map_data.plan_route("map.embermoon_city", "map.abyssal_moonwell_4", 19)
 	_check(bool(eclipse.get("ok", false)) and (eclipse.get("hops", []) as Array).size() == 4,
 		"city -> Eclipse Mausoleum should cross all four floors: %s" % eclipse)

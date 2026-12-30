@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.cinder_forge_3_next",
+  "map": "map.cinder_forge_3",
+  "display_name": "熔脊深坑 · 暴君熔炉",
+  "position_xz": [
+    66,
+    0
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.cinder_forge_4",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 13
+}

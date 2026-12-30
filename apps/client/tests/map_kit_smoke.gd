@@ -1,13 +1,13 @@
 extends SceneTree
 
-# 第一大陆地图套件：校验发布清单、贴图导入、20 张地图样式引用与旧地图回退。
+# 第一大陆地图套件：校验发布清单、贴图导入、21 张地图样式引用与旧地图回退。
 const MANIFEST := "res://generated/map_kits.json"
 const MAPS := "res://generated/maps.json"
 const KIT_ID := "embermoon"
 const THEMES := ["city", "wild", "crypt", "chasm", "mire", "forge", "frost", "eclipse"]
 const GROUND_LAYERS := ["earth", "road", "paving"]
 const SURFACES := ["paving", "road", "stone", "stone_light", "dark_stone", "deep_stone", "rock", "wood", "roof", "bark"]
-const CONTINENT_MAPS := 20
+const CONTINENT_MAPS := 21
 const LEGACY_MAPS := ["nightfall_ashroad", "crown_sanctum", "frostfall_outpost"]
 
 

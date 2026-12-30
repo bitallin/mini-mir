@@ -65,7 +65,7 @@ make check
 | `make phase4-check` | 运行 Phase 4 无设备本地门禁：`client-check`、48 项内容/音频测试、Go 竞态+vet、旧双客户端回归、`combat-check`、`growth-check` 与 `persistence-check`，日志写入 `build/ci/phase4-check.log`；[评审与证据](docs/reports/PHASE_4_GROWTH.md) |
 | `make combat-check` | 运行 Phase 3 正式世界战斗回归：9 组 HUD 布局/触控/选敌、单人完整循环、双人共享怪物、手动锁定目标、TCP 切断续接、Xvfb 两档 960×540 截图与帧时采样；输出 `build/combat/result.json` 与 `build/combat/visual-*/shots/`；`COMBAT_ARGS=--no-visual` 可跳过窗口截图 |
 | `make phase3-check` | 运行 Phase 3 无设备本地门禁：`client-check`、48 项内容/音频测试、Go 竞态+vet、旧双客户端回归、`combat-check`（含 `target` 场景与锁定截图断言），日志写入 `build/ci/phase3-check.log`；[评审与证据](docs/reports/PHASE_3_COMBAT.md) |
-| `make content` | 由 `content/assets`、`content/maps` 与 `production/art` 参数重建全部已注册资产（当前 73 件）与地图 GLB（当前 20 张，含第一大陆 17 张与凛风哨站）、小地图/样式、地图目录 atlas、大陆/世界底图与图标，校验并编译客户端及服务端内容视图，并同步运行时音频 |
+| `make content` | 由 `content/assets`、`content/maps` 与 `production/art` 参数重建全部已注册资产（当前 73 件）与地图 GLB（当前 21 张，含第一大陆 18 张与凛风哨站）、小地图/样式、地图目录 atlas、大陆/世界底图与图标，校验并编译客户端及服务端内容视图，并同步运行时音频 |
 | `make phase2-assets` | 重新生成 9 件夜幕正式感资产（GLB、显式 LOD1、256² 程序化贴图、清单）并暂存发布；[2.2 资产链](docs/reports/PHASE_2_2_ASSET_CHAIN_REVIEW.md) |
 | `make phase2-asset-test` | 运行资产管线 37 项测试（清单/失败路径、程序化纹理、Blender 生成器、战士原型来源/契约/确定性） |
 | `make warrior-prototype` | 构建独立战士原型（CC0 Quaternius 基础体/动作库 + 原创铠甲弯刀），运行 Godot 契约检查、非法参数失败路径并实拍 16 张 960×540 截图/三张拼图；需 `xvfb-run`；[原型评审](docs/reports/WARRIOR_PROTOTYPE.md) |

@@ -25,9 +25,9 @@ class ContinentContentTests(unittest.TestCase):
 
     def test_continent_scope_and_cross_references(self):
         data = self.data
-        self.assertEqual(len(data["maps"]), 20)
-        self.assertEqual(len(data["styles"]), 20)
-        self.assertEqual(len(data["portals"]), 43)
+        self.assertEqual(len(data["maps"]), 21)
+        self.assertEqual(len(data["styles"]), 21)
+        self.assertEqual(len(data["portals"]), 45)
         self.assertEqual(len(data["monsters"]), 25)
         self.assertEqual(len(data["items"]), 20)
         self.assertEqual(len(data["asset_registry"]), 48)

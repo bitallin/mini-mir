@@ -1884,6 +1884,9 @@ LANDMARK_KIND_LABELS = {
     "moon_dial": "星盘", "moon_altar": "月台", "star_chapel": "圣龛",
     "star_dial": "星轨", "armillary": "天球仪", "moon_phases": "月相轮盘",
     "eclipse_throne": "王座",
+    "mine_derrick": "矿井架", "cauldron_crane": "悬锅吊架", "wheel_core": "轮心熔炉",
+    "forge_station": "锻台", "tyrant_anvil": "暴君铁砧", "forge_emblem": "熔脊地徽",
+    "forge_shrine": "炉龛",
 }
 
 

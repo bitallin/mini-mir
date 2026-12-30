@@ -13,11 +13,11 @@
   },
   "monster_assets": {
     "asset.forge_overseer": "monster.forge_overseer",
-    "asset.forge_tyrant": "monster.forge_tyrant",
     "asset.iron_golem": "monster.iron_golem",
     "asset.magma_imp": "monster.magma_imp"
   },
   "skills": [
     "skill.flame_wheel"
-  ]
+  ],
+  "random_spawn": true
 }

@@ -889,13 +889,6 @@ THEMES = {
         "landmark2": ("shrine", "水陵祭坛", 1.7, 2.8, ["low_cover"], "diamond"),
         "biome_prop": "reed_cluster", "biome_tree": "moor_tree",
     },
-    "forge": {
-        "normals": ("magma_imp", "iron_golem"), "elite": "forge_overseer",
-        "boss": "forge_tyrant", "field_boss": "magma_colossus",
-        "landmark1": ("furnace", "废弃熔炉", 2.2, 4.0),
-        "landmark2": ("lava_vent", "炉渣裂口", 1.9, 1.2, ["low_cover"], "circle"),
-        "biome_prop": "lava_rock", "biome_tree": "tree_cluster",
-    },
     "frost": {
         "normals": ("frost_raven", "ice_guard"), "elite": "frost_centurion",
         "boss": "frost_duchess", "field_boss": "frost_roc",
@@ -914,7 +907,7 @@ THEMES = {
 
 
 def room_shape(theme, cx, cz, hx, hz):
-    chamfer = {"crypt": 1.5, "mire": 2.5, "forge": 3.0, "frost": 3.0, "abyss": 3.5}[theme]
+    chamfer = {"crypt": 1.5, "mire": 2.5, "frost": 3.0, "abyss": 3.5}[theme]
     return rect_poly(cx, cz, hx, hz, min(chamfer, hx - 1.0, hz - 1.0))
 
 
@@ -944,8 +937,6 @@ def dungeon_landmarks(theme, layout, variant, side=1):
             kind2, name2, r2, h2, tags2, symbol2 = ("crypt", "主教寝陵", 2.4, 4.2, ["structure", "tall_cover"], "altar")
         elif theme == "mire":
             kind2, name2, r2, h2, tags2, symbol2 = ("shrine", "水陵主祭坛", 2.2, 4.4, ["structure", "tall_cover"], "altar")
-        elif theme == "forge":
-            kind2, name2, r2, h2, tags2, symbol2 = ("furnace", "熔炉王座", 2.4, 4.8, ["structure", "tall_cover"], "altar")
         elif theme == "frost":
             kind2, name2, r2, h2, tags2, symbol2 = ("ice_spire", "冰封王座", 2.2, 6.2, ["tall_cover"], "altar")
         else:
@@ -1357,6 +1348,284 @@ def eclipse_layout(floor, bounds):
     return layout
 
 
+FORGE_CIRCLE_SIDES = 36
+
+
+def forge_circle(rid, cx, cz, radius, kind="clearing"):
+    """Circular platform rasterised as a convex polygon shared by navigation and rendering."""
+    polygon = [[round(cx + radius * math.cos(math.tau * i / FORGE_CIRCLE_SIDES), 3),
+                round(cz + radius * math.sin(math.tau * i / FORGE_CIRCLE_SIDES), 3)]
+               for i in range(FORGE_CIRCLE_SIDES)]
+    return {"id": "walk." + rid, "kind": kind, "polygon_xz": polygon}
+
+
+def forge_walk(rid, points, width):
+    return {"id": "walk." + rid, "kind": "corridor",
+            "points_xz": [list(point) for point in points], "width_m": width}
+
+
+def forge_platform(rid, cx, cz, hx, hz, chamfer=1.1, angle_deg=0.0, kind="clearing"):
+    """Chamfered rectangle, optionally rotated about its centre, as a convex polygon."""
+    polygon = rect_poly(0.0, 0.0, hx, hz, chamfer)
+    if angle_deg:
+        rad = math.radians(angle_deg)
+        c, s = math.cos(rad), math.sin(rad)
+        polygon = [[lx * c - lz * s, lx * s + lz * c] for lx, lz in polygon]
+    return {"id": "walk." + rid, "kind": kind,
+            "polygon_xz": [[round(cx + lx, 3), round(cz + lz, 3)] for lx, lz in polygon]}
+
+
+def forge_layout(floor, bounds):
+    """Cinder Forge floors: rail-ring pit, lava-channel foundry, six-forge wheel, tyrant's hall.
+
+    Platforms (convex polygons) and capsule bridges are the only walkable
+    primitives. The floor renderer draws exactly these polygons and corridors,
+    while every other cell is glowing lava or open drop; monsters therefore
+    only spawn on reachable paving.
+    """
+    layout = layout_shell(*bounds, "dungeon")
+    dungeon_landing(layout)
+    layout["walkable_areas"] = []
+    layout["blockers"] = []
+    layout["occluders"] = [occluder("gate_arch", "gate", (-27, 0), 2.2, 3.5, ["gate_frame"], "fade_candidate")]
+    layout["landmarks"] = [landmark("gate", "熔脊深门", "gate", (-27, 0), (-24, 0), 2.0, 3.4,
+                                    ["gate_frame"], "gate", "asset.waygate_arch")]
+
+    def walk(rid, points, width):
+        layout["walkable_areas"].append(forge_walk(rid, points, width))
+
+    def circle(rid, cx, cz, radius, kind="clearing"):
+        layout["walkable_areas"].append(forge_circle(rid, cx, cz, radius, kind))
+
+    def platform(rid, cx, cz, hx, hz, chamfer=1.1, angle_deg=0.0):
+        layout["walkable_areas"].append(forge_platform(rid, cx, cz, hx, hz, chamfer, angle_deg))
+
+    def keep(key, cx, cz, radius, height, tags=("structure", "tall_cover")):
+        layout["blockers"].append(circle_blocker(
+            key, (cx, cz), radius, height, "structure" if "structure" in tags else None))
+        layout["occluders"].append(occluder(key, "wall", (cx, cz), radius + 0.35, height, list(tags)))
+
+    def sight(key, name, kind, pos, approach, radius, height, symbol="altar",
+              tags=("structure", "tall_cover")):
+        layout["landmarks"].append(landmark(key, name, kind, pos, approach, radius, height,
+                                            list(tags), symbol))
+
+    circle("entry_landing", -34, 0, 9.5, "camp")
+    exit_route = return_route = None
+
+    if floor == 1:
+        # Mining rail pit: a rail ring loops around the central winding island,
+        # four spoke yards (two headframes, a furnace tower and a slag pit) sit
+        # outside the ring, and the exit rail leaves the eastern side.
+        walk("entry_causeway", [(-25, 0), (-6, 0)], 8.0)
+        walk("ring_north", [(-6, -26), (42, -26)], 7.0)
+        walk("ring_east", [(42, -26), (42, 26)], 7.0)
+        walk("ring_south", [(42, 26), (-6, 26)], 7.0)
+        walk("ring_west", [(-6, 26), (-6, -26)], 7.0)
+        circle("hub", 18, 0, 10.6)
+        walk("hub_west", [(-6, 0), (12, 0)], 6.0)
+        walk("hub_east", [(24, 0), (42, 0)], 6.0)
+        walk("hub_north", [(18, -26), (18, -7)], 6.0)
+        walk("hub_south", [(18, 7), (18, 26)], 6.0)
+        walk("nw_arm", [(-6, -26), (-19, -33)], 5.6)
+        circle("nw_yard", -24, -37, 8.0)
+        walk("se_arm", [(42, 26), (50, 31)], 5.6)
+        circle("se_yard", 56, 34, 8.0)
+        walk("ne_arm", [(42, -26), (50, -31)], 5.6)
+        circle("ne_terrace", 56, -34, 7.5)
+        walk("sw_arm", [(-6, 26), (-22, 32)], 6.4)
+        circle("sw_terrace", -28, 34, 7.5)
+        walk("exit_rail", [(42, 0), (58, 0)], 7.0)
+        circle("exit_pad", 63, 0, 7.5)
+        keep("hub_derrick", 18, 0, 3.4, 6.8)
+        for index, (px, pz) in enumerate([(12.626, -5.374), (23.374, -5.374),
+                                          (12.626, 5.374), (23.374, 5.374)]):
+            layout["blockers"].append(circle_blocker(f"hub_pillar_{index}", (px, pz), 0.8, 4.2))
+        keep("nw_derrick", -24, -37, 3.4, 6.8)
+        keep("se_derrick", 56, 34, 3.2, 6.2)
+        keep("ne_furnace", 56, -34, 2.7, 5.6)
+        keep("sw_slag", -28, 34, 2.6, 0.9, tags=("low_cover",))
+        sight("hub_derrick", "矿心绞台", "mine_derrick", (18, 0), (18, 8.0), 3.4, 6.8)
+        sight("nw_derrick", "风轮井架", "mine_derrick", (-24, -37), (-24, -30), 3.4, 6.8)
+        sight("se_derrick", "碎矿绞台", "mine_derrick", (56, 34), (56, 27.5), 3.2, 6.2)
+        sight("ne_furnace", "熔渣炉塔", "furnace", (56, -34), (56, -27.5), 2.7, 5.6)
+        sight("sw_slag", "坑底熔裂", "lava_vent", (-28, 34), (-28, 28.5), 2.6, 0.9,
+              symbol="circle", tags=("low_cover",))
+        layout["slots"] = [
+            slot("chamber_1", "encounter", (18, 5.5), 2.0, [("magma_imp", 2), ("iron_golem", 2)], first=True),
+            slot("chamber_2", "encounter", (-24, -31.5), 2.0, [("magma_imp", 3), ("iron_golem", 1)]),
+            slot("chamber_3", "encounter", (56, 28.5), 2.0, [("magma_imp", 2), ("iron_golem", 1)]),
+            slot("chamber_4", "encounter", (56, -28.5), 2.0, [("magma_imp", 1), ("iron_golem", 2)]),
+            slot("chamber_5", "encounter", (-28, 28.5), 2.0, [("magma_imp", 2), ("iron_golem", 2)]),
+        ]
+        junction = (-8, 0)
+        main = [(-27, 0), (-24, 0), (-10, 0), (-8, 0), (-3, 0), (4, 0), (8, 2.8), (11.5, 7.4),
+                (16.5, 9.8), (18, 12), (18, 26), (42, 26), (42, 4), (46, 0), (55, 0), (62, 0)]
+        side = [(-8, 0), (-6, 12), (-6, 26), (-12, 28.25), (-18, 30.5), (-22, 32), (-28, 28.5)]
+    elif floor == 2:
+        # Lava-channel foundry: twelve square casting decks on a four-by-three
+        # grid over molten channels, joined by catwalk bridges; the arch furnace
+        # crowns the north-west deck, cauldron cranes hang on the east decks.
+        walk("entry_avenue", [(-25, 0), (-6, 0)], 8.0)
+        cols = (-6, 10, 26, 42)
+        rows = (-22, 0, 22)
+        for col, cx in enumerate(cols):
+            for row, cz in enumerate(rows):
+                platform(f"plat_{col}_{row}", cx, cz, 6.5, 6.5, 1.1)
+        for row, rz in enumerate(rows):
+            for col in range(len(cols) - 1):
+                walk(f"bridge_h_{row}_{col}", [(cols[col] + 5.2, rz), (cols[col] + 10.8, rz)], 5.0)
+        for col, cx in enumerate(cols):
+            walk(f"bridge_v_{col}_0", [(cx, -16.8), (cx, -5.2)], 5.0)
+            walk(f"bridge_v_{col}_1", [(cx, 5.2), (cx, 16.8)], 5.0)
+        walk("exit_causeway", [(42, 0), (58, 0)], 7.0)
+        circle("exit_pad", 63, 0, 7.5)
+        keep("arch_furnace", -6, -25.2, 2.9, 7.2)
+        keep("crane_ne", 45.2, -22, 2.4, 7.2)
+        keep("crane_se", 45.2, 22, 2.4, 6.8)
+        layout["blockers"].append(circle_blocker("vent_stack", (26, -24.6), 1.3, 4.4))
+        layout["blockers"].append(circle_blocker("ore_pile", (26, 24.6), 1.4, 1.2))
+        sight("arch_furnace", "熔渠大炉", "furnace", (-6, -25.2), (-6, -17.5), 2.9, 7.2)
+        sight("crane_ne", "悬炉吊架", "cauldron_crane", (45.2, -22), (40.8, -17.5), 2.4, 7.2)
+        sight("crane_se", "双钩吊锅", "cauldron_crane", (45.2, 22), (40.8, 17.5), 2.4, 6.8)
+        layout["slots"] = [
+            slot("chamber_1", "encounter", (-4, 3), 2.0, [("magma_imp", 2), ("iron_golem", 2)], first=True),
+            slot("chamber_2", "encounter", (10, 0), 2.0, [("magma_imp", 2), ("iron_golem", 1)]),
+            slot("chamber_3", "encounter", (26, -22), 2.0, [("magma_imp", 1), ("iron_golem", 2)]),
+            slot("chamber_4", "encounter", (26, 22), 2.0, [("magma_imp", 2), ("iron_golem", 2)]),
+            slot("chamber_5", "encounter", (10, -22), 2.0, [("magma_imp", 3), ("iron_golem", 1)]),
+        ]
+        junction = (2, 0)
+        main = [(-27, 0), (-24, 0), (-12, 0), (-6, 0), (2, 0), (10, 0), (18, 0), (26, 0),
+                (34, 0), (42, 0), (50, 0), (58, 0), (63, 0)]
+        side = [(2, 0), (-6, 0), (-6, -10), (-6, -18), (-2, -20.5), (2, -20.5), (10, -20.5),
+                (10, -22), (18, -22), (26, -22), (34, -22), (42, -22), (42, -10), (42, 0),
+                (42, 10), (42, 22), (34, 22), (26, 22), (18, 22), (10, 22), (2, 22),
+                (-6, 22), (-6, 10), (-6, 0), (2, 0)]
+    elif floor == 3:
+        # Six-forge wheel: six rotated forge decks around a central wheel-hub,
+        # linked by radial spoke bridges and closed by an outer ring walk.
+        center_x, center_z = 18.0, 0.0
+        ring_radius = 36.8
+        walk("entry_causeway", [(-25, 0), (-14, 0)], 6.8)
+        circle("hub", center_x, center_z, 11.5)
+        station_names = ["赤铜锻台", "玄铁锻台", "黑金锻台", "月钢锻台", "沉锡锻台", "炎炉锻台"]
+        station_points = []
+        for index in range(6):
+            angle = math.radians(60 * index)
+            ax, az = math.cos(angle), math.sin(angle)
+            px, pz = round(center_x + 30.0 * ax, 3), round(center_z + 30.0 * az, 3)
+            station_points.append((px, pz, ax, az))
+            platform(f"station_{index}", px, pz, 6.5, 6.5, 1.2, 60 * index)
+            walk(f"spoke_{index}",
+                 [(round(center_x + 9.5 * ax, 3), round(center_z + 9.5 * az, 3)),
+                  (round(center_x + 24.5 * ax, 3), round(center_z + 24.5 * az, 3))], 5.2)
+            keep(f"station_{index}", px, pz, 2.7, 4.4)
+            sight(f"station_{index}", station_names[index], "forge_station", (px, pz),
+                  (round(px - 4.6 * ax, 3), round(pz - 4.6 * az, 3)), 2.7, 4.4)
+        ring_points = [(round(center_x + ring_radius * math.cos(math.radians(30 * step)), 3),
+                        round(center_z + ring_radius * math.sin(math.radians(30 * step)), 3))
+                       for step in range(13)]
+        for index in range(12):
+            a0 = math.radians(30 * index)
+            a1 = math.radians(30 * (index + 1))
+            am = (a0 + a1) * 0.5
+            walk(f"outer_ring_{index:02d}",
+                 [(round(center_x + ring_radius * math.cos(a), 3),
+                   round(center_z + ring_radius * math.sin(a), 3)) for a in (a0, am, a1)], 5.5)
+        walk("exit_causeway", [(48, 0), (59, 0)], 8.8)
+        circle("exit_pad", 63, 0, 7.5)
+        keep("wheel_core", 18, 0, 4.2, 6.6)
+        sight("wheel_core", "轮心熔炉", "wheel_core", (18, 0), (18, 8.5), 4.2, 6.6)
+
+        def station_slot(index, offset=4.0):
+            px, pz, ax, az = station_points[index]
+            return (round(px - az * offset, 3), round(pz + ax * offset, 3))
+
+        layout["slots"] = [
+            slot("chamber_1", "encounter", (18, 5.5), 2.0, [("magma_imp", 2), ("iron_golem", 2)], first=True),
+            slot("chamber_2", "encounter", station_slot(1), 2.0, [("magma_imp", 2), ("iron_golem", 2)]),
+            slot("chamber_3", "encounter", station_slot(2), 2.0,
+                 [("magma_imp", 1), ("iron_golem", 2), ("forge_overseer", 1)]),
+            slot("chamber_4", "encounter", station_slot(4), 2.0,
+                 [("magma_imp", 2), ("iron_golem", 1), ("forge_overseer", 1)]),
+            slot("chamber_5", "encounter", station_slot(5), 2.0, [("magma_imp", 2), ("iron_golem", 2)]),
+        ]
+        junction = ring_points[0]
+        main = [(-27, 0), (-24, 0), (-21, 0), (-17.5, 2.6), (-14, 4.2), (-9, 4.4), (-5.0, 2.4),
+                (0, 0), (8.0, 2.5), (12, 5.2), (18, 6.4), (24, 5.2), (28, 2.5), (33, 0),
+                (38, 0), (42.5, 2.6), (46, 4.3), (48, 4.8), (50.5, 4.3), (53, 2), junction,
+                (59, 0), (63, 0)]
+        side = ring_points
+        exit_route = [(-34, 0), (-27, 0), (-24, 0), (-21, 0)]
+        return_route = [(-21, 0), (-24, 0), (-27, 0), (-36, 2)]
+    else:
+        # Tyrant's forge: a wide circular nave around the arena emblem, a
+        # northern forge apse with the tyrant anvil, twin northern shrines,
+        # a quench chapel to the south and a bellows shrine to the east.
+        walk("entry_avenue", [(-25, 0), (-4, 0)], 9.0)
+        circle("nave", 18, 2, 30.0)
+        walk("forge_arm", [(18, -25), (18, -36)], 9.0)
+        circle("forge_apse", 18, -43, 10.5)
+        walk("nw_gallery", [(5.0, -19.0), (-4.0, -34.5)], 6.0)
+        circle("nw_shrine", -6, -38, 6.8)
+        walk("ne_gallery", [(31.0, -19.0), (40.0, -34.5)], 6.0)
+        circle("ne_shrine", 42, -38, 6.8)
+        walk("south_arm", [(18, 26), (18, 39)], 8.5)
+        circle("south_chapel", 18, 45, 8.5)
+        walk("east_arm", [(43, 2), (56, 2)], 8.0)
+        circle("east_chapel", 63, 2, 7.5)
+        keep("tyrant_anvil", 18, -43, 5.0, 9.8)
+        keep("nw_shrine", -6, -38, 2.8, 5.2)
+        keep("ne_shrine", 42, -38, 2.8, 5.6)
+        keep("south_shrine", 18, 45, 2.6, 4.6)
+        keep("east_shrine", 63, 2, 2.6, 4.8)
+        for index, angle in enumerate((22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5)):
+            rad = math.radians(angle)
+            layout["blockers"].append(circle_blocker(
+                f"nave_column_{index}",
+                (round(18 + 26 * math.cos(rad), 3), round(2 + 26 * math.sin(rad), 3)), 0.9, 4.6))
+        sight("forge_emblem", "熔脊徽台", "forge_emblem", (18, 2), (18, 14), 12.0, 0.3)
+        sight("tyrant_anvil", "暴君铁砧", "tyrant_anvil", (18, -43), (18, -34.5), 5.0, 9.8)
+        sight("nw_shrine", "玄铁炉龛", "forge_shrine", (-6, -38), (-6, -32.5), 2.8, 5.2, symbol="crystal")
+        sight("ne_shrine", "赤焰炉龛", "forge_shrine", (42, -38), (42, -32.5), 2.8, 5.6, symbol="crystal")
+        sight("south_shrine", "淬火圣池", "forge_shrine", (18, 45), (18, 39.5), 2.6, 4.6)
+        sight("east_shrine", "鼓风圣龛", "forge_shrine", (63, 2), (57.5, 2), 2.6, 4.8, symbol="crystal")
+        layout["anchors"].extend([
+            anchor("junction", "junction", (-8, 0)),
+            anchor("arena_entry_west", "arena_entry", (6, 2)),
+            anchor("arena_entry_south", "arena_entry", (18, 14)),
+        ])
+        layout["boss_arena"] = {"id": "arena.tyrant_forge", "center_xz": [18, 2], "size_m": [24, 24],
+                                "entry_anchor_ids": ["anchor.arena_entry_west", "anchor.arena_entry_south"]}
+        layout["slots"] = [
+            slot("chamber_1", "encounter", (24, 24), 2.0, [("magma_imp", 2), ("iron_golem", 2)], first=True),
+            slot("chamber_2", "encounter", (63, 8), 2.0,
+                 [("magma_imp", 1), ("iron_golem", 2), ("forge_overseer", 1)]),
+            slot("chamber_3", "encounter", (34, -16), 2.0,
+                 [("magma_imp", 2), ("iron_golem", 1), ("forge_overseer", 1)]),
+            slot("chamber_4", "encounter", (-2, -12), 2.0, [("magma_imp", 2), ("iron_golem", 2)]),
+            slot("boss", "boss", (18, 2), 4.0, [("forge_tyrant", 1)]),
+        ]
+        junction = (-8, 0)
+        main = [(-27, 0), (-24, 0), (-16, 0), (-8, 0), (-1, 1), (6, 2)]
+        side = [(-8, 0), (-2, 8), (2, 16), (8, 22), (14, 18), (18, 14)]
+        exit_route = [(-34, 0), (-27, 0), (-24, 0), (-16, 0), (-8, 0)]
+        return_route = [(-8, 0), (-16, 0), (-24, 0), (-27, 0), (-36, 2)]
+
+    if floor != 4:
+        layout["anchors"].append(anchor("junction", "junction", junction))
+    layout["roads"].extend([road("main", "main", 5.4 if floor == 2 else 6.0, main),
+                            road("side", "side", 4.8 if floor == 2 else 5.0, side)])
+    layout["routes"] = [
+        route("exit", "exit", exit_route or [(-34, 0), (-27, 0), junction]),
+        route("return", "return", return_route or [junction, (-27, 0), (-36, 2)]),
+        route("loop_main", "loop_main", main),
+        route("loop_side", "loop_side", side),
+    ]
+    return layout
+
+
 DUNGEONS = {
     "crypt": {
         "slugs": [f"bonecrypt_{i}" for i in range(1, 5)],
@@ -1369,9 +1638,10 @@ DUNGEONS = {
         "start_level": 6,
     },
     "forge": {
-        "slugs": ["cinder_forge_1", "cinder_forge_2", "cinder_forge_3"],
-        "names": ["熔脊深坑 · 一层", "熔脊深坑 · 二层", "熔脊深坑 · 暴君熔炉"],
-        "variants": ["B", "A", "F"], "start_level": 10, "final_side": 1,
+        "slugs": [f"cinder_forge_{i}" for i in range(1, 5)],
+        "names": ["熔脊深坑 · 矿轨环坑", "熔脊深坑 · 熔渠铸坊",
+                  "熔脊深坑 · 六炉轮台", "熔脊深坑 · 暴君熔炉"],
+        "start_level": 10,
     },
     "frost": {
         "slugs": ["frostcrow_keep_1", "frostcrow_keep_2", "frostcrow_keep_3"],
@@ -1390,6 +1660,7 @@ DUNGEONS = {
 
 WATCH_EXITS = [(56, -36), (52, 32), (60, 0)]
 CHASM_EXITS = [(66, 0), (55, -34), (36, 0)]
+FORGE_EXITS = [(66, 0), (66, 0), (66, 0)]
 ECLIPSE_EXITS = [(66, 0), (66, 0), (66, 0)]
 
 
@@ -1689,11 +1960,13 @@ def chasm_layout(floor, bounds):
 
 def dungeon_map_records():
     maps = {}
+    layout_functions = {"crypt": watch_layout, "chasm": chasm_layout,
+                        "forge": forge_layout, "eclipse": eclipse_layout}
     for theme, info in DUNGEONS.items():
         for index, slug in enumerate(info["slugs"]):
-            if theme in ("crypt", "chasm", "eclipse"):
+            if theme in layout_functions:
                 mid, name, bounds, spawn, _, _ = MAP_INFO[slug]
-                layout_fn = {"crypt": watch_layout, "chasm": chasm_layout, "eclipse": eclipse_layout}[theme]
+                layout_fn = layout_functions[theme]
                 maps[slug] = map_record(mid, name, bounds, spawn, slug, layout_fn(index + 1, bounds))
                 continue
             variant = info["variants"][index]
@@ -1916,16 +2189,16 @@ STYLE_PALETTES = {
         "mushroom": "6f9282", "reed": "6a7d6d", "roof": "3a4658", "bark": "2f2a2e",
     },
     "forge": {
-        "earth": "3a2c28", "verge": "251b18", "road": "5b4a44", "paving": "53423c",
-        "stone": "5e534c", "stone_light": "8b7b70", "rock": "2c2725", "rock_light": "4c403b",
-        "deep_stone": "1b1615", "dark_stone": "231c1a", "wood": "3f2b1f", "root": "2b1f18",
-        "pine": "3a2e2a", "pine_tip": "55423a", "orchard_leaf": "5c4636", "moss": "4f4635",
-        "cloth": "4c2b25", "cloth_dark": "281512", "brass": "c08442", "flame": "ff9b3d",
-        "ember": "ff5a22", "warn_ground": "a95f3c", "soil": "2a201c", "rune": "ff7a2a",
-        "water": "3b2e2a", "lava": "e0521c", "ice": "a08272", "ice_light": "d3b09b",
-        "snow": "ccae9e", "crystal": "d18b3f", "crystal_dark": "7d4728", "star": "ffe0a8",
-        "bone": "e0d0b0", "bone_light": "f7e8c8", "bone_dark": "9d8e76",
-        "mushroom": "b07a45", "reed": "806a49", "roof": "332724", "bark": "35261c",
+        "earth": "2a1f1c", "verge": "170f0e", "road": "4c3d38", "paving": "463b38",
+        "stone": "6e6159", "stone_light": "a69684", "rock": "2e2625", "rock_light": "56473f",
+        "deep_stone": "1a1312", "dark_stone": "2f2624", "wood": "4c3424", "root": "2c1f17",
+        "pine": "352a26", "pine_tip": "503d33", "orchard_leaf": "5b4636", "moss": "544233",
+        "cloth": "a82a1e", "cloth_dark": "591613", "brass": "e8a84c", "flame": "ffc66a",
+        "ember": "ff6e24", "warn_ground": "a55a35", "soil": "241b18", "rune": "ff9c40",
+        "water": "1a1311", "lava": "d84518", "ice": "ad8a72", "ice_light": "dab89c",
+        "snow": "d2b6a2", "crystal": "ff9c40", "crystal_dark": "8a4a24", "star": "ffe8b6",
+        "bone": "e2d2b6", "bone_light": "f8ecd2", "bone_dark": "9c8e78",
+        "mushroom": "b07a45", "reed": "806a49", "roof": "382b27", "bark": "3a2a20",
     },
     "frost": {
         "earth": "384854", "verge": "24323d", "road": "6f7d8c", "paving": "5f6d7d",
@@ -1984,8 +2257,8 @@ STYLE_LIGHTING = {
              "sun_color": "d4e6b6", "sun_energy": 0.58, "fill_color": "86afa0", "fill_energy": 0.24},
     "chasm": {"background": "070c15", "ambient_color": "b4c9dc", "ambient_energy": 0.56,
               "sun_color": "d6e7f4", "sun_energy": 0.8, "fill_color": "6fa9a4", "fill_energy": 0.28},
-    "forge": {"background": "170f0d", "ambient_color": "dbb3a1", "ambient_energy": 0.42,
-              "sun_color": "ffc493", "sun_energy": 0.62, "fill_color": "a56e60", "fill_energy": 0.22},
+    "forge": {"background": "120a08", "ambient_color": "d8b29a", "ambient_energy": 0.46,
+              "sun_color": "ffd0a0", "sun_energy": 0.72, "fill_color": "c26a45", "fill_energy": 0.26},
     "frost": {"background": "101a26", "ambient_color": "c8e3f7", "ambient_energy": 0.48,
               "sun_color": "e6f4ff", "sun_energy": 0.66, "fill_color": "a3b9db", "fill_energy": 0.26},
     "eclipse": {"background": "050912", "ambient_color": "b3c6e2", "ambient_energy": 0.52,
@@ -2009,9 +2282,8 @@ MAP_INFO = {
        for i, slug in enumerate(DUNGEONS["crypt"]["slugs"])},
     **{slug: (f"map.{slug}", DUNGEONS["chasm"]["names"][i], (144, 112), (-34, 0), "chasm", 2121 + i)
        for i, slug in enumerate(DUNGEONS["chasm"]["slugs"])},
-    "cinder_forge_1": ("map.cinder_forge_1", "熔脊深坑 · 一层", (80, 64), (-34, 0), "forge", 2131),
-    "cinder_forge_2": ("map.cinder_forge_2", "熔脊深坑 · 二层", (80, 64), (-34, 0), "forge", 2132),
-    "cinder_forge_3": ("map.cinder_forge_3", "熔脊深坑 · 暴君熔炉", (80, 64), (-34, 0), "forge", 2133),
+    **{slug: (f"map.{slug}", DUNGEONS["forge"]["names"][i], (144, 112), (-34, 0), "forge", 2131 + i)
+       for i, slug in enumerate(DUNGEONS["forge"]["slugs"])},
     "frostcrow_keep_1": ("map.frostcrow_keep_1", "霜鸦冰堡 · 一层", (80, 64), (-34, 0), "frost", 2141),
     "frostcrow_keep_2": ("map.frostcrow_keep_2", "霜鸦冰堡 · 二层", (80, 64), (-34, 0), "frost", 2142),
     "frostcrow_keep_3": ("map.frostcrow_keep_3", "霜鸦冰堡 · 公爵王座", (80, 64), (-34, 0), "frost", 2143),
@@ -2022,8 +2294,8 @@ MAP_INFO = {
 SLUG_THEME = {
     **dict.fromkeys(DUNGEONS["crypt"]["slugs"], "crypt"),
     **dict.fromkeys(DUNGEONS["chasm"]["slugs"], "chasm"),
+    **dict.fromkeys(DUNGEONS["forge"]["slugs"], "forge"),
     **dict.fromkeys(DUNGEONS["eclipse"]["slugs"], "eclipse"),
-    "cinder_forge_1": "forge", "cinder_forge_2": "forge", "cinder_forge_3": "forge",
     "frostcrow_keep_1": "frost", "frostcrow_keep_2": "frost", "frostcrow_keep_3": "frost",
 }
 
@@ -2118,7 +2390,7 @@ def combat_and_growth(maps, rewards):
             profile["safe"] = True
         else:
             profile["skills"] = ["skill.flame_wheel"]
-        if any(slug in DUNGEONS[theme]["slugs"] for theme in ("crypt", "chasm", "eclipse")):
+        if any(slug in DUNGEONS[theme]["slugs"] for theme in ("crypt", "chasm", "forge", "eclipse")):
             profile["random_spawn"] = True
         combat[slug] = profile
         monster_rewards = {}
@@ -2183,6 +2455,8 @@ def all_portals():
                     pos = WATCH_EXITS[index]
                 elif theme == "chasm":
                     pos = CHASM_EXITS[index]
+                elif theme == "forge":
+                    pos = FORGE_EXITS[index]
                 elif theme == "eclipse":
                     pos = ECLIPSE_EXITS[index]
                 else:
@@ -2192,7 +2466,7 @@ def all_portals():
                 next_id = f"{slug}_next"
                 if theme == "crypt":
                     next_level = info["start_level"] + 1
-                elif theme in ("chasm", "eclipse"):
+                elif theme in ("chasm", "forge", "eclipse"):
                     next_level = info["start_level"] + 1 + index
                 else:
                     next_level = info["start_level"] + index + 1
