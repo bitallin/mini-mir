@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.drowned_mire_3_next",
+  "map": "map.drowned_mire_3",
+  "display_name": "蚀骨深渊 · 巨骸圣所",
+  "position_xz": [
+    36,
+    0
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.drowned_mire_4",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 9
+}

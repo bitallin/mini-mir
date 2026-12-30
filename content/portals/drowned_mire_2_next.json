@@ -2,10 +2,10 @@
   "schema_version": 1,
   "id": "portal.drowned_mire_2_next",
   "map": "map.drowned_mire_2",
-  "display_name": "沉雾水陵 · 母后祭潭",
+  "display_name": "蚀骨深渊 · 悬骸环桥",
   "position_xz": [
-    32,
-    20
+    55,
+    -34
   ],
   "radius_m": 1.8,
   "target_map": "map.drowned_mire_3",

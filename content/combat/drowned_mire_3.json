@@ -12,12 +12,12 @@
     "respawn_ticks": 60
   },
   "monster_assets": {
-    "asset.mire_matriarch": "monster.mire_matriarch",
     "asset.mire_priest": "monster.mire_priest",
     "asset.mire_toad": "monster.mire_toad",
     "asset.mire_vine": "monster.mire_vine"
   },
   "skills": [
     "skill.flame_wheel"
-  ]
+  ],
+  "random_spawn": true
 }

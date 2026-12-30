@@ -1,0 +1,973 @@
+{
+  "schema_version": 1,
+  "id": "map.drowned_mire_4",
+  "display_name": "蚀骨深渊 · 巨骸圣所",
+  "bounds_m": [
+    144,
+    112
+  ],
+  "interest_radius_m": 20.0,
+  "spawn_xz_m": [
+    -34,
+    0
+  ],
+  "preview_asset": "asset.waygate_arch",
+  "scene_glb": "maps/drowned_mire_4.glb",
+  "layout": {
+    "kind": "dungeon",
+    "coordinate_system": {
+      "up": "+y",
+      "plane": "xz",
+      "unit": "m"
+    },
+    "tile_origin_xz_m": [
+      0.0,
+      0.0
+    ],
+    "character_radius_m": 0.4,
+    "minimap": {
+      "width_px": 1152,
+      "height_px": 896,
+      "meters_per_px": 0.125,
+      "origin_px": [
+        576.0,
+        448.0
+      ],
+      "north": "-z",
+      "bearing_anchors": {
+        "north": {
+          "world_xz": [
+            0.0,
+            -56.0
+          ],
+          "px": [
+            576.0,
+            0.0
+          ]
+        },
+        "south": {
+          "world_xz": [
+            0.0,
+            56.0
+          ],
+          "px": [
+            576.0,
+            896.0
+          ]
+        },
+        "west": {
+          "world_xz": [
+            -72.0,
+            0.0
+          ],
+          "px": [
+            0.0,
+            448.0
+          ]
+        },
+        "east": {
+          "world_xz": [
+            72.0,
+            0.0
+          ],
+          "px": [
+            1152.0,
+            448.0
+          ]
+        }
+      }
+    },
+    "camera": {
+      "azimuth_deg": 35.0,
+      "pitch_deg": 56.0,
+      "follow_span_m": 12.6,
+      "crowded_span_m": 14.0,
+      "zoom_min_span_m": 10.4,
+      "zoom_max_span_m": 14.0,
+      "zoom_step": 1.1,
+      "review_span_m": 22.0,
+      "follow_damping": 10.0,
+      "dead_zone_m": 0.25,
+      "look_ahead_m": 1.0,
+      "target_bias": 0.1,
+      "max_target_bias_m": 2.0,
+      "bounds_margin_m": 0.0,
+      "lod0_min_pixel_height": 40.0,
+      "cutaway_radius_m": 1.8,
+      "cutaway_cone": 0.14,
+      "cutaway_reach_m": 12.0,
+      "cutaway_strength": 1.0,
+      "occlusion_policy_order": [
+        "composition_placement",
+        "camera_height",
+        "local_cutaway"
+      ]
+    },
+    "safe_zone": {
+      "id": "safe.entry_landing",
+      "polygon_xz": [
+        [
+          -38,
+          -6
+        ],
+        [
+          -28,
+          -6
+        ],
+        [
+          -28,
+          6
+        ],
+        [
+          -38,
+          6
+        ]
+      ]
+    },
+    "anchors": [
+      {
+        "id": "anchor.spawn",
+        "role": "spawn",
+        "position_xz": [
+          -34,
+          0
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.return",
+        "role": "return",
+        "position_xz": [
+          -36,
+          2
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.gate_west",
+        "role": "gate",
+        "position_xz": [
+          -29,
+          0
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.gate_east",
+        "role": "gate",
+        "position_xz": [
+          -24,
+          0
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.arena_entry_west",
+        "role": "arena_entry",
+        "position_xz": [
+          18,
+          0
+        ]
+      },
+      {
+        "id": "anchor.arena_entry_north",
+        "role": "arena_entry",
+        "position_xz": [
+          30,
+          -12
+        ]
+      },
+      {
+        "id": "anchor.junction",
+        "role": "junction",
+        "position_xz": [
+          0,
+          0
+        ]
+      }
+    ],
+    "roads": [
+      {
+        "id": "road.camp",
+        "kind": "camp",
+        "width_m": 3.8,
+        "points_xz": [
+          [
+            -34,
+            0
+          ],
+          [
+            -29,
+            0
+          ],
+          [
+            -27,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "road.main",
+        "kind": "main",
+        "width_m": 6.5,
+        "points_xz": [
+          [
+            -27,
+            0
+          ],
+          [
+            -24,
+            0
+          ],
+          [
+            -16,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            30,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "road.side",
+        "kind": "side",
+        "width_m": 5.5,
+        "points_xz": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -15
+          ],
+          [
+            12,
+            -15
+          ],
+          [
+            18,
+            -15
+          ],
+          [
+            24,
+            -14
+          ],
+          [
+            30,
+            -13
+          ],
+          [
+            30,
+            -12
+          ],
+          [
+            30,
+            0
+          ]
+        ]
+      }
+    ],
+    "walkable_areas": [
+      {
+        "id": "walk.landing",
+        "kind": "camp",
+        "polygon_xz": [
+          [
+            -40,
+            -8
+          ],
+          [
+            -26,
+            -8
+          ],
+          [
+            -26,
+            8
+          ],
+          [
+            -40,
+            8
+          ]
+        ]
+      },
+      {
+        "id": "walk.bridge_enter",
+        "kind": "corridor",
+        "polygon_xz": [
+          [
+            -28,
+            -4
+          ],
+          [
+            -16,
+            -4
+          ],
+          [
+            -16,
+            4
+          ],
+          [
+            -28,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "walk.court",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -18,
+            -20
+          ],
+          [
+            8,
+            -20
+          ],
+          [
+            8,
+            20
+          ],
+          [
+            -18,
+            20
+          ]
+        ]
+      },
+      {
+        "id": "walk.bridge_main",
+        "kind": "corridor",
+        "polygon_xz": [
+          [
+            6,
+            -6
+          ],
+          [
+            18,
+            -6
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "walk.bridge_north",
+        "kind": "corridor",
+        "polygon_xz": [
+          [
+            6,
+            -20
+          ],
+          [
+            18,
+            -20
+          ],
+          [
+            18,
+            -10
+          ],
+          [
+            6,
+            -10
+          ]
+        ]
+      },
+      {
+        "id": "walk.bridge_south",
+        "kind": "corridor",
+        "polygon_xz": [
+          [
+            6,
+            10
+          ],
+          [
+            18,
+            10
+          ],
+          [
+            18,
+            20
+          ],
+          [
+            6,
+            20
+          ]
+        ]
+      },
+      {
+        "id": "walk.sanctum",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            16,
+            -24
+          ],
+          [
+            56,
+            -24
+          ],
+          [
+            56,
+            24
+          ],
+          [
+            16,
+            24
+          ]
+        ]
+      }
+    ],
+    "blockers": [
+      {
+        "id": "block.bone_sanctum",
+        "kind": "box",
+        "center_xz": [
+          30,
+          -20
+        ],
+        "size_xz": [
+          16,
+          6
+        ],
+        "height_m": 8.0,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.court_stele",
+        "kind": "circle",
+        "center_xz": [
+          -8,
+          -12
+        ],
+        "radius_m": 1.5,
+        "height_m": 3.2,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_0",
+        "kind": "circle",
+        "center_xz": [
+          -12,
+          8
+        ],
+        "radius_m": 1.0,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_1",
+        "kind": "circle",
+        "center_xz": [
+          -12,
+          -8
+        ],
+        "radius_m": 1.0,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_2",
+        "kind": "circle",
+        "center_xz": [
+          4,
+          12
+        ],
+        "radius_m": 1.0,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_3",
+        "kind": "circle",
+        "center_xz": [
+          42,
+          -20
+        ],
+        "radius_m": 1.0,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_4",
+        "kind": "circle",
+        "center_xz": [
+          18,
+          -21
+        ],
+        "radius_m": 1.0,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_5",
+        "kind": "circle",
+        "center_xz": [
+          22,
+          18
+        ],
+        "radius_m": 1.0,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_6",
+        "kind": "circle",
+        "center_xz": [
+          42,
+          18
+        ],
+        "radius_m": 1.0,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_7",
+        "kind": "circle",
+        "center_xz": [
+          50,
+          -6
+        ],
+        "radius_m": 1.0,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      }
+    ],
+    "landmarks": [
+      {
+        "id": "landmark.gate",
+        "display_name": "蚀骨渊门",
+        "kind": "gate",
+        "position_xz": [
+          -27,
+          0
+        ],
+        "approach_xz": [
+          -24,
+          0
+        ],
+        "radius_m": 2,
+        "height_m": 3.4,
+        "occlusion_tags": [
+          "gate_frame"
+        ],
+        "minimap_symbol": "gate",
+        "asset": "asset.waygate_arch"
+      },
+      {
+        "id": "landmark.sanctum",
+        "display_name": "巨骸圣所",
+        "kind": "sanctum",
+        "position_xz": [
+          30,
+          -20
+        ],
+        "approach_xz": [
+          30,
+          -14.5
+        ],
+        "radius_m": 8.0,
+        "height_m": 8.0,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "altar"
+      },
+      {
+        "id": "landmark.shrine_court",
+        "display_name": "圣所前庭碑",
+        "kind": "shrine",
+        "position_xz": [
+          -8,
+          -12
+        ],
+        "approach_xz": [
+          -8,
+          -6
+        ],
+        "radius_m": 1.5,
+        "height_m": 3.2,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "spire"
+      }
+    ],
+    "occluders": [
+      {
+        "id": "occ.gate_arch",
+        "kind": "gate",
+        "position_xz": [
+          -27,
+          0
+        ],
+        "radius_m": 2.2,
+        "height_m": 3.5,
+        "tags": [
+          "gate_frame"
+        ],
+        "policy": "fade_candidate"
+      },
+      {
+        "id": "occ.sanctum",
+        "kind": "wall",
+        "position_xz": [
+          30,
+          -20
+        ],
+        "radius_m": 8.4,
+        "height_m": 8.0,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.shrine_court",
+        "kind": "wall",
+        "position_xz": [
+          -8,
+          -12
+        ],
+        "radius_m": 1.9,
+        "height_m": 3.2,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_0",
+        "kind": "wall",
+        "position_xz": [
+          -12,
+          8
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_1",
+        "kind": "wall",
+        "position_xz": [
+          -12,
+          -8
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_2",
+        "kind": "wall",
+        "position_xz": [
+          4,
+          12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_3",
+        "kind": "wall",
+        "position_xz": [
+          42,
+          -20
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_4",
+        "kind": "wall",
+        "position_xz": [
+          18,
+          -21
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_5",
+        "kind": "wall",
+        "position_xz": [
+          22,
+          18
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_6",
+        "kind": "wall",
+        "position_xz": [
+          42,
+          18
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_7",
+        "kind": "wall",
+        "position_xz": [
+          50,
+          -6
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      }
+    ],
+    "boss_arena": {
+      "id": "arena.bone_sanctum",
+      "center_xz": [
+        30,
+        0
+      ],
+      "size_m": [
+        24,
+        24
+      ],
+      "entry_anchor_ids": [
+        "anchor.arena_entry_west",
+        "anchor.arena_entry_north"
+      ]
+    },
+    "slots": [
+      {
+        "id": "slot.chamber_1",
+        "kind": "encounter",
+        "position_xz": [
+          -8,
+          11
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.mire_toad",
+            "count": 2
+          },
+          {
+            "asset": "asset.mire_vine",
+            "count": 2
+          }
+        ],
+        "first_encounter": true
+      },
+      {
+        "id": "slot.chamber_2",
+        "kind": "encounter",
+        "position_xz": [
+          48,
+          10
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.mire_toad",
+            "count": 1
+          },
+          {
+            "asset": "asset.mire_vine",
+            "count": 1
+          },
+          {
+            "asset": "asset.mire_priest",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "slot.boss",
+        "kind": "boss",
+        "position_xz": [
+          30,
+          0
+        ],
+        "group_radius_m": 4.0,
+        "roster": [
+          {
+            "asset": "asset.mire_matriarch",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "route.exit",
+        "kind": "exit",
+        "points_xz": [
+          [
+            -34,
+            0
+          ],
+          [
+            -27,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "route.return",
+        "kind": "return",
+        "points_xz": [
+          [
+            0,
+            0
+          ],
+          [
+            -27,
+            0
+          ],
+          [
+            -36,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "route.loop_main",
+        "kind": "loop_main",
+        "points_xz": [
+          [
+            -27,
+            0
+          ],
+          [
+            -24,
+            0
+          ],
+          [
+            -16,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            30,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "route.loop_side",
+        "kind": "loop_side",
+        "points_xz": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -15
+          ],
+          [
+            12,
+            -15
+          ],
+          [
+            18,
+            -15
+          ],
+          [
+            24,
+            -14
+          ],
+          [
+            30,
+            -13
+          ],
+          [
+            30,
+            -12
+          ],
+          [
+            30,
+            0
+          ]
+        ]
+      }
+    ]
+  }
+}

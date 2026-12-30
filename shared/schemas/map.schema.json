@@ -328,7 +328,11 @@
             "crypt",
             "lava_vent",
             "watchtower",
-            "bone_pile"
+            "bone_pile",
+            "giant_ribs",
+            "chasm",
+            "chasm_ruin",
+            "sanctum"
           ]
         },
         "position_xz": {

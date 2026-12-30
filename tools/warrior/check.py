@@ -45,6 +45,7 @@ MAP_IDS = [
     "map.drowned_mire_1",
     "map.drowned_mire_2",
     "map.drowned_mire_3",
+    "map.drowned_mire_4",
     "map.cinder_forge_1",
     "map.cinder_forge_2",
     "map.cinder_forge_3",

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "id": "map.drowned_mire_3",
-  "display_name": "沉雾水陵 · 母后祭潭",
+  "display_name": "蚀骨深渊 · 悬骸环桥",
   "bounds_m": [
-    80,
-    64
+    144,
+    112
   ],
   "interest_radius_m": 20.0,
   "spawn_xz_m": [
@@ -26,53 +26,53 @@
     ],
     "character_radius_m": 0.4,
     "minimap": {
-      "width_px": 640,
-      "height_px": 512,
+      "width_px": 1152,
+      "height_px": 896,
       "meters_per_px": 0.125,
       "origin_px": [
-        320.0,
-        256.0
+        576.0,
+        448.0
       ],
       "north": "-z",
       "bearing_anchors": {
         "north": {
           "world_xz": [
             0.0,
-            -32.0
+            -56.0
           ],
           "px": [
-            320.0,
+            576.0,
             0.0
           ]
         },
         "south": {
           "world_xz": [
             0.0,
-            32.0
+            56.0
           ],
           "px": [
-            320.0,
-            512.0
+            576.0,
+            896.0
           ]
         },
         "west": {
           "world_xz": [
-            -40.0,
+            -72.0,
             0.0
           ],
           "px": [
             0.0,
-            256.0
+            448.0
           ]
         },
         "east": {
           "world_xz": [
-            40.0,
+            72.0,
             0.0
           ],
           "px": [
-            640.0,
-            256.0
+            1152.0,
+            448.0
           ]
         }
       }
@@ -103,220 +103,6 @@
         "local_cutaway"
       ]
     },
-    "walkable_areas": [
-      {
-        "id": "walk.entry_landing",
-        "kind": "camp",
-        "polygon_xz": [
-          [
-            -39,
-            -7
-          ],
-          [
-            -27,
-            -7
-          ],
-          [
-            -27,
-            7
-          ],
-          [
-            -39,
-            7
-          ]
-        ]
-      },
-      {
-        "id": "walk.chamber_1",
-        "kind": "clearing",
-        "polygon_xz": [
-          [
-            -19.5,
-            -7
-          ],
-          [
-            -8.5,
-            -7
-          ],
-          [
-            -6,
-            -4.5
-          ],
-          [
-            -6,
-            4.5
-          ],
-          [
-            -8.5,
-            7
-          ],
-          [
-            -19.5,
-            7
-          ],
-          [
-            -22,
-            4.5
-          ],
-          [
-            -22,
-            -4.5
-          ]
-        ]
-      },
-      {
-        "id": "walk.chamber_2",
-        "kind": "clearing",
-        "polygon_xz": [
-          [
-            -5.5,
-            -7
-          ],
-          [
-            5.5,
-            -7
-          ],
-          [
-            8,
-            -4.5
-          ],
-          [
-            8,
-            4.5
-          ],
-          [
-            5.5,
-            7
-          ],
-          [
-            -5.5,
-            7
-          ],
-          [
-            -8,
-            4.5
-          ],
-          [
-            -8,
-            -4.5
-          ]
-        ]
-      },
-      {
-        "id": "walk.boss_arena",
-        "kind": "arena",
-        "polygon_xz": [
-          [
-            13.5,
-            -13
-          ],
-          [
-            34.5,
-            -13
-          ],
-          [
-            37,
-            -10.5
-          ],
-          [
-            37,
-            10.5
-          ],
-          [
-            34.5,
-            13
-          ],
-          [
-            13.5,
-            13
-          ],
-          [
-            11,
-            10.5
-          ],
-          [
-            11,
-            -10.5
-          ]
-        ]
-      },
-      {
-        "id": "walk.link_landing",
-        "kind": "corridor",
-        "points_xz": [
-          [
-            -27,
-            0
-          ],
-          [
-            -20,
-            0
-          ]
-        ],
-        "width_m": 4.4
-      },
-      {
-        "id": "walk.link_12",
-        "kind": "corridor",
-        "points_xz": [
-          [
-            -8,
-            0
-          ],
-          [
-            -6,
-            0
-          ]
-        ],
-        "width_m": 4.2
-      },
-      {
-        "id": "walk.link_arena_main",
-        "kind": "corridor",
-        "points_xz": [
-          [
-            6,
-            -2
-          ],
-          [
-            12,
-            -4
-          ]
-        ],
-        "width_m": 4.4
-      },
-      {
-        "id": "walk.link_arena_side",
-        "kind": "corridor",
-        "points_xz": [
-          [
-            -14,
-            5
-          ],
-          [
-            -14,
-            20
-          ],
-          [
-            -2,
-            24
-          ],
-          [
-            10,
-            24
-          ],
-          [
-            12,
-            12
-          ],
-          [
-            12,
-            4
-          ]
-        ],
-        "width_m": 4.0
-      }
-    ],
     "safe_zone": {
       "id": "safe.entry_landing",
       "polygon_xz": [
@@ -391,24 +177,8 @@
         "id": "anchor.junction",
         "role": "junction",
         "position_xz": [
-          -14,
+          -16,
           0
-        ]
-      },
-      {
-        "id": "anchor.arena_entry_main",
-        "role": "arena_entry",
-        "position_xz": [
-          12,
-          -4
-        ]
-      },
-      {
-        "id": "anchor.arena_entry_side",
-        "role": "arena_entry",
-        "position_xz": [
-          12,
-          4
         ]
       }
     ],
@@ -435,7 +205,7 @@
       {
         "id": "road.main",
         "kind": "main",
-        "width_m": 4.0,
+        "width_m": 6.5,
         "points_xz": [
           [
             -27,
@@ -446,66 +216,372 @@
             0
           ],
           [
-            -18,
+            -16,
             0
           ],
           [
-            -14,
+            -10,
             0
           ],
           [
-            -6,
+            -10,
+            -10
+          ],
+          [
+            -10,
+            -18
+          ],
+          [
+            -10,
+            -26
+          ],
+          [
+            2,
+            -34
+          ],
+          [
+            22,
+            -34
+          ],
+          [
+            22,
+            -26
+          ],
+          [
+            22,
+            -18
+          ],
+          [
+            22,
+            -10
+          ],
+          [
+            30,
             0
           ],
           [
-            -1,
+            36,
             0
-          ],
-          [
-            4,
-            -2
-          ],
-          [
-            9,
-            -3
-          ],
-          [
-            12,
-            -4
           ]
         ]
       },
       {
         "id": "road.side",
         "kind": "side",
-        "width_m": 3.8,
+        "width_m": 5.5,
         "points_xz": [
           [
-            -14,
+            -16,
             0
           ],
           [
-            -14,
-            5
+            -10,
+            0
           ],
+          [
+            -10,
+            10
+          ],
+          [
+            -10,
+            18
+          ],
+          [
+            -10,
+            26
+          ],
+          [
+            2,
+            32
+          ],
+          [
+            22,
+            32
+          ],
+          [
+            22,
+            26
+          ],
+          [
+            22,
+            18
+          ],
+          [
+            22,
+            10
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
+          ]
+        ]
+      }
+    ],
+    "walkable_areas": [
+      {
+        "id": "walk.landing",
+        "kind": "camp",
+        "polygon_xz": [
+          [
+            -40,
+            -8
+          ],
+          [
+            -26,
+            -8
+          ],
+          [
+            -26,
+            8
+          ],
+          [
+            -40,
+            8
+          ]
+        ]
+      },
+      {
+        "id": "walk.west",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -28,
+            -14
+          ],
+          [
+            -6,
+            -14
+          ],
+          [
+            -6,
+            14
+          ],
+          [
+            -28,
+            14
+          ]
+        ]
+      },
+      {
+        "id": "walk.north",
+        "kind": "clearing",
+        "polygon_xz": [
           [
             -14,
-            20
+            -42
           ],
           [
-            -2,
-            24
+            26,
+            -42
           ],
           [
-            10,
-            24
+            26,
+            -22
           ],
           [
-            12,
+            -14,
+            -22
+          ]
+        ]
+      },
+      {
+        "id": "walk.east",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            18,
+            -14
+          ],
+          [
+            44,
+            -14
+          ],
+          [
+            44,
+            14
+          ],
+          [
+            18,
+            14
+          ]
+        ]
+      },
+      {
+        "id": "walk.south",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -14,
+            22
+          ],
+          [
+            26,
+            22
+          ],
+          [
+            26,
+            40
+          ],
+          [
+            -14,
+            40
+          ]
+        ]
+      },
+      {
+        "id": "walk.bridge_nw",
+        "kind": "corridor",
+        "polygon_xz": [
+          [
+            -14,
+            -24
+          ],
+          [
+            -6,
+            -24
+          ],
+          [
+            -6,
+            -12
+          ],
+          [
+            -14,
+            -12
+          ]
+        ]
+      },
+      {
+        "id": "walk.bridge_ne",
+        "kind": "corridor",
+        "polygon_xz": [
+          [
+            18,
+            -24
+          ],
+          [
+            26,
+            -24
+          ],
+          [
+            26,
+            -12
+          ],
+          [
+            18,
+            -12
+          ]
+        ]
+      },
+      {
+        "id": "walk.bridge_se",
+        "kind": "corridor",
+        "polygon_xz": [
+          [
+            18,
             12
           ],
           [
+            26,
+            12
+          ],
+          [
+            26,
+            24
+          ],
+          [
+            18,
+            24
+          ]
+        ]
+      },
+      {
+        "id": "walk.bridge_sw",
+        "kind": "corridor",
+        "polygon_xz": [
+          [
+            -14,
+            12
+          ],
+          [
+            -6,
+            12
+          ],
+          [
+            -6,
+            24
+          ],
+          [
+            -14,
+            24
+          ]
+        ]
+      },
+      {
+        "id": "walk.island",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            0,
+            -6
+          ],
+          [
             12,
+            -6
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "walk.bridge_island_w",
+        "kind": "corridor",
+        "polygon_xz": [
+          [
+            -8,
+            -4
+          ],
+          [
+            2,
+            -4
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            -8,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "walk.bridge_island_e",
+        "kind": "corridor",
+        "polygon_xz": [
+          [
+            10,
+            -4
+          ],
+          [
+            20,
+            -4
+          ],
+          [
+            20,
+            4
+          ],
+          [
+            10,
             4
           ]
         ]
@@ -513,107 +589,131 @@
     ],
     "blockers": [
       {
-        "id": "block.chamber_pillar_a",
+        "id": "block.chasm_altar",
         "kind": "circle",
         "center_xz": [
-          -10,
-          -4
-        ],
-        "radius_m": 0.8,
-        "height_m": 2.2,
-        "occlusion_tag": "low_cover"
-      },
-      {
-        "id": "block.chamber_pillar_b",
-        "kind": "circle",
-        "center_xz": [
-          4,
-          4
-        ],
-        "radius_m": 0.8,
-        "height_m": 2.2,
-        "occlusion_tag": "low_cover"
-      }
-    ],
-    "slots": [
-      {
-        "id": "slot.chamber_1",
-        "kind": "encounter",
-        "position_xz": [
-          -18,
-          -2
-        ],
-        "group_radius_m": 2.0,
-        "roster": [
-          {
-            "asset": "asset.mire_toad",
-            "count": 2
-          },
-          {
-            "asset": "asset.mire_vine",
-            "count": 2
-          }
-        ],
-        "first_encounter": true
-      },
-      {
-        "id": "slot.chamber_2",
-        "kind": "encounter",
-        "position_xz": [
-          -2,
-          -4
-        ],
-        "group_radius_m": 2.0,
-        "roster": [
-          {
-            "asset": "asset.mire_toad",
-            "count": 1
-          },
-          {
-            "asset": "asset.mire_vine",
-            "count": 1
-          },
-          {
-            "asset": "asset.mire_priest",
-            "count": 1
-          }
-        ]
-      },
-      {
-        "id": "slot.boss",
-        "kind": "boss",
-        "position_xz": [
-          24,
+          6,
           0
         ],
-        "group_radius_m": 4.0,
-        "roster": [
-          {
-            "asset": "asset.mire_matriarch",
-            "count": 1
-          }
-        ]
+        "radius_m": 1.8,
+        "height_m": 3.4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.north_lamp",
+        "kind": "circle",
+        "center_xz": [
+          -4,
+          -34
+        ],
+        "radius_m": 1.4,
+        "height_m": 3.0,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_0",
+        "kind": "circle",
+        "center_xz": [
+          -24,
+          10
+        ],
+        "radius_m": 0.95,
+        "height_m": 3.4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_1",
+        "kind": "circle",
+        "center_xz": [
+          -24,
+          -10
+        ],
+        "radius_m": 0.95,
+        "height_m": 3.4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_2",
+        "kind": "circle",
+        "center_xz": [
+          -12,
+          6
+        ],
+        "radius_m": 0.95,
+        "height_m": 3.4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_3",
+        "kind": "circle",
+        "center_xz": [
+          14,
+          -26
+        ],
+        "radius_m": 0.95,
+        "height_m": 3.4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_4",
+        "kind": "circle",
+        "center_xz": [
+          0,
+          -26
+        ],
+        "radius_m": 0.95,
+        "height_m": 3.4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_5",
+        "kind": "circle",
+        "center_xz": [
+          28,
+          8
+        ],
+        "radius_m": 0.95,
+        "height_m": 3.4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_6",
+        "kind": "circle",
+        "center_xz": [
+          40,
+          8
+        ],
+        "radius_m": 0.95,
+        "height_m": 3.4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_7",
+        "kind": "circle",
+        "center_xz": [
+          40,
+          -8
+        ],
+        "radius_m": 0.95,
+        "height_m": 3.4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.rib_pillar_8",
+        "kind": "circle",
+        "center_xz": [
+          14,
+          26
+        ],
+        "radius_m": 0.95,
+        "height_m": 3.4,
+        "occlusion_tag": "structure"
       }
     ],
-    "boss_arena": {
-      "id": "arena.boss_sanctum",
-      "center_xz": [
-        24,
-        0
-      ],
-      "size_m": [
-        24,
-        24
-      ],
-      "entry_anchor_ids": [
-        "anchor.arena_entry_main",
-        "anchor.arena_entry_side"
-      ]
-    },
     "landmarks": [
       {
         "id": "landmark.gate",
-        "display_name": "入口月门",
+        "display_name": "蚀骨渊门",
         "kind": "gate",
         "position_xz": [
           -27,
@@ -623,7 +723,7 @@
           -24,
           0
         ],
-        "radius_m": 2.0,
+        "radius_m": 2,
         "height_m": 3.4,
         "occlusion_tags": [
           "gate_frame"
@@ -632,18 +732,18 @@
         "asset": "asset.waygate_arch"
       },
       {
-        "id": "landmark.theme_ornament",
-        "display_name": "沉没水陵",
-        "kind": "mausoleum",
+        "id": "landmark.altar",
+        "display_name": "悬骸祭坛",
+        "kind": "altar",
         "position_xz": [
-          -25,
-          -8
+          6,
+          0
         ],
         "approach_xz": [
-          -19,
-          -2
+          2,
+          0
         ],
-        "radius_m": 2.0,
+        "radius_m": 1.8,
         "height_m": 3.4,
         "occlusion_tags": [
           "structure",
@@ -652,24 +752,64 @@
         "minimap_symbol": "altar"
       },
       {
-        "id": "landmark.theme_focus",
-        "display_name": "水陵主祭坛",
+        "id": "landmark.shrine_north",
+        "display_name": "北望石灯",
         "kind": "shrine",
         "position_xz": [
-          24,
-          16
+          -4,
+          -34
         ],
         "approach_xz": [
-          24,
-          8
+          2,
+          -34
         ],
-        "radius_m": 2.2,
-        "height_m": 4.4,
+        "radius_m": 1.4,
+        "height_m": 3.0,
         "occlusion_tags": [
           "structure",
           "tall_cover"
         ],
-        "minimap_symbol": "altar"
+        "minimap_symbol": "spire"
+      },
+      {
+        "id": "landmark.chasm_south",
+        "display_name": "深渊巨口",
+        "kind": "chasm",
+        "position_xz": [
+          6,
+          14
+        ],
+        "approach_xz": [
+          6,
+          24
+        ],
+        "radius_m": 3.0,
+        "height_m": 5.0,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "skull"
+      },
+      {
+        "id": "landmark.chasm_north",
+        "display_name": "北裂深谷",
+        "kind": "chasm",
+        "position_xz": [
+          6,
+          -14
+        ],
+        "approach_xz": [
+          6,
+          -24
+        ],
+        "radius_m": 3.0,
+        "height_m": 5.0,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "diamond"
       }
     ],
     "occluders": [
@@ -688,13 +828,13 @@
         "policy": "fade_candidate"
       },
       {
-        "id": "occ.theme_ornament",
+        "id": "occ.altar",
         "kind": "wall",
         "position_xz": [
-          -25,
-          -8
+          6,
+          0
         ],
-        "radius_m": 2.4,
+        "radius_m": 2.2,
         "height_m": 3.4,
         "tags": [
           "structure",
@@ -703,82 +843,228 @@
         "policy": "reposition_first"
       },
       {
-        "id": "occ.theme_focus",
+        "id": "occ.shrine_north",
         "kind": "wall",
         "position_xz": [
-          24,
-          16
+          -4,
+          -34
         ],
-        "radius_m": 2.2,
-        "height_m": 4.4,
+        "radius_m": 1.7999999999999998,
+        "height_m": 3.0,
         "tags": [
           "structure",
-          "tall_cover",
-          "low_cover"
+          "tall_cover"
         ],
         "policy": "reposition_first"
       },
       {
-        "id": "occ.cluster_ne",
-        "kind": "reed_cluster",
+        "id": "occ.rib_pillar_0",
+        "kind": "wall",
         "position_xz": [
-          -35,
-          -26
+          -24,
+          10
         ],
-        "radius_m": 3.5,
-        "height_m": 2.8,
-        "tags": [
-          "low_cover"
-        ],
-        "policy": "reposition_first",
-        "count": 4
-      },
-      {
-        "id": "occ.cluster_se",
-        "kind": "ruin_cluster",
-        "position_xz": [
-          35,
-          -26
-        ],
-        "radius_m": 3.5,
-        "height_m": 2.7,
-        "tags": [
-          "tall_cover",
-          "structure"
-        ],
-        "policy": "reposition_first",
-        "count": 4
-      },
-      {
-        "id": "occ.cluster_nw",
-        "kind": "moor_tree",
-        "position_xz": [
-          -35,
-          26
-        ],
-        "radius_m": 3.5,
-        "height_m": 3.6,
-        "tags": [
-          "canopy",
-          "low_cover"
-        ],
-        "policy": "reposition_first",
-        "count": 4
-      },
-      {
-        "id": "occ.cluster_sw",
-        "kind": "ruin_cluster",
-        "position_xz": [
-          35,
-          26
-        ],
-        "radius_m": 3.5,
-        "height_m": 2.7,
+        "radius_m": 1.05,
+        "height_m": 3.4,
         "tags": [
           "structure"
         ],
-        "policy": "reposition_first",
-        "count": 4
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_1",
+        "kind": "wall",
+        "position_xz": [
+          -24,
+          -10
+        ],
+        "radius_m": 1.05,
+        "height_m": 3.4,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_2",
+        "kind": "wall",
+        "position_xz": [
+          -12,
+          6
+        ],
+        "radius_m": 1.05,
+        "height_m": 3.4,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_3",
+        "kind": "wall",
+        "position_xz": [
+          14,
+          -26
+        ],
+        "radius_m": 1.05,
+        "height_m": 3.4,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_4",
+        "kind": "wall",
+        "position_xz": [
+          0,
+          -26
+        ],
+        "radius_m": 1.05,
+        "height_m": 3.4,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_5",
+        "kind": "wall",
+        "position_xz": [
+          28,
+          8
+        ],
+        "radius_m": 1.05,
+        "height_m": 3.4,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_6",
+        "kind": "wall",
+        "position_xz": [
+          40,
+          8
+        ],
+        "radius_m": 1.05,
+        "height_m": 3.4,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_7",
+        "kind": "wall",
+        "position_xz": [
+          40,
+          -8
+        ],
+        "radius_m": 1.05,
+        "height_m": 3.4,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.rib_pillar_8",
+        "kind": "wall",
+        "position_xz": [
+          14,
+          26
+        ],
+        "radius_m": 1.05,
+        "height_m": 3.4,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot.chamber_1",
+        "kind": "encounter",
+        "position_xz": [
+          -18,
+          8
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.mire_toad",
+            "count": 2
+          },
+          {
+            "asset": "asset.mire_vine",
+            "count": 2
+          }
+        ],
+        "first_encounter": true
+      },
+      {
+        "id": "slot.chamber_2",
+        "kind": "encounter",
+        "position_xz": [
+          6,
+          32
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.mire_toad",
+            "count": 1
+          },
+          {
+            "asset": "asset.mire_vine",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "slot.chamber_3",
+        "kind": "encounter",
+        "position_xz": [
+          8,
+          -34
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.mire_toad",
+            "count": 2
+          },
+          {
+            "asset": "asset.mire_vine",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "slot.chamber_4",
+        "kind": "encounter",
+        "position_xz": [
+          36,
+          8
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.mire_toad",
+            "count": 1
+          },
+          {
+            "asset": "asset.mire_vine",
+            "count": 2
+          },
+          {
+            "asset": "asset.mire_priest",
+            "count": 1
+          }
+        ]
       }
     ],
     "routes": [
@@ -791,24 +1077,12 @@
             0
           ],
           [
-            -29,
-            0
-          ],
-          [
             -27,
             0
           ],
           [
-            -24,
+            -16,
             0
-          ],
-          [
-            -18,
-            0
-          ],
-          [
-            -18,
-            -2
           ]
         ]
       },
@@ -817,23 +1091,11 @@
         "kind": "return",
         "points_xz": [
           [
-            -18,
-            -2
-          ],
-          [
-            -18,
-            0
-          ],
-          [
-            -24,
+            -16,
             0
           ],
           [
             -27,
-            0
-          ],
-          [
-            -29,
             0
           ],
           [
@@ -847,28 +1109,60 @@
         "kind": "loop_main",
         "points_xz": [
           [
-            -14,
+            -27,
             0
           ],
           [
-            -6,
+            -24,
             0
           ],
           [
-            -1,
+            -16,
             0
           ],
           [
-            4,
-            -2
+            -10,
+            0
           ],
           [
-            9,
-            -3
+            -10,
+            -10
           ],
           [
-            12,
-            -4
+            -10,
+            -18
+          ],
+          [
+            -10,
+            -26
+          ],
+          [
+            2,
+            -34
+          ],
+          [
+            22,
+            -34
+          ],
+          [
+            22,
+            -26
+          ],
+          [
+            22,
+            -18
+          ],
+          [
+            22,
+            -10
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
           ]
         ]
       },
@@ -877,32 +1171,52 @@
         "kind": "loop_side",
         "points_xz": [
           [
-            -14,
+            -16,
             0
           ],
           [
-            -14,
-            5
+            -10,
+            0
           ],
           [
-            -14,
-            20
+            -10,
+            10
           ],
           [
-            -2,
-            24
+            -10,
+            18
           ],
           [
-            10,
-            24
+            -10,
+            26
           ],
           [
-            12,
-            12
+            2,
+            32
           ],
           [
-            12,
-            4
+            22,
+            32
+          ],
+          [
+            22,
+            26
+          ],
+          [
+            22,
+            18
+          ],
+          [
+            22,
+            10
+          ],
+          [
+            30,
+            0
+          ],
+          [
+            36,
+            0
           ]
         ]
       }

@@ -180,7 +180,7 @@
 | `waypoint.embermoon_city` | 余烬月城 | (-14,14) | 初始 | 月泉传送阵 |
 | `waypoint.embermoon_wilds` | 余烬边关 | (-52,5) | 首次到访（无等级） | 边关传送阵 |
 | `waypoint.bonecrypt` | 蚀骸墓窟 1 层 | 入口营地自动落入 | 到访 + Lv3 | 墓窟入口阵 |
-| `waypoint.drowned_mire` | 沉雾水陵 1 层 | 入口营地 | 到访 + Lv6 | 水陵入口阵 |
+| `waypoint.drowned_mire` | 蚀骨深渊 1 层（碎骨环谷） | 入口营地 | 到访 + Lv6 | 深渊入口阵 |
 | `waypoint.cinder_forge` | 熔脊深坑 1 层 | 入口营地 | 到访 + Lv10 | 深坑入口阵 |
 | `waypoint.frostcrow_keep` | 霜鸦冰堡 1 层 | 入口营地 | 到访 + Lv13 | 冰堡入口阵 |
 | `waypoint.abyssal_moonwell` | 深渊月井 1 层 | 入口营地 | 到访 + Lv16 | 月井入口阵 |

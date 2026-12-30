@@ -126,6 +126,12 @@ func _check_route_and_travel_rules() -> void:
 	var legion: Dictionary = map_data.plan_route("map.embermoon_city", "map.bonecrypt_4", 4)
 	_check(bool(legion.get("ok", false)) and (legion.get("hops", []) as Array).size() == 4,
 		"city -> Watch Legion should cross all four floors: %s" % legion)
+	var chasm: Dictionary = map_data.plan_route("map.embermoon_city", "map.drowned_mire_4", 9)
+	_check(bool(chasm.get("ok", false)) and (chasm.get("hops", []) as Array).size() == 4,
+		"city -> Bone Chasm should cross all four floors: %s" % chasm)
+	var chasm_gate: Dictionary = map_data.plan_route("map.embermoon_city", "map.drowned_mire_4", 5)
+	_check(not bool(chasm_gate.get("ok", true)) and String(chasm_gate.get("reason", "")) == "level_too_low",
+		"city -> Bone Chasm should be level gated below 6: %s" % chasm_gate)
 	var route: Dictionary = map_data.plan_route("map.embermoon_wilds", "map.bonecrypt_2", 4)
 	_check(bool(route.get("ok", false)) and (route.get("hops", []) as Array).size() == 2,
 		"wilds -> bonecrypt_2 should be two hops at level 4: %s" % route)

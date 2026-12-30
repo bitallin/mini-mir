@@ -189,14 +189,25 @@ def draw_symbol(canvas, symbol, px, py):
         canvas.disc(px, py, 4.2, LANDMARK)
 
 
-def render_minimap_png(layout, bounds_m, *, crypt=False):
+def render_minimap_png(layout, bounds_m, *, crypt=False, chasm=False):
     minimap = layout["minimap"]
     width, height = minimap["width_px"], minimap["height_px"]
     scale = minimap["meters_per_px"]
-    canvas = Canvas(width, height, (11, 15, 25) if crypt else BACKGROUND)
-    paving = (80, 92, 120) if crypt else WALKABLE
-    safe = (60, 136, 143) if crypt else SAFE_ZONE
-    road_fill, road_edge = ((122, 127, 145), (182, 150, 96)) if crypt else (ROAD, ROAD_EDGE)
+    if chasm:
+        canvas = Canvas(width, height, (10, 14, 22))
+        paving, corridor, safe = (78, 92, 116), (112, 130, 158), (52, 128, 132)
+        road_fill, road_edge, road_center = (118, 128, 152), (190, 162, 98), (214, 196, 156)
+        blocked, terrace = (52, 60, 80), (96, 108, 130)
+    elif crypt:
+        canvas = Canvas(width, height, (11, 15, 25))
+        paving, corridor, safe = (80, 92, 120), WALKABLE_CORRIDOR, (60, 136, 143)
+        road_fill, road_edge, road_center = (122, 127, 145), (182, 150, 96), (214, 190, 142)
+        blocked, terrace = BLOCKED, TERRACE
+    else:
+        canvas = Canvas(width, height, BACKGROUND)
+        paving, corridor, safe = WALKABLE, WALKABLE_CORRIDOR, SAFE_ZONE
+        road_fill, road_edge, road_center = ROAD, ROAD_EDGE, (214, 190, 142)
+        blocked, terrace = BLOCKED, TERRACE
 
     def to_px(points):
         return [[minimap["origin_px"][0] + point[0] / scale, minimap["origin_px"][1] + point[1] / scale]
@@ -205,9 +216,9 @@ def render_minimap_png(layout, bounds_m, *, crypt=False):
     # Walkable outline is the base silhouette: camp yard, corridors and arena.
     for area in layout["walkable_areas"]:
         if "polygon_xz" in area:
-            canvas.fill_polygon(to_px(area["polygon_xz"]), WALKABLE_CORRIDOR if area["kind"] == "corridor" else paving)
+            canvas.fill_polygon(to_px(area["polygon_xz"]), corridor if area["kind"] == "corridor" else paving)
         else:
-            canvas.stroke(to_px(area["points_xz"]), area["width_m"] / scale, WALKABLE_CORRIDOR)
+            canvas.stroke(to_px(area["points_xz"]), area["width_m"] / scale, corridor)
     canvas.fill_polygon(to_px(layout["safe_zone"]["polygon_xz"]), safe)
 
     # Blockers and occluder clusters form the terrain and landmark silhouette.
@@ -215,7 +226,7 @@ def render_minimap_png(layout, bounds_m, *, crypt=False):
         px, py = world_to_px(layout, occluder["position_xz"])
         radius = occluder["radius_m"] / scale
         if occluder["kind"] == "terrace":
-            canvas.disc(px, py, radius, TERRACE)
+            canvas.disc(px, py, radius, terrace)
         elif occluder["kind"] == "tree_cluster":
             count = occluder.get("count", 1)
             for index in range(count):
@@ -226,22 +237,22 @@ def render_minimap_png(layout, bounds_m, *, crypt=False):
         elif occluder["kind"] == "rock_cluster":
             canvas.disc(px, py, max(2.5, radius * 0.5), BLOCKED)
         elif occluder["kind"] in ("crystal_cluster", "ice_cluster", "lava_rock", "ruin_cluster", "bone_cluster"):
-            canvas.disc(px, py, max(2.5, radius * 0.5), TERRACE)
+            canvas.disc(px, py, max(2.5, radius * 0.5), terrace)
         elif occluder["kind"] in ("tree_cluster", "moor_tree", "reed_cluster"):
             canvas.disc(px, py, max(2.5, radius * 0.5), TREE)
     for blocker in layout["blockers"]:
         if blocker["kind"] == "circle":
             px, py = world_to_px(layout, blocker["center_xz"])
             if blocker["id"] in ("block.rock_terrace", "block.root_crown_altar"):
-                canvas.disc(px, py, blocker["radius_m"] / scale, BLOCKED if blocker["id"] != "block.rock_terrace" else TERRACE)
+                canvas.disc(px, py, blocker["radius_m"] / scale, blocked if blocker["id"] != "block.rock_terrace" else terrace)
             else:
-                canvas.disc(px, py, max(2.0, blocker["radius_m"] / scale), BLOCKED)
+                canvas.disc(px, py, max(2.0, blocker["radius_m"] / scale), blocked)
         else:
             cx, cz = blocker["center_xz"]
             sx, sz = blocker["size_xz"]
             corners = [[cx - sx * 0.5, cz - sz * 0.5], [cx + sx * 0.5, cz - sz * 0.5],
                        [cx + sx * 0.5, cz + sz * 0.5], [cx - sx * 0.5, cz + sz * 0.5]]
-            color = WALL if blocker["id"].startswith("block.orchard_wall_") else BLOCKED
+            color = WALL if blocker["id"].startswith("block.orchard_wall_") else blocked
             canvas.fill_polygon(to_px(corners), color)
     # Boss arena frame and orchard clearing accent.
     arena = layout.get("boss_arena")
@@ -261,7 +272,7 @@ def render_minimap_png(layout, bounds_m, *, crypt=False):
         points = to_px(road["points_xz"])
         canvas.stroke(points, road["width_m"] / scale, road_edge)
         canvas.stroke(points, max(1.5, road["width_m"] / scale - 2.0), road_fill)
-        canvas.stroke(points, 1.2, (214, 190, 142))
+        canvas.stroke(points, 1.2, road_center)
 
     for landmark in layout["landmarks"]:
         px, py = world_to_px(layout, landmark["position_xz"])
@@ -298,7 +309,9 @@ def main():
     if args.map_id == "map.embermoon_city":
         output = (Path(__file__).resolve().parents[2] / "production/art/evernight/minimap.png").read_bytes()
     else:
-        output = render_minimap_png(record["layout"], [96, 72], crypt=args.map_id.startswith("map.bonecrypt_"))
+        output = render_minimap_png(record["layout"], [96, 72],
+                                   crypt=args.map_id.startswith("map.bonecrypt_"),
+                                   chasm=args.map_id.startswith("map.drowned_mire_"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(output)
     if args.map_id == "map.embermoon_city":

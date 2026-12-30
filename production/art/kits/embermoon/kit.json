@@ -667,6 +667,165 @@
         }
       }
     },
+    "chasm": {
+      "inlay": {
+        "mode": 0,
+        "center": [
+          0.0,
+          0.0
+        ],
+        "color": "9aa58f",
+        "opacity": 0.0,
+        "emit": 0.0
+      },
+      "surfaces": {
+        "ground": {
+          "earth": {
+            "tex": "dry_ground_01",
+            "tile": 8.5,
+            "tint": "35425a",
+            "brightness": 7.0,
+            "saturation": 0.42,
+            "contrast": 1.0,
+            "normal": 0.9,
+            "projection": 0,
+            "macro": 0.12
+          },
+          "road": {
+            "tex": "medieval_blocks_05",
+            "tile": 4.4,
+            "tint": "7d8eae",
+            "brightness": 4.0,
+            "saturation": 0.3,
+            "contrast": 1.0,
+            "normal": 0.85,
+            "projection": 0,
+            "macro": 0.12
+          },
+          "paving": {
+            "tex": "cobblestone_floor_02",
+            "tile": 4.6,
+            "tint": "7687a8",
+            "brightness": 6.6,
+            "saturation": 0.25,
+            "contrast": 1.0,
+            "normal": 0.85,
+            "projection": 0,
+            "macro": 0.12
+          }
+        },
+        "paving": {
+          "tex": "cobblestone_floor_02",
+          "tile": 4.4,
+          "tint": "566886",
+          "brightness": 8.8,
+          "saturation": 0.22,
+          "contrast": 1.02,
+          "normal": 0.8,
+          "projection": 0,
+          "macro": 0.12
+        },
+        "road": {
+          "tex": "medieval_blocks_05",
+          "tile": 4.4,
+          "tint": "66789a",
+          "brightness": 5.6,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.82,
+          "projection": 0,
+          "macro": 0.12
+        },
+        "stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "6c7d99",
+          "brightness": 5.86,
+          "saturation": 0.3,
+          "contrast": 1.02,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "stone_light": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "9eb2cc",
+          "brightness": 5.86,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "dark_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "3d4b67",
+          "brightness": 5.8,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "deep_stone": {
+          "tex": "castle_wall_slates",
+          "tile": 2.6,
+          "tint": "2a3549",
+          "brightness": 5.6,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "rock": {
+          "tex": "dark_rock",
+          "tile": 3.4,
+          "tint": "3e4b65",
+          "brightness": 200.0,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "wood": {
+          "tex": "dark_wooden_planks",
+          "tile": 1.8,
+          "tint": "3a3038",
+          "brightness": 18.15,
+          "saturation": 0.45,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "roof": {
+          "tex": "clay_roof_tiles_03",
+          "tile": 2.2,
+          "tint": "3a4a5e",
+          "brightness": 9.83,
+          "saturation": 0.3,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        },
+        "bark": {
+          "tex": "tree_bark_03",
+          "tile": 1.4,
+          "tint": "35303a",
+          "brightness": 5.51,
+          "saturation": 0.35,
+          "contrast": 1.0,
+          "normal": 0.6,
+          "projection": 1,
+          "macro": 0.12
+        }
+      }
+    },
     "mire": {
       "inlay": {
         "mode": 0,

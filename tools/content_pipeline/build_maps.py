@@ -1879,7 +1879,8 @@ LANDMARK_KIND_LABELS = {
     "lava_vent": "熔岩裂口", "market": "集市", "mausoleum": "陵寝", "moongate": "月门",
     "obelisk": "方尖碑", "orchard": "果园", "portal_court": "传送庭", "shipwreck": "沉船",
     "shrine": "神龛", "signpost": "路牌", "terrace": "露台", "tree_giant": "巨树",
-    "watchtower": "哨塔",
+    "watchtower": "哨塔", "giant_ribs": "巨骸龙骨", "chasm": "深渊裂口",
+    "chasm_ruin": "断桥遗骸", "sanctum": "巨骸圣所",
 }
 
 

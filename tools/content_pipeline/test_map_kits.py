@@ -21,7 +21,7 @@ class MapKitTests(unittest.TestCase):
             manifest_path = Path(work) / "map_kits.json"
             manifest = sync_map_kits.sync_map_kits(REPO, target, manifest_path)
             kit = manifest["kits"]["embermoon"]
-            self.assertEqual(set(kit["themes"]), {"city", "wild", "crypt", "mire", "forge", "frost", "abyss"})
+            self.assertEqual(set(kit["themes"]), {"city", "wild", "crypt", "chasm", "mire", "forge", "frost", "abyss"})
             files = sorted(p.name for p in target.iterdir() if p.name.endswith(".jpg"))
             self.assertEqual(len(files), 30)
             imports = sorted(p.name for p in target.iterdir() if p.name.endswith(".jpg.import"))
@@ -55,7 +55,7 @@ class MapKitTests(unittest.TestCase):
     def test_continent_styles_reference_known_kit_themes(self):
         data = cc.build_all()
         kit = json.loads((REPO / "production/art/kits/embermoon/kit.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(data["styles"]), 19)
+        self.assertEqual(len(data["styles"]), 20)
         for slug, style in data["styles"].items():
             self.assertEqual(style["kit"], {"id": "embermoon", "theme": style["biome"]}, slug)
             self.assertIn(style["kit"]["theme"], kit["themes"], slug)

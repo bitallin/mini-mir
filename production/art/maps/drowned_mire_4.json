@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "id": "scene.drowned_mire_4",
+  "display_name": "蚀骨深渊 · 巨骸圣所",
+  "map_source": "content/maps/drowned_mire_4.json",
+  "generator": "production/generators/continent_map.py",
+  "seed": 2124,
+  "origin": "map_center_xz",
+  "units": "m",
+  "biome": "chasm",
+  "palette": {
+    "earth": "2d3a4e",
+    "verge": "18202e",
+    "road": "647694",
+    "paving": "505f7a",
+    "stone": "687a96",
+    "stone_light": "9aaec8",
+    "rock": "3e4b65",
+    "rock_light": "586780",
+    "deep_stone": "2a3549",
+    "dark_stone": "3d4b67",
+    "wood": "3a2d2a",
+    "root": "262026",
+    "pine": "303c48",
+    "pine_tip": "48586a",
+    "orchard_leaf": "46566a",
+    "moss": "4f6a68",
+    "cloth": "2c4a5a",
+    "cloth_dark": "182a36",
+    "brass": "c99a56",
+    "flame": "ffd894",
+    "ember": "ff9a45",
+    "warn_ground": "9d6b57",
+    "soil": "252c3c",
+    "rune": "4bc9ba",
+    "mist": "1c5c66",
+    "water": "070d16",
+    "lava": "1d5560",
+    "ice": "9fc7c8",
+    "ice_light": "d7f0ee",
+    "snow": "c6d9d6",
+    "crystal": "5cc6b2",
+    "crystal_dark": "2b6f6c",
+    "star": "b4f0e2",
+    "bone": "c4b696",
+    "bone_light": "d9ccae",
+    "bone_dark": "7f755f",
+    "mushroom": "6f9282",
+    "reed": "6a7d6d",
+    "roof": "3a4658",
+    "bark": "2f2a2e"
+  },
+  "lighting": {
+    "background": "070c15",
+    "ambient_color": "b4c9dc",
+    "ambient_energy": 0.56,
+    "sun_color": "d6e7f4",
+    "sun_energy": 0.8,
+    "fill_color": "6fa9a4",
+    "fill_energy": 0.28
+  },
+  "kit": {
+    "id": "embermoon",
+    "theme": "chasm"
+  },
+  "ground": {
+    "grid_m": 1.0,
+    "road_falloff_m": 1.2,
+    "paving_tile_m": 1.8
+  },
+  "trees": {
+    "trunk_radius_m": 0.18,
+    "base_height_m": 3.6,
+    "sides": 9
+  },
+  "rocks": {
+    "sides": 8
+  }
+}

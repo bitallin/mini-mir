@@ -7,7 +7,7 @@ Scenarios (all default):
              ownership, auto-hunt quest, trade/equip swap and reconnect;
              then a graceful server restart, account/character resume and
              PostgreSQL persistence assertions.
-* portals    every compiled continent portal (42 edges) transfers
+* portals    every compiled continent portal (44 edges) transfers
              through committed checkpoints and verifies destination map/spawn.
 * smoke      the shipped Godot client registers a fresh account through
              RealmEntry, walks the city with touch controls, uses all four
@@ -55,6 +55,7 @@ MAP_IDS = [
     "map.drowned_mire_1",
     "map.drowned_mire_2",
     "map.drowned_mire_3",
+    "map.drowned_mire_4",
     "map.cinder_forge_1",
     "map.cinder_forge_2",
     "map.cinder_forge_3",
@@ -69,7 +70,7 @@ MAP_IDS = [
 ]
 DUNGEON_BOSS_MAPS = {
     "map.bonecrypt_4",
-    "map.drowned_mire_3",
+    "map.drowned_mire_4",
     "map.cinder_forge_3",
     "map.frostcrow_keep_3",
     "map.abyssal_moonwell_4",
@@ -488,10 +489,10 @@ async def scenario_portals(args, server: ServerProcess, database_url: str, outpu
     base_url = f"http://127.0.0.1:{server.port}"
     receipt, _ = await run_probe(args, base_url, database_url, "portals", probe_dir / "portals.json", 220)
     portals = receipt.get("portals", [])
-    require(receipt.get("count") == 42 and len(portals) == 42,
-            f"expected 42 continent portals, got {receipt.get('count')}/{len(portals)}")
+    require(receipt.get("count") == 44 and len(portals) == 44,
+            f"expected 44 continent portals, got {receipt.get('count')}/{len(portals)}")
     ids = [entry.get("portal") for entry in portals]
-    require(len(set(ids)) == 42, "portal ids are not unique")
+    require(len(set(ids)) == 44, "portal ids are not unique")
     for entry in portals:
         require(entry.get("notice") == entry.get("to"), f"portal notice mismatch: {entry}")
         arrival = entry.get("arrival", [])
@@ -712,9 +713,10 @@ async def scenario_tour(args, server: ServerProcess, container: str, database_ur
         ("bonecrypt_3", "map.bonecrypt_3", "scene.bonecrypt_3", 0, 25, "", 0, None),
         ("bonecrypt_4_boss", "map.bonecrypt_4", "scene.bonecrypt_4", 26.75, 3.93,
          "monster.bishop_morgen", 2, {"shape": "ring", "radius_m": 3.8}),
-        ("drowned_mire_1", "map.drowned_mire_1", "scene.drowned_mire_1", -11.62, 3.93, "", 0, None),
-        ("drowned_mire_2", "map.drowned_mire_2", "scene.drowned_mire_2", -12.5, 4.12, "", 0, None),
-        ("drowned_mire_3_boss", "map.drowned_mire_3", "scene.drowned_mire_3", 26.75, 3.93,
+        ("drowned_mire_1", "map.drowned_mire_1", "scene.drowned_mire_1", -30, 0, "", 0, None),
+        ("drowned_mire_2", "map.drowned_mire_2", "scene.drowned_mire_2", -30, 0, "", 0, None),
+        ("drowned_mire_3", "map.drowned_mire_3", "scene.drowned_mire_3", -30, 0, "", 0, None),
+        ("drowned_mire_4_boss", "map.drowned_mire_4", "scene.drowned_mire_4", 30, 0,
          "monster.mire_matriarch", 1, {"shape": "cone", "radius_m": 3.6}),
         ("cinder_forge_1", "map.cinder_forge_1", "scene.cinder_forge_1", -11.62, 3.93, "", 0, None),
         ("cinder_forge_2", "map.cinder_forge_2", "scene.cinder_forge_2", -11.62, 3.93, "", 0, None),

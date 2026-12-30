@@ -2,10 +2,10 @@
   "schema_version": 1,
   "id": "portal.drowned_mire_1_next",
   "map": "map.drowned_mire_1",
-  "display_name": "沉雾水陵 · 二层",
+  "display_name": "蚀骨深渊 · 断桥深壑",
   "position_xz": [
-    33,
-    -22
+    66,
+    0
   ],
   "radius_m": 1.8,
   "target_map": "map.drowned_mire_2",

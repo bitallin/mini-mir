@@ -110,21 +110,21 @@ CREATURE_ASSETS = [
     ("mire_toad", "泥沼巨蟾", "toad", 1.25, 1.3, 311, "normal", "mire",
      ["MireToadHide", "MireToadGlow"], ("leather", "crystal"),
      {"crown": False},
-     "沉雾水陵：湿地巨蟾，喉囊与背疣散发沼光"),
+     "蚀骨深渊：湿地巨蟾，喉囊与背疣散发沼光"),
     ("mire_vine", "沼蔓妖", "humanoid", 1.7, 0.95, 312, "normal", "mire",
      ["MireVineBody", "MireVineBloom"], ("wood", "leather"),
      {"armor": "bone", "head": "hood", "shoulders": "none", "weapon": "sickle",
       "robe": True, "ribs": True, "chest_gem": False},
-     "沉雾水陵：藤蔓缠骨的水泽妖物，持镰状气根"),
+     "蚀骨深渊：藤蔓缠骨的水泽妖物，持镰状气根"),
     ("mire_priest", "沼泽祭司", "humanoid", 2.0, 0.95, 313, "elite", "mire",
      ["MirePriestRobe", "MirePriestTrim"], ("cloth", "crystal"),
      {"armor": "plate", "head": "hood", "shoulders": "round", "weapon": "scepter",
       "robe": True, "cape": True, "halo": True},
-     "沉雾水陵精英：兜帽长袍、苔金权杖与幽绿光环"),
+     "蚀骨深渊精英：兜帽长袍、苔金权杖与幽绿光环"),
     ("mire_matriarch", "沼泽母后", "toad", 2.35, 1.7, 314, "dungeon_boss", "mire",
      ["MireMatriarchHide", "MireMatriarchCrown"], ("leather", "metal"),
      {"crown": True},
-     "沉雾水陵首领：冠冕巨蟾，腹囊鼓胀、冠刺燃着沼光"),
+     "蚀骨深渊首领：冠冕巨蟾，腹囊鼓胀、冠刺燃着沼光"),
     ("bog_colossus", "泥沼巨像", "golem", 3.3, 1.6, 315, "field_boss", "mire",
      ["BogColossusMoss", "BogColossusStone"], ("stone", "leather"),
      {"molten": False, "crown": False, "horns": False},
@@ -1149,10 +1149,10 @@ DUNGEONS = {
         "names": ["守夜军陵 · 守陵回廊", "守夜军陵 · 亡者军营", "守夜军陵 · 骸骨校场", "守夜军陵 · 主教寝陵"],
         "start_level": 3,
     },
-    "mire": {
-        "slugs": ["drowned_mire_1", "drowned_mire_2", "drowned_mire_3"],
-        "names": ["沉雾水陵 · 一层", "沉雾水陵 · 二层", "沉雾水陵 · 母后祭潭"],
-        "variants": ["A", "C", "F"], "start_level": 6, "final_side": -1,
+    "chasm": {
+        "slugs": [f"drowned_mire_{i}" for i in range(1, 5)],
+        "names": ["蚀骨深渊 · 碎骨环谷", "蚀骨深渊 · 断桥深壑", "蚀骨深渊 · 悬骸环桥", "蚀骨深渊 · 巨骸圣所"],
+        "start_level": 6,
     },
     "forge": {
         "slugs": ["cinder_forge_1", "cinder_forge_2", "cinder_forge_3"],
@@ -1174,6 +1174,7 @@ DUNGEONS = {
 
 
 WATCH_EXITS = [(56, -36), (52, 32), (60, 0)]
+CHASM_EXITS = [(66, 0), (55, -34), (36, 0)]
 
 
 def watch_layout(floor, bounds):
@@ -1277,13 +1278,207 @@ def watch_layout(floor, bounds):
     return layout
 
 
+def chasm_rect(rid, x0, z0, x1, z1, kind="clearing"):
+    """Even-metre rectangle shared by navigation and the Bone Chasm floor mesh."""
+    assert all(isinstance(v, int) and v % 2 == 0 for v in (x0, z0, x1, z1)), (rid, x0, z0, x1, z1)
+    assert x0 < x1 and z0 < z1, rid
+    return {"id": "walk." + rid, "kind": kind,
+            "polygon_xz": [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]}
+
+
+def chasm_layout(floor, bounds):
+    """Bone Chasm floors: rock plateaus split by glowing rifts and linked by stone bridges.
+
+    Every walkable primitive is an even-metre rectangle. Adjoining plateaus and
+    bridge decks overlap by one 2 m cell so the character radius never meets a
+    seam, while everything outside the union is open chasm.
+    """
+    layout = layout_shell(*bounds, "dungeon")
+    dungeon_landing(layout)
+    layout["walkable_areas"] = []
+    layout["blockers"] = []
+    layout["landmarks"] = [landmark("gate", "蚀骨渊门", "gate", (-27, 0), (-24, 0), 2, 3.4,
+                                    ["gate_frame"], "gate", "asset.waygate_arch")]
+    layout["occluders"] = [occluder("gate_arch", "gate", (-27, 0), 2.2, 3.5, ["gate_frame"], "fade_candidate")]
+
+    def area(rid, x0, z0, x1, z1, kind="clearing"):
+        layout["walkable_areas"].append(chasm_rect(rid, x0, z0, x1, z1, kind))
+
+    def landmark_at(key, name, kind, pos, approach, radius, height, tags, symbol, blocker=None):
+        layout["landmarks"].append(landmark(key, name, kind, pos, approach, radius, height, tags, symbol))
+        if blocker is not None:
+            layout["blockers"].append(blocker)
+            reach = blocker.get("radius_m", max(blocker.get("size_xz", (0, 0))) * 0.5)
+            layout["occluders"].append(occluder(key, "wall", pos, reach + 0.4, height, tags))
+
+    def pillar(key, pos, radius=0.95, height=3.4):
+        layout["blockers"].append(circle_blocker(key, pos, radius, height, "structure"))
+        layout["occluders"].append(occluder(key, "wall", pos, radius + 0.1, height, ["structure"]))
+
+    area("landing", -40, -8, -26, 8, "camp")
+    if floor == 1:
+        # Three rift pits carved into one broad plateau, with a short bridge from
+        # the landing ledge and a long bridge out to the east exit shelf.
+        area("bridge_west", -28, -4, -16, 4, "corridor")
+        area("north", -18, -30, 54, -22)
+        area("upper_west", -18, -24, -2, -4)
+        area("upper_east", 18, -24, 54, -4)
+        area("middle", -18, -6, 54, 6)
+        area("lower_west", -18, 4, -12, 24)
+        area("lower_mid", 6, 4, 26, 24)
+        area("lower_east", 44, 4, 54, 24)
+        area("south", -18, 22, 54, 30)
+        area("bridge_east", 52, -4, 64, 4, "corridor")
+        area("exit", 62, -8, 70, 8)
+        junction = (10, 0)
+        main = [(-27, 0), (-24, 0), (-18, 0), (-6, 0), junction, (30, 0), (50, 0), (58, 0), (66, 0)]
+        side = [junction, (10, 14), (10, 26), (30, 26), (49, 26), (49, 14), (49, 4),
+                (50, 0), (58, 0), (66, 0)]
+        landmark_at("altar", "碎骨祭坛", "altar", (16, 14), (16, 8), 2.0, 3.2,
+                    ["structure", "tall_cover"], "altar",
+                    circle_blocker("chasm_altar", (16, 14), 2.0, 3.2, "structure"))
+        layout["landmarks"].append(landmark("ribs", "巨骸龙骨", "giant_ribs", (8, -14), (8, -3), 3.0, 6.0,
+                                            ["structure", "tall_cover"], "skull"))
+        layout["landmarks"].append(landmark("chasm_west", "无底裂口", "chasm", (-3, 14), (-3, 3), 2.5, 4.0,
+                                            ["structure", "tall_cover"], "crystal"))
+        layout["landmarks"].append(landmark("chasm_east", "碎骨深坑", "chasm", (35, 14), (35, -3), 2.5, 4.0,
+                                            ["structure", "tall_cover"], "diamond"))
+        for i, pos in enumerate([(-10, 4.6), (-10, -4.6), (22, 4.6), (22, -4.6), (40, 4.6), (40, -4.6),
+                                 (-4, -26), (42, -26), (-2, 26), (20, 28.2)]):
+            pillar(f"rib_pillar_{i}", pos)
+        layout["slots"] = [
+            slot("chamber_1", "encounter", (36, -14), 2.0, [("mire_toad", 2), ("mire_vine", 2)], first=True),
+            slot("chamber_2", "encounter", (12, 18), 2.0, [("mire_toad", 1), ("mire_vine", 3)]),
+            slot("chamber_3", "encounter", (-10, 26), 2.0, [("mire_toad", 2), ("mire_vine", 2)]),
+            slot("chamber_4", "encounter", (26, -26), 2.0, [("mire_toad", 1), ("mire_vine", 2), ("mire_priest", 1)]),
+        ]
+    elif floor == 2:
+        # Long parallel rifts crossed by four stone bridges, with rift inlets
+        # biting into the middle and south terraces.
+        area("bridge_enter", -28, -4, -16, 4, "corridor")
+        area("mid_left", -18, -14, 14, 10)
+        area("mid_center", 12, -4, 26, 10)
+        area("mid_right", 24, -14, 54, 10)
+        area("bridge_1", -12, -28, -4, -12, "corridor")
+        area("bridge_2", 28, -28, 38, -12, "corridor")
+        area("north", -18, -40, 38, -26)
+        area("alcove", -10, -48, 2, -38)
+        area("bridge_exit", 36, -38, 52, -30, "corridor")
+        area("exit", 50, -42, 60, -26)
+        area("bridge_3", 2, 8, 10, 24, "corridor")
+        area("south_left", -6, 22, 22, 38)
+        area("south_mid", 20, 22, 34, 30)
+        area("south_right", 32, 22, 54, 38)
+        area("bridge_4", 38, 8, 46, 24, "corridor")
+        junction = (-8, 0)
+        main = [(-27, 0), (-24, 0), (-16, 0), junction, (8, 0), (34, 0), (34, -6),
+                (34, -20), (34, -34), (44, -34), (55, -34)]
+        side = [junction, (6, 4), (6, 10), (6, 16), (6, 26), (16, 26), (30, 26), (42, 26),
+                (42, 16), (42, 4), (34, 0), (34, -20), (34, -34), (44, -34), (55, -34)]
+        landmark_at("shrine_north", "北望古碑", "shrine", (-4, -43), (-4, -37), 1.6, 3.2,
+                    ["structure", "tall_cover"], "spire",
+                    circle_blocker("north_stele", (-4, -43), 1.6, 3.2, "structure"))
+        layout["landmarks"].append(landmark("chasm_ruin", "断桥遗骸", "chasm_ruin", (19, -9), (19, 0), 3.0, 5.0,
+                                            ["structure", "tall_cover"], "skull"))
+        layout["landmarks"].append(landmark("chasm_south", "南裂深谷", "chasm", (27, 34), (27, 26), 3.0, 5.0,
+                                            ["structure", "tall_cover"], "diamond"))
+        for i, pos in enumerate([(-14, -6), (-14, 6), (10, -8), (28, 6), (46, 6), (46, -8),
+                                 (6, -33), (26, -30), (16, 35), (36, 32), (55, -28)]):
+            pillar(f"rib_pillar_{i}", pos)
+        layout["slots"] = [
+            slot("chamber_1", "encounter", (2, 0), 2.0, [("mire_toad", 2), ("mire_vine", 2)], first=True),
+            slot("chamber_2", "encounter", (12, 30), 2.0, [("mire_toad", 1), ("mire_vine", 3)]),
+            slot("chamber_3", "encounter", (-8, -34), 2.0, [("mire_toad", 2), ("mire_vine", 2)]),
+            slot("chamber_4", "encounter", (48, 30), 2.0, [("mire_toad", 1), ("mire_vine", 2), ("mire_priest", 1)]),
+        ]
+    elif floor == 3:
+        # Four cliff terraces linked by corner bridges around a deep central
+        # rift, with a shrine island reached by two short bridges.
+        area("west", -28, -14, -6, 14)
+        area("north", -14, -42, 26, -22)
+        area("east", 18, -14, 44, 14)
+        area("south", -14, 22, 26, 40)
+        area("bridge_nw", -14, -24, -6, -12, "corridor")
+        area("bridge_ne", 18, -24, 26, -12, "corridor")
+        area("bridge_se", 18, 12, 26, 24, "corridor")
+        area("bridge_sw", -14, 12, -6, 24, "corridor")
+        area("island", 0, -6, 12, 6)
+        area("bridge_island_w", -8, -4, 2, 4, "corridor")
+        area("bridge_island_e", 10, -4, 20, 4, "corridor")
+        junction = (-16, 0)
+        main = [(-27, 0), (-24, 0), junction, (-10, 0), (-10, -10), (-10, -18), (-10, -26),
+                (2, -34), (22, -34), (22, -26), (22, -18), (22, -10), (30, 0), (36, 0)]
+        side = [junction, (-10, 0), (-10, 10), (-10, 18), (-10, 26), (2, 32), (22, 32),
+                (22, 26), (22, 18), (22, 10), (30, 0), (36, 0)]
+        landmark_at("altar", "悬骸祭坛", "altar", (6, 0), (2, 0), 1.8, 3.4,
+                    ["structure", "tall_cover"], "altar",
+                    circle_blocker("chasm_altar", (6, 0), 1.8, 3.4, "structure"))
+        landmark_at("shrine_north", "北望石灯", "shrine", (-4, -34), (2, -34), 1.4, 3.0,
+                    ["structure", "tall_cover"], "spire",
+                    circle_blocker("north_lamp", (-4, -34), 1.4, 3.0, "structure"))
+        layout["landmarks"].append(landmark("chasm_south", "深渊巨口", "chasm", (6, 14), (6, 24), 3.0, 5.0,
+                                            ["structure", "tall_cover"], "skull"))
+        layout["landmarks"].append(landmark("chasm_north", "北裂深谷", "chasm", (6, -14), (6, -24), 3.0, 5.0,
+                                            ["structure", "tall_cover"], "diamond"))
+        for i, pos in enumerate([(-24, 10), (-24, -10), (-12, 6), (14, -26), (0, -26),
+                                 (28, 8), (40, 8), (40, -8), (14, 26)]):
+            pillar(f"rib_pillar_{i}", pos)
+        layout["slots"] = [
+            slot("chamber_1", "encounter", (-18, 8), 2.0, [("mire_toad", 2), ("mire_vine", 2)], first=True),
+            slot("chamber_2", "encounter", (6, 32), 2.0, [("mire_toad", 1), ("mire_vine", 3)]),
+            slot("chamber_3", "encounter", (8, -34), 2.0, [("mire_toad", 2), ("mire_vine", 2)]),
+            slot("chamber_4", "encounter", (36, 8), 2.0, [("mire_toad", 1), ("mire_vine", 2), ("mire_priest", 1)]),
+        ]
+    else:
+        # The great bone sanctum: an antecourt linked by three bridges across
+        # the moat rift to the arena terrace and the rib-cage altar beyond it.
+        area("bridge_enter", -28, -4, -16, 4, "corridor")
+        area("court", -18, -20, 8, 20)
+        area("bridge_main", 6, -6, 18, 6, "corridor")
+        area("bridge_north", 6, -20, 18, -10, "corridor")
+        area("bridge_south", 6, 10, 18, 20, "corridor")
+        area("sanctum", 16, -24, 56, 24)
+        junction = (0, 0)
+        main = [(-27, 0), (-24, 0), (-16, 0), junction, (12, 0), (18, 0), (30, 0)]
+        side = [junction, (0, -15), (12, -15), (18, -15), (24, -14), (30, -13), (30, -12), (30, 0)]
+        layout["landmarks"].append(landmark("sanctum", "巨骸圣所", "sanctum", (30, -20), (30, -14.5),
+                                            8.0, 8.0, ["structure", "tall_cover"], "altar"))
+        layout["blockers"].append(box_blocker("bone_sanctum", (30, -20), (16, 6), 8.0, "structure"))
+        layout["occluders"].append(occluder("sanctum", "wall", (30, -20), 8.4, 8.0, ["structure", "tall_cover"]))
+        landmark_at("shrine_court", "圣所前庭碑", "shrine", (-8, -12), (-8, -6), 1.5, 3.2,
+                    ["structure", "tall_cover"], "spire",
+                    circle_blocker("court_stele", (-8, -12), 1.5, 3.2, "structure"))
+        for i, pos in enumerate([(-12, 8), (-12, -8), (4, 12), (42, -20), (18, -21),
+                                 (22, 18), (42, 18), (50, -6)]):
+            pillar(f"rib_pillar_{i}", pos, 1.0, 3.6)
+        layout["anchors"].extend([anchor("arena_entry_west", "arena_entry", (18, 0)),
+                                  anchor("arena_entry_north", "arena_entry", (30, -12))])
+        layout["boss_arena"] = {"id": "arena.bone_sanctum", "center_xz": [30, 0], "size_m": [24, 24],
+                                "entry_anchor_ids": ["anchor.arena_entry_west", "anchor.arena_entry_north"]}
+        layout["slots"] = [
+            slot("chamber_1", "encounter", (-8, 11), 2.0,
+                 [("mire_toad", 2), ("mire_vine", 2)], first=True),
+            slot("chamber_2", "encounter", (48, 10), 2.0,
+                 [("mire_toad", 1), ("mire_vine", 1), ("mire_priest", 1)]),
+            slot("boss", "boss", (30, 0), 4.0, [("mire_matriarch", 1)]),
+        ]
+    layout["anchors"].append(anchor("junction", "junction", junction))
+    layout["roads"].extend([road("main", "main", 6.5, main), road("side", "side", 5.5, side)])
+    layout["routes"] = [route("exit", "exit", [(-34, 0), (-27, 0), junction]),
+                        route("return", "return", [junction, (-27, 0), (-36, 2)]),
+                        route("loop_main", "loop_main", main),
+                        route("loop_side", "loop_side", side)]
+    return layout
+
+
 def dungeon_map_records():
     maps = {}
     for theme, info in DUNGEONS.items():
         for index, slug in enumerate(info["slugs"]):
-            if theme == "crypt":
+            if theme in ("crypt", "chasm"):
                 mid, name, bounds, spawn, _, _ = MAP_INFO[slug]
-                maps[slug] = map_record(mid, name, bounds, spawn, slug, watch_layout(index + 1, bounds))
+                layout_fn = watch_layout if theme == "crypt" else chasm_layout
+                maps[slug] = map_record(mid, name, bounds, spawn, slug, layout_fn(index + 1, bounds))
                 continue
             variant = info["variants"][index]
             if variant == "A":
@@ -1492,6 +1687,18 @@ STYLE_PALETTES = {
         "bone": "d9d2ae", "bone_light": "f0e8c8", "bone_dark": "96917a",
         "mushroom": "a6c760", "reed": "7d9852", "roof": "333c27", "bark": "332a1d",
     },
+    "chasm": {
+        "earth": "2d3a4e", "verge": "18202e", "road": "647694", "paving": "505f7a",
+        "stone": "687a96", "stone_light": "9aaec8", "rock": "3e4b65", "rock_light": "586780",
+        "deep_stone": "2a3549", "dark_stone": "3d4b67", "wood": "3a2d2a", "root": "262026",
+        "pine": "303c48", "pine_tip": "48586a", "orchard_leaf": "46566a", "moss": "4f6a68",
+        "cloth": "2c4a5a", "cloth_dark": "182a36", "brass": "c99a56", "flame": "ffd894",
+        "ember": "ff9a45", "warn_ground": "9d6b57", "soil": "252c3c", "rune": "4bc9ba",
+        "mist": "1c5c66", "water": "070d16", "lava": "1d5560", "ice": "9fc7c8", "ice_light": "d7f0ee",
+        "snow": "c6d9d6", "crystal": "5cc6b2", "crystal_dark": "2b6f6c", "star": "b4f0e2",
+        "bone": "c4b696", "bone_light": "d9ccae", "bone_dark": "7f755f",
+        "mushroom": "6f9282", "reed": "6a7d6d", "roof": "3a4658", "bark": "2f2a2e",
+    },
     "forge": {
         "earth": "3a2c28", "verge": "251b18", "road": "5b4a44", "paving": "53423c",
         "stone": "5e534c", "stone_light": "8b7b70", "rock": "2c2725", "rock_light": "4c403b",
@@ -1559,6 +1766,8 @@ STYLE_LIGHTING = {
               "sun_color": "cfe1e8", "sun_energy": 0.58, "fill_color": "8fae9c", "fill_energy": 0.22},
     "mire": {"background": "0d1714", "ambient_color": "b0d8c2", "ambient_energy": 0.46,
              "sun_color": "d4e6b6", "sun_energy": 0.58, "fill_color": "86afa0", "fill_energy": 0.24},
+    "chasm": {"background": "070c15", "ambient_color": "b4c9dc", "ambient_energy": 0.56,
+              "sun_color": "d6e7f4", "sun_energy": 0.8, "fill_color": "6fa9a4", "fill_energy": 0.28},
     "forge": {"background": "170f0d", "ambient_color": "dbb3a1", "ambient_energy": 0.42,
               "sun_color": "ffc493", "sun_energy": 0.62, "fill_color": "a56e60", "fill_energy": 0.22},
     "frost": {"background": "101a26", "ambient_color": "c8e3f7", "ambient_energy": 0.48,
@@ -1582,9 +1791,8 @@ MAP_INFO = {
     "embermoon_wilds": (WILDS_ID, "余烬边关 · 灰烬野外", (144, 104), (-57, 0), "wild", 2102),
     **{slug: (f"map.{slug}", DUNGEONS["crypt"]["names"][i], (144, 112), (-34, 0), "crypt", 2111 + i)
        for i, slug in enumerate(DUNGEONS["crypt"]["slugs"])},
-    "drowned_mire_1": ("map.drowned_mire_1", "沉雾水陵 · 一层", (80, 64), (-34, 0), "mire", 2121),
-    "drowned_mire_2": ("map.drowned_mire_2", "沉雾水陵 · 二层", (80, 64), (-34, 0), "mire", 2122),
-    "drowned_mire_3": ("map.drowned_mire_3", "沉雾水陵 · 母后祭潭", (80, 64), (-34, 0), "mire", 2123),
+    **{slug: (f"map.{slug}", DUNGEONS["chasm"]["names"][i], (144, 112), (-34, 0), "chasm", 2121 + i)
+       for i, slug in enumerate(DUNGEONS["chasm"]["slugs"])},
     "cinder_forge_1": ("map.cinder_forge_1", "熔脊深坑 · 一层", (80, 64), (-34, 0), "forge", 2131),
     "cinder_forge_2": ("map.cinder_forge_2", "熔脊深坑 · 二层", (80, 64), (-34, 0), "forge", 2132),
     "cinder_forge_3": ("map.cinder_forge_3", "熔脊深坑 · 暴君熔炉", (80, 64), (-34, 0), "forge", 2133),
@@ -1599,7 +1807,7 @@ MAP_INFO = {
 
 SLUG_THEME = {
     **dict.fromkeys(DUNGEONS["crypt"]["slugs"], "crypt"),
-    "drowned_mire_1": "mire", "drowned_mire_2": "mire", "drowned_mire_3": "mire",
+    **dict.fromkeys(DUNGEONS["chasm"]["slugs"], "chasm"),
     "cinder_forge_1": "forge", "cinder_forge_2": "forge", "cinder_forge_3": "forge",
     "frostcrow_keep_1": "frost", "frostcrow_keep_2": "frost", "frostcrow_keep_3": "frost",
     "abyssal_moonwell_1": "abyss", "abyssal_moonwell_2": "abyss",
@@ -1609,7 +1817,7 @@ SLUG_THEME = {
 FIRST_DROP = {
     "embermoon_city": "item.lost_moonspine",
     "embermoon_wilds": "item.cryptbone_blade",
-    "crypt": "item.cryptbone_blade", "mire": "item.bogfang_cleaver",
+    "crypt": "item.cryptbone_blade", "mire": "item.bogfang_cleaver", "chasm": "item.bogfang_cleaver",
     "forge": "item.cinderpick_maul", "frost": "item.frostfeather_saber",
     "abyss": "item.voidfang_glaive",
 }
@@ -1697,7 +1905,7 @@ def combat_and_growth(maps, rewards):
             profile["safe"] = True
         else:
             profile["skills"] = ["skill.flame_wheel"]
-        if slug in DUNGEONS["crypt"]["slugs"]:
+        if slug in DUNGEONS["crypt"]["slugs"] or slug in DUNGEONS["chasm"]["slugs"]:
             profile["random_spawn"] = True
         combat[slug] = profile
         monster_rewards = {}
@@ -1734,7 +1942,7 @@ def all_portals():
     for pid, name, pos, target, spawn, level in [
         ("city_to_wild", "灰烬野外 · 月烬边关", sanctuary.path(-150)[3], wilds, (-54, 0), 1),
         ("city_to_bonecrypt", "守夜军陵 · 入口", entrances["bonecrypt"], "map.bonecrypt_1", (-32, 1), 3),
-        ("city_to_mire", "沉雾水陵 · 入口", entrances["mire"], "map.drowned_mire_1", (-32, 1), 6),
+        ("city_to_mire", "蚀骨深渊 · 入口", entrances["mire"], "map.drowned_mire_1", (-32, 1), 6),
         ("city_to_forge", "熔脊深坑 · 入口", entrances["forge"], "map.cinder_forge_1", (-32, 1), 10),
         ("city_to_frost", "霜鸦冰堡 · 入口", entrances["frost"], "map.frostcrow_keep_1", (-32, 1), 13),
         ("city_to_abyss", "深渊月井 · 入口", entrances["abyss"], "map.abyssal_moonwell_1", (-32, 1), 16),
@@ -1743,7 +1951,7 @@ def all_portals():
     for pid, name, pos, target, spawn, level in [
         ("wild_to_city", "返回余烬月城", (-63, -3), city, sanctuary.RETURN, 1),
         ("wild_to_bonecrypt", "守夜军陵 · 入口", (-29, -7), "map.bonecrypt_1", (-32, 1), 3),
-        ("wild_to_mire", "沉雾水陵 · 入口", (-28, 13), "map.drowned_mire_1", (-32, 1), 6),
+        ("wild_to_mire", "蚀骨深渊 · 入口", (-28, 13), "map.drowned_mire_1", (-32, 1), 6),
         ("wild_to_forge", "熔脊深坑 · 入口", (3, 16), "map.cinder_forge_1", (-32, 1), 10),
         ("wild_to_frost", "霜鸦冰堡 · 入口", (12, -30), "map.frostcrow_keep_1", (-32, 1), 13),
         ("wild_to_abyss", "深渊月井 · 入口", (46, 10), "map.abyssal_moonwell_1", (-32, 1), 16),
@@ -1760,14 +1968,22 @@ def all_portals():
             if index < total - 1:
                 if theme == "crypt":
                     pos = WATCH_EXITS[index]
+                elif theme == "chasm":
+                    pos = CHASM_EXITS[index]
                 else:
                     variant = info["variants"][index]
                     pos = {"A": (33, -22), "B": (33, 22), "C": (32, 20)}[variant]
                 next_slug = slugs[index + 1]
                 next_id = f"{slug}_next"
+                if theme == "crypt":
+                    next_level = info["start_level"] + 1
+                elif theme == "chasm":
+                    next_level = info["start_level"] + 1 + index
+                else:
+                    next_level = info["start_level"] + index + 1
                 portals[next_id] = portal_record(
                     next_id, map_id, info["names"][index + 1], pos,
-                    f"map.{next_slug}", (-32, 1), info["start_level"] + (1 if theme == "crypt" else index + 1), 1.8)
+                    f"map.{next_slug}", (-32, 1), next_level, 1.8)
     return portals
 
 
@@ -1815,12 +2031,12 @@ def all_npcs_and_quests():
          420, "墓窟里的骨甲声整夜没停。去把领头的那个带回来。",
          "蚀网蛛还在结网，蚀骸队长也还站着。",
          "骨甲散架的声音真好听。墓窟暂时安静了。"),
-        ("embermoon_03_mire_matron", "沉雾水陵的低语",
-         "沉雾水陵的沼祭司以雾瘴唤醒古蟾。深入水陵，击杀沼泽祭司与泥沼巨蟾。",
+        ("embermoon_03_mire_matron", "蚀骨深渊的低语",
+         "蚀骨深渊的沼祭司以瘴雾唤醒古蟾。深入裂谷，击杀沼泽祭司与泥沼巨蟾。",
          [("monster.mire_toad", 4, "击杀泥沼巨蟾"), ("monster.mire_priest", 1, "击杀沼泽祭司")],
-         1100, "南边的雾越来越浓，水陵里的东西醒过来了。",
+         1100, "裂谷里的雾又浓起来了，蚀骨深渊的东西醒了。",
          "巨蟾还在跳，沼泽祭司还在念咒。",
-         "雾里终于透出月光。水陵的祭歌停了。"),
+         "雾里终于透出微光。蚀骨深渊的祭歌停了。"),
         ("embermoon_04_forge_tyrant", "熔脊深坑的炉火",
          "熔炉监工驱使魔像重启深坑熔炉。进入熔脊深坑，击毁铁铸魔像并击杀监工。",
          [("monster.iron_golem", 4, "击毁铁铸魔像"), ("monster.forge_overseer", 1, "击杀熔炉监工")],
