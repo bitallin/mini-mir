@@ -183,7 +183,7 @@
 | `waypoint.drowned_mire` | 蚀骨深渊 1 层（碎骨环谷） | 入口营地 | 到访 + Lv6 | 深渊入口阵 |
 | `waypoint.cinder_forge` | 熔脊深坑 1 层 | 入口营地 | 到访 + Lv10 | 深坑入口阵 |
 | `waypoint.frostcrow_keep` | 霜鸦冰堡 1 层 | 入口营地 | 到访 + Lv13 | 冰堡入口阵 |
-| `waypoint.abyssal_moonwell` | 深渊月井 1 层 | 入口营地 | 到访 + Lv16 | 月井入口阵 |
+| `waypoint.abyssal_moonwell` | 月蚀圣陵 1 层（星盘前庭） | 入口营地 | 到访 + Lv16 | 圣陵入口阵 |
 | `waypoint.frostfall_outpost` | 凛风哨站 | (-10,4) | Lv5 自动结契（无需到访） | 凛风界阵，跨大陆目标 |
 
 ### 7.2 旅行模式与限制

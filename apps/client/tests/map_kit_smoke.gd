@@ -4,7 +4,7 @@ extends SceneTree
 const MANIFEST := "res://generated/map_kits.json"
 const MAPS := "res://generated/maps.json"
 const KIT_ID := "embermoon"
-const THEMES := ["city", "wild", "crypt", "chasm", "mire", "forge", "frost", "abyss"]
+const THEMES := ["city", "wild", "crypt", "chasm", "mire", "forge", "frost", "eclipse"]
 const GROUND_LAYERS := ["earth", "road", "paving"]
 const SURFACES := ["paving", "road", "stone", "stone_light", "dark_stone", "deep_stone", "rock", "wood", "roof", "bark"]
 const CONTINENT_MAPS := 20

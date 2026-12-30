@@ -15,6 +15,7 @@ func TestDangerDungeonTravelAndSpawn(t *testing.T) {
 	}{
 		{"watch legion", "map.bonecrypt_", 4, 4},
 		{"bone chasm", "map.drowned_mire_", 4, 9},
+		{"eclipse mausoleum", "map.abyssal_moonwell_", 4, 19},
 	} {
 		t.Run(dungeon.name, func(t *testing.T) {
 			configs := travelLoadConfigs(t, travelAllMaps()...)

@@ -19,5 +19,6 @@
   },
   "skills": [
     "skill.flame_wheel"
-  ]
+  ],
+  "random_spawn": true
 }

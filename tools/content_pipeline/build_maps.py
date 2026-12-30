@@ -1881,6 +1881,9 @@ LANDMARK_KIND_LABELS = {
     "shrine": "神龛", "signpost": "路牌", "terrace": "露台", "tree_giant": "巨树",
     "watchtower": "哨塔", "giant_ribs": "巨骸龙骨", "chasm": "深渊裂口",
     "chasm_ruin": "断桥遗骸", "sanctum": "巨骸圣所",
+    "moon_dial": "星盘", "moon_altar": "月台", "star_chapel": "圣龛",
+    "star_dial": "星轨", "armillary": "天球仪", "moon_phases": "月相轮盘",
+    "eclipse_throne": "王座",
 }
 
 

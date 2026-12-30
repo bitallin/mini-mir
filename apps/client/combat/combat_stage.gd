@@ -394,6 +394,9 @@ func _kit_ground_material(def: Dictionary) -> ShaderMaterial:
 	elif style.get("biome") == "chasm":
 		material.set_shader_parameter("lantern_gain", 2.0)
 		material.set_shader_parameter("lantern_color", Vector3(1.0, 0.72, 0.38))
+	elif style.get("biome") == "eclipse":
+		material.set_shader_parameter("lantern_gain", 2.1)
+		material.set_shader_parameter("lantern_color", Vector3(1.0, 0.74, 0.40))
 	for layer_name: String in resolved:
 		var layer: Dictionary = def[layer_name]
 		var sets: Array = resolved[layer_name]
@@ -429,7 +432,7 @@ func _kit_material(key: String) -> Material:
 			"Road":
 				def = surfaces.get("road", {})
 			"Brass":
-				if style.get("biome") in ["crypt", "chasm"]:
+				if style.get("biome") in ["crypt", "chasm", "eclipse"]:
 					# The brass follows the same joints as the underlying flagstones.
 					def = surfaces.ground.paving.duplicate()
 					def.merge({"tint": palette.brass, "brightness": 4.3, "saturation": 0.06,
@@ -892,7 +895,7 @@ func _build_audio_and_hud() -> void:
 	_layer.add_child(hud)
 	var map_label := String(map_record.get("display_name", "灰烬古道")).split("·")
 	var radar_name := map_label[0].strip_edges()
-	if style.get("biome") in ["crypt", "chasm"] and map_label.size() > 1:
+	if style.get("biome") in ["crypt", "chasm", "eclipse"] and map_label.size() > 1:
 		radar_name = map_label[1].strip_edges()
 	hud.configure(layout, radar_name, _load_minimap(), camera)
 	hud.configure_growth(growth_def)

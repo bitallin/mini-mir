@@ -2,10 +2,10 @@
   "schema_version": 1,
   "id": "portal.abyssal_moonwell_1_next",
   "map": "map.abyssal_moonwell_1",
-  "display_name": "深渊月井 · 二层",
+  "display_name": "月蚀圣陵 · 双环月廊",
   "position_xz": [
-    33,
-    -22
+    66,
+    0
   ],
   "radius_m": 1.8,
   "target_map": "map.abyssal_moonwell_2",

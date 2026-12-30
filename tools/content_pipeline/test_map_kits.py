@@ -21,7 +21,7 @@ class MapKitTests(unittest.TestCase):
             manifest_path = Path(work) / "map_kits.json"
             manifest = sync_map_kits.sync_map_kits(REPO, target, manifest_path)
             kit = manifest["kits"]["embermoon"]
-            self.assertEqual(set(kit["themes"]), {"city", "wild", "crypt", "chasm", "mire", "forge", "frost", "abyss"})
+            self.assertEqual(set(kit["themes"]), {"city", "wild", "crypt", "chasm", "mire", "forge", "frost", "eclipse"})
             files = sorted(p.name for p in target.iterdir() if p.name.endswith(".jpg"))
             self.assertEqual(len(files), 30)
             imports = sorted(p.name for p in target.iterdir() if p.name.endswith(".jpg.import"))

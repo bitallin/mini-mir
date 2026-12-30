@@ -726,10 +726,10 @@ async def scenario_tour(args, server: ServerProcess, container: str, database_ur
         ("frostcrow_keep_2", "map.frostcrow_keep_2", "scene.frostcrow_keep_2", -11.62, 3.93, "", 0, None),
         ("frostcrow_keep_3_boss", "map.frostcrow_keep_3", "scene.frostcrow_keep_3", 26.75, 3.93,
          "monster.frost_duchess", 1, {"shape": "cone", "radius_m": 3.7}),
-        ("abyssal_moonwell_1", "map.abyssal_moonwell_1", "scene.abyssal_moonwell_1", -11.62, 3.93, "", 0, None),
-        ("abyssal_moonwell_2", "map.abyssal_moonwell_2", "scene.abyssal_moonwell_2", -11.62, 3.93, "", 0, None),
-        ("abyssal_moonwell_3", "map.abyssal_moonwell_3", "scene.abyssal_moonwell_3", -12.5, 4.12, "", 0, None),
-        ("abyssal_moonwell_4_boss", "map.abyssal_moonwell_4", "scene.abyssal_moonwell_4", 26.75, 3.93,
+        ("abyssal_moonwell_1", "map.abyssal_moonwell_1", "scene.abyssal_moonwell_1", 10.0, 12.0, "", 0, None),
+        ("abyssal_moonwell_2", "map.abyssal_moonwell_2", "scene.abyssal_moonwell_2", 8.0, -12.0, "", 0, None),
+        ("abyssal_moonwell_3", "map.abyssal_moonwell_3", "scene.abyssal_moonwell_3", 12.0, 8.0, "", 0, None),
+        ("abyssal_moonwell_4_boss", "map.abyssal_moonwell_4", "scene.abyssal_moonwell_4", 14.0, 10.0,
          "monster.abyss_moonlord", 2, {"shape": "ring", "radius_m": 5.2}),
     ]
     for name, map_id, style_id, x, z, boss, minimum, expected in floor_fixtures:

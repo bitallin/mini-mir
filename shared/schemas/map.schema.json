@@ -332,7 +332,14 @@
             "giant_ribs",
             "chasm",
             "chasm_ruin",
-            "sanctum"
+            "sanctum",
+            "moon_dial",
+            "moon_altar",
+            "star_chapel",
+            "star_dial",
+            "armillary",
+            "moon_phases",
+            "eclipse_throne"
           ]
         },
         "position_xz": {

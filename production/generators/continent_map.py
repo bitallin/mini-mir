@@ -160,6 +160,9 @@ def build_scene(layout, style):
     if style["biome"] == "chasm":
         import bone_chasm
         return bone_chasm.build(builder, layout, style, rng)
+    if style["biome"] == "eclipse":
+        import eclipse_mausoleum
+        return eclipse_mausoleum.build(builder, layout, style, rng)
     builder.ground_colors = None
     base.add_ground(builder, layout, style)
     base.add_camp_paving(builder, layout, style)

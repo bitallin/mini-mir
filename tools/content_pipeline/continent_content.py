@@ -171,16 +171,16 @@ CREATURE_ASSETS = [
      ["StarAcolyteRobe", "StarAcolyteMask"], ("cloth", "crystal"),
      {"armor": "plate", "head": "hood", "shoulders": "none", "weapon": "staff",
       "robe": True, "chest_gem": True},
-     "深渊月井：披星纹兜帽袍、持晶杖的信徒"),
+     "月蚀圣陵：披星纹兜帽袍、持晶杖的信徒"),
     ("void_crawler", "虚空爬行者", "arachnid", 1.4, 1.2, 342, "normal", "abyss",
      ["VoidCrawlerShell", "VoidCrawlerGlow"], ("stone", "crystal"),
      {"spikes": True},
-     "深渊月井：背甲尖刺与紫晶复眼的虚空巨蛛"),
+     "月蚀圣陵：背甲尖刺与紫晶复眼的虚空巨蛛"),
     ("moon_priest", "月井祭司", "humanoid", 2.15, 1.0, 343, "elite", "abyss",
      ["MoonPriestBone", "MoonPriestRobe"], ("stone", "cloth"),
      {"armor": "bone", "head": "skull", "helm": "crown", "shoulders": "spikes",
       "weapon": "scepter", "robe": True, "ribs": True, "halo": True},
-     "深渊月井精英：骨冠骷髅祭司、骨杖与紫色光轮"),
+     "月蚀圣陵精英：骨冠骷髅祭司、骨杖与紫色光轮"),
     ("eclipse_walker", "蚀月行者", "wraith", 2.4, 1.2, 345, "field_boss", "abyss",
      ["EclipseWalkerShroud", "EclipseWalkerVoid"], ("cloth", "crystal"),
      {"thorns": True, "crown": True, "halo": True},
@@ -217,7 +217,7 @@ CREATURE_ASSETS += [
      ["MoonlordPlate", "MoonlordVoid"], ("metal", "crystal"),
      {"armor": "plate", "head": "crowned", "shoulders": "horns", "weapon": "scythe",
       "robe": True, "cape": True, "halo": True},
-     "深渊月井首领：双角冰冠、星蚀重甲与月镰的深渊月主"),
+     "月蚀圣陵首领：双角冰冠、星蚀重甲与月镰的深渊月主"),
 ]
 
 
@@ -1143,6 +1143,220 @@ def dungeon_variant_f(theme, side=1, boss_slug=None):
     return layout
 
 
+ECLIPSE_CIRCLE_SIDES = 36
+
+
+def eclipse_circle(rid, cx, cz, radius, kind="clearing"):
+    """Circular platform rasterised as a convex polygon shared by navigation and rendering."""
+    polygon = [[round(cx + radius * math.cos(math.tau * i / ECLIPSE_CIRCLE_SIDES), 3),
+                round(cz + radius * math.sin(math.tau * i / ECLIPSE_CIRCLE_SIDES), 3)]
+               for i in range(ECLIPSE_CIRCLE_SIDES)]
+    return {"id": "walk." + rid, "kind": kind, "polygon_xz": polygon}
+
+
+def eclipse_walk(rid, points, width):
+    return {"id": "walk." + rid, "kind": "corridor",
+            "points_xz": [list(point) for point in points], "width_m": width}
+
+
+def eclipse_layout(floor, bounds):
+    """Eclipse Mausoleum floors: lunar platforms linked by arcaded pavilions and star bridges.
+
+    Circular platforms and bridge strips are the only walkable primitives. The
+    floor renderer draws exactly these polygons and capsules, while every other
+    cell is open void; monsters therefore only ever spawn on reachable paving.
+    """
+    layout = layout_shell(*bounds, "dungeon")
+    dungeon_landing(layout)
+    layout["walkable_areas"] = []
+    layout["blockers"] = []
+    layout["occluders"] = [occluder("gate_arch", "gate", (-27, 0), 2.2, 3.5, ["gate_frame"], "fade_candidate")]
+    layout["landmarks"] = [landmark("gate", "月蚀圣门", "gate", (-27, 0), (-24, 0), 2.0, 3.4,
+                                    ["gate_frame"], "gate", "asset.waygate_arch")]
+
+    def walk(rid, points, width):
+        layout["walkable_areas"].append(eclipse_walk(rid, points, width))
+
+    def circle(rid, cx, cz, radius, kind="clearing"):
+        layout["walkable_areas"].append(eclipse_circle(rid, cx, cz, radius, kind))
+
+    def keep(key, cx, cz, radius, height, kind="wall"):
+        layout["blockers"].append(circle_blocker(key, (cx, cz), radius, height, "structure"))
+        layout["occluders"].append(occluder(key, kind, (cx, cz), radius + 0.35, height,
+                                            ["structure", "tall_cover"]))
+
+    def sight(key, name, kind, pos, approach, radius, height, symbol="altar"):
+        layout["landmarks"].append(landmark(key, name, kind, pos, approach, radius, height,
+                                            ["structure", "tall_cover"], symbol))
+
+    circle("entry_landing", -34, 0, 9.5, "camp")
+    exit_route = return_route = None
+
+    if floor == 1:
+        # Star-dial forecourt: landing -> processional avenue -> grand star dial,
+        # then a bridge to the northern moon altar flanked by two crescent chapels.
+        walk("avenue", [(-25, 0), (-12, 4)], 8.5)
+        circle("grand_court", 12, 6, 25.5)
+        walk("terrace_bridge", [(12, -16), (12, -25)], 9.0)
+        circle("moon_terrace", 12, -32, 11.5)
+        walk("chapel_w_bridge", [(3, -29), (-6, -28)], 5.0)
+        circle("west_chapel", -9, -28, 7.0)
+        walk("chapel_e_bridge", [(21, -29), (30, -28)], 5.0)
+        circle("east_chapel", 33, -28, 7.0)
+        walk("exit_bridge", [(33, 4), (61, 0)], 7.0)
+        circle("exit_pad", 63, 0, 7.5)
+        for index, (px, pz) in enumerate([(19.778, 17.778), (4.222, 17.778),
+                                          (4.222, 2.222), (19.778, 2.222)]):
+            keep(f"dial_column_{index}", px, pz, 0.95, 4.2)
+        keep("moon_altar", 12, -32, 6.2, 6.4)
+        keep("west_shrine", -9, -28, 2.2, 4.2)
+        keep("east_shrine", 33, -28, 2.2, 4.2)
+        sight("star_dial", "蚀月星盘", "moon_dial", (12, 10), (12, 20), 9.4, 0.4, "altar")
+        sight("moon_altar", "辉月祭台", "moon_altar", (12, -32), (12, -24), 6.2, 6.4)
+        sight("west_shrine", "朔月圣龛", "star_chapel", (-9, -28), (-9, -23), 2.2, 4.2, "crystal")
+        sight("east_shrine", "望月圣龛", "star_chapel", (33, -28), (33, -23), 2.2, 4.2, "crystal")
+        layout["slots"] = [
+            slot("chamber_1", "encounter", (12, 21), 2.0, [("star_acolyte", 2), ("void_crawler", 2)], first=True),
+            slot("chamber_2", "encounter", (27, 12), 2.0, [("star_acolyte", 1), ("void_crawler", 3)]),
+            slot("chamber_3", "encounter", (-5, -27), 2.0, [("star_acolyte", 2), ("void_crawler", 1), ("moon_priest", 1)]),
+            slot("chamber_4", "encounter", (35, -25), 2.0, [("star_acolyte", 1), ("void_crawler", 2), ("moon_priest", 1)]),
+        ]
+        junction = (12, 6)
+        main = [(-27, 0), (-24, 0), (-12, 4), junction, (12, -20), (12, -25)]
+        side = [junction, (28, 16), (32, 4), (46, 2), (61, 0)]
+    elif floor == 2:
+        # Twin ring cloisters joined like a figure eight, a lower-left arm to a
+        # star chapel, and an eastern arcade leading to the next floor.
+        walk("entry_arcade", [(-25, 0), (-14, 0), (-8, -12)], 8.0)
+        circle("ring_a", 2, -20, 19.0)
+        walk("link_ab", [(12, -7), (23, 2)], 7.5)
+        circle("ring_b", 32, 14, 17.5)
+        walk("terrace_arm", [(-22, 0), (-22, 10), (-24, 20)], 5.5)
+        circle("terrace", -24, 26, 7.5)
+        walk("exit_arcade", [(44, 8), (52, 4), (60, 0)], 7.0)
+        circle("exit_pad", 63, 0, 7.5)
+        keep("ring_a_altar", 2, -20, 5.0, 5.6)
+        keep("ring_b_dial", 32, 14, 5.6, 4.4)
+        keep("terrace_shrine", -24, 26, 2.0, 3.8)
+        for index, angle in enumerate((15, 200, 250, 300)):
+            rad = math.radians(angle)
+            keep(f"ring_a_column_{index}", round(2 + 12.5 * math.cos(rad), 3),
+                 round(-20 + 12.5 * math.sin(rad), 3), 0.95, 4.2)
+        for index, angle in enumerate((10, 90, 150, 280)):
+            rad = math.radians(angle)
+            keep(f"ring_b_column_{index}", round(32 + 12.5 * math.cos(rad), 3),
+                 round(14 + 12.5 * math.sin(rad), 3), 0.95, 4.2)
+        sight("ring_a_altar", "双环新月祭台", "moon_altar", (2, -20), (2, -11.4), 5.0, 5.6)
+        sight("ring_b_dial", "双环月晷", "moon_altar", (32, 14), (32, 23.8), 5.6, 4.4)
+        sight("terrace_shrine", "返照祭龛", "star_chapel", (-24, 26), (-24, 21.2), 2.0, 3.8, "crystal")
+        layout["slots"] = [
+            slot("chamber_1", "encounter", (-8, -14), 2.0, [("star_acolyte", 2), ("void_crawler", 2)], first=True),
+            slot("chamber_2", "encounter", (21, 5), 2.0, [("star_acolyte", 1), ("void_crawler", 3)]),
+            slot("chamber_3", "encounter", (40, 24), 2.0, [("star_acolyte", 2), ("void_crawler", 1), ("moon_priest", 1)]),
+            slot("chamber_4", "encounter", (-24, 31), 2.0, [("star_acolyte", 1), ("void_crawler", 2), ("moon_priest", 1)]),
+        ]
+        junction = (2, -11)
+        main = [(-27, 0), (-24, 0), (-14, 0), (-8, -12), junction, (12, -7), (23, 2), (32, 5)]
+        side = [junction, (12, -7), (23, 2), (22, 10), (26, 23), (40, 22), (44, 8),
+                (52, 4), (60, 0), (63, 0)]
+        exit_route = [(-34, 0), (-27, 0), (-24, 0), (-14, 0), (-8, -12), junction]
+        return_route = [junction, (-8, -12), (-14, 0), (-24, 0), (-27, 0), (-36, 2)]
+        layout["roads"].append(road("arm", "side", 4.0, [(-8, -12), (-14, 0), (-22, 0),
+                                                         (-22, 10), (-24, 20)]))
+    elif floor == 3:
+        # Five-luminary star web: a central ring joined by straight spokes and
+        # sweeping outer arcs to four satellite chapels around dark voids.
+        walk("entry_arm", [(-25, 0), (4, 0)], 7.5)
+        circle("hub", 16, 0, 13.0)
+        walk("spoke_nw", [(8, -8), (-3, -28)], 5.8)
+        circle("nw_chapel", -9, -33, 9.0)
+        walk("spoke_ne", [(23, -7), (38, -23)], 5.8)
+        circle("ne_chapel", 44, -30, 9.5)
+        walk("spoke_se", [(25, 7), (42, 20)], 5.8)
+        circle("se_chapel", 48, 26, 9.5)
+        walk("spoke_sw", [(10, 9), (-3, 25)], 5.8)
+        circle("sw_chapel", -9, 31, 9.0)
+        walk("arc_north", [(-4, -40), (8, -40), (20, -41), (32, -39), (40, -36)], 5.2)
+        walk("arc_east", [(52, -28), (58, -20), (60, -8), (58, 6), (54, 16), (52, 19)], 5.2)
+        walk("arc_south", [(47, 35), (34, 38), (20, 39), (7, 39), (-3, 37)], 5.2)
+        walk("arc_west", [(-17, 28), (-19, 18), (-19, 4), (-19, -8), (-16, -20), (-13, -29)], 5.2)
+        circle("exit_pad", 63, 0, 7.5)
+        keep("hub_altar", 16, 0, 4.6, 6.0)
+        keep("nw_dais", -9, -33, 3.0, 4.4)
+        keep("ne_dais", 44, -30, 3.4, 5.8)
+        keep("se_dais", 48, 26, 3.2, 4.8)
+        keep("sw_dais", -9, 31, 3.0, 4.8)
+        for index, (px, pz) in enumerate([(25.1, 0.0), (16.0, 9.1), (16.0, -9.1)]):
+            keep(f"hub_column_{index}", px, pz, 0.9, 4.2)
+        sight("hub_altar", "五曜中枢", "moon_altar", (16, 0), (16, 11.5), 4.6, 6.0)
+        sight("nw_dais", "星轨台", "star_dial", (-9, -33), (-9, -25.5), 3.0, 4.4, "crystal")
+        sight("ne_dais", "天球仪", "armillary", (44, -30), (44, -21.5), 3.4, 5.8)
+        sight("se_dais", "望月台", "moon_altar", (48, 26), (48, 33), 3.2, 4.8)
+        sight("sw_dais", "新月台", "moon_altar", (-9, 31), (-9, 24), 3.0, 4.8)
+        layout["slots"] = [
+            slot("chamber_1", "encounter", (8, 5), 2.0, [("star_acolyte", 2), ("void_crawler", 2)], first=True),
+            slot("chamber_2", "encounter", (-1, -34), 2.0, [("star_acolyte", 1), ("void_crawler", 3)]),
+            slot("chamber_3", "encounter", (50, -31), 2.0, [("star_acolyte", 2), ("void_crawler", 1), ("moon_priest", 1)]),
+            slot("chamber_4", "encounter", (52, 29), 2.0, [("star_acolyte", 1), ("void_crawler", 2), ("moon_priest", 1)]),
+            slot("chamber_5", "encounter", (-13, 34), 2.0, [("star_acolyte", 1), ("void_crawler", 2), ("moon_priest", 1)]),
+        ]
+        junction = (-12, 0)
+        main = [(-27, 0), (-24, 0), (-14, 0), junction, (-4, 0), (4, 0), (7, 0)]
+        side = [junction, (-19, 0), (-19, -8), (-16, -20), (-13, -29), (-14.5, -33.5),
+                (-11, -39), (-4, -40), (8, -40), (20, -41), (32, -39), (40, -36),
+                (46, -37), (52, -33), (54, -29), (55, -26), (58, -20),
+                (60, -8), (59, 0), (63, 0), (66, 0)]
+    else:
+        # Eclipse basilica: a circular nave with a moon-phase arena at its heart,
+        # four cardinal arms, a northern eclipse throne, and two satellite shrines.
+        walk("entry_arm", [(-25, 0), (-16, 0)], 8.5)
+        circle("nave", 14, 2, 32.0)
+        walk("throne_arm", [(14, -24), (14, -38)], 8.0)
+        circle("throne_apse", 14, -43, 10.5)
+        walk("south_arm", [(14, 26), (14, 40)], 8.0)
+        circle("south_chapel", 14, 45, 8.5)
+        walk("east_arm", [(40, 2), (56, 2)], 8.0)
+        circle("east_chapel", 63, 2, 7.5)
+        keep("throne_dais", 14, -43, 4.6, 8.6)
+        keep("south_shrine", 14, 45, 2.6, 4.6)
+        keep("east_shrine", 63, 2, 2.6, 4.6)
+        for index, angle in enumerate((22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5)):
+            rad = math.radians(angle)
+            keep(f"nave_column_{index}", round(14 + 27.5 * math.cos(rad), 3),
+                 round(2 + 27.5 * math.sin(rad), 3), 0.9, 4.4)
+        sight("moon_phases", "月相轮盘", "moon_phases", (14, 2), (14, 15.5), 12.0, 0.3, "altar")
+        sight("eclipse_throne", "日蚀王座", "eclipse_throne", (14, -43), (14, -36), 4.6, 8.6)
+        sight("south_shrine", "望月圣龛", "star_chapel", (14, 45), (14, 39.5), 2.6, 4.6, "crystal")
+        sight("east_shrine", "启明星龛", "star_chapel", (63, 2), (57.5, 2), 2.6, 4.6, "crystal")
+        layout["anchors"].extend([
+            anchor("junction", "junction", (-8, 0)),
+            anchor("arena_entry_west", "arena_entry", (2, 2)),
+            anchor("arena_entry_south", "arena_entry", (14, 14)),
+        ])
+        layout["boss_arena"] = {"id": "arena.eclipse_sanctum", "center_xz": [14, 2], "size_m": [24, 24],
+                                "entry_anchor_ids": ["anchor.arena_entry_west", "anchor.arena_entry_south"]}
+        layout["slots"] = [
+            slot("chamber_1", "encounter", (22, 26), 2.0, [("star_acolyte", 2), ("void_crawler", 2)], first=True),
+            slot("chamber_2", "encounter", (66, 5.5), 2.0, [("star_acolyte", 1), ("void_crawler", 2), ("moon_priest", 1)]),
+            slot("chamber_3", "encounter", (33, -16), 2.0, [("star_acolyte", 2), ("void_crawler", 1), ("moon_priest", 1)]),
+            slot("boss", "boss", (14, 2), 4.0, [("abyss_moonlord", 1)]),
+        ]
+        junction = (-8, 0)
+        main = [(-27, 0), (-24, 0), (-16, 0), junction, (2, 2)]
+        side = [junction, (-8, 12), (-6, 20), (0, 24), (8, 24), (14, 20), (14, 14)]
+
+    if floor != 4:
+        layout["anchors"].append(anchor("junction", "junction", junction))
+    layout["roads"].extend([road("main", "main", 6.0, main), road("side", "side", 5.0, side)])
+    layout["routes"] = [
+        route("exit", "exit", exit_route or [(-34, 0), (-27, 0), junction]),
+        route("return", "return", return_route or [junction, (-27, 0), (-36, 2)]),
+        route("loop_main", "loop_main", main),
+        route("loop_side", "loop_side", side),
+    ]
+    return layout
+
+
 DUNGEONS = {
     "crypt": {
         "slugs": [f"bonecrypt_{i}" for i in range(1, 5)],
@@ -1164,17 +1378,19 @@ DUNGEONS = {
         "names": ["霜鸦冰堡 · 一层", "霜鸦冰堡 · 二层", "霜鸦冰堡 · 公爵王座"],
         "variants": ["C", "B", "F"], "start_level": 13, "final_side": -1,
     },
-    "abyss": {
+    "eclipse": {
         "slugs": ["abyssal_moonwell_1", "abyssal_moonwell_2",
                   "abyssal_moonwell_3", "abyssal_moonwell_4"],
-        "names": ["深渊月井 · 一层", "深渊月井 · 二层", "深渊月井 · 三层", "深渊月井 · 月主祭坛"],
-        "variants": ["A", "B", "C", "F"], "start_level": 16, "final_side": 1,
+        "names": ["月蚀圣陵 · 星盘前庭", "月蚀圣陵 · 双环月廊",
+                  "月蚀圣陵 · 五曜星台", "月蚀圣陵 · 日蚀圣殿"],
+        "start_level": 16,
     },
 }
 
 
 WATCH_EXITS = [(56, -36), (52, 32), (60, 0)]
 CHASM_EXITS = [(66, 0), (55, -34), (36, 0)]
+ECLIPSE_EXITS = [(66, 0), (66, 0), (66, 0)]
 
 
 def watch_layout(floor, bounds):
@@ -1475,9 +1691,9 @@ def dungeon_map_records():
     maps = {}
     for theme, info in DUNGEONS.items():
         for index, slug in enumerate(info["slugs"]):
-            if theme in ("crypt", "chasm"):
+            if theme in ("crypt", "chasm", "eclipse"):
                 mid, name, bounds, spawn, _, _ = MAP_INFO[slug]
-                layout_fn = watch_layout if theme == "crypt" else chasm_layout
+                layout_fn = {"crypt": watch_layout, "chasm": chasm_layout, "eclipse": eclipse_layout}[theme]
                 maps[slug] = map_record(mid, name, bounds, spawn, slug, layout_fn(index + 1, bounds))
                 continue
             variant = info["variants"][index]
@@ -1723,17 +1939,17 @@ STYLE_PALETTES = {
         "bone": "dfe8ea", "bone_light": "f6fbfc", "bone_dark": "9ba9b0",
         "mushroom": "8bb6c8", "reed": "7c98a4", "roof": "2c3e57", "bark": "352d2a",
     },
-    "abyss": {
-        "earth": "2b2440", "verge": "1b162c", "road": "4e4663", "paving": "443d5a",
-        "stone": "5a5378", "stone_light": "8c84ae", "rock": "272238", "rock_light": "484066",
-        "deep_stone": "181326", "dark_stone": "201a30", "wood": "32283e", "root": "221b2c",
-        "pine": "2b2444", "pine_tip": "4c3f73", "orchard_leaf": "493c69", "moss": "4d4570",
-        "cloth": "392b58", "cloth_dark": "1e1632", "brass": "b99a5c", "flame": "e05cff",
-        "ember": "a246e0", "warn_ground": "8a5c9d", "soil": "211b33", "rune": "e05cff",
-        "water": "2a2a5a", "lava": "6d3c9a", "ice": "9b9be0", "ice_light": "d4d0ff",
-        "snow": "cfcaef", "crystal": "c48cff", "crystal_dark": "6d47a8", "star": "7bf0ff",
-        "bone": "d7cce8", "bone_light": "f1eaff", "bone_dark": "9286a8",
-        "mushroom": "a06ed8", "reed": "7f6cae", "roof": "2b2148", "bark": "2c2437",
+    "eclipse": {
+        "earth": "1b2334", "verge": "101724", "road": "566886", "paving": "4d5c76",
+        "stone": "73839e", "stone_light": "a9b8cf", "rock": "33405a", "rock_light": "51617e",
+        "deep_stone": "273247", "dark_stone": "34425c", "wood": "3a3038", "root": "241f2a",
+        "pine": "2c3a4c", "pine_tip": "465c74", "orchard_leaf": "40546a", "moss": "4d6270",
+        "cloth": "273c6e", "cloth_dark": "14213e", "brass": "e2b866", "flame": "ffd58c",
+        "ember": "ff9e48", "warn_ground": "9d7062", "soil": "1c2536", "rune": "5fd4de",
+        "water": "0b1a2b", "lava": "1d4658", "ice": "a7c8dd", "ice_light": "dcf0fa",
+        "snow": "cedde8", "crystal": "5fd4de", "crystal_dark": "2d6f7f", "star": "d4fbff",
+        "bone": "d5d9df", "bone_light": "f1f4f8", "bone_dark": "8f97a5",
+        "mushroom": "7aa6b4", "reed": "6c8994", "roof": "263650", "bark": "2b2a35",
     },
     "wild": {
         "earth": "414a44", "verge": "2c3631", "road": "6f6a5e", "paving": "5c5950",
@@ -1772,8 +1988,8 @@ STYLE_LIGHTING = {
               "sun_color": "ffc493", "sun_energy": 0.62, "fill_color": "a56e60", "fill_energy": 0.22},
     "frost": {"background": "101a26", "ambient_color": "c8e3f7", "ambient_energy": 0.48,
               "sun_color": "e6f4ff", "sun_energy": 0.66, "fill_color": "a3b9db", "fill_energy": 0.26},
-    "abyss": {"background": "0d0a1a", "ambient_color": "c5afdf", "ambient_energy": 0.44,
-              "sun_color": "d9c9ff", "sun_energy": 0.60, "fill_color": "9287d6", "fill_energy": 0.24},
+    "eclipse": {"background": "050912", "ambient_color": "b3c6e2", "ambient_energy": 0.52,
+                "sun_color": "e4edff", "sun_energy": 0.84, "fill_color": "6fa3b8", "fill_energy": 0.30},
     "wild": {"background": "0f1420", "ambient_color": "8fa8cc", "ambient_energy": 0.56,
              "sun_color": "ffd8ae", "sun_energy": 0.92, "fill_color": "7c9ac8", "fill_energy": 0.24,
              "env_saturation": 1.0, "env_contrast": 1.04},
@@ -1799,19 +2015,16 @@ MAP_INFO = {
     "frostcrow_keep_1": ("map.frostcrow_keep_1", "霜鸦冰堡 · 一层", (80, 64), (-34, 0), "frost", 2141),
     "frostcrow_keep_2": ("map.frostcrow_keep_2", "霜鸦冰堡 · 二层", (80, 64), (-34, 0), "frost", 2142),
     "frostcrow_keep_3": ("map.frostcrow_keep_3", "霜鸦冰堡 · 公爵王座", (80, 64), (-34, 0), "frost", 2143),
-    "abyssal_moonwell_1": ("map.abyssal_moonwell_1", "深渊月井 · 一层", (80, 64), (-34, 0), "abyss", 2151),
-    "abyssal_moonwell_2": ("map.abyssal_moonwell_2", "深渊月井 · 二层", (80, 64), (-34, 0), "abyss", 2152),
-    "abyssal_moonwell_3": ("map.abyssal_moonwell_3", "深渊月井 · 三层", (80, 64), (-34, 0), "abyss", 2153),
-    "abyssal_moonwell_4": ("map.abyssal_moonwell_4", "深渊月井 · 月主祭坛", (80, 64), (-34, 0), "abyss", 2154),
+    **{slug: (f"map.{slug}", DUNGEONS["eclipse"]["names"][i], (144, 112), (-34, 0), "eclipse", 2151 + i)
+       for i, slug in enumerate(DUNGEONS["eclipse"]["slugs"])},
 }
 
 SLUG_THEME = {
     **dict.fromkeys(DUNGEONS["crypt"]["slugs"], "crypt"),
     **dict.fromkeys(DUNGEONS["chasm"]["slugs"], "chasm"),
+    **dict.fromkeys(DUNGEONS["eclipse"]["slugs"], "eclipse"),
     "cinder_forge_1": "forge", "cinder_forge_2": "forge", "cinder_forge_3": "forge",
     "frostcrow_keep_1": "frost", "frostcrow_keep_2": "frost", "frostcrow_keep_3": "frost",
-    "abyssal_moonwell_1": "abyss", "abyssal_moonwell_2": "abyss",
-    "abyssal_moonwell_3": "abyss", "abyssal_moonwell_4": "abyss",
 }
 
 FIRST_DROP = {
@@ -1819,7 +2032,7 @@ FIRST_DROP = {
     "embermoon_wilds": "item.cryptbone_blade",
     "crypt": "item.cryptbone_blade", "mire": "item.bogfang_cleaver", "chasm": "item.bogfang_cleaver",
     "forge": "item.cinderpick_maul", "frost": "item.frostfeather_saber",
-    "abyss": "item.voidfang_glaive",
+    "eclipse": "item.voidfang_glaive",
 }
 
 XP_TO_NEXT = [60, 100, 150, 210, 280, 360, 450, 560, 680, 820, 980, 1160, 1360, 1580,
@@ -1905,7 +2118,7 @@ def combat_and_growth(maps, rewards):
             profile["safe"] = True
         else:
             profile["skills"] = ["skill.flame_wheel"]
-        if slug in DUNGEONS["crypt"]["slugs"] or slug in DUNGEONS["chasm"]["slugs"]:
+        if any(slug in DUNGEONS[theme]["slugs"] for theme in ("crypt", "chasm", "eclipse")):
             profile["random_spawn"] = True
         combat[slug] = profile
         monster_rewards = {}
@@ -1945,7 +2158,7 @@ def all_portals():
         ("city_to_mire", "蚀骨深渊 · 入口", entrances["mire"], "map.drowned_mire_1", (-32, 1), 6),
         ("city_to_forge", "熔脊深坑 · 入口", entrances["forge"], "map.cinder_forge_1", (-32, 1), 10),
         ("city_to_frost", "霜鸦冰堡 · 入口", entrances["frost"], "map.frostcrow_keep_1", (-32, 1), 13),
-        ("city_to_abyss", "深渊月井 · 入口", entrances["abyss"], "map.abyssal_moonwell_1", (-32, 1), 16),
+        ("city_to_abyss", "月蚀圣陵 · 入口", entrances["abyss"], "map.abyssal_moonwell_1", (-32, 1), 16),
     ]:
         portals[pid] = portal_record(pid, city, name, pos, target, spawn, level, 1.7)
     for pid, name, pos, target, spawn, level in [
@@ -1954,7 +2167,7 @@ def all_portals():
         ("wild_to_mire", "蚀骨深渊 · 入口", (-28, 13), "map.drowned_mire_1", (-32, 1), 6),
         ("wild_to_forge", "熔脊深坑 · 入口", (3, 16), "map.cinder_forge_1", (-32, 1), 10),
         ("wild_to_frost", "霜鸦冰堡 · 入口", (12, -30), "map.frostcrow_keep_1", (-32, 1), 13),
-        ("wild_to_abyss", "深渊月井 · 入口", (46, 10), "map.abyssal_moonwell_1", (-32, 1), 16),
+        ("wild_to_abyss", "月蚀圣陵 · 入口", (46, 10), "map.abyssal_moonwell_1", (-32, 1), 16),
     ]:
         portals[pid] = portal_record(pid, wilds, name, pos, target, spawn, level, 1.8)
     for theme, info in DUNGEONS.items():
@@ -1970,6 +2183,8 @@ def all_portals():
                     pos = WATCH_EXITS[index]
                 elif theme == "chasm":
                     pos = CHASM_EXITS[index]
+                elif theme == "eclipse":
+                    pos = ECLIPSE_EXITS[index]
                 else:
                     variant = info["variants"][index]
                     pos = {"A": (33, -22), "B": (33, 22), "C": (32, 20)}[variant]
@@ -1977,7 +2192,7 @@ def all_portals():
                 next_id = f"{slug}_next"
                 if theme == "crypt":
                     next_level = info["start_level"] + 1
-                elif theme == "chasm":
+                elif theme in ("chasm", "eclipse"):
                     next_level = info["start_level"] + 1 + index
                 else:
                     next_level = info["start_level"] + index + 1
@@ -2049,10 +2264,10 @@ def all_npcs_and_quests():
          4800, "冰堡的寒潮往边关压过来了。先折断霜鸦的军旗。",
          "卫士仍守着回廊，百夫长还没倒下。",
          "霜鸦的军旗落了。王座前的门已经打开。"),
-        ("embermoon_06_moonlord", "月井尽头的厄里倪斯",
-         "深渊月主在月井尽头撕开星蚀裂隙。终结它，让余烬月城重归长夜安宁。",
+        ("embermoon_06_moonlord", "圣陵尽头的厄里倪斯",
+         "深渊月主在月蚀圣陵尽头撕开星蚀裂隙。终结它，让余烬月城重归长夜安宁。",
          [("monster.abyss_moonlord", 1, "讨伐深渊月主")],
-         9000, "星蚀裂隙正在月井深处扩张。整个第一大陆都在等这一战。",
+         9000, "星蚀裂隙正在圣陵深处扩张。整个第一大陆都在等这一战。",
          "月主还站在祭坛中心。裂隙还没有合上。",
          "星蚀退去了，月泉重新发亮。余烬月城会记住你的名字。"),
     ]

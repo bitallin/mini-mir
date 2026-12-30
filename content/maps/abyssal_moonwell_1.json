@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "id": "map.abyssal_moonwell_1",
-  "display_name": "深渊月井 · 一层",
+  "display_name": "月蚀圣陵 · 星盘前庭",
   "bounds_m": [
-    80,
-    64
+    144,
+    112
   ],
   "interest_radius_m": 20.0,
   "spawn_xz_m": [
@@ -26,53 +26,53 @@
     ],
     "character_radius_m": 0.4,
     "minimap": {
-      "width_px": 640,
-      "height_px": 512,
+      "width_px": 1152,
+      "height_px": 896,
       "meters_per_px": 0.125,
       "origin_px": [
-        320.0,
-        256.0
+        576.0,
+        448.0
       ],
       "north": "-z",
       "bearing_anchors": {
         "north": {
           "world_xz": [
             0.0,
-            -32.0
+            -56.0
           ],
           "px": [
-            320.0,
+            576.0,
             0.0
           ]
         },
         "south": {
           "world_xz": [
             0.0,
-            32.0
+            56.0
           ],
           "px": [
-            320.0,
-            512.0
+            576.0,
+            896.0
           ]
         },
         "west": {
           "world_xz": [
-            -40.0,
+            -72.0,
             0.0
           ],
           "px": [
             0.0,
-            256.0
+            448.0
           ]
         },
         "east": {
           "world_xz": [
-            40.0,
+            72.0,
             0.0
           ],
           "px": [
-            640.0,
-            256.0
+            1152.0,
+            448.0
           ]
         }
       }
@@ -103,224 +103,6 @@
         "local_cutaway"
       ]
     },
-    "walkable_areas": [
-      {
-        "id": "walk.entry_landing",
-        "kind": "camp",
-        "polygon_xz": [
-          [
-            -39,
-            -7
-          ],
-          [
-            -27,
-            -7
-          ],
-          [
-            -27,
-            7
-          ],
-          [
-            -39,
-            7
-          ]
-        ]
-      },
-      {
-        "id": "walk.chamber_1",
-        "kind": "clearing",
-        "polygon_xz": [
-          [
-            -16.5,
-            -8
-          ],
-          [
-            -7.5,
-            -8
-          ],
-          [
-            -4,
-            -4.5
-          ],
-          [
-            -4,
-            4.5
-          ],
-          [
-            -7.5,
-            8
-          ],
-          [
-            -16.5,
-            8
-          ],
-          [
-            -20,
-            4.5
-          ],
-          [
-            -20,
-            -4.5
-          ]
-        ]
-      },
-      {
-        "id": "walk.chamber_2",
-        "kind": "clearing",
-        "polygon_xz": [
-          [
-            2.5,
-            -9
-          ],
-          [
-            13.5,
-            -9
-          ],
-          [
-            17,
-            -5.5
-          ],
-          [
-            17,
-            5.5
-          ],
-          [
-            13.5,
-            9
-          ],
-          [
-            2.5,
-            9
-          ],
-          [
-            -1,
-            5.5
-          ],
-          [
-            -1,
-            -5.5
-          ]
-        ]
-      },
-      {
-        "id": "walk.chamber_3",
-        "kind": "clearing",
-        "polygon_xz": [
-          [
-            22.5,
-            -25
-          ],
-          [
-            33.5,
-            -25
-          ],
-          [
-            37,
-            -21.5
-          ],
-          [
-            37,
-            -14.5
-          ],
-          [
-            33.5,
-            -11
-          ],
-          [
-            22.5,
-            -11
-          ],
-          [
-            19,
-            -14.5
-          ],
-          [
-            19,
-            -21.5
-          ]
-        ]
-      },
-      {
-        "id": "walk.link_landing",
-        "kind": "corridor",
-        "points_xz": [
-          [
-            -27,
-            0
-          ],
-          [
-            -18,
-            0
-          ]
-        ],
-        "width_m": 4.4
-      },
-      {
-        "id": "walk.link_12",
-        "kind": "corridor",
-        "points_xz": [
-          [
-            -6,
-            0
-          ],
-          [
-            1,
-            0
-          ]
-        ],
-        "width_m": 4.4
-      },
-      {
-        "id": "walk.link_23_main",
-        "kind": "corridor",
-        "points_xz": [
-          [
-            8,
-            -7
-          ],
-          [
-            8,
-            -18
-          ],
-          [
-            21,
-            -18
-          ]
-        ],
-        "width_m": 4.2
-      },
-      {
-        "id": "walk.link_13_side",
-        "kind": "corridor",
-        "points_xz": [
-          [
-            -12,
-            -6
-          ],
-          [
-            -12,
-            -22
-          ],
-          [
-            4,
-            -28
-          ],
-          [
-            20,
-            -24
-          ],
-          [
-            27,
-            -22
-          ],
-          [
-            28,
-            -18
-          ]
-        ],
-        "width_m": 4.0
-      }
-    ],
     "safe_zone": {
       "id": "safe.entry_landing",
       "polygon_xz": [
@@ -395,8 +177,8 @@
         "id": "anchor.junction",
         "role": "junction",
         "position_xz": [
-          -12,
-          0
+          12,
+          6
         ]
       }
     ],
@@ -423,7 +205,7 @@
       {
         "id": "road.main",
         "kind": "main",
-        "width_m": 4.0,
+        "width_m": 6.0,
         "points_xz": [
           [
             -27,
@@ -434,245 +216,1105 @@
             0
           ],
           [
-            -18,
-            0
-          ],
-          [
             -12,
-            0
+            4
           ],
           [
-            -5,
-            0
+            12,
+            6
           ],
           [
-            1,
-            0
+            12,
+            -20
           ],
           [
-            6,
-            0
-          ],
-          [
-            8,
-            -7
-          ],
-          [
-            8,
-            -18
-          ],
-          [
-            21,
-            -18
-          ],
-          [
-            28,
-            -18
+            12,
+            -25
           ]
         ]
       },
       {
         "id": "road.side",
         "kind": "side",
-        "width_m": 3.8,
+        "width_m": 5.0,
         "points_xz": [
           [
-            -12,
+            12,
+            6
+          ],
+          [
+            28,
+            16
+          ],
+          [
+            32,
+            4
+          ],
+          [
+            46,
+            2
+          ],
+          [
+            61,
+            0
+          ]
+        ]
+      }
+    ],
+    "walkable_areas": [
+      {
+        "id": "walk.entry_landing",
+        "kind": "camp",
+        "polygon_xz": [
+          [
+            -24.5,
+            0.0
+          ],
+          [
+            -24.644,
+            1.65
+          ],
+          [
+            -25.073,
+            3.249
+          ],
+          [
+            -25.773,
+            4.75
+          ],
+          [
+            -26.723,
+            6.106
+          ],
+          [
+            -27.894,
+            7.277
+          ],
+          [
+            -29.25,
+            8.227
+          ],
+          [
+            -30.751,
+            8.927
+          ],
+          [
+            -32.35,
+            9.356
+          ],
+          [
+            -34.0,
+            9.5
+          ],
+          [
+            -35.65,
+            9.356
+          ],
+          [
+            -37.249,
+            8.927
+          ],
+          [
+            -38.75,
+            8.227
+          ],
+          [
+            -40.106,
+            7.277
+          ],
+          [
+            -41.277,
+            6.106
+          ],
+          [
+            -42.227,
+            4.75
+          ],
+          [
+            -42.927,
+            3.249
+          ],
+          [
+            -43.356,
+            1.65
+          ],
+          [
+            -43.5,
+            0.0
+          ],
+          [
+            -43.356,
+            -1.65
+          ],
+          [
+            -42.927,
+            -3.249
+          ],
+          [
+            -42.227,
+            -4.75
+          ],
+          [
+            -41.277,
+            -6.106
+          ],
+          [
+            -40.106,
+            -7.277
+          ],
+          [
+            -38.75,
+            -8.227
+          ],
+          [
+            -37.249,
+            -8.927
+          ],
+          [
+            -35.65,
+            -9.356
+          ],
+          [
+            -34.0,
+            -9.5
+          ],
+          [
+            -32.35,
+            -9.356
+          ],
+          [
+            -30.751,
+            -8.927
+          ],
+          [
+            -29.25,
+            -8.227
+          ],
+          [
+            -27.894,
+            -7.277
+          ],
+          [
+            -26.723,
+            -6.106
+          ],
+          [
+            -25.773,
+            -4.75
+          ],
+          [
+            -25.073,
+            -3.249
+          ],
+          [
+            -24.644,
+            -1.65
+          ]
+        ]
+      },
+      {
+        "id": "walk.avenue",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            -25,
             0
           ],
           [
             -12,
-            -6
+            4
+          ]
+        ],
+        "width_m": 8.5
+      },
+      {
+        "id": "walk.grand_court",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            37.5,
+            6.0
           ],
           [
-            -12,
-            -22
+            37.113,
+            10.428
           ],
           [
-            4,
+            35.962,
+            14.722
+          ],
+          [
+            34.084,
+            18.75
+          ],
+          [
+            31.534,
+            22.391
+          ],
+          [
+            28.391,
+            25.534
+          ],
+          [
+            24.75,
+            28.084
+          ],
+          [
+            20.722,
+            29.962
+          ],
+          [
+            16.428,
+            31.113
+          ],
+          [
+            12.0,
+            31.5
+          ],
+          [
+            7.572,
+            31.113
+          ],
+          [
+            3.278,
+            29.962
+          ],
+          [
+            -0.75,
+            28.084
+          ],
+          [
+            -4.391,
+            25.534
+          ],
+          [
+            -7.534,
+            22.391
+          ],
+          [
+            -10.084,
+            18.75
+          ],
+          [
+            -11.962,
+            14.722
+          ],
+          [
+            -13.113,
+            10.428
+          ],
+          [
+            -13.5,
+            6.0
+          ],
+          [
+            -13.113,
+            1.572
+          ],
+          [
+            -11.962,
+            -2.722
+          ],
+          [
+            -10.084,
+            -6.75
+          ],
+          [
+            -7.534,
+            -10.391
+          ],
+          [
+            -4.391,
+            -13.534
+          ],
+          [
+            -0.75,
+            -16.084
+          ],
+          [
+            3.278,
+            -17.962
+          ],
+          [
+            7.572,
+            -19.113
+          ],
+          [
+            12.0,
+            -19.5
+          ],
+          [
+            16.428,
+            -19.113
+          ],
+          [
+            20.722,
+            -17.962
+          ],
+          [
+            24.75,
+            -16.084
+          ],
+          [
+            28.391,
+            -13.534
+          ],
+          [
+            31.534,
+            -10.391
+          ],
+          [
+            34.084,
+            -6.75
+          ],
+          [
+            35.962,
+            -2.722
+          ],
+          [
+            37.113,
+            1.572
+          ]
+        ]
+      },
+      {
+        "id": "walk.terrace_bridge",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            12,
+            -16
+          ],
+          [
+            12,
+            -25
+          ]
+        ],
+        "width_m": 9.0
+      },
+      {
+        "id": "walk.moon_terrace",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            23.5,
+            -32.0
+          ],
+          [
+            23.325,
+            -30.003
+          ],
+          [
+            22.806,
+            -28.067
+          ],
+          [
+            21.959,
+            -26.25
+          ],
+          [
+            20.81,
+            -24.608
+          ],
+          [
+            19.392,
+            -23.19
+          ],
+          [
+            17.75,
+            -22.041
+          ],
+          [
+            15.933,
+            -21.194
+          ],
+          [
+            13.997,
+            -20.675
+          ],
+          [
+            12.0,
+            -20.5
+          ],
+          [
+            10.003,
+            -20.675
+          ],
+          [
+            8.067,
+            -21.194
+          ],
+          [
+            6.25,
+            -22.041
+          ],
+          [
+            4.608,
+            -23.19
+          ],
+          [
+            3.19,
+            -24.608
+          ],
+          [
+            2.041,
+            -26.25
+          ],
+          [
+            1.194,
+            -28.067
+          ],
+          [
+            0.675,
+            -30.003
+          ],
+          [
+            0.5,
+            -32.0
+          ],
+          [
+            0.675,
+            -33.997
+          ],
+          [
+            1.194,
+            -35.933
+          ],
+          [
+            2.041,
+            -37.75
+          ],
+          [
+            3.19,
+            -39.392
+          ],
+          [
+            4.608,
+            -40.81
+          ],
+          [
+            6.25,
+            -41.959
+          ],
+          [
+            8.067,
+            -42.806
+          ],
+          [
+            10.003,
+            -43.325
+          ],
+          [
+            12.0,
+            -43.5
+          ],
+          [
+            13.997,
+            -43.325
+          ],
+          [
+            15.933,
+            -42.806
+          ],
+          [
+            17.75,
+            -41.959
+          ],
+          [
+            19.392,
+            -40.81
+          ],
+          [
+            20.81,
+            -39.392
+          ],
+          [
+            21.959,
+            -37.75
+          ],
+          [
+            22.806,
+            -35.933
+          ],
+          [
+            23.325,
+            -33.997
+          ]
+        ]
+      },
+      {
+        "id": "walk.chapel_w_bridge",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            3,
+            -29
+          ],
+          [
+            -6,
             -28
+          ]
+        ],
+        "width_m": 5.0
+      },
+      {
+        "id": "walk.west_chapel",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -2.0,
+            -28.0
           ],
           [
-            20,
-            -24
+            -2.106,
+            -26.784
           ],
           [
-            27,
-            -22
+            -2.422,
+            -25.606
           ],
           [
-            28,
-            -18
+            -2.938,
+            -24.5
+          ],
+          [
+            -3.638,
+            -23.5
+          ],
+          [
+            -4.5,
+            -22.638
+          ],
+          [
+            -5.5,
+            -21.938
+          ],
+          [
+            -6.606,
+            -21.422
+          ],
+          [
+            -7.784,
+            -21.106
+          ],
+          [
+            -9.0,
+            -21.0
+          ],
+          [
+            -10.216,
+            -21.106
+          ],
+          [
+            -11.394,
+            -21.422
+          ],
+          [
+            -12.5,
+            -21.938
+          ],
+          [
+            -13.5,
+            -22.638
+          ],
+          [
+            -14.362,
+            -23.5
+          ],
+          [
+            -15.062,
+            -24.5
+          ],
+          [
+            -15.578,
+            -25.606
+          ],
+          [
+            -15.894,
+            -26.784
+          ],
+          [
+            -16.0,
+            -28.0
+          ],
+          [
+            -15.894,
+            -29.216
+          ],
+          [
+            -15.578,
+            -30.394
+          ],
+          [
+            -15.062,
+            -31.5
+          ],
+          [
+            -14.362,
+            -32.5
+          ],
+          [
+            -13.5,
+            -33.362
+          ],
+          [
+            -12.5,
+            -34.062
+          ],
+          [
+            -11.394,
+            -34.578
+          ],
+          [
+            -10.216,
+            -34.894
+          ],
+          [
+            -9.0,
+            -35.0
+          ],
+          [
+            -7.784,
+            -34.894
+          ],
+          [
+            -6.606,
+            -34.578
+          ],
+          [
+            -5.5,
+            -34.062
+          ],
+          [
+            -4.5,
+            -33.362
+          ],
+          [
+            -3.638,
+            -32.5
+          ],
+          [
+            -2.938,
+            -31.5
+          ],
+          [
+            -2.422,
+            -30.394
+          ],
+          [
+            -2.106,
+            -29.216
+          ]
+        ]
+      },
+      {
+        "id": "walk.chapel_e_bridge",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            21,
+            -29
+          ],
+          [
+            30,
+            -28
+          ]
+        ],
+        "width_m": 5.0
+      },
+      {
+        "id": "walk.east_chapel",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            40.0,
+            -28.0
+          ],
+          [
+            39.894,
+            -26.784
+          ],
+          [
+            39.578,
+            -25.606
+          ],
+          [
+            39.062,
+            -24.5
+          ],
+          [
+            38.362,
+            -23.5
+          ],
+          [
+            37.5,
+            -22.638
+          ],
+          [
+            36.5,
+            -21.938
+          ],
+          [
+            35.394,
+            -21.422
+          ],
+          [
+            34.216,
+            -21.106
+          ],
+          [
+            33.0,
+            -21.0
+          ],
+          [
+            31.784,
+            -21.106
+          ],
+          [
+            30.606,
+            -21.422
+          ],
+          [
+            29.5,
+            -21.938
+          ],
+          [
+            28.5,
+            -22.638
+          ],
+          [
+            27.638,
+            -23.5
+          ],
+          [
+            26.938,
+            -24.5
+          ],
+          [
+            26.422,
+            -25.606
+          ],
+          [
+            26.106,
+            -26.784
+          ],
+          [
+            26.0,
+            -28.0
+          ],
+          [
+            26.106,
+            -29.216
+          ],
+          [
+            26.422,
+            -30.394
+          ],
+          [
+            26.938,
+            -31.5
+          ],
+          [
+            27.638,
+            -32.5
+          ],
+          [
+            28.5,
+            -33.362
+          ],
+          [
+            29.5,
+            -34.062
+          ],
+          [
+            30.606,
+            -34.578
+          ],
+          [
+            31.784,
+            -34.894
+          ],
+          [
+            33.0,
+            -35.0
+          ],
+          [
+            34.216,
+            -34.894
+          ],
+          [
+            35.394,
+            -34.578
+          ],
+          [
+            36.5,
+            -34.062
+          ],
+          [
+            37.5,
+            -33.362
+          ],
+          [
+            38.362,
+            -32.5
+          ],
+          [
+            39.062,
+            -31.5
+          ],
+          [
+            39.578,
+            -30.394
+          ],
+          [
+            39.894,
+            -29.216
+          ]
+        ]
+      },
+      {
+        "id": "walk.exit_bridge",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            33,
+            4
+          ],
+          [
+            61,
+            0
+          ]
+        ],
+        "width_m": 7.0
+      },
+      {
+        "id": "walk.exit_pad",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            70.5,
+            0.0
+          ],
+          [
+            70.386,
+            1.302
+          ],
+          [
+            70.048,
+            2.565
+          ],
+          [
+            69.495,
+            3.75
+          ],
+          [
+            68.745,
+            4.821
+          ],
+          [
+            67.821,
+            5.745
+          ],
+          [
+            66.75,
+            6.495
+          ],
+          [
+            65.565,
+            7.048
+          ],
+          [
+            64.302,
+            7.386
+          ],
+          [
+            63.0,
+            7.5
+          ],
+          [
+            61.698,
+            7.386
+          ],
+          [
+            60.435,
+            7.048
+          ],
+          [
+            59.25,
+            6.495
+          ],
+          [
+            58.179,
+            5.745
+          ],
+          [
+            57.255,
+            4.821
+          ],
+          [
+            56.505,
+            3.75
+          ],
+          [
+            55.952,
+            2.565
+          ],
+          [
+            55.614,
+            1.302
+          ],
+          [
+            55.5,
+            0.0
+          ],
+          [
+            55.614,
+            -1.302
+          ],
+          [
+            55.952,
+            -2.565
+          ],
+          [
+            56.505,
+            -3.75
+          ],
+          [
+            57.255,
+            -4.821
+          ],
+          [
+            58.179,
+            -5.745
+          ],
+          [
+            59.25,
+            -6.495
+          ],
+          [
+            60.435,
+            -7.048
+          ],
+          [
+            61.698,
+            -7.386
+          ],
+          [
+            63.0,
+            -7.5
+          ],
+          [
+            64.302,
+            -7.386
+          ],
+          [
+            65.565,
+            -7.048
+          ],
+          [
+            66.75,
+            -6.495
+          ],
+          [
+            67.821,
+            -5.745
+          ],
+          [
+            68.745,
+            -4.821
+          ],
+          [
+            69.495,
+            -3.75
+          ],
+          [
+            70.048,
+            -2.565
+          ],
+          [
+            70.386,
+            -1.302
           ]
         ]
       }
     ],
     "blockers": [
       {
-        "id": "block.chamber_pillar_a",
+        "id": "block.dial_column_0",
         "kind": "circle",
         "center_xz": [
-          14,
-          6
+          19.778,
+          17.778
         ],
-        "radius_m": 0.9,
-        "height_m": 2.4,
-        "occlusion_tag": "low_cover"
+        "radius_m": 0.95,
+        "height_m": 4.2,
+        "occlusion_tag": "structure"
       },
       {
-        "id": "block.chamber_pillar_b",
+        "id": "block.dial_column_1",
         "kind": "circle",
         "center_xz": [
-          23,
-          -13
+          4.222,
+          17.778
         ],
-        "radius_m": 0.8,
-        "height_m": 2.2,
-        "occlusion_tag": "low_cover"
-      }
-    ],
-    "slots": [
-      {
-        "id": "slot.chamber_1",
-        "kind": "encounter",
-        "position_xz": [
-          -14,
-          0
-        ],
-        "group_radius_m": 2.0,
-        "roster": [
-          {
-            "asset": "asset.star_acolyte",
-            "count": 2
-          },
-          {
-            "asset": "asset.void_crawler",
-            "count": 2
-          }
-        ],
-        "first_encounter": true
+        "radius_m": 0.95,
+        "height_m": 4.2,
+        "occlusion_tag": "structure"
       },
       {
-        "id": "slot.chamber_2a",
-        "kind": "encounter",
-        "position_xz": [
-          4,
-          3
+        "id": "block.dial_column_2",
+        "kind": "circle",
+        "center_xz": [
+          4.222,
+          2.222
         ],
-        "group_radius_m": 2.0,
-        "roster": [
-          {
-            "asset": "asset.star_acolyte",
-            "count": 1
-          },
-          {
-            "asset": "asset.void_crawler",
-            "count": 3
-          }
-        ]
+        "radius_m": 0.95,
+        "height_m": 4.2,
+        "occlusion_tag": "structure"
       },
       {
-        "id": "slot.chamber_2b",
-        "kind": "encounter",
-        "position_xz": [
+        "id": "block.dial_column_3",
+        "kind": "circle",
+        "center_xz": [
+          19.778,
+          2.222
+        ],
+        "radius_m": 0.95,
+        "height_m": 4.2,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.moon_altar",
+        "kind": "circle",
+        "center_xz": [
           12,
-          -3
+          -32
         ],
-        "group_radius_m": 2.0,
-        "roster": [
-          {
-            "asset": "asset.star_acolyte",
-            "count": 2
-          },
-          {
-            "asset": "asset.void_crawler",
-            "count": 2
-          }
-        ]
+        "radius_m": 6.2,
+        "height_m": 6.4,
+        "occlusion_tag": "structure"
       },
       {
-        "id": "slot.chamber_3",
-        "kind": "encounter",
-        "position_xz": [
-          28,
-          -18
+        "id": "block.west_shrine",
+        "kind": "circle",
+        "center_xz": [
+          -9,
+          -28
         ],
-        "group_radius_m": 2.0,
-        "roster": [
-          {
-            "asset": "asset.star_acolyte",
-            "count": 1
-          },
-          {
-            "asset": "asset.void_crawler",
-            "count": 2
-          },
-          {
-            "asset": "asset.moon_priest",
-            "count": 1
-          }
-        ]
-      }
-    ],
-    "landmarks": [
-      {
-        "id": "landmark.gate",
-        "display_name": "入口月门",
-        "kind": "gate",
-        "position_xz": [
-          -27,
-          0
-        ],
-        "approach_xz": [
-          -24,
-          0
-        ],
-        "radius_m": 2.0,
-        "height_m": 3.4,
-        "occlusion_tags": [
-          "gate_frame"
-        ],
-        "minimap_symbol": "gate",
-        "asset": "asset.waygate_arch"
+        "radius_m": 2.2,
+        "height_m": 4.2,
+        "occlusion_tag": "structure"
       },
       {
-        "id": "landmark.theme_ornament",
-        "display_name": "星蚀方尖碑",
-        "kind": "obelisk",
-        "position_xz": [
-          -22,
-          -4
+        "id": "block.east_shrine",
+        "kind": "circle",
+        "center_xz": [
+          33,
+          -28
         ],
-        "approach_xz": [
-          -18,
-          -2
-        ],
-        "radius_m": 1.7,
-        "height_m": 4.4,
-        "occlusion_tags": [
-          "structure",
-          "tall_cover"
-        ],
-        "minimap_symbol": "altar"
-      },
-      {
-        "id": "landmark.theme_focus",
-        "display_name": "月蚀晶簇",
-        "kind": "crystal",
-        "position_xz": [
-          28,
-          -29
-        ],
-        "approach_xz": [
-          28,
-          -21
-        ],
-        "radius_m": 2.0,
-        "height_m": 4.0,
-        "occlusion_tags": [
-          "tall_cover"
-        ],
-        "minimap_symbol": "crystal"
+        "radius_m": 2.2,
+        "height_m": 4.2,
+        "occlusion_tag": "structure"
       }
     ],
     "occluders": [
@@ -691,14 +1333,14 @@
         "policy": "fade_candidate"
       },
       {
-        "id": "occ.theme_ornament",
+        "id": "occ.dial_column_0",
         "kind": "wall",
         "position_xz": [
-          -22,
-          -4
+          19.778,
+          17.778
         ],
-        "radius_m": 2.1,
-        "height_m": 4.4,
+        "radius_m": 1.2999999999999998,
+        "height_m": 4.2,
         "tags": [
           "structure",
           "tall_cover"
@@ -706,81 +1348,283 @@
         "policy": "reposition_first"
       },
       {
-        "id": "occ.theme_focus",
+        "id": "occ.dial_column_1",
         "kind": "wall",
         "position_xz": [
-          28,
-          -29
+          4.222,
+          17.778
         ],
-        "radius_m": 2.0,
-        "height_m": 4.0,
+        "radius_m": 1.2999999999999998,
+        "height_m": 4.2,
         "tags": [
-          "tall_cover",
-          "low_cover"
+          "structure",
+          "tall_cover"
         ],
         "policy": "reposition_first"
       },
       {
-        "id": "occ.cluster_ne",
-        "kind": "crystal_cluster",
+        "id": "occ.dial_column_2",
+        "kind": "wall",
         "position_xz": [
-          -35,
-          -26
+          4.222,
+          2.222
         ],
-        "radius_m": 3.5,
-        "height_m": 2.8,
+        "radius_m": 1.2999999999999998,
+        "height_m": 4.2,
         "tags": [
-          "low_cover"
+          "structure",
+          "tall_cover"
         ],
-        "policy": "reposition_first",
-        "count": 4
+        "policy": "reposition_first"
       },
       {
-        "id": "occ.cluster_se",
-        "kind": "ruin_cluster",
+        "id": "occ.dial_column_3",
+        "kind": "wall",
+        "position_xz": [
+          19.778,
+          2.222
+        ],
+        "radius_m": 1.2999999999999998,
+        "height_m": 4.2,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.moon_altar",
+        "kind": "wall",
+        "position_xz": [
+          12,
+          -32
+        ],
+        "radius_m": 6.55,
+        "height_m": 6.4,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.west_shrine",
+        "kind": "wall",
+        "position_xz": [
+          -9,
+          -28
+        ],
+        "radius_m": 2.5500000000000003,
+        "height_m": 4.2,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.east_shrine",
+        "kind": "wall",
+        "position_xz": [
+          33,
+          -28
+        ],
+        "radius_m": 2.5500000000000003,
+        "height_m": 4.2,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      }
+    ],
+    "landmarks": [
+      {
+        "id": "landmark.gate",
+        "display_name": "月蚀圣门",
+        "kind": "gate",
+        "position_xz": [
+          -27,
+          0
+        ],
+        "approach_xz": [
+          -24,
+          0
+        ],
+        "radius_m": 2.0,
+        "height_m": 3.4,
+        "occlusion_tags": [
+          "gate_frame"
+        ],
+        "minimap_symbol": "gate",
+        "asset": "asset.waygate_arch"
+      },
+      {
+        "id": "landmark.star_dial",
+        "display_name": "蚀月星盘",
+        "kind": "moon_dial",
+        "position_xz": [
+          12,
+          10
+        ],
+        "approach_xz": [
+          12,
+          20
+        ],
+        "radius_m": 9.4,
+        "height_m": 0.4,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "altar"
+      },
+      {
+        "id": "landmark.moon_altar",
+        "display_name": "辉月祭台",
+        "kind": "moon_altar",
+        "position_xz": [
+          12,
+          -32
+        ],
+        "approach_xz": [
+          12,
+          -24
+        ],
+        "radius_m": 6.2,
+        "height_m": 6.4,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "altar"
+      },
+      {
+        "id": "landmark.west_shrine",
+        "display_name": "朔月圣龛",
+        "kind": "star_chapel",
+        "position_xz": [
+          -9,
+          -28
+        ],
+        "approach_xz": [
+          -9,
+          -23
+        ],
+        "radius_m": 2.2,
+        "height_m": 4.2,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "crystal"
+      },
+      {
+        "id": "landmark.east_shrine",
+        "display_name": "望月圣龛",
+        "kind": "star_chapel",
+        "position_xz": [
+          33,
+          -28
+        ],
+        "approach_xz": [
+          33,
+          -23
+        ],
+        "radius_m": 2.2,
+        "height_m": 4.2,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "crystal"
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot.chamber_1",
+        "kind": "encounter",
+        "position_xz": [
+          12,
+          21
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.star_acolyte",
+            "count": 2
+          },
+          {
+            "asset": "asset.void_crawler",
+            "count": 2
+          }
+        ],
+        "first_encounter": true
+      },
+      {
+        "id": "slot.chamber_2",
+        "kind": "encounter",
+        "position_xz": [
+          27,
+          12
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.star_acolyte",
+            "count": 1
+          },
+          {
+            "asset": "asset.void_crawler",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "slot.chamber_3",
+        "kind": "encounter",
+        "position_xz": [
+          -5,
+          -27
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.star_acolyte",
+            "count": 2
+          },
+          {
+            "asset": "asset.void_crawler",
+            "count": 1
+          },
+          {
+            "asset": "asset.moon_priest",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "slot.chamber_4",
+        "kind": "encounter",
         "position_xz": [
           35,
-          -26
+          -25
         ],
-        "radius_m": 3.5,
-        "height_m": 2.7,
-        "tags": [
-          "tall_cover",
-          "structure"
-        ],
-        "policy": "reposition_first",
-        "count": 4
-      },
-      {
-        "id": "occ.cluster_nw",
-        "kind": "tree_cluster",
-        "position_xz": [
-          -35,
-          26
-        ],
-        "radius_m": 3.5,
-        "height_m": 3.6,
-        "tags": [
-          "canopy",
-          "low_cover"
-        ],
-        "policy": "reposition_first",
-        "count": 4
-      },
-      {
-        "id": "occ.cluster_sw",
-        "kind": "ruin_cluster",
-        "position_xz": [
-          35,
-          26
-        ],
-        "radius_m": 3.5,
-        "height_m": 2.7,
-        "tags": [
-          "structure"
-        ],
-        "policy": "reposition_first",
-        "count": 4
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.star_acolyte",
+            "count": 1
+          },
+          {
+            "asset": "asset.void_crawler",
+            "count": 2
+          },
+          {
+            "asset": "asset.moon_priest",
+            "count": 1
+          }
+        ]
       }
     ],
     "routes": [
@@ -793,24 +1637,12 @@
             0
           ],
           [
-            -29,
-            0
-          ],
-          [
             -27,
             0
           ],
           [
-            -24,
-            0
-          ],
-          [
-            -18,
-            0
-          ],
-          [
-            -14,
-            0
+            12,
+            6
           ]
         ]
       },
@@ -819,23 +1651,11 @@
         "kind": "return",
         "points_xz": [
           [
-            -14,
-            0
-          ],
-          [
-            -18,
-            0
-          ],
-          [
-            -24,
-            0
+            12,
+            6
           ],
           [
             -27,
-            0
-          ],
-          [
-            -29,
             0
           ],
           [
@@ -849,36 +1669,28 @@
         "kind": "loop_main",
         "points_xz": [
           [
+            -27,
+            0
+          ],
+          [
+            -24,
+            0
+          ],
+          [
             -12,
-            0
+            4
           ],
           [
-            -5,
-            0
+            12,
+            6
           ],
           [
-            1,
-            0
+            12,
+            -20
           ],
           [
-            6,
-            0
-          ],
-          [
-            8,
-            -7
-          ],
-          [
-            8,
-            -18
-          ],
-          [
-            21,
-            -18
-          ],
-          [
-            28,
-            -18
+            12,
+            -25
           ]
         ]
       },
@@ -887,32 +1699,24 @@
         "kind": "loop_side",
         "points_xz": [
           [
-            -12,
-            0
-          ],
-          [
-            -12,
-            -6
-          ],
-          [
-            -12,
-            -22
-          ],
-          [
-            4,
-            -28
-          ],
-          [
-            20,
-            -24
-          ],
-          [
-            27,
-            -22
+            12,
+            6
           ],
           [
             28,
-            -18
+            16
+          ],
+          [
+            32,
+            4
+          ],
+          [
+            46,
+            2
+          ],
+          [
+            61,
+            0
           ]
         ]
       }

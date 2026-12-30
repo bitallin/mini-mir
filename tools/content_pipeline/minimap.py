@@ -189,11 +189,16 @@ def draw_symbol(canvas, symbol, px, py):
         canvas.disc(px, py, 4.2, LANDMARK)
 
 
-def render_minimap_png(layout, bounds_m, *, crypt=False, chasm=False):
+def render_minimap_png(layout, bounds_m, *, crypt=False, chasm=False, eclipse=False):
     minimap = layout["minimap"]
     width, height = minimap["width_px"], minimap["height_px"]
     scale = minimap["meters_per_px"]
-    if chasm:
+    if eclipse:
+        canvas = Canvas(width, height, (6, 10, 19))
+        paving, corridor, safe = (78, 94, 124), (116, 134, 164), (46, 118, 132)
+        road_fill, road_edge, road_center = (128, 140, 166), (212, 170, 94), (242, 214, 152)
+        blocked, terrace = (42, 54, 78), (92, 108, 138)
+    elif chasm:
         canvas = Canvas(width, height, (10, 14, 22))
         paving, corridor, safe = (78, 92, 116), (112, 130, 158), (52, 128, 132)
         road_fill, road_edge, road_center = (118, 128, 152), (190, 162, 98), (214, 196, 156)
@@ -311,7 +316,8 @@ def main():
     else:
         output = render_minimap_png(record["layout"], [96, 72],
                                    crypt=args.map_id.startswith("map.bonecrypt_"),
-                                   chasm=args.map_id.startswith("map.drowned_mire_"))
+                                   chasm=args.map_id.startswith("map.drowned_mire_"),
+                                   eclipse=args.map_id.startswith("map.abyssal_moonwell_"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(output)
     if args.map_id == "map.embermoon_city":
