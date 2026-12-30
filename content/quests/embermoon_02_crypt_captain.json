@@ -3,8 +3,8 @@
   "id": "quest.embermoon_02_crypt_captain",
   "map": "map.embermoon_city",
   "giver_npc": "npc.captain_elowen",
-  "title": "蚀骸墓窟的号令",
-  "summary": "蚀骸队长在墓窟深处整编亡者。进入蚀骸墓窟，击杀它并清理蚀网蛛。",
+  "title": "守夜军陵的号令",
+  "summary": "蚀骸队长在墓窟深处整编亡者。进入守夜军陵，击杀它并清理蚀网蛛。",
   "objectives": [
     {
       "kind": "kill",

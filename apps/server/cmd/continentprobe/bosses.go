@@ -309,6 +309,16 @@ func runBosses(bundle *contentBundle, baseURL string, db *sql.DB, limit int, onl
 		}
 		bossID := bc.Spawn.ID
 		homeX, homeZ := bc.Spawn.X, bc.Spawn.Z
+		if combat.RandomSpawn {
+			// The compiled slot is only a population template, not a live position.
+			err := db.QueryRowContext(ctx, `SELECT (m->>'x')::float8, (m->>'z')::float8
+                FROM world_combat_state w, jsonb_array_elements(w.state::jsonb->'monsters') m
+                WHERE w.map_id=$1 AND w.instance_slot=0 AND m->>'id'=$2 ORDER BY w.updated_at DESC LIMIT 1`,
+				bc.MapID, bossID).Scan(&homeX, &homeZ)
+			if err != nil {
+				return nil, fmt.Errorf("locate %s: %w", bossID, err)
+			}
+		}
 		if len(bc.Spawn.RoamPointsXZ) > 1 {
 			// The server places roaming field bosses on a random roam point at
 			// world start. Three temporary scouts observe from outside aggro

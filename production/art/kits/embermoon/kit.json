@@ -535,8 +535,8 @@
           "road": {
             "tex": "medieval_blocks_05",
             "tile": 4.4,
-            "tint": "5b5b66",
-            "brightness": 4.63,
+            "tint": "868798",
+            "brightness": 3.05,
             "saturation": 0.3,
             "contrast": 1.0,
             "normal": 0.85,
@@ -546,8 +546,8 @@
           "paving": {
             "tex": "cobblestone_floor_02",
             "tile": 4.6,
-            "tint": "565460",
-            "brightness": 7.61,
+            "tint": "74798b",
+            "brightness": 5.65,
             "saturation": 0.25,
             "contrast": 1.0,
             "normal": 0.85,

@@ -52,7 +52,7 @@ MAP_IDS = [
     "map.embermoon_city",
     "map.embermoon_wilds",
     "map.bonecrypt_1",
-    "map.bonecrypt_2",
+    "map.bonecrypt_2", "map.bonecrypt_3", "map.bonecrypt_4",
     "map.drowned_mire_1",
     "map.drowned_mire_2",
     "map.drowned_mire_3",
@@ -657,7 +657,7 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
         f"SELECT coalesce(string_agg(DISTINCT map_id, ','), '') FROM position_checkpoints "
         f"WHERE character_id='{character_id}'"
     ))
-    for map_id in ["map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2",
+    for map_id in ["map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2", "map.bonecrypt_3", "map.bonecrypt_4",
                    "map.frostfall_outpost"]:
         require(map_id in checkpoints2, f"checkpoint map missing {map_id}: {checkpoints2}")
     print("[travel] resume PostgreSQL persistence & audits PASS", flush=True)

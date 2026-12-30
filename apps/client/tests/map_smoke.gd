@@ -123,6 +123,9 @@ func _check_map_data() -> void:
 
 
 func _check_route_and_travel_rules() -> void:
+	var legion: Dictionary = map_data.plan_route("map.embermoon_city", "map.bonecrypt_4", 4)
+	_check(bool(legion.get("ok", false)) and (legion.get("hops", []) as Array).size() == 4,
+		"city -> Watch Legion should cross all four floors: %s" % legion)
 	var route: Dictionary = map_data.plan_route("map.embermoon_wilds", "map.bonecrypt_2", 4)
 	_check(bool(route.get("ok", false)) and (route.get("hops", []) as Array).size() == 2,
 		"wilds -> bonecrypt_2 should be two hops at level 4: %s" % route)

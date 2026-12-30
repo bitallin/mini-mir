@@ -496,6 +496,9 @@ func newInstance(layout mapLayout) *instance {
 		}
 		w.quests = newQuestSystem(layout)
 		w.automation = newAutomation()
+		if layout.Combat.RandomSpawn {
+			w.distributeSpawnPoints()
+		}
 		w.duels = newDuelSystem()
 	}
 	return w

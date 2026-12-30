@@ -469,7 +469,7 @@
     {
       "id": "title.crypt_warden",
       "display_name": "蚀骨克星",
-      "description": "讨伐蚀骸墓窟的蚀骸队长。",
+      "description": "讨伐守夜军陵的蚀骸队长。",
       "condition": {
         "kind": "quest",
         "quest": "quest.embermoon_02_crypt_captain"

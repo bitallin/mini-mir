@@ -1,5 +1,21 @@
 # 项目当前状态
 
+## 2026-12-30 · 第一大陆危险地图交接
+
+五座秘境各四层。[概念图与来源](../production/art/embermoon_dungeon_concepts/SOURCE.json)按编号对应下表，每张图按左上、右上、左下、右下排列。当前只重做地图，沿用已有怪物，怪物美术、技能和掉落设计另行开发。
+
+| 顺序 | 美术方向 | 当前进度 |
+|---|---|---|
+| 01 | [守夜军陵](../production/art/embermoon_dungeon_concepts/01_watch_legion.png) | 已接入 `map.bonecrypt_1` 至 `map.bonecrypt_4`，月城与野外均可进入，首层 Lv.3，后续 Lv.4，每层可回城 |
+| 02 | [蚀骨深渊](../production/art/embermoon_dungeon_concepts/02_bone_chasm.png) | 待制作，巨骸、裂谷与多路石桥 |
+| 03 | [月蚀圣陵](../production/art/embermoon_dungeon_concepts/03_eclipse.png) | 待制作，月相、环廊与星盘祭台 |
+| 04 | [熔脊深坑](../production/art/embermoon_dungeon_concepts/04_cinder_forge.png) | 现有 `cinder_forge` 三层待重做，六座锻台间补外环 |
+| 05 | [霜鸦冰堡](../production/art/embermoon_dungeon_concepts/05_frostcrow_keep.png) | 现有 `frostcrow_keep` 三层待重做，雪岭、冰湖与双鸦王座 |
+
+**旧地图衔接。** 当前仍有沉雾水陵（`drowned_mire`）和深渊月井（`abyssal_moonwell`）。02、03 与旧地图 ID 的对应关系尚未确定。调整前核对月城入口、任务目标、传送阵、角色存档和首领引用，避免按旧数组顺序覆盖。
+
+**制作与验证。** 从 [大陆内容生成器](../tools/content_pipeline/continent_content.py) 的 `watch_layout` 和 [Blender 军陵生成器](../production/generators/watch_legion.py) 查看布局与场景如何共用边界。军陵每层 144 × 112 米，厅室交界留出角色半径所需的重叠。战斗配置开启 `random_spawn` 后，[服务端](../apps/server/spawn.go) 从入口遍历可达区域，避开安全区、传送门与障碍物。新增楼层时同步更新 Makefile、图鉴、传送和区服加载列表。拉取后用 `make client-import server-build` 重建内容、导入客户端资源并编译服务端。回归用例见 [服务端寻路与刷新测试](../apps/server/spawn_test.go) 和 [客户端地图测试](../apps/client/tests/map_smoke.gd)。
+
 **2026-12-27 · HUD 消耗品栏「六格行旅匣」落地。** 在聊天条正上方新增 324×56 的 6 格消耗品栏：每格只显示原创 Blender 渲染图标（7 件含未来兜底：红/金药瓶、回城/随机卷轴、符文界石、青蓝药瓶、封印圣球）与数量角标，按回城/随机/治疗等效果分家族色，带可用呼吸描边、传送冷却弧、点按扩散光环与拒绝抖动；悬停、按下或点按后 2.4 s 显示简单介绍卡（名称 + 效果 + 状态/拒绝原因），点按可用槽位直接使用，点空槽/未持有槽、长按或右键打开装配弹窗（仅列行囊中的消耗品，可替换或移除）；原右下占位药剂圆钮移除，拾取条与交互条上移。服务端新增 `assign_consumable` 动作与 `consumable_assign` 事件、快照 `growth.consumable_bar`（6 个定义 ID，默认 药剂/回城/随机/空×3，JSONB 无迁移，仅 `kind=consumable` 且有 `use` 的项可绑定，同物品移槽，旧档默认、损坏存档拒绝）；客户端严格解析并复用既有 `use` 幂等链路；`UI.item_texture` 优先使用渲染图标，背包/掉落条/升级提示同步换用。验证：Go `vet` + 全量测试通过（新增 `consumable_bar_test.go` 4 项含真实 WebSocket 往返）；`combat_hud_smoke.gd` 9 组视口×刘海矩阵与新增约 40 项消耗品栏断言通过；客户端 14 项无头冒烟通过；`apps/client/tests/consumable_belt_capture.gd` 在真实渲染的余烬月城实机采集 960×540 六状态截图（归档 [证据](reports/consumables/)）；图标采用负责人确认的「余烬暖金」方案，详见 [消耗品栏报告](reports/CONSUMABLE_BELT.md)。缺口：依赖 Docker 的真实 PostgreSQL e2e 未在本机重跑；真机触控/帧时、拖拽装配与药剂独立冷却待后续/外部确认。
 
 **2026-12-27 · 余烬月城二次试玩修正：安全区再收紧，碰撞与可见地形一致。** 安全区半径 22 → 16 米（占地图 2.6%），四座摊位收到 11.4 米环，传送阵 (−10.5, 10)、引路人 (−7, 10)、回城点 (6, 8) 均在广场内，NPC 距出生点 9–15 米。修复“地面黄线挡路”：桥面走廊由 5.6 米放宽到 6.2 米，贴合 7.16 米桥面与 ±3.11 米护栏内侧，黄铜嵌线不再限制移动；碰撞改为整座内岛（到河岸坡顶）与河外五块分区陆地 + 五条桥面，河道与陡坡为不可行走地形。实体阻挡覆盖圣坛、摊位（各 5 圆）、14 座会馆（各 2 圆）及 978 个树木/岩石/巨石（`plan.landscape()` 与场景实例同源）；地图校验改为栅格化可达性，编译 2.4 秒；布局 blockers 上限 64 → 4096。内容管线 74 项、Go 全量（含新增 `TestCityCollisionMatchesVisibleTerrain`）与 `vet`、客户端 15 项无头冒烟通过；数据库版客户端 e2e 走位已按新坐标更新但未在本机重跑。

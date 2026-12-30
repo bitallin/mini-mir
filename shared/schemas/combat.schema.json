@@ -22,6 +22,7 @@
       "type": "string",
       "pattern": "^map\\.[a-z][a-z0-9_]{0,63}$"
     },
+    "random_spawn": {"type": "boolean"},
     "player": {
       "type": "object",
       "additionalProperties": false,

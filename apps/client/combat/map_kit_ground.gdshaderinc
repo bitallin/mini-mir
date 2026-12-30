@@ -30,6 +30,7 @@ uniform float paving_normal_strength = 0.8;
 uniform float paving_saturation = 0.8;
 uniform float paving_contrast = 1.0;
 
+uniform float lantern_gain = 0.0;
 uniform float macro_strength = 0.12;
 uniform float roughness_min = 0.6;
 
@@ -83,6 +84,9 @@ void fragment() {
 	ROUGHNESS = clamp(arm.g, roughness_min, 1.0);
 #ifdef EVERNIGHT
 	#include "res://combat/evernight_surface.gdshaderinc"
+#else
+	// The military crypt bakes light pools into the unused green vertex channel.
+	EMISSION = vec3(1.0, 0.39, 0.075) * (0.04 + albedo.r) * vcol.g * lantern_gain;
 #endif
 	ALBEDO = albedo;
 	METALLIC = 0.0;

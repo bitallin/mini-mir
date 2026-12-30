@@ -1,0 +1,1330 @@
+{
+  "schema_version": 1,
+  "id": "map.bonecrypt_3",
+  "display_name": "守夜军陵 · 骸骨校场",
+  "bounds_m": [
+    144,
+    112
+  ],
+  "interest_radius_m": 20.0,
+  "spawn_xz_m": [
+    -34,
+    0
+  ],
+  "preview_asset": "asset.waygate_arch",
+  "scene_glb": "maps/bonecrypt_3.glb",
+  "layout": {
+    "kind": "dungeon",
+    "coordinate_system": {
+      "up": "+y",
+      "plane": "xz",
+      "unit": "m"
+    },
+    "tile_origin_xz_m": [
+      0.0,
+      0.0
+    ],
+    "character_radius_m": 0.4,
+    "minimap": {
+      "width_px": 1152,
+      "height_px": 896,
+      "meters_per_px": 0.125,
+      "origin_px": [
+        576.0,
+        448.0
+      ],
+      "north": "-z",
+      "bearing_anchors": {
+        "north": {
+          "world_xz": [
+            0.0,
+            -56.0
+          ],
+          "px": [
+            576.0,
+            0.0
+          ]
+        },
+        "south": {
+          "world_xz": [
+            0.0,
+            56.0
+          ],
+          "px": [
+            576.0,
+            896.0
+          ]
+        },
+        "west": {
+          "world_xz": [
+            -72.0,
+            0.0
+          ],
+          "px": [
+            0.0,
+            448.0
+          ]
+        },
+        "east": {
+          "world_xz": [
+            72.0,
+            0.0
+          ],
+          "px": [
+            1152.0,
+            448.0
+          ]
+        }
+      }
+    },
+    "camera": {
+      "azimuth_deg": 35.0,
+      "pitch_deg": 56.0,
+      "follow_span_m": 12.6,
+      "crowded_span_m": 14.0,
+      "zoom_min_span_m": 10.4,
+      "zoom_max_span_m": 14.0,
+      "zoom_step": 1.1,
+      "review_span_m": 22.0,
+      "follow_damping": 10.0,
+      "dead_zone_m": 0.25,
+      "look_ahead_m": 1.0,
+      "target_bias": 0.1,
+      "max_target_bias_m": 2.0,
+      "bounds_margin_m": 0.0,
+      "lod0_min_pixel_height": 40.0,
+      "cutaway_radius_m": 1.8,
+      "cutaway_cone": 0.14,
+      "cutaway_reach_m": 12.0,
+      "cutaway_strength": 1.0,
+      "occlusion_policy_order": [
+        "composition_placement",
+        "camera_height",
+        "local_cutaway"
+      ]
+    },
+    "safe_zone": {
+      "id": "safe.entry_landing",
+      "polygon_xz": [
+        [
+          -38,
+          -6
+        ],
+        [
+          -28,
+          -6
+        ],
+        [
+          -28,
+          6
+        ],
+        [
+          -38,
+          6
+        ]
+      ]
+    },
+    "anchors": [
+      {
+        "id": "anchor.spawn",
+        "role": "spawn",
+        "position_xz": [
+          -34,
+          0
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.return",
+        "role": "return",
+        "position_xz": [
+          -36,
+          2
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.gate_west",
+        "role": "gate",
+        "position_xz": [
+          -29,
+          0
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.gate_east",
+        "role": "gate",
+        "position_xz": [
+          -24,
+          0
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.junction",
+        "role": "junction",
+        "position_xz": [
+          -12,
+          0
+        ]
+      }
+    ],
+    "roads": [
+      {
+        "id": "road.camp",
+        "kind": "camp",
+        "width_m": 3.8,
+        "points_xz": [
+          [
+            -34,
+            0
+          ],
+          [
+            -29,
+            0
+          ],
+          [
+            -27,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "road.main",
+        "kind": "main",
+        "width_m": 7,
+        "points_xz": [
+          [
+            -27,
+            0
+          ],
+          [
+            -12,
+            0
+          ],
+          [
+            56,
+            0
+          ],
+          [
+            60,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "road.side",
+        "kind": "side",
+        "width_m": 6,
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -36
+          ],
+          [
+            44,
+            -36
+          ],
+          [
+            44,
+            0
+          ],
+          [
+            60,
+            0
+          ]
+        ]
+      }
+    ],
+    "walkable_areas": [
+      {
+        "id": "walk.landing",
+        "kind": "camp",
+        "polygon_xz": [
+          [
+            -40.0,
+            -8.0
+          ],
+          [
+            -26.0,
+            -8.0
+          ],
+          [
+            -26.0,
+            8.0
+          ],
+          [
+            -40.0,
+            8.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.nave",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -30.0,
+            -10.0
+          ],
+          [
+            66.0,
+            -10.0
+          ],
+          [
+            66.0,
+            10.0
+          ],
+          [
+            -30.0,
+            10.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.muster",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -30.0,
+            -22.0
+          ],
+          [
+            6.0,
+            -22.0
+          ],
+          [
+            6.0,
+            22.0
+          ],
+          [
+            -30.0,
+            22.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.avenue",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -66.0,
+            -10.0
+          ],
+          [
+            66.0,
+            -10.0
+          ],
+          [
+            66.0,
+            10.0
+          ],
+          [
+            -66.0,
+            10.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.north",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -58.0,
+            -42.0
+          ],
+          [
+            58.0,
+            -42.0
+          ],
+          [
+            58.0,
+            -30.0
+          ],
+          [
+            -58.0,
+            -30.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.north_0",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -60.0,
+            -46.0
+          ],
+          [
+            -28.0,
+            -46.0
+          ],
+          [
+            -28.0,
+            -6.0
+          ],
+          [
+            -60.0,
+            -6.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.north_1",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -16.0,
+            -46.0
+          ],
+          [
+            16.0,
+            -46.0
+          ],
+          [
+            16.0,
+            -6.0
+          ],
+          [
+            -16.0,
+            -6.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.north_2",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            28.0,
+            -46.0
+          ],
+          [
+            60.0,
+            -46.0
+          ],
+          [
+            60.0,
+            -6.0
+          ],
+          [
+            28.0,
+            -6.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.south",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -58.0,
+            30.0
+          ],
+          [
+            58.0,
+            30.0
+          ],
+          [
+            58.0,
+            42.0
+          ],
+          [
+            -58.0,
+            42.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.south_0",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -60.0,
+            6.0
+          ],
+          [
+            -28.0,
+            6.0
+          ],
+          [
+            -28.0,
+            46.0
+          ],
+          [
+            -60.0,
+            46.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.south_1",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            -16.0,
+            6.0
+          ],
+          [
+            16.0,
+            6.0
+          ],
+          [
+            16.0,
+            46.0
+          ],
+          [
+            -16.0,
+            46.0
+          ]
+        ]
+      },
+      {
+        "id": "walk.south_2",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            28.0,
+            6.0
+          ],
+          [
+            60.0,
+            6.0
+          ],
+          [
+            60.0,
+            46.0
+          ],
+          [
+            28.0,
+            46.0
+          ]
+        ]
+      }
+    ],
+    "blockers": [
+      {
+        "id": "block.standard_north_0",
+        "kind": "box",
+        "center_xz": [
+          -44,
+          -43
+        ],
+        "size_xz": [
+          4,
+          4
+        ],
+        "height_m": 4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.standard_north_1",
+        "kind": "box",
+        "center_xz": [
+          0,
+          -43
+        ],
+        "size_xz": [
+          4,
+          4
+        ],
+        "height_m": 4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.standard_north_2",
+        "kind": "box",
+        "center_xz": [
+          44,
+          -43
+        ],
+        "size_xz": [
+          4,
+          4
+        ],
+        "height_m": 4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.standard_south_0",
+        "kind": "box",
+        "center_xz": [
+          -44,
+          43
+        ],
+        "size_xz": [
+          4,
+          4
+        ],
+        "height_m": 4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.standard_south_1",
+        "kind": "box",
+        "center_xz": [
+          0,
+          43
+        ],
+        "size_xz": [
+          4,
+          4
+        ],
+        "height_m": 4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.standard_south_2",
+        "kind": "box",
+        "center_xz": [
+          44,
+          43
+        ],
+        "size_xz": [
+          4,
+          4
+        ],
+        "height_m": 4,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.memorial_0",
+        "kind": "circle",
+        "center_xz": [
+          -56,
+          -12
+        ],
+        "radius_m": 1.08,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.memorial_1",
+        "kind": "circle",
+        "center_xz": [
+          -56,
+          12
+        ],
+        "radius_m": 1.08,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.memorial_2",
+        "kind": "circle",
+        "center_xz": [
+          -32,
+          -12
+        ],
+        "radius_m": 1.08,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.memorial_3",
+        "kind": "circle",
+        "center_xz": [
+          -32,
+          12
+        ],
+        "radius_m": 1.08,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.memorial_4",
+        "kind": "circle",
+        "center_xz": [
+          -12,
+          -12
+        ],
+        "radius_m": 1.08,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.memorial_5",
+        "kind": "circle",
+        "center_xz": [
+          -12,
+          12
+        ],
+        "radius_m": 1.08,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.memorial_6",
+        "kind": "circle",
+        "center_xz": [
+          12,
+          -12
+        ],
+        "radius_m": 1.08,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.memorial_7",
+        "kind": "circle",
+        "center_xz": [
+          12,
+          12
+        ],
+        "radius_m": 1.08,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.memorial_8",
+        "kind": "circle",
+        "center_xz": [
+          32,
+          -12
+        ],
+        "radius_m": 1.08,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.memorial_9",
+        "kind": "circle",
+        "center_xz": [
+          32,
+          12
+        ],
+        "radius_m": 1.08,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.memorial_10",
+        "kind": "circle",
+        "center_xz": [
+          56,
+          -12
+        ],
+        "radius_m": 1.08,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.memorial_11",
+        "kind": "circle",
+        "center_xz": [
+          56,
+          12
+        ],
+        "radius_m": 1.08,
+        "height_m": 3.6,
+        "occlusion_tag": "structure"
+      }
+    ],
+    "landmarks": [
+      {
+        "id": "landmark.gate",
+        "display_name": "守夜月门",
+        "kind": "gate",
+        "position_xz": [
+          -27,
+          0
+        ],
+        "approach_xz": [
+          -24,
+          0
+        ],
+        "radius_m": 2,
+        "height_m": 3.4,
+        "occlusion_tags": [
+          "gate_frame"
+        ],
+        "minimap_symbol": "gate",
+        "asset": "asset.waygate_arch"
+      },
+      {
+        "id": "landmark.standard_north_0",
+        "display_name": "校场军旗1",
+        "kind": "crypt",
+        "position_xz": [
+          -44,
+          -43
+        ],
+        "approach_xz": [
+          -44,
+          -39.0
+        ],
+        "radius_m": 2.0,
+        "height_m": 4,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "altar"
+      },
+      {
+        "id": "landmark.standard_north_1",
+        "display_name": "校场军旗2",
+        "kind": "crypt",
+        "position_xz": [
+          0,
+          -43
+        ],
+        "approach_xz": [
+          0,
+          -39.0
+        ],
+        "radius_m": 2.0,
+        "height_m": 4,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "altar"
+      },
+      {
+        "id": "landmark.standard_north_2",
+        "display_name": "校场军旗3",
+        "kind": "crypt",
+        "position_xz": [
+          44,
+          -43
+        ],
+        "approach_xz": [
+          44,
+          -39.0
+        ],
+        "radius_m": 2.0,
+        "height_m": 4,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "altar"
+      },
+      {
+        "id": "landmark.standard_south_0",
+        "display_name": "校场军旗4",
+        "kind": "crypt",
+        "position_xz": [
+          -44,
+          43
+        ],
+        "approach_xz": [
+          -44,
+          39.0
+        ],
+        "radius_m": 2.0,
+        "height_m": 4,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "altar"
+      },
+      {
+        "id": "landmark.standard_south_1",
+        "display_name": "校场军旗5",
+        "kind": "crypt",
+        "position_xz": [
+          0,
+          43
+        ],
+        "approach_xz": [
+          0,
+          39.0
+        ],
+        "radius_m": 2.0,
+        "height_m": 4,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "altar"
+      },
+      {
+        "id": "landmark.standard_south_2",
+        "display_name": "校场军旗6",
+        "kind": "crypt",
+        "position_xz": [
+          44,
+          43
+        ],
+        "approach_xz": [
+          44,
+          39.0
+        ],
+        "radius_m": 2.0,
+        "height_m": 4,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "altar"
+      }
+    ],
+    "occluders": [
+      {
+        "id": "occ.gate_arch",
+        "kind": "gate",
+        "position_xz": [
+          -27,
+          0
+        ],
+        "radius_m": 2.2,
+        "height_m": 3.5,
+        "tags": [
+          "gate_frame"
+        ],
+        "policy": "fade_candidate"
+      },
+      {
+        "id": "occ.standard_north_0",
+        "kind": "wall",
+        "position_xz": [
+          -44,
+          -43
+        ],
+        "radius_m": 2.8,
+        "height_m": 4,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.standard_north_1",
+        "kind": "wall",
+        "position_xz": [
+          0,
+          -43
+        ],
+        "radius_m": 2.8,
+        "height_m": 4,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.standard_north_2",
+        "kind": "wall",
+        "position_xz": [
+          44,
+          -43
+        ],
+        "radius_m": 2.8,
+        "height_m": 4,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.standard_south_0",
+        "kind": "wall",
+        "position_xz": [
+          -44,
+          43
+        ],
+        "radius_m": 2.8,
+        "height_m": 4,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.standard_south_1",
+        "kind": "wall",
+        "position_xz": [
+          0,
+          43
+        ],
+        "radius_m": 2.8,
+        "height_m": 4,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.standard_south_2",
+        "kind": "wall",
+        "position_xz": [
+          44,
+          43
+        ],
+        "radius_m": 2.8,
+        "height_m": 4,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.memorial_0",
+        "kind": "wall",
+        "position_xz": [
+          -56,
+          -12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.memorial_1",
+        "kind": "wall",
+        "position_xz": [
+          -56,
+          12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.memorial_2",
+        "kind": "wall",
+        "position_xz": [
+          -32,
+          -12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.memorial_3",
+        "kind": "wall",
+        "position_xz": [
+          -32,
+          12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.memorial_4",
+        "kind": "wall",
+        "position_xz": [
+          -12,
+          -12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.memorial_5",
+        "kind": "wall",
+        "position_xz": [
+          -12,
+          12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.memorial_6",
+        "kind": "wall",
+        "position_xz": [
+          12,
+          -12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.memorial_7",
+        "kind": "wall",
+        "position_xz": [
+          12,
+          12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.memorial_8",
+        "kind": "wall",
+        "position_xz": [
+          32,
+          -12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.memorial_9",
+        "kind": "wall",
+        "position_xz": [
+          32,
+          12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.memorial_10",
+        "kind": "wall",
+        "position_xz": [
+          56,
+          -12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.memorial_11",
+        "kind": "wall",
+        "position_xz": [
+          56,
+          12
+        ],
+        "radius_m": 1.1,
+        "height_m": 3.6,
+        "tags": [
+          "structure"
+        ],
+        "policy": "reposition_first"
+      }
+    ],
+    "routes": [
+      {
+        "id": "route.exit",
+        "kind": "exit",
+        "points_xz": [
+          [
+            -34,
+            0
+          ],
+          [
+            -27,
+            0
+          ],
+          [
+            -12,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "route.return",
+        "kind": "return",
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            -27,
+            0
+          ],
+          [
+            -36,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "route.loop_main",
+        "kind": "loop_main",
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            56,
+            0
+          ],
+          [
+            60,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "route.loop_side",
+        "kind": "loop_side",
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -36
+          ],
+          [
+            44,
+            -36
+          ],
+          [
+            44,
+            0
+          ],
+          [
+            60,
+            0
+          ]
+        ]
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot.chamber_1",
+        "kind": "encounter",
+        "position_xz": [
+          -14,
+          0
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.bone_guard",
+            "count": 2
+          },
+          {
+            "asset": "asset.crypt_spider",
+            "count": 2
+          }
+        ],
+        "first_encounter": true
+      },
+      {
+        "id": "slot.chamber_2a",
+        "kind": "encounter",
+        "position_xz": [
+          4,
+          3
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.bone_guard",
+            "count": 1
+          },
+          {
+            "asset": "asset.crypt_spider",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "slot.chamber_2b",
+        "kind": "encounter",
+        "position_xz": [
+          12,
+          -3
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.bone_guard",
+            "count": 2
+          },
+          {
+            "asset": "asset.crypt_spider",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "slot.chamber_3",
+        "kind": "encounter",
+        "position_xz": [
+          36,
+          0
+        ],
+        "group_radius_m": 2.0,
+        "roster": [
+          {
+            "asset": "asset.bone_guard",
+            "count": 1
+          },
+          {
+            "asset": "asset.crypt_spider",
+            "count": 2
+          },
+          {
+            "asset": "asset.bone_captain",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  }
+}

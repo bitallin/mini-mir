@@ -389,6 +389,8 @@ func _kit_ground_material(def: Dictionary) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.resource_name = "Ground"
 	material.shader = preload("res://combat/evernight.gdshader") if _map_slug() == "embermoon_city" else KIT_GROUND_SHADER
+	if style.get("biome") == "crypt":
+		material.set_shader_parameter("lantern_gain", 2.35)
 	for layer_name: String in resolved:
 		var layer: Dictionary = def[layer_name]
 		var sets: Array = resolved[layer_name]
@@ -423,6 +425,13 @@ func _kit_material(key: String) -> Material:
 				def = surfaces.get("paving", {})
 			"Road":
 				def = surfaces.get("road", {})
+			"Brass":
+				if style.get("biome") == "crypt":
+					# The brass follows the same joints as the underlying flagstones.
+					def = surfaces.ground.paving.duplicate()
+					def.merge({"tint": palette.brass, "brightness": 4.3, "saturation": 0.06,
+						"contrast": 0.68, "projection": 1, "roughness_scale": 0.62,
+						"roughness_min": 0.37}, true)
 			"Stone":
 				def = surfaces.get("stone", {})
 			"StoneLight":
@@ -878,7 +887,11 @@ func _build_audio_and_hud() -> void:
 	hud.name = "CombatHud"
 	hud.reduced_effects = low
 	_layer.add_child(hud)
-	hud.configure(layout, String(map_record.get("display_name", "灰烬古道")).split("·")[0].strip_edges(), _load_minimap(), camera)
+	var map_label := String(map_record.get("display_name", "灰烬古道")).split("·")
+	var radar_name := map_label[0].strip_edges()
+	if style.get("biome") == "crypt" and map_label.size() > 1:
+		radar_name = map_label[1].strip_edges()
+	hud.configure(layout, radar_name, _load_minimap(), camera)
 	hud.configure_growth(growth_def)
 	hud.configure_assets(entries)
 	hud.configure_skills(combat_def)

@@ -392,7 +392,7 @@ def add_mausoleum(builder, x, z, radius, height, rng, material="Stone", biome="c
     ux, uy = u[0] / ul, u[1] / ul
     for side in (-1, 1):
         add_oriented_box(builder, "Roof", (x + side * run * 0.5, base_y + rise * 0.5, z),
-                         ul * 0.5, 0.12, length * 0.5, (ux * side, uy, 0.0), (-uy * side, ux, 0.0), (0.0, 0.0, 1.0))
+                         ul * 0.5, 0.12, length * 0.5, (ux * side, -uy, 0.0), (uy * side, ux, 0.0), (0.0, 0.0, 1.0))
     add_box(builder, "StoneLight", (x, base_y + rise + 0.12, z), (0.3, 0.2, length + 0.24))
     for side in (-1, 1):
         add_octahedron(builder, "Brass", (x, base_y + rise + 0.3, z + side * (length * 0.5 + 0.1)), 0.14, 0.32)

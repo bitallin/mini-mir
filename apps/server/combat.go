@@ -115,6 +115,8 @@ type skillRules struct {
 }
 
 type combatProfile struct {
+	RandomSpawn bool `json:"random_spawn,omitempty"`
+
 	ID         string                  `json:"id"`
 	Safe       bool                    `json:"safe,omitempty"`
 	Navigation *navigation             `json:"navigation"`
@@ -2068,29 +2070,13 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 }
 
 func (c *combat) placeMonsterAtHome(m *combatMonster) {
-	if len(m.roamPoints) > 0 && c.rng != nil {
-		current := -1
-		for index, point := range m.roamPoints {
-			if math.Hypot(point[0]-m.homeX, point[1]-m.homeZ) < 0.5 {
-				current = index
-				break
-			}
+	if n := len(m.roamPoints); n > 0 && c.rng != nil {
+		// Pick uniformly without repeating the old home or allocating an options list.
+		index := c.rng.Intn(n)
+		if n > 1 && m.roamPoints[index] == [2]float64{m.homeX, m.homeZ} {
+			index = (index + 1 + c.rng.Intn(n-1)) % n
 		}
-		options := make([]int, 0, len(m.roamPoints))
-		for index := range m.roamPoints {
-			if index != current {
-				options = append(options, index)
-			}
-		}
-		pickIndex := c.rng.Intn(len(m.roamPoints))
-		if len(options) > 0 {
-			if current == -1 {
-				pickIndex = options[c.rng.Intn(len(options))]
-			} else {
-				pickIndex = options[c.rng.Intn(len(options))]
-			}
-		}
-		pick := m.roamPoints[pickIndex]
+		pick := m.roamPoints[index]
 		m.homeX, m.homeZ = pick[0], pick[1]
 	}
 	m.x, m.z = m.homeX, m.homeZ

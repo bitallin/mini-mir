@@ -34,7 +34,7 @@ ASSET_DIR := $(CLIENT)/assets/generated
 ASSET := $(ASSET_DIR)/phase0_beacon.glb
 ASSET_REPORT := $(OUT)/assets/phase0_beacon.json
 MAP_SCHEMA := shared/schemas/map.schema.json
-MAPS ?= nightfall_ashroad crown_sanctum embermoon_city embermoon_wilds bonecrypt_1 bonecrypt_2 drowned_mire_1 drowned_mire_2 drowned_mire_3 cinder_forge_1 cinder_forge_2 cinder_forge_3 frostcrow_keep_1 frostcrow_keep_2 frostcrow_keep_3 abyssal_moonwell_1 abyssal_moonwell_2 abyssal_moonwell_3 abyssal_moonwell_4 frostfall_outpost
+MAPS ?= nightfall_ashroad crown_sanctum embermoon_city embermoon_wilds bonecrypt_1 bonecrypt_2 bonecrypt_3 bonecrypt_4 drowned_mire_1 drowned_mire_2 drowned_mire_3 cinder_forge_1 cinder_forge_2 cinder_forge_3 frostcrow_keep_1 frostcrow_keep_2 frostcrow_keep_3 abyssal_moonwell_1 abyssal_moonwell_2 abyssal_moonwell_3 abyssal_moonwell_4 frostfall_outpost
 GODOT_CHECK := tools/development/godot-check.sh "$(GODOT_BIN)"
 PREVIEW_DIR := $(abspath $(OUT)/preview/$(RENDERER))
 

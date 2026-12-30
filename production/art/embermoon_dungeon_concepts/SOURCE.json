@@ -1,0 +1,36 @@
+{
+  "usage": "第一大陆危险地图概念评审，左上、右上、左下、右下依次为一至四层。未接入游戏，发布前需复核。",
+  "tool": "OpenAI Image Generation (built-in)",
+  "images": [
+    {
+      "file": "01_watch_legion.png",
+      "name": "守夜军陵",
+      "reference": "用户提供的余烬月城截图与趣素材网地图参考图",
+      "sha256": "785e25e45f35b3916d1912c5e73b4e8b199151a84c32aff0b5252323ba57a455"
+    },
+    {
+      "file": "02_bone_chasm.png",
+      "name": "蚀骨深渊",
+      "reference": "用户提供的余烬月城截图与趣素材网地图参考图",
+      "sha256": "3d6d52f518e1ab4e28e64e9e7274258ff9c8afab3cf752213e21dc4dc743f419"
+    },
+    {
+      "file": "03_eclipse.png",
+      "name": "月蚀圣陵",
+      "reference": "用户提供的余烬月城截图与趣素材网地图参考图",
+      "sha256": "1fd0c1d26066540fa8a7b3f87c1588c3953dcd2c923df1a83316796d66f0be4f"
+    },
+    {
+      "file": "04_cinder_forge.png",
+      "name": "熔脊深坑",
+      "reference": "01_watch_legion.png 与用户提供的余烬月城截图",
+      "sha256": "9b8bbd16249a0c7058d42afcd9032bb1d3e88ce5457e9a48903556dc559701d3"
+    },
+    {
+      "file": "05_frostcrow_keep.png",
+      "name": "霜鸦冰堡",
+      "reference": "01_watch_legion.png 与用户提供的余烬月城截图",
+      "sha256": "abbb2f6285e2a494d1ba2abf8cabcf1b6e8792191947bb8218f8faf7d99ba1ac"
+    }
+  ]
+}

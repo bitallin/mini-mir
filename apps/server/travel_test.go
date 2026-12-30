@@ -13,14 +13,14 @@ const testTravelBundle = "../../build/server-content/maps.json"
 
 func travelDefaultMaps() []string {
 	return []string{
-		"map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2",
+		"map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2", "map.bonecrypt_3", "map.bonecrypt_4",
 		"map.crown_sanctum", "map.frostfall_outpost",
 	}
 }
 
 func travelAllMaps() []string {
 	return []string{
-		"map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2",
+		"map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2", "map.bonecrypt_3", "map.bonecrypt_4",
 		"map.drowned_mire_1", "map.drowned_mire_2", "map.drowned_mire_3", "map.cinder_forge_1",
 		"map.cinder_forge_2", "map.cinder_forge_3", "map.frostcrow_keep_1", "map.frostcrow_keep_2",
 		"map.frostcrow_keep_3", "map.abyssal_moonwell_1", "map.abyssal_moonwell_2", "map.abyssal_moonwell_3",
@@ -161,7 +161,7 @@ func TestRealAtlasContentLoadsForAllHostedMaps(t *testing.T) {
 		t.Skipf("compiled server content unavailable: %v", err)
 	}
 	all := []string{
-		"map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2",
+		"map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2", "map.bonecrypt_3", "map.bonecrypt_4",
 		"map.drowned_mire_1", "map.drowned_mire_2", "map.drowned_mire_3", "map.cinder_forge_1",
 		"map.cinder_forge_2", "map.cinder_forge_3", "map.frostcrow_keep_1", "map.frostcrow_keep_2",
 		"map.frostcrow_keep_3", "map.abyssal_moonwell_1", "map.abyssal_moonwell_2", "map.abyssal_moonwell_3",

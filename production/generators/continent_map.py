@@ -154,6 +154,9 @@ def add_biome_rock(builder, biome, x, z, height, rng):
 def build_scene(layout, style):
     rng = random.Random(style["seed"])
     builder = base.SceneBuilder(style["palette"])
+    if style["biome"] == "crypt":
+        import watch_legion
+        return watch_legion.build(builder, layout, style, rng)
     builder.ground_colors = None
     base.add_ground(builder, layout, style)
     base.add_camp_paving(builder, layout, style)

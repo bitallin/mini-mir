@@ -41,7 +41,7 @@ MAP_IDS = [
     "map.embermoon_city",
     "map.embermoon_wilds",
     "map.bonecrypt_1",
-    "map.bonecrypt_2",
+    "map.bonecrypt_2", "map.bonecrypt_3", "map.bonecrypt_4",
     "map.drowned_mire_1",
     "map.drowned_mire_2",
     "map.drowned_mire_3",

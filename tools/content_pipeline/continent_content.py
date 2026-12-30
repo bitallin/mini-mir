@@ -97,16 +97,16 @@ CREATURE_ASSETS = [
      ["BoneGuardArmor", "BoneGuardCloth"], ("stone", "cloth"),
      {"armor": "bone", "head": "skull", "shoulders": "spikes", "weapon": "sword",
       "ribs": True, "chest_gem": False},
-     "蚀骸墓窟一层：锈骨甲与残破骨刃的墓穴守卫"),
+     "守夜军陵一层：锈骨甲与残破骨刃的墓穴守卫"),
     ("crypt_spider", "蚀网蛛", "arachnid", 1.15, 1.15, 302, "normal", "crypt",
      ["CryptSpiderChitin", "CryptSpiderVenom"], ("leather", "crystal"),
      {"spikes": False},
-     "蚀骸墓窟：青绿毒囊与骨白斑纹的墓网巨蛛"),
+     "守夜军陵：青绿毒囊与骨白斑纹的墓网巨蛛"),
     ("bone_captain", "蚀骸队长", "humanoid", 2.2, 1.15, 303, "elite", "crypt",
      ["BoneCaptainPlate", "BoneCaptainCloth"], ("metal", "cloth"),
      {"armor": "plate", "head": "horned", "shoulders": "horns", "weapon": "greatsword",
       "cape": True, "chest_gem": True},
-     "蚀骸墓窟精英：双角铁盔、披风与重斩骨剑"),
+     "守夜军陵精英：双角铁盔、披风与重斩骨剑"),
     ("mire_toad", "泥沼巨蟾", "toad", 1.25, 1.3, 311, "normal", "mire",
      ["MireToadHide", "MireToadGlow"], ("leather", "crystal"),
      {"crown": False},
@@ -207,7 +207,7 @@ CREATURE_ASSETS += [
      ["MorgenArmor", "MorgenCloth"], ("metal", "cloth"),
      {"armor": "plate", "head": "hood", "shoulders": "round", "weapon": "scepter",
       "robe": True, "cape": True, "halo": True, "chest_gem": True},
-     "蚀骸墓窟首领：幽绿光轮与教主权杖的墓穴主教"),
+     "守夜军陵首领：幽绿光轮与教主权杖的墓穴主教"),
     ("frost_duchess", "伊瑟琳·霜鸦公爵", "humanoid", 2.55, 1.0, 334, "dungeon_boss", "frost",
      ["FrostDuchessRobe", "FrostDuchessPlate"], ("cloth", "metal"),
      {"armor": "plate", "head": "crowned", "shoulders": "spikes", "weapon": "scythe",
@@ -1145,9 +1145,9 @@ def dungeon_variant_f(theme, side=1, boss_slug=None):
 
 DUNGEONS = {
     "crypt": {
-        "slugs": ["bonecrypt_1", "bonecrypt_2"],
-        "names": ["蚀骸墓窟 · 一层", "蚀骸墓窟 · 主教寝陵"],
-        "variants": ["A", "F"], "start_level": 3, "final_side": 1,
+        "slugs": [f"bonecrypt_{i}" for i in range(1, 5)],
+        "names": ["守夜军陵 · 守陵回廊", "守夜军陵 · 亡者军营", "守夜军陵 · 骸骨校场", "守夜军陵 · 主教寝陵"],
+        "start_level": 3,
     },
     "mire": {
         "slugs": ["drowned_mire_1", "drowned_mire_2", "drowned_mire_3"],
@@ -1173,13 +1173,119 @@ DUNGEONS = {
 }
 
 
+WATCH_EXITS = [(56, -36), (52, 32), (60, 0)]
+
+
+def watch_layout(floor, bounds):
+    """Overlapping rectangular halls. Their union also drives the cutaway wall mesh."""
+    layout = layout_shell(*bounds, "dungeon")
+    dungeon_landing(layout)
+    layout["walkable_areas"] = []
+    layout["blockers"] = []
+    layout["landmarks"] = [landmark("gate", "守夜月门", "gate", (-27, 0), (-24, 0), 2, 3.4,
+                                    ["gate_frame"], "gate", "asset.waygate_arch")]
+    layout["occluders"] = [occluder("gate_arch", "gate", (-27, 0), 2.2, 3.5, ["gate_frame"], "fade_candidate")]
+
+    def hall(name, x, z, w, d, kind="clearing"):
+        layout["walkable_areas"].append({"id": "walk." + name, "kind": kind,
+                                         "polygon_xz": rect_poly(x, z, w / 2, d / 2)})
+
+    def tomb(key, name, x, z, size, height):
+        tags = ["structure", "tall_cover"]
+        layout["blockers"].append(box_blocker(key, (x, z), (size, size), height, "structure"))
+        layout["occluders"].append(occluder(key, "wall", (x, z), size * 0.7, height, tags))
+        approach = (x, z - math.copysign(size / 2 + 2, z))
+        layout["landmarks"].append(landmark(key, name, "crypt", (x, z), approach,
+                                            size / 2, height, tags, "altar"))
+
+    hall("landing", -33, 0, 14, 16, "camp")
+    hall("nave", 18, 0, 96, 20)
+    hall("muster", -12, 0, 36, 44)
+    junction = (-12, 0)
+    main = [junction, (56, 0)]
+    side = [junction, (-12, -36), (56, -36), (56, 0)]
+    if floor == 1:
+        # Offset courtyards and two hollow cloisters.
+        hall("north", 20, -36, 92, 20)
+        hall("east", 56, -16, 20, 56)
+        hall("north_arm", -12, -26, 28, 36)
+        hall("south", -10, 36, 104, 20)
+        hall("west", -54, 12, 20, 60)
+        hall("west_arm", -40, -16, 48, 20)
+        hall("south_arm", 32, 22, 20, 44)
+        hall("east_yard", 52, -32, 28, 32)
+        main.append(WATCH_EXITS[0])
+        side = [junction, (-12, -36), WATCH_EXITS[0]]
+        tomb("oath", "守誓碑", -12, 14, 5, 3)
+        tomb("vigil", "长明墓灯", 46, -43, 6, 4)
+    elif floor == 2:
+        hall("barracks", 12, 0, 104, 84)
+        hall("west_guard", -48, -24, 32, 32)
+        hall("west_store", -48, 24, 32, 32)
+        for i, (x, z, name) in enumerate([(-24, -22, "前锋冢"), (26, -18, "掌旗官冢"),
+                                           (4, 22, "弓卫冢"), (44, 18, "铁骑冢")]):
+            tomb(f"vault_{i}", name, x, z, 12, 5)
+        main.append(WATCH_EXITS[1])
+        side.append(WATCH_EXITS[1])
+    elif floor == 3:
+        hall("avenue", 0, 0, 132, 20)
+        for sign, wing in [(-1, "north"), (1, "south")]:
+            hall(wing, 0, sign * 36, 116, 12)
+            for i, x in enumerate([-44, 0, 44]):
+                hall(f"{wing}_{i}", x, sign * 26, 32, 40)
+                tomb(f"standard_{wing}_{i}", "校场军旗" + str(i + 1 + (3 if sign > 0 else 0)),
+                     x, sign * 43, 4, 4)
+        main.append(WATCH_EXITS[2])
+        side = [junction, (0, 0), (0, -36), (44, -36), (44, 0), WATCH_EXITS[2]]
+    else:
+        hall("transept", 24, 0, 24, 100)
+        hall("sanctum", 24, 0, 44, 44, "arena")
+        hall("west", -44, 0, 40, 28)
+        for sign, wing in [(-1, "north"), (1, "south")]:
+            hall(wing, 2, sign * 32, 116, 24)
+            hall(wing + "_west", -48, sign * 18, 16, 36)
+            hall(wing + "_arm", -12, sign * 18, 16, 36)
+            hall(wing + "_east", 54, sign * 18, 20, 36)
+            for x in (-26, 44):
+                for dx in (-10, 10):
+                    layout["blockers"].append(box_blocker(f"parapet_{wing}_{x+40}_{dx+10}",
+                                                          (x + dx, sign * 29), (2, 12), 1.5, "structure"))
+            tomb(wing, "殉誓者之棺" if sign > 0 else "主教月座", 24, sign * 42, 10, 6)
+        main = [junction, (12, 0), (24, 0)]
+        side = [junction, (-12, -36), (24, -36), (24, -12), (24, 0)]
+        layout["anchors"].extend([anchor("west", "arena_entry", (12, 0)), anchor("north", "arena_entry", (24, -12))])
+        layout["boss_arena"] = {"id": "arena.boss_sanctum", "center_xz": [24, 0], "size_m": [24, 24],
+                                "entry_anchor_ids": ["anchor.west", "anchor.north"]}
+    # Paired memorials frame the long sight lines without blocking either route.
+    pillars = {
+        1: [(-21, -9), (-21, 9), (9, -7), (9, 7), (-54, 27), (-54, -6), (38, -41), (38, 28)],
+        2: [(x, z) for x in (-19, 4, 29, 49) for z in (-8, 8)],
+        3: [(x, z) for x in (-56, -32, -12, 12, 32, 56) for z in (-12, 12)],
+        4: [(x, z) for x in (-35, -4, 9, 39, 54) for z in (-12, 12)],
+    }
+    for i, pos in enumerate(pillars[floor]):
+        layout["blockers"].append(circle_blocker(f"memorial_{i}", pos, 1.08, 3.6, "structure"))
+        layout["occluders"].append(occluder(f"memorial_{i}", "wall", pos, 1.1, 3.6, ["structure"]))
+    layout["anchors"].append(anchor("junction", "junction", junction))
+    layout["roads"].extend([road("main", "main", 7, [(-27, 0)] + main), road("side", "side", 6, side)])
+    layout["routes"] = [route("exit", "exit", [(-34, 0), (-27, 0), junction]),
+                        route("return", "return", [junction, (-27, 0), (-36, 2)]),
+                        route("loop_main", "loop_main", main), route("loop_side", "loop_side", side)]
+    layout["slots"] = dungeon_slots("crypt", "F" if floor == 4 else "A", THEMES["crypt"]["boss"])
+    if floor != 4:
+        layout["slots"][-1]["position_xz"] = [36, 0]
+    return layout
+
+
 def dungeon_map_records():
     maps = {}
     for theme, info in DUNGEONS.items():
-        total = len(info["slugs"])
         for index, slug in enumerate(info["slugs"]):
+            if theme == "crypt":
+                mid, name, bounds, spawn, _, _ = MAP_INFO[slug]
+                maps[slug] = map_record(mid, name, bounds, spawn, slug, watch_layout(index + 1, bounds))
+                continue
             variant = info["variants"][index]
-            final = index == total - 1
             if variant == "A":
                 layout = dungeon_variant_ab(theme, "A")
             elif variant == "B":
@@ -1474,8 +1580,8 @@ CONTINENT_MAP_KIT = {"id": "embermoon", "texture_manifest": "res://generated/map
 MAP_INFO = {
     "embermoon_city": (CITY_ID, "余烬月城 · 永夜圣域", (176, 176), sanctuary.SPAWN, "wild", 416),
     "embermoon_wilds": (WILDS_ID, "余烬边关 · 灰烬野外", (144, 104), (-57, 0), "wild", 2102),
-    "bonecrypt_1": ("map.bonecrypt_1", "蚀骸墓窟 · 一层", (80, 64), (-34, 0), "crypt", 2111),
-    "bonecrypt_2": ("map.bonecrypt_2", "蚀骸墓窟 · 主教寝陵", (80, 64), (-34, 0), "crypt", 2112),
+    **{slug: (f"map.{slug}", DUNGEONS["crypt"]["names"][i], (144, 112), (-34, 0), "crypt", 2111 + i)
+       for i, slug in enumerate(DUNGEONS["crypt"]["slugs"])},
     "drowned_mire_1": ("map.drowned_mire_1", "沉雾水陵 · 一层", (80, 64), (-34, 0), "mire", 2121),
     "drowned_mire_2": ("map.drowned_mire_2", "沉雾水陵 · 二层", (80, 64), (-34, 0), "mire", 2122),
     "drowned_mire_3": ("map.drowned_mire_3", "沉雾水陵 · 母后祭潭", (80, 64), (-34, 0), "mire", 2123),
@@ -1492,7 +1598,7 @@ MAP_INFO = {
 }
 
 SLUG_THEME = {
-    "bonecrypt_1": "crypt", "bonecrypt_2": "crypt",
+    **dict.fromkeys(DUNGEONS["crypt"]["slugs"], "crypt"),
     "drowned_mire_1": "mire", "drowned_mire_2": "mire", "drowned_mire_3": "mire",
     "cinder_forge_1": "forge", "cinder_forge_2": "forge", "cinder_forge_3": "forge",
     "frostcrow_keep_1": "frost", "frostcrow_keep_2": "frost", "frostcrow_keep_3": "frost",
@@ -1557,6 +1663,11 @@ def make_map_style(slug):
         "trees": {"trunk_radius_m": 0.18, "base_height_m": 3.6, "sides": 9},
         "rocks": {"sides": 8},
     }
+    if biome == "crypt":
+        style["palette"].update(cloth="982838", cloth_dark="54182a", brass="dba353",
+                                flame="ffe9a1", ember="ff802a", rune="ffcb65")
+        style["lighting"].update(background="080910", ambient_color="c7cdea", ambient_energy=0.6,
+                                 sun_color="ffe4c9", sun_energy=0.86, fill_color="939acb")
     if slug == "embermoon_city":
         import json
         style.update(json.loads(Path(sanctuary.__file__).with_name("style.json").read_text(encoding="utf8")))
@@ -1586,6 +1697,8 @@ def combat_and_growth(maps, rewards):
             profile["safe"] = True
         else:
             profile["skills"] = ["skill.flame_wheel"]
+        if slug in DUNGEONS["crypt"]["slugs"]:
+            profile["random_spawn"] = True
         combat[slug] = profile
         monster_rewards = {}
         for monster_slug in monsters:
@@ -1620,7 +1733,7 @@ def all_portals():
     entrances = {name: sanctuary.path(deg)[-1] for name, deg, _ in sanctuary.GATES}
     for pid, name, pos, target, spawn, level in [
         ("city_to_wild", "灰烬野外 · 月烬边关", sanctuary.path(-150)[3], wilds, (-54, 0), 1),
-        ("city_to_bonecrypt", "蚀骸墓窟 · 入口", entrances["bonecrypt"], "map.bonecrypt_1", (-32, 1), 3),
+        ("city_to_bonecrypt", "守夜军陵 · 入口", entrances["bonecrypt"], "map.bonecrypt_1", (-32, 1), 3),
         ("city_to_mire", "沉雾水陵 · 入口", entrances["mire"], "map.drowned_mire_1", (-32, 1), 6),
         ("city_to_forge", "熔脊深坑 · 入口", entrances["forge"], "map.cinder_forge_1", (-32, 1), 10),
         ("city_to_frost", "霜鸦冰堡 · 入口", entrances["frost"], "map.frostcrow_keep_1", (-32, 1), 13),
@@ -1629,7 +1742,7 @@ def all_portals():
         portals[pid] = portal_record(pid, city, name, pos, target, spawn, level, 1.7)
     for pid, name, pos, target, spawn, level in [
         ("wild_to_city", "返回余烬月城", (-63, -3), city, sanctuary.RETURN, 1),
-        ("wild_to_bonecrypt", "蚀骸墓窟 · 入口", (-29, -7), "map.bonecrypt_1", (-32, 1), 3),
+        ("wild_to_bonecrypt", "守夜军陵 · 入口", (-29, -7), "map.bonecrypt_1", (-32, 1), 3),
         ("wild_to_mire", "沉雾水陵 · 入口", (-28, 13), "map.drowned_mire_1", (-32, 1), 6),
         ("wild_to_forge", "熔脊深坑 · 入口", (3, 16), "map.cinder_forge_1", (-32, 1), 10),
         ("wild_to_frost", "霜鸦冰堡 · 入口", (12, -30), "map.frostcrow_keep_1", (-32, 1), 13),
@@ -1645,13 +1758,16 @@ def all_portals():
             portals[ret_id] = portal_record(
                 ret_id, map_id, "返回余烬月城", (-36, -3), city, sanctuary.RETURN, 1, 1.8)
             if index < total - 1:
-                variant = info["variants"][index]
-                pos = {"A": (33, -22), "B": (33, 22), "C": (32, 20)}[variant]
+                if theme == "crypt":
+                    pos = WATCH_EXITS[index]
+                else:
+                    variant = info["variants"][index]
+                    pos = {"A": (33, -22), "B": (33, 22), "C": (32, 20)}[variant]
                 next_slug = slugs[index + 1]
                 next_id = f"{slug}_next"
                 portals[next_id] = portal_record(
                     next_id, map_id, info["names"][index + 1], pos,
-                    f"map.{next_slug}", (-32, 1), info["start_level"] + index + 1, 1.8)
+                    f"map.{next_slug}", (-32, 1), info["start_level"] + (1 if theme == "crypt" else index + 1), 1.8)
     return portals
 
 
@@ -1693,8 +1809,8 @@ def all_npcs_and_quests():
          180, "边关外的猎犬又聚起来了。先拿它们试试你的刀。",
          "林道还没清干净。猎犬五只，树皮妖两只，一只都不能少。",
          "风里有焦土味了。你已经有资格踏出月门。"),
-        ("embermoon_02_crypt_captain", "蚀骸墓窟的号令",
-         "蚀骸队长在墓窟深处整编亡者。进入蚀骸墓窟，击杀它并清理蚀网蛛。",
+        ("embermoon_02_crypt_captain", "守夜军陵的号令",
+         "蚀骸队长在墓窟深处整编亡者。进入守夜军陵，击杀它并清理蚀网蛛。",
          [("monster.crypt_spider", 4, "清理蚀网蛛"), ("monster.bone_captain", 1, "击杀蚀骸队长")],
          420, "墓窟里的骨甲声整夜没停。去把领头的那个带回来。",
          "蚀网蛛还在结网，蚀骸队长也还站着。",

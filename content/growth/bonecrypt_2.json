@@ -44,19 +44,6 @@
   },
   "first_drop": "item.cryptbone_blade",
   "monsters": {
-    "monster.bishop_morgen": {
-      "xp": 420,
-      "drops": [
-        {
-          "item": "item.morgen_moonscythe",
-          "weight": 96
-        },
-        {
-          "item": "item.still_night_crown",
-          "weight": 4
-        }
-      ]
-    },
     "monster.bone_captain": {
       "xp": 110,
       "drops": [

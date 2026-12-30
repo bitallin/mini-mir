@@ -819,6 +819,7 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                 raise ValueError(f"{path}: references unknown skill {skill_id}")
         client_profiles[map_id] = {
             "id": record["id"],
+            **({"random_spawn": True} if record.get("random_spawn") else {}),
             "player": {
                 "max_hp": player["max_hp"],
                 "target_select_range_m": player["target_select_range_m"],
@@ -878,6 +879,7 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                 for monster_id in used_monsters
             },
             "spawns": spawns,
+            **({"random_spawn": True} if record.get("random_spawn") else {}),
         }
         if used_skills:
             server_profiles[map_id]["skills"] = {
@@ -2055,7 +2057,9 @@ def load_atlas_content(schema_dir, atlas_dir, source_records, client_maps, npc_c
         for monster_id, monster in sorted(profile.get("monsters", {}).items()):
             monster_by_asset.setdefault(monster.get("asset"), (monster_id, monster.get("display_name", monster_id),
                                                                bool(monster.get("boss", False))))
-        for slot in layout.get("slots", []):
+        # Random populations have no fixed camp. Only live sightings should show a pin.
+        static_slots = [] if profile.get("random_spawn") else layout.get("slots", [])
+        for slot in static_slots:
             roster = []
             unmapped = False
             for entry in slot["roster"]:
@@ -2091,7 +2095,7 @@ def load_atlas_content(schema_dir, atlas_dir, source_records, client_maps, npc_c
                 "id": "poi.landmark." + poi_suffix(landmark["id"], "landmark."), "kind": "landmark",
                 "map": map_id, "display_name": landmark["display_name"],
                 "subtitle": LANDMARK_KIND_LABELS.get(landmark["kind"], landmark["kind"]),
-                "position_xz": landmark["position_xz"],
+                "position_xz": landmark["approach_xz"] if profile.get("random_spawn") else landmark["position_xz"],
                 "details": {"landmark_id": landmark["id"], "kind": landmark["kind"]},
             })
         order = {"waypoint": 0, "npc": 1, "portal": 2, "boss": 3, "monster": 4, "landmark": 5}

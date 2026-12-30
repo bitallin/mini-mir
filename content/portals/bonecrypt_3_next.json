@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.bonecrypt_3_next",
+  "map": "map.bonecrypt_3",
+  "display_name": "守夜军陵 · 主教寝陵",
+  "position_xz": [
+    60,
+    0
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.bonecrypt_4",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 4
+}

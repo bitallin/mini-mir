@@ -42,6 +42,8 @@ type mapMeta struct {
 }
 
 type combatProfile struct {
+	RandomSpawn bool `json:"random_spawn"`
+
 	ID         string                  `json:"id"`
 	Safe       bool                    `json:"safe"`
 	Player     playerRules             `json:"player"`

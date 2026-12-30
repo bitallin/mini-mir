@@ -12,12 +12,12 @@
     "respawn_ticks": 60
   },
   "monster_assets": {
-    "asset.bishop_morgen": "monster.bishop_morgen",
     "asset.bone_captain": "monster.bone_captain",
     "asset.bone_guard": "monster.bone_guard",
     "asset.crypt_spider": "monster.crypt_spider"
   },
   "skills": [
     "skill.flame_wheel"
-  ]
+  ],
+  "random_spawn": true
 }

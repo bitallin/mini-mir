@@ -2,10 +2,10 @@
   "schema_version": 1,
   "id": "portal.bonecrypt_1_next",
   "map": "map.bonecrypt_1",
-  "display_name": "蚀骸墓窟 · 主教寝陵",
+  "display_name": "守夜军陵 · 亡者军营",
   "position_xz": [
-    33,
-    -22
+    56,
+    -36
   ],
   "radius_m": 1.8,
   "target_map": "map.bonecrypt_2",

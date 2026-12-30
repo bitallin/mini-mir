@@ -189,11 +189,14 @@ def draw_symbol(canvas, symbol, px, py):
         canvas.disc(px, py, 4.2, LANDMARK)
 
 
-def render_minimap_png(layout, bounds_m):
+def render_minimap_png(layout, bounds_m, *, crypt=False):
     minimap = layout["minimap"]
     width, height = minimap["width_px"], minimap["height_px"]
     scale = minimap["meters_per_px"]
-    canvas = Canvas(width, height, BACKGROUND)
+    canvas = Canvas(width, height, (11, 15, 25) if crypt else BACKGROUND)
+    paving = (80, 92, 120) if crypt else WALKABLE
+    safe = (60, 136, 143) if crypt else SAFE_ZONE
+    road_fill, road_edge = ((122, 127, 145), (182, 150, 96)) if crypt else (ROAD, ROAD_EDGE)
 
     def to_px(points):
         return [[minimap["origin_px"][0] + point[0] / scale, minimap["origin_px"][1] + point[1] / scale]
@@ -202,10 +205,10 @@ def render_minimap_png(layout, bounds_m):
     # Walkable outline is the base silhouette: camp yard, corridors and arena.
     for area in layout["walkable_areas"]:
         if "polygon_xz" in area:
-            canvas.fill_polygon(to_px(area["polygon_xz"]), WALKABLE_CORRIDOR if area["kind"] == "corridor" else WALKABLE)
+            canvas.fill_polygon(to_px(area["polygon_xz"]), WALKABLE_CORRIDOR if area["kind"] == "corridor" else paving)
         else:
             canvas.stroke(to_px(area["points_xz"]), area["width_m"] / scale, WALKABLE_CORRIDOR)
-    canvas.fill_polygon(to_px(layout["safe_zone"]["polygon_xz"]), SAFE_ZONE)
+    canvas.fill_polygon(to_px(layout["safe_zone"]["polygon_xz"]), safe)
 
     # Blockers and occluder clusters form the terrain and landmark silhouette.
     for occluder in layout["occluders"]:
@@ -256,8 +259,8 @@ def render_minimap_png(layout, bounds_m):
     # Roads over the walkable silhouette, then their lighter center line.
     for road in layout["roads"]:
         points = to_px(road["points_xz"])
-        canvas.stroke(points, road["width_m"] / scale, ROAD_EDGE)
-        canvas.stroke(points, max(1.5, road["width_m"] / scale - 2.0), ROAD)
+        canvas.stroke(points, road["width_m"] / scale, road_edge)
+        canvas.stroke(points, max(1.5, road["width_m"] / scale - 2.0), road_fill)
         canvas.stroke(points, 1.2, (214, 190, 142))
 
     for landmark in layout["landmarks"]:
@@ -295,7 +298,7 @@ def main():
     if args.map_id == "map.embermoon_city":
         output = (Path(__file__).resolve().parents[2] / "production/art/evernight/minimap.png").read_bytes()
     else:
-        output = render_minimap_png(record["layout"], [96, 72])
+        output = render_minimap_png(record["layout"], [96, 72], crypt=args.map_id.startswith("map.bonecrypt_"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(output)
     if args.map_id == "map.embermoon_city":

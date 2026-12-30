@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "portal.bonecrypt_2_next",
+  "map": "map.bonecrypt_2",
+  "display_name": "守夜军陵 · 骸骨校场",
+  "position_xz": [
+    52,
+    32
+  ],
+  "radius_m": 1.8,
+  "target_map": "map.bonecrypt_3",
+  "target_spawn_xz": [
+    -32,
+    1
+  ],
+  "min_level": 4
+}
