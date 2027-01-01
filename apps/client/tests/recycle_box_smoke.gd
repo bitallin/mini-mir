@@ -30,6 +30,8 @@ func _initialize() -> void:
 		await _capture_views(capture_path)
 		quit(0)
 		return
+	await _verify_review()
+	bag.open_panel(_state(), "bag")
 	await _verify_manual_box()
 	await _verify_auto_rules()
 	await _verify_layouts()
@@ -48,9 +50,32 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _capture_views(capture_path: String) -> void:
+	if FileAccess.file_exists("res://generated/maps.json"):
+		var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://generated/maps.json"))
+		var g: Dictionary = catalog.growth["map.embermoon_city"]
+		bag.configure(g.items, g.bag_capacity, g.slots, g.affixes, g.affix_counts, g)
+		var state := _state()
+		state.growth.bag = []
+		state.growth.bag_capacity = g.bag_capacity
+		state.growth.level = 26
+		state.growth.equipment = {}
+		state.growth.equipped = ""
+		for id in g.items:
+			if state.growth.bag.size() == 22:
+				break
+			state.growth.bag.append({"id": id, "item": id, "locked": state.growth.bag.size() == 4})
+		bag.open_panel(state, "bag")
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(capture_path + "_bag.png")
+	_tap(bag.layout_rects().more)
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(capture_path + "_detail.png")
+	_tap(bag.layout_rects().more)
 	_tap(bag.layout_rects()["action_salvage"] as Rect2)
 	await process_frame
 	await process_frame
+	_tap(bag.layout_rects().salvage_all)
+	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(capture_path + "_box.png")
 	_tap(bag.layout_rects()["salvage_auto"] as Rect2)
 	await process_frame
@@ -60,6 +85,42 @@ func _capture_views(capture_path: String) -> void:
 
 func _tap(rect: Rect2) -> void:
 	bag.handle_tap(rect.get_center())
+
+
+func _verify_review() -> void:
+	var state := _state()
+	state.growth.bag_capacity = 60
+	for i in 27:
+		state.growth.bag.append({"id": "extra%d" % i, "item": "item.weapon", "enhance": 1 if i == 0 else 0})
+	bag.open_panel(state, "bag")
+	_tap(bag.layout_rects().more)
+	var r: Dictionary = bag.layout_rects()
+	_check(r.slots.size() == 24 and not r.slots.back().intersects(r.card), "expanded grid is hidden")
+	_tap(r.quality_chips[1])
+	_check(bag.filter_quality == "common" and bag._view_cache.size() == 30, "quality filter failed")
+	_tap(r.salvage_toggle)
+	r = bag.layout_rects()
+	_tap(r.salvage_all)
+	_check(bag.salvage_selection.size() == 31, "all pages were not selected")
+	var seventh: String = bag.salvage_selection.keys()[6]
+	_tap(r.review_next)
+	_tap(r.review_rows[0])
+	_check(not bag.salvage_selection.has(seventh), "review removed the wrong item")
+	_tap(r.salvage_safe)
+	_check(bag.salvage_selection.size() == 28 and not bag.salvage_selection.has("extra0"),
+		"ordinary selection included enhanced or valuable gear")
+	_tap(r.salvage_confirm)
+	bag.set_state(state.duplicate(true))
+	_check(bag.salvage_confirm_armed, "identical snapshot broke confirmation")
+	state.growth.bag[1].locked = true
+	bag.set_state(state)
+	_check(not bag.salvage_confirm_armed and not bag.salvage_selection.has("weapon.common"),
+		"newly locked item stayed selected")
+	_tap(r.salvage_toggle)
+	_check(bag.window.expanded and bag.filter_quality == "common", "bag context was lost")
+	_tap(bag.layout_rects().reset_filters)
+	_check(bag.filter_quality == "all", "reset failed")
+	await process_frame
 
 
 func _verify_manual_box() -> void:
@@ -130,7 +191,8 @@ func _verify_layouts() -> void:
 		await process_frame
 		var screen := Rect2(Vector2.ZERO, viewport_size)
 		for key in ["panel", "salvage_toggle", "salvage_type", "salvage_quality", "salvage_level",
-				"salvage_sort", "salvage_auto", "salvage_confirm", "salvage_prev", "salvage_next"]:
+				"salvage_sort", "salvage_auto", "salvage_confirm", "salvage_prev", "salvage_next",
+				"review_prev", "review_next", "salvage_safe", "salvage_all", "salvage_clear"]:
 			var rect: Rect2 = bag.layout_rects()[key]
 			_check(screen.encloses(rect), "%s leaves %s viewport" % [key, viewport_size])
 		var slots: Array = bag.layout_rects()["slots"]

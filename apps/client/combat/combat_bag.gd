@@ -157,6 +157,8 @@ var sort_key := "quality"
 var page := 0
 var salvage_mode := false
 var salvage_selection: Dictionary = {}
+var review_page := 0
+var bag_context: Dictionary = {}
 var salvage_confirm_armed := false
 var salvage_rules_open := false
 var auto_salvage_rules := {
@@ -332,7 +334,6 @@ func set_state(state: Dictionary) -> void:
 	_sync_auto_salvage_rules()
 	alive = bool(state.get("alive", true))
 	capacity = _effective_capacity()
-	var bag := _bag()
 	if not selected_id.is_empty() and _bag_index_of(selected_id) < 0:
 		selected_id = ""
 	if selected_id.is_empty():
@@ -346,10 +347,6 @@ func set_state(state: Dictionary) -> void:
 		confirm_discard = false
 	if split_mode and not _can_split_selected():
 		split_mode = false
-	# Prune salvage selection and exit batch mode once a submitted batch settled.
-	for id: Variant in salvage_selection.keys():
-		if _bag_index_of(String(id)) < 0:
-			salvage_selection.erase(id)
 	if not _salvage_pending.is_empty():
 		var remaining := false
 		for id in _salvage_pending:
@@ -359,6 +356,9 @@ func set_state(state: Dictionary) -> void:
 		if not remaining:
 			_salvage_pending.clear()
 			salvage_mode = false
+			salvage_rules_open = false
+			auto_salvage_draft.clear()
+			_restore_bag_context()
 			salvage_confirm_armed = false
 			salvage_selection.clear()
 			_toast("回收完成", UI.GOLD)
@@ -383,6 +383,7 @@ func open_panel(state: Dictionary, section := "bag") -> void:
 	if _character_panel == null:
 		_character_panel = CHAR_PANEL.new()
 	_character_panel.reset()
+	bag_context.clear()
 	window.reset(section)
 	if section == "status":
 		_character_panel.main_tab = "status"
@@ -450,7 +451,7 @@ func _process(delta: float) -> void:
 	var needs_redraw := false
 	if _character_panel != null and _character_panel.tick(now):
 		needs_redraw = true
-	if (window.section == "bag" and not window.expanded and not _upgrade_map.is_empty()) or _pulse_until_ms > now \
+	if (window.section == "bag" and not salvage_rules_open and not _upgrade_map.is_empty()) or _pulse_until_ms > now \
 			or _toast_until_ms > now or _confirm_deadline_ms > now:
 		_anim_time = fmod(_anim_time + delta, 1000.0)
 		needs_redraw = true
@@ -499,7 +500,10 @@ func layout_rects() -> Dictionary:
 		_character_panel.extend_layout(self, pages)
 		return pages
 	var area := safe_area if safe_area.has_area() else Rect2(Vector2.ZERO, size if size.x>1 and size.y>1 else Vector2(960,540))
-	scale = minf(area.size.x * 0.435 / 444.0, area.size.y * 0.864 / 534.0)
+	if window.section == "bag":
+		scale = minf(area.size.x / 930.0, area.size.y / 552.0)
+	else:
+		scale = minf(area.size.x * 0.435 / 444.0, area.size.y * 0.864 / 534.0)
 	_layout_scale = scale
 	_layout_origin = area.position + Vector2(area.size.x - 468 * scale, (area.size.y - 534 * scale) / 2)
 	var result := window.layout(self, _layout_origin, scale)
@@ -511,21 +515,21 @@ func layout_rects() -> Dictionary:
 	local = func(x: float, y: float, width: float, height: float) -> Rect2:
 		return Rect2(origin + Vector2(x - 492, y + 17) * scale, Vector2(width, height) * scale)
 	result.merge({
-		"card": local.call(504, 309, 420, 195),
-		"detail_icon": local.call(514, 317, 40, 40),
-		"equip": local.call(510.0, 458.0, 90.0, 30.0),
-		"action_primary": local.call(510.0, 458.0, 90.0, 30.0),
-		"action_enhance": local.call(606.0, 458.0, 54.0, 30.0),
-		"action_lock": local.call(666.0, 458.0, 54.0, 30.0),
-		"action_salvage": local.call(726.0, 458.0, 54.0, 30.0),
-		"action_split": local.call(786.0, 458.0, 54.0, 30.0),
-		"discard": local.call(846.0, 458.0, 72.0, 30.0),
-		"action_discard": local.call(846.0, 458.0, 72.0, 30.0),
-		"split_minus": local.call(510.0, 458.0, 44.0, 30.0),
-		"split_value": local.call(558.0, 458.0, 70.0, 30.0),
-		"split_plus": local.call(632.0, 458.0, 44.0, 30.0),
-		"split_confirm": local.call(682.0, 458.0, 128.0, 30.0),
-		"split_cancel": local.call(816.0, 458.0, 102.0, 30.0),
+		"card": local.call(504, 201, 420, 303),
+		"detail_icon": local.call(514, 209, 46, 46),
+		"equip": local.call(510.0, 454.0, 90.0, 40.0),
+		"action_primary": local.call(510.0, 454.0, 90.0, 40.0),
+		"action_enhance": local.call(606.0, 454.0, 54.0, 40.0),
+		"action_lock": local.call(666.0, 454.0, 54.0, 40.0),
+		"action_salvage": local.call(726.0, 454.0, 54.0, 40.0),
+		"action_split": local.call(786.0, 454.0, 54.0, 40.0),
+		"discard": local.call(846.0, 454.0, 72.0, 40.0),
+		"action_discard": local.call(846.0, 454.0, 72.0, 40.0),
+		"split_minus": local.call(510.0, 454.0, 44.0, 40.0),
+		"split_value": local.call(558.0, 454.0, 70.0, 40.0),
+		"split_plus": local.call(632.0, 454.0, 44.0, 40.0),
+		"split_confirm": local.call(682.0, 454.0, 128.0, 40.0),
+		"split_cancel": local.call(816.0, 454.0, 102.0, 40.0),
 	}, true)
 	return result
 
@@ -1152,10 +1156,6 @@ func _yield_parts(yields: Dictionary) -> Array[String]:
 	return parts
 
 
-func _format_yield(yields: Dictionary) -> String:
-	return " · ".join(_yield_parts(yields))
-
-
 func _currency_name(id: String) -> String:
 	for entry in rules_currencies:
 		if entry is Dictionary and String((entry as Dictionary).get("id", "")) == id:
@@ -1447,11 +1447,13 @@ func _refresh_view() -> void:
 	if salvage_mode:
 		var visible_ids: Dictionary = {}
 		for entry: Dictionary in _view_cache:
-			visible_ids[String(entry.get("id", ""))] = true
+			var id := String(entry.get("id", ""))
+			if salvage_selection.has(id) and _can_batch_select(entry):
+				visible_ids[id] = true
 		for id: Variant in salvage_selection.keys():
 			if not visible_ids.has(String(id)):
 				salvage_selection.erase(id)
-		salvage_confirm_armed = false
+				salvage_confirm_armed = false
 	_rebuild_upgrade_map()
 	var pages := _pager_count()
 	if page >= pages:
@@ -1636,7 +1638,7 @@ func _expand_cost() -> Dictionary:
 
 
 func _salvage_protected_counts() -> Dictionary:
-	var counts := {"perfect": 0, "locked": 0, "equipped": 0, "starter": 0}
+	var counts := {"locked": 0, "equipped": 0, "starter": 0}
 	for entry: Variant in _bag():
 		if not entry is Dictionary:
 			continue
@@ -1650,23 +1652,15 @@ func _salvage_protected_counts() -> Dictionary:
 			counts["equipped"] = int(counts["equipped"]) + 1
 		elif _entry_locked(record):
 			counts["locked"] = int(counts["locked"]) + 1
-		elif bool(record.get("perfect", false)):
-			counts["perfect"] = int(counts["perfect"]) + 1
 	return counts
 
 
-func _salvage_preview() -> Dictionary:
+func _salvage_preview(entries: Dictionary) -> Dictionary:
 	var total := {"gold": 0, "currencies": {}, "items": {}, "count": 0}
 	for id: Variant in salvage_selection.keys():
 		if not bool(salvage_selection[id]):
 			continue
-		var entry := _entry_by_id(String(id))
-		if entry.is_empty():
-			continue
-		var def := _item_def(entry)
-		if not _is_equipment(def):
-			continue
-		var one := _salvage_yield(def)
+		var one := _salvage_yield(_item_def(entries[id]))
 		total["count"] = int(total["count"]) + 1
 		total["gold"] = int(total["gold"]) + int(one.get("gold", 0))
 		var currencies: Dictionary = total["currencies"]
@@ -1733,10 +1727,29 @@ func _toggle_salvage_cell(entry: Dictionary) -> void:
 	sound_requested.emit("tap")
 
 
-func _salvage_select_filtered() -> void:
+func _salvage_warnings(entry: Dictionary) -> String:
+	var tags: Array[String] = []
+	if entry.get("perfect", false):
+		tags.append("极品")
+	if _entry_enhance(entry) > 0:
+		tags.append("+%d" % _entry_enhance(entry))
+	if is_upgrade_entry(entry):
+		tags.append("可提升")
+	if _item_def(entry).get("rarity") == "epic":
+		tags.append("史诗")
+	return " ".join(tags)
+
+
+func _salvage_select_filtered(ordinary_only := false) -> void:
+	review_page = 0
+	if ordinary_only:
+		salvage_selection.clear()
+		salvage_confirm_armed = false
 	toast_clear()
 	var matching: Array[Dictionary] = []
 	for entry: Dictionary in _view_cache:
+		if ordinary_only and (_item_def(entry).get("rarity") != "common" or not _salvage_warnings(entry).is_empty()):
+			continue
 		if _can_batch_select(entry):
 			matching.append(entry)
 	if matching.is_empty():
@@ -1847,7 +1860,9 @@ func _handle_salvage() -> void:
 
 
 func _open_salvage_box(instance_id := "") -> void:
-	window.expanded = false
+	bag_context = {"kind": filter_kind, "quality": filter_quality, "slot": filter_slot,
+		"level": filter_level, "sort": sort_key, "page": page, "expanded": window.expanded}
+	review_page = 0
 	window.reset("bag")
 	salvage_mode = true
 	salvage_rules_open = false
@@ -1873,17 +1888,26 @@ func _open_salvage_box(instance_id := "") -> void:
 	queue_redraw()
 
 
+func _restore_bag_context() -> void:
+	if bag_context.is_empty():
+		return
+	filter_kind = bag_context.kind
+	filter_quality = bag_context.quality
+	filter_slot = bag_context.slot
+	filter_level = bag_context.level
+	sort_key = bag_context.sort
+	page = bag_context.page
+	window.expanded = bag_context.expanded
+	bag_context.clear()
+
+
 func _close_salvage_box() -> void:
 	salvage_mode = false
 	salvage_rules_open = false
 	auto_salvage_draft.clear()
 	salvage_selection.clear()
 	salvage_confirm_armed = false
-	filter_kind = "all"
-	filter_quality = "all"
-	filter_slot = "all"
-	filter_level = "all"
-	page = 0
+	_restore_bag_context()
 	_disarm_confirms()
 	toast_clear()
 	_refresh_view()
@@ -2065,6 +2089,24 @@ func _handle_salvage_tap(point: Vector2, rects: Dictionary) -> bool:
 			sound_requested.emit("cancel")
 		queue_redraw()
 		return true
+	var rows: Array = rects.review_rows
+	if rects.review_prev.has_point(point) or rects.review_next.has_point(point):
+		review_page = clampi(review_page + (1 if rects.review_next.has_point(point) else -1),
+			0, maxi(0, ceili(float(salvage_selection.size()) / rows.size()) - 1))
+		salvage_confirm_armed = false
+		queue_redraw()
+		return true
+	for i in rows.size():
+		if rows[i].has_point(point):
+			var index := review_page * rows.size() + i
+			if index < salvage_selection.size():
+				_toggle_salvage_cell(_entry_by_id(salvage_selection.keys()[index]))
+				queue_redraw()
+			return true
+	if rects.salvage_safe.has_point(point):
+		_salvage_select_filtered(true)
+		queue_redraw()
+		return true
 	if (rects["salvage_all"] as Rect2).has_point(point):
 		_salvage_select_filtered()
 		queue_redraw()
@@ -2200,10 +2242,10 @@ func _handle_batch_confirm() -> void:
 		sound_requested.emit("cancel")
 		_toast("请先选择要回收的装备", UI.WARN)
 		return
-	if not salvage_confirm_armed:
+	if not salvage_confirm_armed or Time.get_ticks_msec() >= _confirm_deadline_ms:
 		salvage_confirm_armed = true
 		_arm_confirm()
-		_toast("再次点击确认回收（3秒内有效）", UI.WARN)
+		toast_clear()
 		sound_requested.emit("tap")
 		return
 	salvage_confirm_armed = false
@@ -2391,11 +2433,8 @@ func handle_tap(point: Vector2) -> bool:
 			if entry.is_empty():
 				sound_requested.emit("cancel")
 				return true
-			if salvage_mode:
-				_toggle_salvage_cell(entry)
-			else:
-				_select_bag_index(index)
-				sound_requested.emit("tap")
+			_select_bag_index(index)
+			sound_requested.emit("tap")
 			_sync_preview(true)
 			queue_redraw()
 			return true
@@ -2620,9 +2659,9 @@ func _draw() -> void:
 		return
 	if salvage_mode:
 		if salvage_rules_open:
-			_draw_salvage_rules(scale)
+			_draw_salvage_rules(rects)
 		else:
-			_draw_salvage_card(rects["card"] as Rect2, scale, now)
+			_draw_salvage_card(rects, scale, now)
 		_draw_toast(scale, now)
 		return
 	if window.expanded or split_mode:
@@ -2647,7 +2686,10 @@ func _draw_cell_badges(entry: Dictionary, def: Dictionary, rect: Rect2, scale: f
 	var badge_x := rect.position.x + 3.0 * scale
 	var cursor_y := rect.position.y + 11.0 * scale
 	if salvaged:
-		UI.text(self, _fs(12), Vector2(badge_x, cursor_y + 2.0 * scale), "✓", UI.RED_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 2)
+		var center := rect.position + Vector2(10, 10) * scale
+		draw_circle(center, 9 * scale, Color("#dfad5d"))
+		draw_polyline(PackedVector2Array([center + Vector2(-5, 0) * scale,
+			center + Vector2(-1, 4) * scale, center + Vector2(5, -4) * scale]), Color("#16131a"), 2.3 * scale, true)
 	else:
 		if _upgrade_map.has(instance):
 			# Bobbing, glowing up-arrow marks gear that beats what is equipped.
@@ -2694,7 +2736,7 @@ func _draw_detail(card: Rect2, entry: Dictionary, definition: Dictionary, has_en
 	var title := String(definition.get("display_name", ""))
 	if enhance > 0:
 		title += " +%d" % enhance
-	UI.text(self, _fs(13), card.position + Vector2(56.0, 23.0) * scale, _fit_text(title, 26), rarity_tint, HORIZONTAL_ALIGNMENT_LEFT, 240.0 * scale, true)
+	UI.text(self, _fs(17), card.position + Vector2(64.0, 23.0) * scale, _fit_text(title, 21), rarity_tint, HORIZONTAL_ALIGNMENT_LEFT, 240.0 * scale, true)
 	var sub_text := ""
 	var sub_tint := UI.ASH
 	if kind == "equipment":
@@ -2706,7 +2748,7 @@ func _draw_detail(card: Rect2, entry: Dictionary, definition: Dictionary, has_en
 			sub_tint = UI.WARN
 	else:
 		sub_text = "%s · 堆叠上限 %d" % [String(KIND_LABELS.get(kind, "物品")), _stack_max(definition)]
-	UI.text(self, _fs(9), card.position + Vector2(56.0, 39.0) * scale, _fit_text(sub_text, 44), sub_tint)
+	UI.text(self, _fs(13), card.position + Vector2(64.0, 46.0) * scale, _fit_text(sub_text, 29), sub_tint)
 	var status_parts: Array[String] = []
 	if _is_equipped(String(entry.get("id", ""))):
 		status_parts.append("已穿戴")
@@ -2720,7 +2762,7 @@ func _draw_detail(card: Rect2, entry: Dictionary, definition: Dictionary, has_en
 		var status_tint := UI.GOLD
 		if status_parts.size() == 1 and status_parts[0] == "已穿戴":
 			status_tint = UI.GREEN
-		UI.text(self, _fs(9), card.position + Vector2(0.0, 23.0) * scale, " · ".join(status_parts), status_tint, HORIZONTAL_ALIGNMENT_RIGHT, card.size.x - 14.0 * scale, true)
+		UI.text(self, _fs(13), card.position + Vector2(0.0, 23.0) * scale, " · ".join(status_parts), status_tint, HORIZONTAL_ALIGNMENT_RIGHT, card.size.x - 14.0 * scale, true)
 	var lines: Array[Dictionary] = []
 	if kind == "equipment":
 		var totals := _entry_totals(entry)
@@ -2744,7 +2786,7 @@ func _draw_detail(card: Rect2, entry: Dictionary, definition: Dictionary, has_en
 			lines.append({"text": "词条：无", "tint": UI.MUTED, "size": 10, "bold": false})
 		else:
 			var affix_tint := UI.GOLD if bool(entry.get("perfect", false)) else UI.ASH
-			var wrapped := _wrap_width("词条：" + " · ".join(affix_parts), 36)
+			var wrapped := _wrap_width("词条：" + " · ".join(affix_parts), 27)
 			for index in mini(2, wrapped.size()):
 				lines.append({"text": wrapped[index], "tint": affix_tint, "size": 10, "bold": false})
 		var set_id := String(definition.get("set_id", ""))
@@ -2765,7 +2807,7 @@ func _draw_detail(card: Rect2, entry: Dictionary, definition: Dictionary, has_en
 			var effect: Dictionary = unique_effect
 			var effect_text := "传世·%s：%s" % [
 				String(effect.get("display_name", "")), String(effect.get("description", ""))]
-			var wrapped_effect := _wrap_width(effect_text, 34)
+			var wrapped_effect := _wrap_width(effect_text, 27)
 			for index in mini(2, wrapped_effect.size()):
 				lines.append({"text": wrapped_effect[index], "tint": UI.GOLD, "size": 10, "bold": true})
 		if _has_base_stats(definition):
@@ -2786,8 +2828,8 @@ func _draw_detail(card: Rect2, entry: Dictionary, definition: Dictionary, has_en
 		elif _entry_locked(entry):
 			lines.append({"text": "已锁定 · 解锁后可回收", "tint": UI.MUTED, "size": 9, "bold": false})
 		elif not rules_salvage.is_empty():
-			var yield_wrapped := _wrap_parts("回收可得：", _yield_parts(_salvage_yield(definition)), 38)
-			for yield_index in mini(2, yield_wrapped.size()):
+			var yield_wrapped := _wrap_parts("回收 ", _yield_parts(_salvage_yield(definition)), 27)
+			for yield_index in yield_wrapped.size():
 				lines.append({"text": yield_wrapped[yield_index], "tint": UI.ASH, "size": 9, "bold": false})
 	else:
 		lines.append({"text": _use_effect_text(definition), "tint": UI.PAPER, "size": 11, "bold": true})
@@ -2798,22 +2840,22 @@ func _draw_detail(card: Rect2, entry: Dictionary, definition: Dictionary, has_en
 			lines.append({"text": "使用后数量 -1 · 不占装备栏", "tint": UI.MUTED, "size": 9, "bold": false})
 		if _entry_count(entry) > 1:
 			lines.append({"text": "可拆分为两堆独立堆叠", "tint": UI.MUTED, "size": 9, "bold": false})
-	var line_y := card.position.y + 55.0 * scale
+	var line_y := card.position.y + 69.0 * scale
 	var drawn := 0
 	for line in lines:
-		if drawn >= 6:
+		if drawn >= 8:
 			break
-		var size_px := _fs(int(line["size"]))
+		var size_px := _fs(int(line["size"]) + 3)
 		line_y += float(size_px)
-		UI.text(self, size_px, Vector2(card.position.x + 10.0 * scale, line_y), _fit_text(String(line["text"]), 38), line["tint"] as Color, HORIZONTAL_ALIGNMENT_LEFT, -1, bool(line["bold"]))
-		line_y += 2.0 * scale
+		UI.text(self, size_px, Vector2(card.position.x + 10.0 * scale, line_y), _fit_text(String(line["text"]), 27), line["tint"] as Color, HORIZONTAL_ALIGNMENT_LEFT, -1, bool(line["bold"]))
+		line_y += 6.0 * scale
 		drawn += 1
 	var right_x := card.position.x + 208.0 * scale
 	var right_w := card.size.x - 218.0 * scale
 	if kind == "equipment":
-		_draw_compare_column(entry, definition, right_x, card.position.y + 55.0 * scale, right_w, scale)
+		_draw_compare_column(entry, definition, right_x, card.position.y + 69.0 * scale, right_w, scale)
 	else:
-		_draw_info_column(definition, right_x, card.position.y + 55.0 * scale, right_w, scale)
+		_draw_info_column(definition, right_x, card.position.y + 69.0 * scale, right_w, scale)
 	_draw_action_labels(entry, definition, has_entry, scale, now)
 
 
@@ -2835,16 +2877,16 @@ func _draw_compare_column(entry: Dictionary, definition: Dictionary, x: float, y
 		if old_enhance > 0:
 			old_name += " +%d" % old_enhance
 		header = "对比 · 已穿 %s" % old_name
-	UI.text(self, _fs(9), Vector2(x, y + 9.0 * scale), _fit_text(header, 44), UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	UI.text(self, _fs(13), Vector2(x, y + 9.0 * scale), _fit_text(header, 29), UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	var col_label := x
 	var col_selected := x + 62.0 * scale
 	var col_old := x + 114.0 * scale
 	var col_delta := x + width - 40.0 * scale
-	var head_y := y + 22.0 * scale
-	UI.text(self, _fs(8), Vector2(col_label, head_y), "属性", UI.MUTED)
-	UI.text(self, _fs(8), Vector2(col_selected, head_y), "选中", UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale)
-	UI.text(self, _fs(8), Vector2(col_old, head_y), "已穿", UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale)
-	UI.text(self, _fs(8), Vector2(col_delta, head_y), "差值", UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale)
+	var head_y := y + 36.0 * scale
+	UI.text(self, _fs(12), Vector2(col_label, head_y), "属性", UI.MUTED)
+	UI.text(self, _fs(12), Vector2(col_selected, head_y), "选中", UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale)
+	UI.text(self, _fs(12), Vector2(col_old, head_y), "已穿", UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale)
+	UI.text(self, _fs(12), Vector2(col_delta, head_y), "差值", UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale)
 	var selected_totals := _entry_totals(entry)
 	var old_totals := [0, 0, 0]
 	if not old_entry.is_empty():
@@ -2854,10 +2896,10 @@ func _draw_compare_column(entry: Dictionary, definition: Dictionary, x: float, y
 		delta = info["delta"]
 	var labels := ["攻击", "防御", "生命"]
 	for index in 3:
-		var row_y := y + (35.0 + index * 12.0) * scale
-		UI.text(self, _fs(9), Vector2(col_label, row_y), labels[index], UI.ASH)
-		UI.text(self, _fs(10), Vector2(col_selected, row_y), str(selected_totals[index]), UI.PAPER, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale, true)
-		UI.text(self, _fs(10), Vector2(col_old, row_y), str(old_totals[index]), UI.ASH, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale)
+		var row_y := y + (62.0 + index * 23.0) * scale
+		UI.text(self, _fs(13), Vector2(col_label, row_y), labels[index], UI.ASH)
+		UI.text(self, _fs(14), Vector2(col_selected, row_y), str(selected_totals[index]), UI.PAPER, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale, true)
+		UI.text(self, _fs(14), Vector2(col_old, row_y), str(old_totals[index]), UI.ASH, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale)
 		var diff := int(delta[index])
 		var diff_tint := UI.MUTED
 		var diff_text := "0"
@@ -2867,9 +2909,9 @@ func _draw_compare_column(entry: Dictionary, definition: Dictionary, x: float, y
 		elif diff < 0:
 			diff_tint = UI.RED_LIGHT
 			diff_text = str(diff)
-		UI.text(self, _fs(10), Vector2(col_delta, row_y), diff_text, diff_tint, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale, true)
+		UI.text(self, _fs(14), Vector2(col_delta, row_y), diff_text, diff_tint, HORIZONTAL_ALIGNMENT_RIGHT, 40.0 * scale, true)
 	var set_id := String(definition.get("set_id", ""))
-	var set_y := y + 72.0 * scale
+	var set_y := y + 136.0 * scale
 	if not set_id.is_empty():
 		var rule: Variant = rules_sets.get(set_id, {})
 		var set_name := set_id
@@ -2888,21 +2930,21 @@ func _draw_compare_column(entry: Dictionary, definition: Dictionary, x: float, y
 		var summary := _set_bonus_summary(set_id, after)
 		if after > before and not summary.is_empty():
 			set_text += " 激活 " + summary
-		UI.text(self, _fs(9), Vector2(x, set_y), _fit_text(set_text, 44), set_tint)
+		UI.text(self, _fs(13), Vector2(x, set_y), _fit_text(set_text, 29), set_tint)
 	else:
-		UI.text(self, _fs(9), Vector2(x, set_y), "无套装效果", UI.MUTED)
+		UI.text(self, _fs(13), Vector2(x, set_y), "无套装效果", UI.MUTED)
 	var level_req := int(info.get("level_req", 1))
 	var level := int(_growth().get("level", 1))
-	var req_y := y + 85.0 * scale
+	var req_y := y + 162.0 * scale
 	if bool(info.get("level_ok", true)):
-		UI.text(self, _fs(9), Vector2(x, req_y), "等级满足 · 需 Lv.%d" % level_req, UI.MUTED)
+		UI.text(self, _fs(13), Vector2(x, req_y), "等级满足 · 需 Lv.%d" % level_req, UI.MUTED)
 	else:
-		UI.text(self, _fs(9), Vector2(x, req_y), "等级不足 · 需 Lv.%d（当前 %d）" % [level_req, level], UI.WARN, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		UI.text(self, _fs(13), Vector2(x, req_y), "等级不足 · 需 Lv.%d（当前 %d）" % [level_req, level], UI.WARN, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 
 
 func _draw_info_column(definition: Dictionary, x: float, y: float, width: float, scale: float) -> void:
 	var kind := _item_kind(definition)
-	UI.text(self, _fs(9), Vector2(x, y + 9.0 * scale), "物品说明", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	UI.text(self, _fs(13), Vector2(x, y + 9.0 * scale), "物品说明", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	var lines: Array[String] = []
 	match kind:
 		"consumable":
@@ -2922,10 +2964,10 @@ func _draw_info_column(definition: Dictionary, x: float, y: float, width: float,
 			lines.append("稀有成长道具")
 		_:
 			lines.append("物品")
-	var line_y := y + 26.0 * scale
+	var line_y := y + 36.0 * scale
 	for line in lines:
-		UI.text(self, _fs(9), Vector2(x, line_y), _fit_text(line, 44), UI.ASH)
-		line_y += 13.0 * scale
+		UI.text(self, _fs(13), Vector2(x, line_y), _fit_text(line, 29), UI.ASH)
+		line_y += 24.0 * scale
 
 
 func _draw_empty_card(card: Rect2, scale: float) -> void:
@@ -2943,74 +2985,70 @@ func _draw_empty_card(card: Rect2, scale: float) -> void:
 	UI.text(self, _fs(9), Vector2(center_x, center_y + 38.0 * scale), summary, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, card.size.x)
 
 
-func _draw_salvage_card(card: Rect2, scale: float, now: int) -> void:
-	var rects := layout_rects()
-	window.button(self, rects["salvage_toggle"] as Rect2, "‹ 返回", 0, 13)
-	window.button(
-		self, rects["salvage_type"] as Rect2,
-		"类型·" + ("全部" if filter_slot == "all" else _category_label(filter_slot)),
-		2 if filter_slot != "all" else 0, 12
-	)
-	window.button(
-		self, rects["salvage_quality"] as Rect2,
-		"品质·" + window.option(QUALITY_FILTERS, filter_quality),
-		2 if filter_quality != "all" else 0, 12
-	)
-	window.button(
-		self, rects["salvage_level"] as Rect2,
-		"等级·" + window.option(LEVEL_FILTERS, filter_level),
-		2 if filter_level != "all" else 0, 12
-	)
-	window.button(
-		self, rects["salvage_sort"] as Rect2,
-		"排序·" + window.option(SORT_OPTIONS, sort_key), 0, 12
-	)
+func _draw_salvage_card(rects: Dictionary, scale: float, now: int) -> void:
+	window.button(self, rects.salvage_toggle, "‹ 背包", 0, 15)
+	window.button(self, rects.salvage_type, "全部部位" if filter_slot == "all" else _category_label(filter_slot), 2 if filter_slot != "all" else 0, 15)
+	window.button(self, rects.salvage_quality, "全部品质" if filter_quality == "all" else window.option(QUALITY_FILTERS, filter_quality), 2 if filter_quality != "all" else 0, 15)
+	window.button(self, rects.salvage_level, "全部等级" if filter_level == "all" else window.option(LEVEL_FILTERS, filter_level), 2 if filter_level != "all" else 0, 15)
+	window.button(self, rects.salvage_sort, "按" + window.option(SORT_OPTIONS, sort_key) + "排序", 0, 14)
 	for i in (rects["slots"] as Array).size():
 		var cell: Rect2 = rects["slots"][i]
 		var entry := _entry_at_cell(i)
 		if entry.is_empty():
 			UI.plate(self, cell, Color("#0e1b2c"), Color("#455164"), 5, 1, false)
-			window.label(self, cell, "◇", 12, Color("#38465a"))
 			continue
 		window.item(self, cell, entry, salvage_selection.has(String(entry.get("id", ""))))
 		_draw_cell_badges(entry, _item_def(entry), cell, scale)
 		if not _can_batch_select(entry):
 			draw_rect(cell.grow(-1.0 * scale), Color("#08101bb8"))
-			window.label(self, cell, "保护", 10, UI.alpha(UI.GOLD, 0.82))
-	UI.plate(self, card, Color("#0b1625"), UI.BRASS, 7, 1, false)
-	window.label(self, rects["capacity"] as Rect2, "行囊 %d/%d" % [_bag_item_count(), capacity], 11, UI.ASH)
-	window.button(self, rects["salvage_prev"] as Rect2, "‹", 0, 13)
-	window.button(self, rects["salvage_next"] as Rect2, "›", 0, 13)
-	UI.text(
-		self, _fs(8), _pt(222, 322), "%d/%d 页" % [page + 1, _pager_count()],
-		UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0.0
-	)
-	var selected_count := 0
-	var perfect_count := 0
-	for key: Variant in salvage_selection.keys():
-		if bool(salvage_selection[key]):
-			selected_count += 1
-			if bool(_entry_by_id(String(key)).get("perfect", false)):
-				perfect_count += 1
-	window.label(
-		self, box_text_rect(24, 343, 396, 22),
-		"已选 %d 件 · 极品 %d 件" % [selected_count, perfect_count],
-		12, UI.GOLD
-	)
-	var preview := _salvage_preview()
-	var preview_text := "预计收益：选择装备后显示"
-	if int(preview.get("count", 0)) > 0:
-		preview_text = "预计收益：" + _format_yield(preview)
-	window.label(self, box_text_rect(24, 361, 396, 20), _fit_text(preview_text, 44), 10, UI.PAPER)
+			window.label(self, cell, "保护", 14, UI.alpha(UI.GOLD, 0.82))
+	window.label(self, rects.capacity, "筛选结果  %d 件" % _view_cache.size(), 16, UI.ASH)
+	window.pager(self, rects.salvage_prev, rects.salvage_next, page, _pager_count())
+	window.button(self, rects.salvage_safe, "只选普通无提升", 1, 15)
+	window.button(self, rects.salvage_all, "全选所有页", 0, 15)
+	window.button(self, rects.salvage_clear, "清空", 0, 15)
 	var protected := _salvage_protected_counts()
-	var protect_text := "排除：锁定 %d · 已穿戴 %d · 初始 %d" % [
-		int(protected["locked"]), int(protected["equipped"]), int(protected["starter"])]
-	window.label(self, box_text_rect(24, 413, 396, 10), protect_text, 8, UI.MUTED)
-	window.button(self, rects["salvage_all"] as Rect2, "全选筛选结果", 1, 12)
-	window.button(
-		self, rects["salvage_clear"] as Rect2, "清空", 0 if not salvage_selection.is_empty() else 1, 12
-	)
-	window.button(self, rects["salvage_info"] as Rect2, "筛选 %d 件" % _view_cache.size(), 0, 11)
+	window.label(self, window.box(16, 434, 412, 36), "已保护   锁定 %d   ·   穿戴 %d   ·   初始 %d" % [
+		protected.locked, protected.equipped, protected.starter], 14, UI.ASH)
+	var selected_count := salvage_selection.size()
+	var rows: Array = rects.review_rows
+	var pages := maxi(1, ceili(float(selected_count) / rows.size()))
+	review_page = mini(review_page, pages - 1)
+	window.label(self, window.box(-434, 3, 222, 43), "回收清单  ·  %d 件" % selected_count, 21, UI.GOLD)
+	window.pager(self, rects.review_prev, rects.review_next, review_page, pages)
+	var entries := {}
+	for entry in _view_cache:
+		entries[String(entry.get("id", ""))] = entry
+	var warnings := 0
+	var ids := salvage_selection.keys()
+	for i in ids.size():
+		var entry: Dictionary = entries[ids[i]]
+		var warning := _salvage_warnings(entry)
+		if not warning.is_empty():
+			warnings += 1
+		var index := i - review_page * rows.size()
+		if index < 0 or index >= rows.size():
+			continue
+		var row: Rect2 = rows[index]
+		var y := 56 + index * 52
+		var def := _item_def(entry)
+		UI.plate(self, row, Color("#101e30"), Color("#425063"), 4, 1, false)
+		window.item(self, window.box(-430, y + 3, 43, 43), entry)
+		window.label(self, window.box(-378, y, 168, 49), def.display_name, 16, UI.rarity_color(def.rarity), HORIZONTAL_ALIGNMENT_LEFT)
+		window.label(self, window.box(-208, y, 132, 49), warning if warning else UI.rarity_label(def.rarity), 14, UI.GOLD if warning else UI.ASH)
+		window.label(self, window.box(-72, y, 46, 49), "−", 23, UI.RED_LIGHT)
+	if ids.is_empty():
+		window.label(self, window.box(-434, 157, 410, 40), "从右侧选择装备", 21, UI.GOLD)
+		window.label(self, window.box(-434, 202, 410, 36), "普通快选会跳过极品、强化和可提升装备", 15, UI.ASH)
+	UI.plate(self, window.box(-434, 373, 410, 88), Color("#091421"), UI.BRASS, 6, 1, false)
+	var notice := "预计收益" if warnings == 0 else "预计收益  ·  含 %d 件珍贵装备，请核对" % warnings
+	window.label(self, window.box(-426, 376, 394, 34), notice, 16, UI.RED_LIGHT if warnings else UI.ASH)
+	var rewards := _yield_parts(_salvage_preview(entries))
+	if rewards.size() <= 3:
+		window.label(self, window.box(-422, 410, 386, 42), " · ".join(rewards) if selected_count else "—", 17, UI.GOLD)
+	else:
+		window.label(self, window.box(-422, 406, 386, 24), " · ".join(rewards.slice(0, 2)), 15, UI.GOLD)
+		window.label(self, window.box(-422, 430, 386, 24), " · ".join(rewards.slice(2)), 15, UI.GOLD)
 	var auto_text := "满包自动回收 · 未开启"
 	if bool(auto_salvage_rules.get("enabled", false)):
 		var rarity_names: Array[String] = []
@@ -3022,22 +3060,18 @@ func _draw_salvage_card(card: Rect2, scale: float, now: int) -> void:
 			"/".join(rarity_names), "全部类型" if slot_count >= AUTO_SLOTS.size() else "%d 类装备" % slot_count]
 	else:
 		auto_text += " · 设置规则 ›"
-	window.button(self, rects["salvage_auto"] as Rect2, auto_text, 2 if bool(auto_salvage_rules.get("enabled", false)) else 0, 12)
+	window.button(self, rects["salvage_auto"] as Rect2, auto_text, 2 if bool(auto_salvage_rules.get("enabled", false)) else 0, 15)
 	var confirm_rect: Rect2 = rects["salvage_confirm"]
 	var confirm_label := "回收选中 %d 件" % selected_count
 	if salvage_confirm_armed:
 		var remain := maxi(1, int(ceil(float(_confirm_deadline_ms - now) / 1000.0)))
-		confirm_label = "再次确认回收 %d 件 · %ds" % [selected_count, remain]
+		confirm_label = "不可撤销 · 确认回收 %d 件 · %ds" % [selected_count, remain]
 	elif selected_count == 0:
 		confirm_label = "请选择要回收的装备"
 	window.button(
 		self, confirm_rect, confirm_label,
-		2 if salvage_confirm_armed else (0 if selected_count > 0 else 1), 14
+		2 if salvage_confirm_armed else (1 if selected_count > 0 else 0), 17
 	)
-
-
-func box_text_rect(x: float, y: float, width: float, height: float) -> Rect2:
-	return Rect2(_pt(x, y), Vector2(width, height) * _layout_scale)
 
 
 func _draft_array_in(source: Dictionary, key: String) -> Array:
@@ -3049,52 +3083,45 @@ func _draft_has_in(source: Dictionary, key: String, value: String) -> bool:
 	return _draft_array_in(source, key).has(value)
 
 
-func _draw_salvage_rules(scale: float) -> void:
-	var rects := layout_rects()
-	UI.text(
-		self, _fs(9), _pt(24, 66), "背包无空位时，先回收符合规则的旧装备，再拾取新物品。",
-		UI.ASH, HORIZONTAL_ALIGNMENT_LEFT, 396.0 * scale
-	)
-	UI.text(
-		self, _fs(8), _pt(24, 82), "每次只回收到留出所需格位；新拾取装备不会在同次处理中被回收。",
-		UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, 396.0 * scale
-	)
+func _draw_salvage_rules(rects: Dictionary) -> void:
+	window.label(self, window.box(18, 52, 408, 34), "背包满时，仅回收腾出所需空位的旧装备", 16, UI.ASH)
 	var enabled := bool(auto_salvage_draft.get("enabled", false))
 	window.button(
 		self, rects["rules_toggle"] as Rect2,
 		"自动回收已开启" if enabled else "自动回收已关闭",
 		2 if enabled else 0, 14
 	)
-	UI.text(self, _fs(9), _pt(24, 160), "可回收品质", UI.GOLD)
+	window.label(self, window.box(24, 140, 396, 30), "装备品质", 15, UI.GOLD)
 	for i in AUTO_RARITIES.size():
 		var rarity := String(AUTO_RARITIES[i][0])
 		var selected := _draft_has("rarities", rarity)
 		window.button(
 			self, rects["auto_rarity_chips"][i] as Rect2,
-			("✓ " if selected else "") + String(AUTO_RARITIES[i][1]), 2 if selected else 0, 12
+			("✓ " if selected else "") + String(AUTO_RARITIES[i][1]), 2 if selected else 0, 15
 		)
-	UI.text(self, _fs(9), _pt(24, 228), "可回收装备类型", UI.GOLD)
+	window.label(self, window.box(24, 206, 396, 30), "装备部位", 15, UI.GOLD)
 	for i in AUTO_SLOTS.size():
 		var slot := String(AUTO_SLOTS[i][0])
 		var selected := _draft_has("slots", slot)
 		window.button(
 			self, rects["auto_slot_chips"][i] as Rect2,
-			("✓ " if selected else "") + String(AUTO_SLOTS[i][1]), 2 if selected else 0, 11
+			("✓ " if selected else "") + String(AUTO_SLOTS[i][1]), 2 if selected else 0, 15
 		)
-	UI.plate(self, box_text_rect(24, 326, 396, 136), Color("#0b1625"), UI.BRASS, 6, 1, false)
-	var active_rarities := _draft_values("rarities").size()
-	var active_slots := _draft_values("slots").size()
-	var summary := "将处理：%d 种品质 · %d 类装备" % [active_rarities, active_slots]
-	UI.text(self, _fs(10), _pt(36, 349), summary, UI.GOLD if active_rarities > 0 and active_slots > 0 else UI.WARN,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	UI.text(self, _fs(9), _pt(36, 370), "优先回收低品质、低等阶、较早获得的装备；同批预计收益以实际结算为准。", UI.ASH,
-		HORIZONTAL_ALIGNMENT_LEFT, 372.0 * scale)
-	UI.text(self, _fs(9), _pt(36, 391), "永久保护：初始、已穿戴、锁定、极品、已强化装备。", UI.PAPER,
-		HORIZONTAL_ALIGNMENT_LEFT, 372.0 * scale)
-	UI.text(self, _fs(9), _pt(36, 413), "自动回收不可撤销；不回收消耗品、材料或特殊物品。", UI.WARN,
-		HORIZONTAL_ALIGNMENT_LEFT, 372.0 * scale)
-	UI.text(self, _fs(8), _pt(36, 438), "关闭后保留当前勾选，但不会自动处理任何装备。", UI.MUTED,
-		HORIZONTAL_ALIGNMENT_LEFT, 372.0 * scale)
+	UI.plate(self, window.box(24, 326, 396, 136), Color("#0b1625"), UI.BRASS, 6, 1, false)
+	var matches := 0
+	var upgrades := 0
+	for entry in _bag():
+		var def := _item_def(entry)
+		if not _can_batch_select(entry) or entry.get("perfect", false) or _entry_enhance(entry) > 0:
+			continue
+		if _draft_has("rarities", def.rarity) and _draft_has("slots", def.slot):
+			matches += 1
+			if is_upgrade_entry(entry):
+				upgrades += 1
+	window.label(self, window.box(32, 329, 380, 34), "当前符合规则 %d 件 · 可提升 %d 件" % [matches, upgrades], 16, UI.GOLD)
+	window.label(self, window.box(32, 366, 380, 26), "优先低品质、低等阶、较早获得的装备", 14, UI.ASH)
+	window.label(self, window.box(32, 394, 380, 26), "跳过初始、穿戴、锁定、极品和强化装备", 14, UI.PAPER)
+	window.label(self, window.box(32, 422, 380, 30), "回收不可撤销，请先锁定想保留的装备", 14, UI.WARN)
 	window.button(self, rects["rules_cancel"] as Rect2, "取消", 0, 14)
 	window.button(
 		self, rects["rules_save"] as Rect2,
@@ -3107,20 +3134,19 @@ func _draw_split_card(card: Rect2, entry: Dictionary, definition: Dictionary, sc
 	var rarity := String(definition.get("rarity", "common"))
 	var total := _entry_count(entry)
 	var name := String(definition.get("display_name", ""))
-	UI.text(self, _fs(13), card.position + Vector2(10.0, 23.0) * scale, _fit_text(name + " · 拆分堆叠", 30), UI.rarity_color(rarity), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	UI.text(self, _fs(10), card.position + Vector2(10.0, 42.0) * scale, "当前数量 %d · 拆出 %d · 保留 %d" % [total, split_count, total - split_count], UI.ASH)
-	UI.text(self, _fs(9), card.position + Vector2(10.0, 60.0) * scale, "拆分出的物品将占用新的行囊格；锁定物品不可拆分", UI.MUTED)
-	UI.text(self, _fs(9), card.position + Vector2(10.0, 76.0) * scale, "拆分后两堆均可独立使用、丢弃或再次拆分", UI.MUTED)
-	var minus_rect: Rect2 = rects["split_minus"]
-	var value_rect: Rect2 = rects["split_value"]
-	var plus_rect: Rect2 = rects["split_plus"]
-	var confirm_rect: Rect2 = rects["split_confirm"]
-	var cancel_rect: Rect2 = rects["split_cancel"]
-	UI.text(self, _fs(16), minus_rect.position + Vector2(0.0, 21.0) * scale, "−", UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, minus_rect.size.x, true)
-	UI.text(self, _fs(11), value_rect.position + Vector2(0.0, 20.0) * scale, "拆出 %d" % split_count, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, value_rect.size.x, true)
-	UI.text(self, _fs(16), plus_rect.position + Vector2(0.0, 21.0) * scale, "+", UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, plus_rect.size.x, true)
-	UI.text(self, _fs(11), confirm_rect.position + Vector2(0.0, 20.0) * scale, "确认拆分", UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, confirm_rect.size.x, true)
-	UI.text(self, _fs(10), cancel_rect.position + Vector2(0.0, 20.0) * scale, "取消", UI.ASH, HORIZONTAL_ALIGNMENT_CENTER, cancel_rect.size.x)
+	window.label(self, Rect2(card.position + Vector2(12, 18) * scale, Vector2(396, 44) * scale),
+		name + " · 拆分堆叠", 20, UI.rarity_color(rarity))
+	for i in 2:
+		var block := Rect2(card.position + Vector2(16 + i * 198, 76) * scale, Vector2(190, 100) * scale)
+		UI.plate(self, block, Color("#0e1b2c"), UI.BRASS, 6, 1, false)
+		window.label(self, block, ("保留  %d" % (total - split_count)) if i == 0 else "拆出  %d" % split_count, 22, UI.GOLD)
+	window.label(self, Rect2(card.position + Vector2(12, 185) * scale, Vector2(396, 44) * scale),
+		"共 %d 件 · 拆分需要 1 个空格" % total, 16, UI.ASH)
+	window.button(self, rects.split_minus, "−")
+	window.label(self, rects.split_value, str(split_count), 18, UI.GOLD)
+	window.button(self, rects.split_plus, "+")
+	window.button(self, rects.split_confirm, "确认拆分", 1)
+	window.button(self, rects.split_cancel, "取消")
 
 
 func _draw_action_labels(entry: Dictionary, definition: Dictionary, has_entry: bool, scale: float, now: int) -> void:
@@ -3156,27 +3182,27 @@ func _draw_action_labels(entry: Dictionary, definition: Dictionary, has_entry: b
 					primary_label = "生命已满"
 				else:
 					primary_label = "不可用"
-	UI.text(self, _fs(11), primary_rect.position + Vector2(0.0, 20.0) * scale, primary_label, primary_tint, HORIZONTAL_ALIGNMENT_CENTER, primary_rect.size.x, true)
+	UI.text(self, _fs(14), primary_rect.position + Vector2(0.0, 25.0) * scale, primary_label, primary_tint, HORIZONTAL_ALIGNMENT_CENTER, primary_rect.size.x, true)
 	var enhance_rect: Rect2 = rects["action_enhance"]
 	var enhance_ok := has_entry and bool(_enhance_status(entry).get("ok", false))
-	UI.text(self, _fs(10), enhance_rect.position + Vector2(0.0, 20.0) * scale, "强 化", UI.GOLD if enhance_ok else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, enhance_rect.size.x, true)
+	UI.text(self, _fs(14), enhance_rect.position + Vector2(0.0, 25.0) * scale, "强 化", UI.GOLD if enhance_ok else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, enhance_rect.size.x, true)
 	var lock_rect: Rect2 = rects["action_lock"]
 	var locked_now := has_entry and _entry_locked(entry)
 	var lock_enabled := has_entry and alive
-	UI.text(self, _fs(10), lock_rect.position + Vector2(0.0, 20.0) * scale, "解 锁" if locked_now else "锁 定", UI.GOLD if locked_now else (UI.PAPER if lock_enabled else UI.MUTED), HORIZONTAL_ALIGNMENT_CENTER, lock_rect.size.x, true)
+	UI.text(self, _fs(14), lock_rect.position + Vector2(0.0, 25.0) * scale, "解 锁" if locked_now else "锁 定", UI.GOLD if locked_now else (UI.PAPER if lock_enabled else UI.MUTED), HORIZONTAL_ALIGNMENT_CENTER, lock_rect.size.x, true)
 	var salvage_rect: Rect2 = rects["action_salvage"]
 	var salvage_ok := has_entry and _can_single_salvage(entry)
-	UI.text(self, _fs(10), salvage_rect.position + Vector2(0.0, 20.0) * scale, "回 收", UI.PAPER if salvage_ok else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, salvage_rect.size.x, true)
+	UI.text(self, _fs(14), salvage_rect.position + Vector2(0.0, 25.0) * scale, "回 收", UI.PAPER if salvage_ok else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, salvage_rect.size.x, true)
 	var split_rect: Rect2 = rects["action_split"]
 	var split_ok := _can_split_selected()
-	UI.text(self, _fs(10), split_rect.position + Vector2(0.0, 20.0) * scale, "拆 分", UI.PAPER if split_ok else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, split_rect.size.x, true)
+	UI.text(self, _fs(14), split_rect.position + Vector2(0.0, 25.0) * scale, "拆 分", UI.PAPER if split_ok else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, split_rect.size.x, true)
 	var discard_rect: Rect2 = rects["action_discard"]
 	var discard_ok := _can_discard_selected()
 	var discard_label := "丢 弃"
 	if confirm_discard:
 		var remain := maxi(1, int(ceil(float(_confirm_deadline_ms - now) / 1000.0)))
 		discard_label = "确认 %ds" % remain
-	UI.text(self, _fs(10), discard_rect.position + Vector2(0.0, 20.0) * scale, discard_label, UI.PAPER if (discard_ok or confirm_discard) else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, discard_rect.size.x, true)
+	UI.text(self, _fs(14), discard_rect.position + Vector2(0.0, 25.0) * scale, discard_label, UI.PAPER if (discard_ok or confirm_discard) else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, discard_rect.size.x, true)
 
 
 func _draw_toast(scale: float, now: int) -> void:
