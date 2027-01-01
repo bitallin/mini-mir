@@ -236,6 +236,21 @@ func validateInventoryRules(profile *growthProfile) error {
 					bonus.EffectParams["percent"] < 10 || bonus.EffectParams["percent"] > 300 {
 					return fmt.Errorf("growth profile %s set %s has invalid crit_pursuit", profile.ID, setID)
 				}
+			case "night_retort":
+				// The mechanic may share a threshold with ordinary stat bonuses.
+				if len(bonus.EffectParams) != 3 ||
+					bonus.EffectParams["hits"] < 2 || bonus.EffectParams["hits"] > 10 ||
+					bonus.EffectParams["percent"] < 20 || bonus.EffectParams["percent"] > 300 ||
+					bonus.EffectParams["heal_percent"] < 1 || bonus.EffectParams["heal_percent"] > 20 {
+					return fmt.Errorf("growth profile %s set %s has invalid night_retort", profile.ID, setID)
+				}
+			case "tide_surge":
+				if len(bonus.EffectParams) != 3 ||
+					bonus.EffectParams["window_ticks"] < 20 || bonus.EffectParams["window_ticks"] > 400 ||
+					bonus.EffectParams["haste_percent"] < 10 || bonus.EffectParams["haste_percent"] > 200 ||
+					bonus.EffectParams["refund_percent"] < 1 || bonus.EffectParams["refund_percent"] > 100 {
+					return fmt.Errorf("growth profile %s set %s has invalid tide_surge", profile.ID, setID)
+				}
 			default:
 				return fmt.Errorf("growth profile %s set %s has unknown effect %s", profile.ID, setID, bonus.Effect)
 			}

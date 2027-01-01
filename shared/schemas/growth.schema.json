@@ -485,7 +485,9 @@
                   "enum": [
                     "ember_echo",
                     "moon_resonance",
-                    "crit_pursuit"
+                    "crit_pursuit",
+                    "night_retort",
+                    "tide_surge"
                   ]
                 },
                 "effect_params": {
@@ -517,6 +519,21 @@
                       "type": "integer",
                       "minimum": 10,
                       "maximum": 300
+                    },
+                    "hits": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 10
+                    },
+                    "heal_percent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "haste_percent": {
+                      "type": "integer",
+                      "minimum": 10,
+                      "maximum": 200
                     }
                   }
                 }

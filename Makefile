@@ -511,3 +511,7 @@ balance-endgame:
 .PHONY: balance-mechanic
 balance-mechanic:
 	"$(PYTHON_BIN)" tools/balance/mechanics.py --go "$(GO_BIN)" $(MECHANIC_ARGS)
+
+.PHONY: balance-exclusive
+balance-exclusive:
+	"$(PYTHON_BIN)" tools/balance/exclusives.py --go "$(GO_BIN)" $(EXCLUSIVE_ARGS)

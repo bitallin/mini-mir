@@ -1068,6 +1068,18 @@ def validate_inventory_rules(path, record, items, base_capacity):
                         or not 2 <= params["crits"] <= 10 or not 10 <= params["window_ticks"] <= 400
                         or not 10 <= params["percent"] <= 300):
                     raise ValueError(f"{path}: set {set_id} crit_pursuit needs crits, window_ticks and percent")
+            if bonus.get("effect") == "night_retort":
+                params = bonus.get("effect_params", {})
+                if (set(params) != {"hits", "percent", "heal_percent"}
+                        or not 2 <= params["hits"] <= 10 or not 20 <= params["percent"] <= 300
+                        or not 1 <= params["heal_percent"] <= 20):
+                    raise ValueError(f"{path}: set {set_id} night_retort needs hits, percent and heal_percent")
+            if bonus.get("effect") == "tide_surge":
+                params = bonus.get("effect_params", {})
+                if (set(params) != {"window_ticks", "haste_percent", "refund_percent"}
+                        or not 20 <= params["window_ticks"] <= 400 or not 10 <= params["haste_percent"] <= 200
+                        or not 1 <= params["refund_percent"] <= 100):
+                    raise ValueError(f"{path}: set {set_id} tide_surge needs window_ticks, haste_percent and refund_percent")
     return rules
 
 

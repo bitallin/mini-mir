@@ -1,0 +1,32 @@
+{
+  "Trials": 5,
+  "Seconds": 90,
+  "Families": ["set.redwake", "set.nightguard", "set.tidecall"],
+  "Encounters": [
+    {"Name": "强化怪群", "Map": "map.abyssal_moonwell_4", "Monsters": [
+      {"Monster": "monster.star_acolyte", "HP": 18000, "Damage": 680},
+      {"Monster": "monster.void_crawler", "HP": 18000, "Damage": 680},
+      {"Monster": "monster.moon_priest", "HP": 18000, "Damage": 680}]},
+    {"Name": "契约月主", "Map": "map.abyssal_moonwell_4", "Monsters": [
+      {"Monster": "monster.abyss_moonlord", "HP": 92000, "Damage": 1280}]},
+    {"Name": "高压月主", "Map": "map.abyssal_moonwell_4", "Monsters": [
+      {"Monster": "monster.abyss_moonlord", "HP": 150000, "Damage": 6000}]}
+  ],
+  "Relics": [
+    {"Key": "umbra", "Name": "坠月裂锋", "Boss": "monster.abyss_moonlord", "Slot": "weapon",
+     "Asset": "asset.eclipse_warblade", "Base": [200, 26, 280],
+     "Affixes": ["affix.deadly", "affix.authority", "affix.swift"], "Effect": "effect.moon_haste"},
+    {"Key": "marrow", "Name": "蚀骨执印", "Boss": "monster.bishop_morgen", "Slot": "medal",
+     "Asset": "asset.gear_moon_medal", "Base": [130, 28, 230],
+     "Affixes": ["affix.butcher", "affix.breaker", "affix.deadly"], "Effect": "effect.dawn_sigil"},
+    {"Key": "fen", "Name": "折苇心坠", "Boss": "monster.mire_matriarch", "Slot": "necklace",
+     "Asset": "asset.gear_ash_amulet", "Base": [105, 24, 185],
+     "Affixes": ["affix.moondraw", "affix.keen", "affix.deadly"], "Effect": "effect.still_night"},
+    {"Key": "crucible", "Name": "炉心战戒", "Boss": "monster.forge_tyrant", "Slot": "ring",
+     "Asset": "asset.gear_moon_ring", "Base": [110, 24, 190],
+     "Affixes": ["affix.butcher", "affix.deadly", "affix.breaker"], "Effect": "effect.vigil_seal"},
+    {"Key": "rime", "Name": "永冻护手", "Boss": "monster.frost_duchess", "Slot": "bracelet",
+     "Asset": "asset.gear_moon_bracer", "Base": [105, 28, 195],
+     "Affixes": ["affix.keen", "affix.leech", "affix.swift"], "Effect": "effect.frost_vow"}
+  ]
+}

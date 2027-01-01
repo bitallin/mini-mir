@@ -375,6 +375,10 @@ type fighter struct {
 	moonlightIdle  int
 	critStreak     int
 	critStreakTick uint64
+	retortStacks   int
+	tideTicks      int
+	tideHaste      int
+	tideCredit     int
 	poise          int
 	poiseIdle      int
 	poiseImmune    int
@@ -1049,11 +1053,22 @@ func (c *combat) stepPlayers(w *instance, players []*player) {
 		if f.denyTicks > 0 {
 			f.denyTicks--
 		}
+		extra := 0
+		if f.tideTicks > 0 {
+			f.tideTicks--
+			f.tideCredit += f.tideHaste
+			extra = f.tideCredit / 100
+			f.tideCredit %= 100
+			if f.tideTicks == 0 {
+				f.tideHaste, f.tideCredit = 0, 0
+			}
+		}
 		for id, cd := range f.skillCDs {
-			if cd <= 1 {
+			cd -= 1 + extra
+			if cd <= 0 {
 				delete(f.skillCDs, id)
 			} else {
-				f.skillCDs[id] = cd - 1
+				f.skillCDs[id] = cd
 			}
 		}
 		if f.artifactCD > 0 {
@@ -1792,12 +1807,20 @@ func (c *combat) applyPlayerDamage(w *instance, target *player, amount int, sour
 	f.version++
 	c.emit(eventHurt, source, target.ID, amount, target.X, target.Z, 0, 0)
 	if f.hp > 0 {
+		if c.characterActive() && w != nil {
+			if _, ok := c.monsterByID[source]; ok {
+				c.resolveNightRetort(w, target, f)
+			}
+		}
 		return
 	}
 	f.alive = false
 	f.swing, f.swingTotal, f.swingImpact, f.swingTarget, f.swingSkill = 0, 0, 0, "", ""
 	f.swingHit, f.bufferedSkill = false, ""
 	f.dashTicks = 0
+	f.critStreak, f.critStreakTick = 0, 0
+	f.retortStacks = 0
+	f.tideTicks, f.tideHaste, f.tideCredit = 0, 0, 0
 	f.moonlight, f.moonlightIdle = 0, 0
 	f.poise, f.poiseIdle, f.poiseImmune, f.breakStun = 0, 0, 0, 0
 	c.setSelectedTarget(f, "")
@@ -1847,6 +1870,9 @@ func (c *combat) respawnPlayer(p *player, f *fighter) {
 	f.skillCDs = make(map[string]int)
 	f.buffs = make(map[string]int)
 	f.procMisses = nil
+	f.critStreak, f.critStreakTick = 0, 0
+	f.retortStacks = 0
+	f.tideTicks, f.tideHaste, f.tideCredit = 0, 0, 0
 	f.moonlight, f.moonlightIdle = 0, 0
 	f.poise, f.poiseIdle, f.poiseImmune, f.breakStun = 0, 0, 0, 0
 	c.setSelectedTarget(f, "")
@@ -2370,6 +2396,9 @@ func (c *combat) restorePlayerCombat(p *player, saved *playerCombatState) {
 	f.buffs = make(map[string]int)
 	f.procMisses = nil
 	f.artifactCD, f.pkDecay = 0, 0
+	f.critStreak, f.critStreakTick = 0, 0
+	f.retortStacks = 0
+	f.tideTicks, f.tideHaste, f.tideCredit = 0, 0, 0
 	f.moonlight, f.moonlightIdle = 0, 0
 	f.poise, f.poiseIdle, f.poiseImmune, f.breakStun = 0, 0, 0, 0
 	f.attackHeld, f.attackPending, f.denyTicks = false, false, 0

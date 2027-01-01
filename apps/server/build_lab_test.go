@@ -33,6 +33,7 @@ type labInput struct {
 }
 type labResult struct {
 	Healed, Incoming         int
+	HitsTaken                int
 	Replacements             []ownedItem `json:",omitempty"`
 	Name, End                string
 	Seconds, DPS, HP, Budget float64
@@ -42,7 +43,8 @@ type labResult struct {
 	Casts                    map[string]int `json:",omitempty"`
 	Swings, Moonlights       int            `json:",omitempty"`
 	Hits, Crits              int            `json:",omitempty"`
-	Pursuits, PursuitDamage  int            `json:",omitempty"`
+	Triggers                 map[string]int `json:",omitempty"`
+	TriggerDamage            map[string]int `json:",omitempty"`
 }
 type labPair struct {
 	Profile, Encounter string
@@ -187,9 +189,15 @@ func (in *labInput) duel(t *testing.T, arena vpMap, cp labCheckpoint, profile vp
 					res.Moonlights++
 				case eventHit:
 					if e.Target != p.ID {
-						if e.Reason == reasonCritPursuit {
-							res.Pursuits++
-							res.PursuitDamage += e.Amount
+						if e.Reason == reasonCritPursuit || e.Reason == reasonNightRetort {
+							if res.Triggers == nil {
+								res.Triggers = map[string]int{}
+							}
+							if res.TriggerDamage == nil {
+								res.TriggerDamage = map[string]int{}
+							}
+							res.Triggers[e.Reason]++
+							res.TriggerDamage[e.Reason] += e.Amount
 						} else {
 							res.Hits++
 							if e.Crit {
@@ -207,6 +215,7 @@ func (in *labInput) duel(t *testing.T, arena vpMap, cp labCheckpoint, profile vp
 				res.Healed += e.Amount
 			case eventHurt:
 				res.Incoming += e.Amount
+				res.HitsTaken++
 			}
 		}
 		c.events = c.events[:0]

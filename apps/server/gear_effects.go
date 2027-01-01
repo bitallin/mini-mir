@@ -2,17 +2,20 @@ package main
 
 import "math"
 
-// gear_effects.go owns the 传世 (unique equipment) rule effects and the two
-// named set mechanisms (余烬回响 / 月相共鸣). Each effect is evaluated from the
-// authoritative equipped state, never stored on the item instance, so swapping
-// gear immediately switches it off; repeated copies of the same effect never
-// stack.
+// gear_effects.go owns the 传世 (unique equipment) rule effects and the named
+// set mechanisms (余烬回响 / 月相共鸣 / 连击追击 / 承伤反击 / 潮涌). Each effect
+// is evaluated from the authoritative equipped state, never stored on the item
+// instance, so swapping gear immediately switches it off; repeated copies of
+// the same effect never stack.
 
 const (
 	setEffectEmberEcho     = "ember_echo"
 	setEffectMoonResonance = "moon_resonance"
 	setEffectCritPursuit   = "crit_pursuit"
 	reasonCritPursuit      = "crit_pursuit"
+	setEffectNightRetort   = "night_retort"
+	reasonNightRetort      = "night_retort"
+	setEffectTideSurge     = "tide_surge"
 
 	uniqueMoonHaste  = "effect.moon_haste"
 	uniqueStillNight = "effect.still_night"
@@ -100,6 +103,66 @@ func (c *combat) pursuitTarget(p *player) *combatMonster {
 		}
 	}
 	return best
+}
+
+// resolveNightRetort implements the 长夜守誓 retort mechanic: each monster hit
+// taken adds one vow stack, and reaching hits stacks releases a counter strike
+// on the nearest living monster in target range for percent of attack while
+// healing heal_percent of max HP. When no target is in range the full stack
+// waits for the next hit.
+func (c *combat) resolveNightRetort(w *instance, p *player, f *fighter) {
+	if c == nil || w == nil || p == nil || f == nil {
+		return
+	}
+	params, active := c.setEffectParams(p, setEffectNightRetort)
+	if !active {
+		f.retortStacks = 0
+		return
+	}
+	f.retortStacks++
+	if f.retortStacks < params["hits"] {
+		return
+	}
+	target := c.pursuitTarget(p)
+	if target == nil {
+		f.retortStacks = params["hits"]
+		return
+	}
+	f.retortStacks = 0
+	base := max(1, int(math.Round(float64(c.growth.attack(p))*float64(params["percent"])/100.0)))
+	final, crit := c.outgoingMonsterDamage(p, f, base, "")
+	c.applyMonsterDamageEvent(w, p, f, target, final, crit, eventHit, "", reasonNightRetort)
+	if !f.alive || f.hp >= f.maxHP || params["heal_percent"] <= 0 {
+		return
+	}
+	before := f.hp
+	f.hp = min(f.maxHP, f.hp+max(1, f.maxHP*params["heal_percent"]/100))
+	if f.hp != before {
+		f.version++
+		c.emitEvent(combatEvent{
+			Kind: eventHeal, Source: p.ID, Target: p.ID, Amount: f.hp - before, Reason: reasonNightRetort,
+			X: p.X, Z: p.Z,
+		})
+	}
+}
+
+// grantMoonlightBurstRefund applies the 月相共鸣 / 潮涌 post-burst rules: both
+// return refund_percent of the spent moonlight, and 潮涌 also opens a timed
+// window in which skill cooldowns recover faster (resolved in stepPlayers).
+func (c *combat) grantMoonlightBurstRefund(p *player, f *fighter, spent, limit int) {
+	refund := 0
+	if params, ok := c.setEffectParams(p, setEffectMoonResonance); ok {
+		refund = spent * params["refund_percent"] / 100
+	}
+	if params, ok := c.setEffectParams(p, setEffectTideSurge); ok {
+		refund = max(refund, spent*params["refund_percent"]/100)
+		f.tideTicks, f.tideHaste, f.tideCredit = params["window_ticks"], params["haste_percent"], 0
+	}
+	if refund > 0 {
+		f.moonlight = min(max(1, limit), refund)
+		f.moonlightIdle = 0
+		f.version++
+	}
 }
 
 // monsterHasDebuff reports whether any active buff on a monster is a debuff

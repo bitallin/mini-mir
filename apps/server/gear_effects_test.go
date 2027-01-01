@@ -593,6 +593,203 @@ func TestCritPursuitSetEffect(t *testing.T) {
 	}
 }
 
+func TestNightRetortSetEffect(t *testing.T) {
+	profile := equipmentGrowthProfile()
+	profile.AffixGrowth = testAffixGrowthCurves()
+	items := setGearItems(profile, "set.night", "night", "common", "armor", "helmet", "boots", "belt")
+	profile.Sets = map[string]setRules{
+		"set.night": {DisplayName: "长夜", Bonuses: []setBonusRule{
+			{Pieces: 4, Effect: "night_retort", EffectParams: map[string]int{"hits": 4, "percent": 100, "heal_percent": 10}},
+		}},
+	}
+	for name, params := range map[string]map[string]int{
+		"hits below two":  {"hits": 1, "percent": 100, "heal_percent": 10},
+		"hits above ten":  {"hits": 11, "percent": 100, "heal_percent": 10},
+		"percent too low": {"hits": 4, "percent": 19, "heal_percent": 10},
+		"heal over cap":   {"hits": 4, "percent": 100, "heal_percent": 21},
+		"missing hits":    {"percent": 100, "heal_percent": 10},
+	} {
+		bad := equipmentGrowthProfile()
+		setGearItems(bad, "set.night", "night", "common", "armor", "helmet", "boots", "belt")
+		bad.Sets = map[string]setRules{"set.night": {DisplayName: "长夜", Bonuses: []setBonusRule{
+			{Pieces: 4, Effect: "night_retort", EffectParams: params},
+		}}}
+		if err := validateGrowthProfile(bad); err == nil {
+			t.Fatalf("invalid night_retort accepted: %s", name)
+		}
+	}
+
+	mutate := func(p *growthProfile, _ *characterRules) {
+		p.Sets = profile.Sets
+		for _, id := range items {
+			p.Items[id] = profile.Items[id]
+		}
+	}
+	equipAll := func(h *combatHarness, p *player) {
+		for i, itemID := range items {
+			slot := profile.Items[itemID].Slot
+			equipGearInstance(t, h, p, "set.night."+slot, itemID, slot)
+			if i < 3 {
+				if _, ok := h.world.growth.activeSetEffect(p.progress, setEffectNightRetort); ok {
+					t.Fatal("night_retort active before 4 pieces")
+				}
+			}
+		}
+	}
+	h := newGearHarness(t, mutate)
+	token, _, _ := h.join()
+	h.place(token, 6.4, 0)
+	p := h.world.players[token]
+	f := p.fighter
+	m := monsterByID(t, h, "actor.dummy")
+	m.hp = 1_000_000
+	g := h.world.growth
+	equipAll(h, p)
+	if params, ok := g.activeSetEffect(p.progress, setEffectNightRetort); !ok || params["hits"] != 4 {
+		t.Fatalf("4-piece night_retort mismatch: %+v ok=%v", params, ok)
+	}
+	stats := g.calculateStats(p)
+	if stats.value("damage_bonus") != 0 || stats.value("crit_rate") != 0 {
+		t.Fatalf("unexpected offense stats: crit=%d bonus=%d", stats.value("crit_rate"), stats.value("damage_bonus"))
+	}
+	counter := max(1, int(math.Round(float64(stats.Attack))))
+	f.maxHP, f.hp = 400, 300
+	w := h.world
+	hurt := func(amount int) { w.combat.applyPlayerDamage(w, p, amount, "actor.dummy") }
+	hpBefore := m.hp
+	for i := 0; i < 3; i++ {
+		hurt(10)
+	}
+	if f.hp != 270 || f.retortStacks != 3 || m.hp != hpBefore {
+		t.Fatalf("below-threshold hits: hp=%d stacks=%d monster=%d", f.hp, f.retortStacks, hpBefore-m.hp)
+	}
+	hurt(20)
+	if m.hp != hpBefore-counter || f.hp != 290 || f.retortStacks != 0 {
+		t.Fatalf("retort hit: monsterDelta=%d hp=%d stacks=%d want=%d/290/0", hpBefore-m.hp, f.hp, f.retortStacks, counter)
+	}
+	// The heal clamps at max HP.
+	f.hp, f.retortStacks = 395, 3
+	hpBefore = m.hp
+	hurt(5)
+	if m.hp != hpBefore-counter || f.hp != 400 || f.retortStacks != 0 {
+		t.Fatalf("clamped retort: monsterDelta=%d hp=%d stacks=%d", hpBefore-m.hp, f.hp, f.retortStacks)
+	}
+	// Inactive below four pieces: stacks are dropped and no retort fires.
+	unequipGearInstance(p, "belt")
+	f.hp, f.retortStacks = 300, 3
+	hpBefore = m.hp
+	hurt(10)
+	if m.hp != hpBefore || f.retortStacks != 0 || f.hp != 290 {
+		t.Fatalf("inactive retort: monsterDelta=%d hp=%d stacks=%d", hpBefore-m.hp, f.hp, f.retortStacks)
+	}
+
+	// A full stack waits when no living monster is in target range.
+	hf := newGearHarnessSpawns(t, mutate, []spawnDef{{ID: "actor.far", Monster: "monster.dummy", X: 8, Z: 19}})
+	tokenF, _, _ := hf.join()
+	hf.place(tokenF, 6.4, 0)
+	pf := hf.world.players[tokenF]
+	ff := pf.fighter
+	far := monsterByID(t, hf, "actor.far")
+	far.hp = 1_000_000
+	equipAll(hf, pf)
+	ff.maxHP, ff.hp = 400, 300
+	wf := hf.world
+	hpBefore = far.hp
+	for i := 0; i < 4; i++ {
+		wf.combat.applyPlayerDamage(wf, pf, 5, "actor.far")
+	}
+	if far.hp != hpBefore || ff.hp != 280 || ff.retortStacks != 4 {
+		t.Fatalf("out-of-range retort: monsterDelta=%d hp=%d stacks=%d", hpBefore-far.hp, ff.hp, ff.retortStacks)
+	}
+	far.x, far.z = 7, 0
+	wf.combat.applyPlayerDamage(wf, pf, 1, "actor.far")
+	if far.hp != hpBefore-counter || ff.hp != 319 || ff.retortStacks != 0 {
+		t.Fatalf("deferred retort: monsterDelta=%d hp=%d stacks=%d", hpBefore-far.hp, ff.hp, ff.retortStacks)
+	}
+}
+
+func TestTideSurgeSetEffect(t *testing.T) {
+	profile := equipmentGrowthProfile()
+	profile.AffixGrowth = testAffixGrowthCurves()
+	items := setGearItems(profile, "set.tide", "tide", "common", "armor", "helmet")
+	profile.Sets = map[string]setRules{
+		"set.tide": {DisplayName: "潮汐", Bonuses: []setBonusRule{
+			{Pieces: 2, Effect: "tide_surge", EffectParams: map[string]int{"window_ticks": 40, "haste_percent": 100, "refund_percent": 30}},
+		}},
+	}
+	for name, params := range map[string]map[string]int{
+		"short window":  {"window_ticks": 19, "haste_percent": 100, "refund_percent": 30},
+		"haste low":     {"window_ticks": 40, "haste_percent": 9, "refund_percent": 30},
+		"haste high":    {"window_ticks": 40, "haste_percent": 201, "refund_percent": 30},
+		"refund zero":   {"window_ticks": 40, "haste_percent": 100, "refund_percent": 0},
+		"missing haste": {"window_ticks": 40, "refund_percent": 30},
+	} {
+		bad := equipmentGrowthProfile()
+		setGearItems(bad, "set.tide", "tide", "common", "armor", "helmet")
+		bad.Sets = map[string]setRules{"set.tide": {DisplayName: "潮汐", Bonuses: []setBonusRule{
+			{Pieces: 2, Effect: "tide_surge", EffectParams: params},
+		}}}
+		if err := validateGrowthProfile(bad); err == nil {
+			t.Fatalf("invalid tide_surge accepted: %s", name)
+		}
+	}
+
+	h := newGearHarness(t, func(p *growthProfile, _ *characterRules) {
+		p.Sets = profile.Sets
+		for _, id := range items {
+			p.Items[id] = profile.Items[id]
+		}
+	})
+	token, _, _ := h.join()
+	h.place(token, 6.4, 0)
+	p := h.world.players[token]
+	f := p.fighter
+	g := h.world.growth
+	monsterByID(t, h, "actor.dummy").hp = 1_000_000
+	equipGearInstance(t, h, p, "set.tide."+profile.Items[items[0]].Slot, items[0], "armor")
+	if _, ok := g.activeSetEffect(p.progress, setEffectTideSurge); ok {
+		t.Fatal("tide_surge active before 2 pieces")
+	}
+	equipGearInstance(t, h, p, "set.tide."+profile.Items[items[1]].Slot, items[1], "helmet")
+	if params, ok := g.activeSetEffect(p.progress, setEffectTideSurge); !ok || params["window_ticks"] != 40 {
+		t.Fatalf("2-piece tide_surge mismatch: %+v ok=%v", params, ok)
+	}
+	w := h.world
+	c := w.combat
+	f.moonlight = 80
+	c.startMoonlightBurst(w, p, f)
+	if f.moonlight != 24 || f.tideTicks != 40 || f.tideHaste != 100 || f.tideCredit != 0 {
+		t.Fatalf("tide surge start: moon=%d ticks=%d haste=%d credit=%d", f.moonlight, f.tideTicks, f.tideHaste, f.tideCredit)
+	}
+	// 100% haste halves remaining cooldowns for ten ticks.
+	f.skillCDs = map[string]int{"skill.a": 100, "skill.b": 40}
+	h.step(10)
+	if f.skillCDs["skill.a"] != 80 || f.skillCDs["skill.b"] != 20 || f.tideTicks != 30 {
+		t.Fatalf("tide haste 100%%: a=%d b=%d ticks=%d", f.skillCDs["skill.a"], f.skillCDs["skill.b"], f.tideTicks)
+	}
+	// Fractional haste accumulates one extra tick every two ticks.
+	f.skillCDs = map[string]int{"skill.a": 50}
+	f.tideTicks, f.tideHaste, f.tideCredit = 10, 50, 0
+	h.step(2)
+	if f.skillCDs["skill.a"] != 47 || f.tideTicks != 8 || f.tideCredit != 0 {
+		t.Fatalf("tide haste 50%%: cd=%d ticks=%d credit=%d", f.skillCDs["skill.a"], f.tideTicks, f.tideCredit)
+	}
+	// The window expires and clears its accumulated credit.
+	f.skillCDs = map[string]int{"skill.a": 50}
+	f.tideTicks, f.tideHaste, f.tideCredit = 2, 100, 0
+	h.step(3)
+	if f.skillCDs["skill.a"] != 45 || f.tideTicks != 0 || f.tideHaste != 0 || f.tideCredit != 0 {
+		t.Fatalf("tide expiry: cd=%d ticks=%d haste=%d credit=%d", f.skillCDs["skill.a"], f.tideTicks, f.tideHaste, f.tideCredit)
+	}
+	// Without both pieces the burst neither refunds nor opens a window.
+	unequipGearInstance(p, "helmet")
+	f.moonlight = 80
+	c.startMoonlightBurst(w, p, f)
+	if f.moonlight != 0 || f.tideTicks != 0 {
+		t.Fatalf("inactive tide_surge: moon=%d ticks=%d", f.moonlight, f.tideTicks)
+	}
+}
+
 func TestEquipmentUniqueRuleEffectsInCombat(t *testing.T) {
 	affix := func(id, stat, growth string, minTier, min, max int, slots ...string) affixRules {
 		return affixRules{ID: id, DisplayName: id, Stat: stat, Growth: growth, MinTier: minTier,

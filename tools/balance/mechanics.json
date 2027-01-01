@@ -1,6 +1,4 @@
 {
-  "Family": "set.redwake",
-  "Effect": {"pieces": 8, "effect": "crit_pursuit", "effect_params": {"crits": 2, "window_ticks": 60, "percent": 120}},
   "Trials": 5,
   "Seconds": 90,
   "Encounters": [
@@ -11,6 +9,17 @@
     {"Name": "契约月主", "Map": "map.abyssal_moonwell_4", "Monsters": [
       {"Monster": "monster.abyss_moonlord", "HP": 92000, "Damage": 1280}]},
     {"Name": "高压月主", "Map": "map.abyssal_moonwell_4", "Monsters": [
-      {"Monster": "monster.abyss_moonlord", "HP": 200000, "Damage": 9000}]}
+      {"Monster": "monster.abyss_moonlord", "HP": 150000, "Damage": 6000}]}
+  ],
+  "Experiments": [
+    {"Name": "赤潮 · 连击追击", "Family": "set.redwake",
+     "Effect": {"pieces": 8, "effect": "crit_pursuit",
+                "effect_params": {"crits": 2, "window_ticks": 60, "percent": 120}}},
+    {"Name": "长夜守誓 · 承伤反击", "Family": "set.nightguard",
+     "Effect": {"pieces": 8, "effect": "night_retort",
+                "effect_params": {"hits": 3, "percent": 120, "heal_percent": 5}}},
+    {"Name": "潮汐咏者 · 潮涌", "Family": "set.tidecall",
+     "Effect": {"pieces": 8, "effect": "tide_surge", "replaces": "moon_resonance",
+                "effect_params": {"window_ticks": 80, "haste_percent": 60, "refund_percent": 30}}}
   ]
 }

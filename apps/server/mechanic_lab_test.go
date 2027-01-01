@@ -19,6 +19,7 @@ type mechEncounter struct {
 }
 type mechSample struct {
 	Profile, Family string
+	Label           string `json:",omitempty"`
 	Seed            int64
 	State           *playerProgressState
 }
@@ -33,6 +34,7 @@ type mechInput struct {
 type mechFight struct {
 	Encounter       string
 	Profile, Family string
+	Label           string `json:",omitempty"`
 	Seed            int64
 	Trial           int
 	labResult
@@ -105,7 +107,7 @@ func TestMechanicLab(t *testing.T) {
 						res := lab.duel(t, arena, cp, profile, seed, labVariant{})
 						index := (si*len(arenas)+ei)*in.Trials + trial
 						out[index] = mechFight{Encounter: in.Encounters[ei].Name, Profile: s.Profile,
-							Family: s.Family, Seed: s.Seed, Trial: trial, labResult: res}
+							Family: s.Family, Label: s.Label, Seed: s.Seed, Trial: trial, labResult: res}
 					}
 				})
 			}

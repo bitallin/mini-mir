@@ -239,13 +239,7 @@ func (c *combat) startMoonlightBurst(w *instance, p *player, f *fighter) {
 	f.moonlightIdle = 0
 	f.version++
 	stats := c.growth.calculateStats(p)
-	if params, ok := c.setEffectParams(p, setEffectMoonResonance); ok {
-		if refund := spent * params["refund_percent"] / 100; refund > 0 {
-			f.moonlight = min(max(1, stats.value("moonlight_max")), refund)
-			f.moonlightIdle = 0
-			f.version++
-		}
-	}
+	c.grantMoonlightBurstRefund(p, f, spent, stats.value("moonlight_max"))
 	if c.hasUniqueEffect(p, uniqueMoonHaste) {
 		c.applyBuff(w, p, buffMoonHaste, p.ID)
 	}
