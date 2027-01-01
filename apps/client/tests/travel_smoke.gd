@@ -703,6 +703,9 @@ func _set_waypoint_list(wanted: bool) -> bool:
 
 func _list_select(target_id: String) -> bool:
 	var panel := _panel()
+	if panel.call("_quick_menu"):
+		_tap_rect(_panel_rects()["browse"] as Rect2)
+		await process_frame
 	for attempt in 32:
 		var entries: Array = panel.call("_list_entries")
 		var found := -1
@@ -1042,6 +1045,7 @@ func _run_initial() -> void:
 	await _capture("02_map_city_teammate")
 
 	# --- Category filters -----------------------------------------------------
+	rects = _panel_rects()
 	var filters_map: Dictionary = _panel().get("filters")
 	_tap_rect(_find_chip(rects, "npc").get_center())
 	await process_frame

@@ -13,7 +13,7 @@ const MAP_MARKERS = preload("res://map/map_markers.gd")
 const PANEL_DESIGN := Vector2(936, 516)
 const ICON_ROOT := "res://combat/icons/map/"
 const LAYERS := [["map", "地图"], ["continent", "大陆"], ["world", "世界"]]
-const FILTER_ROWS := [["all", "npc", "boss", "portal"], ["monster", "waypoint", "landmark"]]
+const FILTER_KEYS := ["all", "npc", "boss", "portal", "monster", "waypoint", "landmark"]
 const FILTER_LABELS := {
 	"all": "全部", "npc": "NPC", "boss": "首领", "portal": "入口",
 	"monster": "怪物", "waypoint": "传送阵", "landmark": "地标",
@@ -77,6 +77,11 @@ var _layout_scale := 1.0
 var _layout_origin := Vector2.ZERO
 var _view_rect := Rect2()
 var _map_clip: Control
+var _terrain := TextureRect.new()
+var _rim := ColorRect.new()
+var _steel := GradientTexture2D.new()
+var _terrain_map := ""
+var _floor_uv := Rect2(0, 0, 1, 1)
 var _armed_action := ""
 var _armed_until_ms := 0
 var _toast_text := ""
@@ -101,17 +106,43 @@ func _ready() -> void:
 	_map_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_clip.clip_contents = true
 	add_child(_map_clip)
+	_terrain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_terrain.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_terrain.show_behind_parent = true
+	_terrain.material = ShaderMaterial.new()
+	_terrain.material.shader = preload("res://combat/map_terrain.gdshader")
+	_map_clip.add_child(_terrain)
+	_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rim.show_behind_parent = true
+	_rim.material = ShaderMaterial.new()
+	_rim.material.shader = preload("res://combat/map_rim.gdshader")
+	_map_clip.add_child(_rim)
+	_rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_steel.width = 4
+	_steel.height = 64
+	_steel.fill_to = Vector2.DOWN
+	_steel.gradient = Gradient.new()
+	_steel.gradient.offsets = PackedFloat32Array([0, 0.08, 0.46, 0.5, 0.91, 1])
+	_steel.gradient.colors = PackedColorArray([Color("#718397"), Color("#3b5064"), Color("#2e4255"),
+		Color("#1d2c3a"), Color("#283947"), Color("#10141a")])
 	_map_clip.draw.connect(_draw_map_canvas)
 	set_process(true)
 
 
 func configure(data: RefCounted) -> void:
+	if map_data != data:
+		_terrain_map = ""
 	map_data = data
 	_redraw()
 
 
 func set_safe_area(area: Rect2) -> void:
+	if safe_area == area:
+		return
 	safe_area = area
+	if visible and _map_clip != null:
+		_sync_clip()
+		_redraw()
 
 
 func is_open() -> bool:
@@ -292,6 +323,10 @@ func _keypad_layout(keypad: Rect2) -> Dictionary:
 	}
 
 
+func _quick_menu() -> bool:
+	return layer == "map" and selected_id.is_empty() and list_mode == "default"
+
+
 func layout_rects() -> Dictionary:
 	var metrics := _layout_metrics()
 	_layout_scale = float(metrics["scale"])
@@ -301,59 +336,59 @@ func layout_rects() -> Dictionary:
 		return Rect2(_layout_origin + Vector2(x, y) * scale, Vector2(width, height) * scale)
 	var tabs: Array[Rect2] = []
 	for index in LAYERS.size():
-		tabs.append(local.call(168.0 + index * 82.0, 9.0, 78.0, 28.0))
+		tabs.append(local.call(146 + index * 82, 6, 78, 35))
+	var quick := _quick_menu()
 	var filter_chips: Array[Dictionary] = []
-	for row in FILTER_ROWS.size():
-		var x := 666.0
-		for key: String in FILTER_ROWS[row]:
-			var width := 38.0 if key == "all" else (44.0 + float(key.length()) * 7.0)
-			if key == "waypoint":
-				width = 60.0
-			elif key == "landmark":
-				width = 54.0
-			elif key == "portal" or key == "monster":
-				width = 54.0
-			elif key == "npc" or key == "boss":
-				width = 50.0
-			filter_chips.append({"key": key, "rect": local.call(x, 53.0 + float(row) * 22.0, width, 20.0)})
-			x += width + 4.0
+	for index in FILTER_KEYS.size():
+		var chip: Rect2 = local.call(718 + index * 29, 54, 29, 46)
+		if quick:
+			var start := 728 if index < 4 else 751
+			chip = local.call(start + (index % 4) * 46, 114 if index < 4 else 164, 46, 46)
+		filter_chips.append({"key": FILTER_KEYS[index], "rect": chip})
 	var list_rows: Array[Rect2] = []
 	for index in LIST_ROWS:
-		list_rows.append(local.call(664.0, 128.0 + index * ROW_HEIGHT, 256.0, ROW_HEIGHT - 2.0))
+		list_rows.append(local.call(720, 146.0 + index * ROW_HEIGHT, 200, ROW_HEIGHT - 2.0))
 	var keypad_rect: Rect2 = local.call(318.0, 76.0, 300.0, 356.0)
 	var keypad := _keypad_layout(keypad_rect)
 	var result := {
 		"panel": local.call(0.0, 0.0, 936.0, 516.0),
-		"close": local.call(886.0, 8.0, 38.0, 30.0),
+		"close": local.call(878, 6, 46, 35),
 		"tabs": tabs,
-		"query": local.call(592.0, 8.0, 96.0, 30.0),
-		"map_view": local.call(12.0, 48.0, 640.0, 414.0),
-		"toolbar": local.call(12.0, 464.0, 640.0, 42.0),
-		"coords": local.call(12.0, 466.0, 150.0, 38.0),
-		"zoom_out": local.call(166.0, 467.0, 36.0, 36.0),
-		"zoom_in": local.call(204.0, 467.0, 36.0, 36.0),
-		"locate": local.call(244.0, 467.0, 40.0, 36.0),
-		"stop_nav": local.call(287.0, 467.0, 40.0, 36.0),
-		"town": local.call(334.0, 467.0, 60.0, 36.0),
-		"random": local.call(397.0, 467.0, 60.0, 36.0),
-		"waypoint_list": local.call(460.0, 467.0, 66.0, 36.0),
-		"nav_status": local.call(532.0, 467.0, 120.0, 36.0),
-		"sidebar": local.call(660.0, 48.0, 264.0, 458.0),
-		"filters_panel": local.call(660.0, 48.0, 264.0, 52.0),
+		"query": local.call(536, 6, 102, 35),
+		"map_view": local.call(12, 48, 696, 458),
+		"toolbar": local.call(400, 6, 132, 35),
+		"coords": local.call(716, 6, 154, 35),
+		"zoom_out": local.call(400, 6, 41, 35),
+		"zoom_in": local.call(445, 6, 41, 35),
+		"locate": local.call(490, 6, 41, 35),
+		"stop_nav": local.call(830, 6, 40, 35),
+		"town": local.call(716, 466, 66, 40),
+		"random": local.call(786, 466, 66, 40),
+		"waypoint_list": local.call(856, 466, 68, 40),
+		"nav_status": local.call(716, 6, 110, 35),
+		"sidebar": local.call(716, 48, 208, 458),
+		"filters_panel": local.call(716, 48, 208, 65),
 		"filter_chips": filter_chips,
-		"list_panel": local.call(660.0, 104.0, 264.0, 176.0),
-		"list_up": local.call(866.0, 108.0, 22.0, 20.0),
-		"list_down": local.call(892.0, 108.0, 22.0, 20.0),
+		"list_panel": local.call(716, 117, 208, 172),
+		"list_up": local.call(846, 119, 34, 25),
+		"list_down": local.call(884, 119, 34, 25),
 		"list_rows": list_rows,
-		"details_panel": local.call(660.0, 286.0, 264.0, 220.0),
-		"action_1": local.call(668.0, 466.0, 78.0, 32.0),
-		"action_2": local.call(750.0, 466.0, 78.0, 32.0),
-		"action_3": local.call(832.0, 466.0, 82.0, 32.0),
+		"details_panel": local.call(716, 293, 208, 169),
+		"action_1": local.call(720, 421, 64, 35),
+		"action_2": local.call(788, 421, 64, 35),
+		"action_3": local.call(856, 421, 64, 35),
 		"keypad": keypad_rect,
 		"keypad_fields": [keypad["field_x"], keypad["field_z"]],
 		"keypad_keys": keypad["keys"],
 		"keypad_close": keypad["close"],
 	}
+	result["browse"] = local.call(726, 230, 188, 57)
+	result["collapse"] = local.call(644, 6, 64, 35)
+	if quick:
+		result["filters_panel"] = local.call(720, 110, 200, 106)
+		result["town"] = local.call(726, 298, 188, 57)
+		result["random"] = local.call(726, 366, 188, 57)
+		result["waypoint_list"] = local.call(726, 434, 188, 57)
 	return result
 
 
@@ -444,6 +479,7 @@ func _layer_art_size(layer_key: String) -> Vector2:
 		return Vector2(640, 512)
 	match layer_key:
 		"map":
+			_prepare_terrain(map_data.map_category(selected_map_id) == "dungeon")
 			return map_data.map_art_size(selected_map_id)
 		"continent":
 			if selected_continent_id.is_empty():
@@ -460,12 +496,19 @@ func _layer_zoom_max(layer_key: String) -> float:
 func _calc_geometry(view: Rect2, art_size: Vector2, zoom: float, pan: Vector2) -> Dictionary:
 	var safe_art := Vector2(maxf(1.0, art_size.x), maxf(1.0, art_size.y))
 	var fit := minf(view.size.x / safe_art.x, view.size.y / safe_art.y) * 0.96
+	var floor_uv := Rect2(0, 0, 1, 1)
+	if layer == "map" and _terrain_map == selected_map_id and _floor_uv != floor_uv:
+		floor_uv = _floor_uv
+		var floor_size := safe_art * floor_uv.size
+		var room := view.size - Vector2(56, 52) * _layout_scale
+		fit = minf(room.x / floor_size.x, room.y / floor_size.y)
 	var base := safe_art * fit
 	var size := base * zoom
-	var allowed := Vector2(maxf(0.0, (size.x - view.size.x) * 0.5), maxf(0.0, (size.y - view.size.y) * 0.5))
+	var allowed := ((size * floor_uv.size - view.size) * 0.5).max(Vector2.ZERO)
 	var clamped := Vector2(clampf(pan.x, -allowed.x, allowed.x), clampf(pan.y, -allowed.y, allowed.y))
 	return {
-		"rect": Rect2(view.get_center() - size * 0.5 + clamped, size),
+		"rect": Rect2(view.get_center() - size * floor_uv.get_center() + clamped, size),
+		"origin_uv": floor_uv.get_center(),
 		"base": base, "fit": fit, "zoom": zoom, "pan": clamped,
 	}
 
@@ -496,7 +539,7 @@ func _zoom_layer(layer_key: String, requested_zoom: float, anchor: Vector2) -> v
 	var base: Vector2 = old_geo["base"]
 	var d: Vector2 = anchor - (old_geo["rect"] as Rect2).position
 	var pan: Vector2 = old_geo["pan"]
-	var new_pan := pan + base * (new_zoom - old_zoom) * 0.5 + d * (1.0 - ratio)
+	var new_pan := pan + base * (new_zoom - old_zoom) * (old_geo["origin_uv"] as Vector2) + d * (1.0 - ratio)
 	var geo := _calc_geometry(view, art, new_zoom, new_pan)
 	_zoom[layer_key] = new_zoom
 	_pan[layer_key] = geo["pan"]
@@ -895,7 +938,7 @@ func _map_selection(map_id: String) -> Dictionary:
 	var actions: Array[Dictionary] = []
 	var is_current := map_id == _current_map()
 	if is_current:
-		lines.append({"text": "当前位置所在", "tint": UI.TEAL})
+		lines.append({"text": "当前所在区域", "tint": UI.TEAL})
 	lines.append({"text": "大陆：" + map_data.continent_name(map_data.map_continent(map_id)), "tint": UI.MUTED})
 	var wp: Dictionary = map_data.waypoint_for_map(map_id)
 	if not wp.is_empty():
@@ -1296,17 +1339,8 @@ func _press_toolbar_travel(mode: String) -> void:
 	_redraw()
 
 
-func _press_stop_nav() -> void:
-	var active := _nav_active() or bool(state.get("nav_active", false)) or not _nav_path().is_empty()
-	if not active:
-		show_toast("当前没有寻路", UI.MUTED)
-		sound_requested.emit("cancel")
-		return
-	sound_requested.emit("cancel")
-	nav_cancel_requested.emit()
-
-
 func _toggle_waypoint_list() -> void:
+	_armed_action = ""
 	if list_mode == "waypoints":
 		list_mode = "default"
 	else:
@@ -1327,6 +1361,21 @@ func _ui_press(point: Vector2) -> bool:
 	if (rects["close"] as Rect2).has_point(point):
 		close_panel(true)
 		return true
+	if _quick_menu() and rects["browse"].has_point(point):
+		_armed_action = ""
+		list_mode = "places"
+		sound_requested.emit("map_tab")
+		_redraw()
+		return true
+	if layer == "map" and not _quick_menu() and rects["collapse"].has_point(point):
+		selected_id = ""
+		list_mode = "default"
+		list_page = 0
+		cursor_active = false
+		_armed_action = ""
+		sound_requested.emit("map_tab")
+		_redraw()
+		return true
 	if (rects["query"] as Rect2).has_point(point):
 		_open_keypad()
 		return true
@@ -1344,8 +1393,9 @@ func _ui_press(point: Vector2) -> bool:
 	if (rects["locate"] as Rect2).has_point(point):
 		_locate_self()
 		return true
-	if (rects["stop_nav"] as Rect2).has_point(point):
-		_press_stop_nav()
+	if _can_stop_nav() and (rects["stop_nav"] as Rect2).has_point(point):
+		sound_requested.emit("cancel")
+		nav_cancel_requested.emit()
 		return true
 	if (rects["town"] as Rect2).has_point(point):
 		_press_toolbar_travel("town")
@@ -1365,11 +1415,14 @@ func _ui_press(point: Vector2) -> bool:
 						filters[kind] = true
 				else:
 					filters[key] = not bool(filters.get(key, true))
+					show_toast(FILTER_LABELS[key] + ("已显示" if filters[key] else "已隐藏"))
 				list_page = 0
 				_ensure_selected_visible()
 				sound_requested.emit("tap")
 				_redraw()
 				return true
+	if _quick_menu():
+		return false
 	if (rects["list_up"] as Rect2).has_point(point):
 		_list_scroll(-LIST_ROWS)
 		return true
@@ -1851,6 +1904,34 @@ func _wrap_text(text: String, max_units: int) -> Array[String]:
 	return lines
 
 
+# Fit the playable floor, leaving room for gates and labels. Retain the original
+# coordinate system for picking, routes, zoom and pan.
+func _prepare_terrain(dungeon: bool) -> void:
+	if _terrain_map == selected_map_id:
+		return
+	_terrain_map = selected_map_id
+	_floor_uv = Rect2(0, 0, 1, 1)
+	var mask: Image = null
+	if dungeon:
+		var layout: Dictionary = map_data.map_layout(selected_map_id)
+		if not layout.is_empty():
+			var bounds: Rect2 = map_data.map_bounds(selected_map_id)
+			mask = preload("res://map/dungeon_mask.gd").build(layout, bounds)
+			var low := bounds.end
+			var high := bounds.position
+			for area: Dictionary in layout["walkable_areas"]:
+				var radius := Vector2.ONE * float(area.get("width_m", 0.0)) * 0.5
+				for point: Array in area.get("polygon_xz", area.get("points_xz", [])):
+					var pos := Vector2(point[0], point[1])
+					low = low.min(pos - radius)
+					high = high.max(pos + radius)
+			if high.x > low.x and high.y > low.y:
+				_floor_uv = Rect2((low - bounds.position) / bounds.size, (high - low) / bounds.size)
+	_terrain.texture = ImageTexture.create_from_image(mask) if mask != null else map_data.texture_for_path(map_data.map_texture_path(selected_map_id))
+	_terrain.material.set_shader_parameter("dungeon", mask != null)
+	_terrain.material.set_shader_parameter("rendered_city", selected_map_id == "map.embermoon_city")
+
+
 func _draw() -> void:
 	if not visible:
 		return
@@ -1861,111 +1942,99 @@ func _draw() -> void:
 	var panel: Rect2 = rects["panel"]
 	UI.plate(self, panel, Color("#14131a"), UI.BRASS, 10, 2, false)
 	draw_rect(Rect2(_pt(6, 6), Vector2(924, 504) * scale), UI.alpha(UI.BRASS, 0.22), false, maxf(1.0, scale))
-	UI.plate(self, rects["map_view"], Color("#0a0f15"), Color("#55422f"), 6, 1, false)
+	var dungeon: bool = layer == "map" and map_data != null and map_data.map_category(selected_map_id) == "dungeon"
+	UI.plate(self, rects["map_view"], Color("#060609") if dungeon else Color("#0a0f15"), Color("#55422f"), 6, 1, false)
+	_rim.visible = dungeon
+	_terrain.visible = layer == "map" and map_data != null and not selected_map_id.is_empty()
+	if _terrain.visible:
+		var art: Rect2 = _layer_geometry("map")["rect"]
+		_terrain.position = art.position - _map_clip.position
+		_terrain.size = art.size
+	draw_texture_rect(_steel, Rect2(_pt(5, 4), Vector2(926, 40) * scale), false, Color("#bec2c9"))
 	_draw_header(rects)
-	_draw_toolbar(rects, now)
+	_draw_toolbar(rects)
 	_draw_filters(rects)
-	_draw_list(rects)
-	_draw_details(rects, now)
+	_draw_sidebar_actions(rects, now)
+	if not _quick_menu():
+		_draw_list(rects)
+		_draw_details(rects, now)
 
 
 func _draw_header(rects: Dictionary) -> void:
 	var scale := _layout_scale
-	_text(self, 16, _pt(22, 30), "月陨舆图", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true, 2)
-	if map_data != null:
-		var world_name := String(map_data.world.get("display_name", ""))
-		if not world_name.is_empty():
-			_text(self, 9, _pt(126, 29), "· " + world_name, UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false, 1)
+	_draw_icon(self, "compass", Rect2(_pt(16, 7), Vector2(32, 32) * scale))
+	_text(self, 18, _pt(54, 30), "月陨舆图", UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true, 2)
 	var tabs: Array = rects["tabs"]
 	var icons := ["layer_map", "layer_continent", "layer_world"]
 	for index in tabs.size():
 		var tab_rect: Rect2 = tabs[index]
 		var active := String(LAYERS[index][0]) == layer
-		UI.plate(self, tab_rect, Color("#2a2116") if active else Color("#12141a"),
-			UI.GOLD if active else Color("#3c353a"), 6, 1, false)
-		_draw_icon(self, icons[index], Rect2(tab_rect.position + Vector2(8, 6) * scale, Vector2(16, 16) * scale),
-			UI.GOLD if active else UI.MUTED)
-		_text(self, 10, tab_rect.position + Vector2(28, 19) * scale, String(LAYERS[index][1]),
-			UI.GOLD if active else UI.ASH, HORIZONTAL_ALIGNMENT_LEFT, -1.0, active)
+		if active:
+			UI.plate(self, tab_rect.grow(-2 * scale), Color("#15181d"), UI.BRASS, 3, 1, false)
+			draw_line(tab_rect.position + Vector2(7, 32) * scale, tab_rect.end - Vector2(7, 3) * scale, UI.GOLD, scale)
+		_draw_icon(self, icons[index], Rect2(tab_rect.position + Vector2(9, 7) * scale, Vector2(21, 21) * scale),
+			UI.GOLD if active else UI.PAPER)
+		_text(self, 13, tab_rect.position + Vector2(36, 23) * scale, String(LAYERS[index][1]),
+			UI.GOLD if active else UI.PAPER, HORIZONTAL_ALIGNMENT_LEFT, -1.0, active)
+	if layer == "map" and not _quick_menu():
+		var back: Rect2 = rects["collapse"]
+		UI.plate(self, back, Color("#261e15"), UI.BRASS, 4, 1, false)
+		_text(self, 13, back.position + Vector2(0, 23) * scale, "收起", UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, back.size.x)
 	var query_rect: Rect2 = rects["query"]
 	UI.plate(self, query_rect, Color("#2a2116") if keypad_open else Color("#1b1c22"),
 		UI.GOLD if keypad_open else UI.alpha(UI.BRASS, 0.85), 6, 1, false)
-	_draw_icon(self, "compass", Rect2(query_rect.position + Vector2(9, 7) * scale, Vector2(15, 15) * scale),
+	_draw_icon(self, "compass", Rect2(query_rect.position + Vector2(8, 7) * scale, Vector2(21, 21) * scale),
 		UI.GOLD if keypad_open else UI.ASH)
-	_text(self, 10, query_rect.position + Vector2(29, 20) * scale, "坐标查询", UI.PAPER if keypad_open else UI.ASH)
+	_text(self, 12, query_rect.position + Vector2(35, 23) * scale, "坐标查询", UI.PAPER if keypad_open else UI.ASH)
 	var close_rect: Rect2 = rects["close"]
-	UI.plate(self, close_rect, Color("#1b1c22"), UI.alpha(UI.BRASS, 0.75), 6, 1, false)
-	_draw_icon(self, "close", Rect2(close_rect.get_center() - Vector2(8, 8) * scale, Vector2(16, 16) * scale), UI.PAPER)
+	UI.plate(self, close_rect, Color("#461e20"), UI.BRASS, 10, 1, false)
+	_draw_icon(self, "close", Rect2(close_rect.get_center() - Vector2(12, 12) * scale, Vector2(24, 24) * scale), UI.PAPER)
 	draw_rect(Rect2(_pt(12, 43), Vector2(912, 1) * scale), Color("#725737"))
 
 
-func _draw_toolbar(rects: Dictionary, now: int) -> void:
+func _can_stop_nav() -> bool:
+	return _nav_active() or bool(state.get("nav_active", false)) or not _nav_path().is_empty()
+
+
+func _draw_toolbar(rects: Dictionary) -> void:
 	var scale := _layout_scale
-	var self_pos := _self_pos()
-	var coords_rect: Rect2 = rects["coords"]
-	UI.plate(self, coords_rect, Color("#100f16"), Color("#55422f"), 5, 1, false)
-	_text(self, 10, coords_rect.position + Vector2(8, 16) * scale,
-		"坐标  %d, %d" % [roundi(self_pos.x), roundi(self_pos.y)], UI.PAPER, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	var region := ""
-	if map_data != null and not _current_map().is_empty():
-		region = map_data.region_name(_current_map(), self_pos.x, self_pos.y)
+	if not _can_stop_nav() and _travel_cd() <= 0:
+		var self_pos := _self_pos()
+		var coords_rect: Rect2 = rects["coords"]
+		UI.plate(self, coords_rect, Color("#100f16"), Color("#55422f"), 5, 1, false)
+		_text(self, 12, coords_rect.position + Vector2(10, 15) * scale,
+			"坐标  %d, %d" % [roundi(self_pos.x), roundi(self_pos.y)], UI.PAPER, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+		var region := ""
+		if map_data != null and not _current_map().is_empty():
+			region = map_data.region_name(_current_map(), self_pos.x, self_pos.y)
+			if region.is_empty():
+				region = map_data.map_name(_current_map())
 		if region.is_empty():
-			region = map_data.map_name(_current_map())
-	if region.is_empty():
-		region = "未知区域"
-	_text(self, 8, coords_rect.position + Vector2(8, 31) * scale, _fit_text(region, 16), UI.TEAL,
-		HORIZONTAL_ALIGNMENT_LEFT, -1.0)
+			region = "未知区域"
+		_text(self, 10, coords_rect.position + Vector2(10, 30) * scale, _fit_text(region, 16), UI.TEAL,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0)
 
-	var icon_buttons := [
-		["zoom_out", "zoom_out", false],
-		["zoom_in", "zoom_in", false],
-		["locate", "locate", false],
-		["stop_nav", "nav_stop", _nav_active() or bool(state.get("nav_active", false)) or not _nav_path().is_empty()],
-	]
-	for entry in icon_buttons:
-		var key := String(entry[0])
+	var icon_buttons := {"zoom_out": "zoom_out", "zoom_in": "zoom_in", "locate": "locate"}
+	if _can_stop_nav():
+		icon_buttons["stop_nav"] = "nav_stop"
+	for key: String in icon_buttons:
 		var rect: Rect2 = rects[key]
-		var enabled := bool(entry[2]) if key == "stop_nav" else true
-		var active := key == "stop_nav" and enabled
-		UI.plate(self, rect, Color("#24201a") if active else Color("#1b1c22"),
-			(WARN if active else (UI.alpha(UI.BRASS, 0.8) if enabled else Color("#343038"))), 6, 1, false)
-		var icon_size := 18.0 * scale
-		_draw_icon(self, String(entry[1]), Rect2(rect.get_center() - Vector2(icon_size, icon_size) * 0.5,
-			Vector2(icon_size, icon_size)), UI.GOLD if active else (UI.PAPER if enabled else UI.MUTED))
-
-	var travel_buttons := [
-		["town", "travel_town", "回城", "town"],
-		["random", "travel_random", "随机", "random"],
-	]
-	for entry in travel_buttons:
-		var key := String(entry[0])
-		var mode := String(entry[3])
-		var rect: Rect2 = rects[key]
-		var armed := _armed_action == "toolbar_travel:" + mode and now <= _armed_until_ms
-		UI.plate(self, rect, Color("#3a2a16") if armed else Color("#1c2420"),
-			WARN if armed else UI.alpha(UI.TEAL, 0.55), 6, 1, false)
-		_draw_icon(self, String(entry[1]), Rect2(rect.position + Vector2(5, 9) * scale, Vector2(18, 18) * scale),
-			WARN if armed else UI.TEAL)
-		_text(self, 9, rect.position + Vector2(24, 23) * scale, "确认" if armed else String(entry[2]),
-			UI.PAPER if armed else UI.TEAL, HORIZONTAL_ALIGNMENT_LEFT, -1.0, armed)
-
-	var list_rect: Rect2 = rects["waypoint_list"]
-	var list_active := list_mode == "waypoints"
-	UI.plate(self, list_rect, Color("#2a2116") if list_active else Color("#1b1c22"),
-		UI.GOLD if list_active else UI.alpha(UI.BRASS, 0.8), 6, 1, false)
-	_draw_icon(self, "waypoint", Rect2(list_rect.position + Vector2(5, 9) * scale, Vector2(18, 18) * scale),
-		UI.GOLD if list_active else UI.ASH)
-	_text(self, 9, list_rect.position + Vector2(24, 23) * scale, "传送阵", UI.GOLD if list_active else UI.ASH,
-		HORIZONTAL_ALIGNMENT_LEFT, -1.0, list_active)
+		var active := key == "stop_nav"
+		if active:
+			UI.plate(self, rect, Color("#24201a"), WARN, 4, 1, false)
+		_draw_icon(self, icon_buttons[key], Rect2(rect.get_center() - Vector2.ONE * 12 * scale,
+			Vector2.ONE * 24 * scale), UI.GOLD if active else UI.PAPER)
 
 	var nav_rect: Rect2 = rects["nav_status"]
-	UI.plate(self, nav_rect, Color("#100f16"), Color("#3c353a"), 5, 1, false)
-	var nav_text := "未在寻路"
-	var nav_tint := UI.MUTED
-	var nav_active := _nav_active() or bool(state.get("nav_active", false))
+	var nav_text := ""
+	var nav_tint := UI.ASH
+	var nav_active := _can_stop_nav()
 	if nav_active:
 		nav_tint = UI.TEAL
 		var nav_target_map := String(_nav_path().get("target_map", ""))
+		var nav: Variant = state.get("nav", {})
+		if nav_target_map.is_empty() and nav is Dictionary:
+			nav_target_map = String(nav.get("target_map", ""))
 		if nav_target_map.is_empty() or nav_target_map == _current_map():
 			nav_text = "寻路中"
 		else:
@@ -1973,14 +2042,18 @@ func _draw_toolbar(rects: Dictionary, now: int) -> void:
 	elif _travel_cd() > 0:
 		nav_tint = UI.WARN
 		nav_text = "传送冷却 %ds" % int(ceil(float(_travel_cd()) * 0.05))
-	_text(self, 9, nav_rect.position + Vector2(0, 23) * scale, _fit_text(nav_text, 13), nav_tint,
+	_text(self, 11, nav_rect.position + Vector2(0, 22) * scale, _fit_text(nav_text, 18), nav_tint,
 		HORIZONTAL_ALIGNMENT_CENTER, nav_rect.size.x, true)
 
 
 func _draw_filters(rects: Dictionary) -> void:
 	var panel: Rect2 = rects["filters_panel"]
 	var scale := _layout_scale
-	UI.plate(self, panel, Color("#100f16"), Color("#55422f"), 6, 1, false)
+	var quick := _quick_menu()
+	if quick:
+		UI.plate(self, rects["sidebar"], Color("#101116"), Color("#504334"), 3, 1, false)
+	else:
+		UI.plate(self, panel, Color("#100f16"), Color("#55422f"), 6, 1, false)
 	if layer != "map":
 		var title := "世界概览"
 		var subtitle := ""
@@ -1999,19 +2072,62 @@ func _draw_filters(rects: Dictionary) -> void:
 	for chip: Dictionary in rects["filter_chips"]:
 		var key := String(chip["key"])
 		var chip_rect: Rect2 = chip["rect"]
-		var all_on := true
-		for kind in MAP_MARKERS.FILTER_ORDER:
-			if not bool(filters.get(kind, true)):
-				all_on = false
-				break
-		var active := all_on if key == "all" else bool(filters.get(key, true))
-		var tint := UI.GOLD if key == "all" else MAP_MARKERS.color_for(key)
-		UI.plate(self, chip_rect, UI.alpha(tint, 0.22) if active else Color("#13141a"),
-			UI.alpha(tint, 0.9) if active else Color("#343038"), 4, 1, false)
-		UI.skin(self, "dot", Rect2(chip_rect.position + Vector2(5, 7) * scale, Vector2(6, 6) * scale),
-			tint if active else UI.MUTED)
-		_text(self, 8, chip_rect.position + Vector2(14, 14) * scale, String(FILTER_LABELS.get(key, key)),
-			UI.PAPER if active else UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, -1.0, active)
+		var active := not filters.values().has(false) if key == "all" else bool(filters.get(key, true))
+		var symbol := "filter" if key == "all" else MAP_MARKERS.icon_name(key)
+		var half := (19.0 if quick else 14.0) * scale
+		_draw_icon(self, symbol, Rect2(chip_rect.get_center() - Vector2.ONE * half, Vector2.ONE * half * 2),
+			Color.WHITE if active else Color("#656369"))
+		if active:
+			draw_line(chip_rect.get_center() + Vector2(-8, 19) * scale,
+				chip_rect.get_center() + Vector2(8, 19) * scale, UI.BRASS, 2 * scale)
+
+
+func _draw_quick_title(rects: Dictionary) -> void:
+	var s := _layout_scale
+	var side: Rect2 = rects["sidebar"]
+	var center := side.get_center().x
+	var name_text: String = map_data.map_name(selected_map_id) if map_data != null else ""
+	var meta: Dictionary = map_data.map_meta(selected_map_id) if map_data != null else {}
+	if int(meta.get("layers", 1)) > 1:
+		name_text += " · 第%d层" % int(meta["layer"])
+	_text(self, 18, _pt(716, 83), name_text, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, side.size.x, true, 2)
+	for sign_x in [-1, 1]:
+		draw_line(Vector2(center + sign_x * 9 * s, _pt(0, 99).y),
+			Vector2(center + sign_x * 90 * s, _pt(0, 99).y), UI.BRASS, s)
+	UI.glyph(self, "diamond", Rect2(_pt(811, 90), Vector2(18, 18) * s), UI.GOLD)
+
+
+func _draw_sidebar_actions(rects: Dictionary, now: int) -> void:
+	var s := _layout_scale
+	var quick := _quick_menu()
+	if quick:
+		_draw_quick_title(rects)
+	for entry in [["browse", "layer_map", "地点"], ["town", "travel_town", "回城"],
+			["random", "travel_random", "随机"], ["waypoint_list", "waypoint", "传送"]]:
+		if not quick and entry[0] == "browse":
+			continue
+		var key := String(entry[0])
+		var rect: Rect2 = rects[key]
+		var ready_now := key not in ["town", "random"] or _travel_reason(key, "", false).is_empty()
+		var armed := ready_now and _armed_action == "toolbar_travel:" + key and now <= _armed_until_ms
+		var highlight := armed or (key == "waypoint_list" and list_mode == "waypoints")
+		var edge := UI.GOLD if highlight else (UI.BRASS if ready_now else Color("#544a43"))
+		var label := "确认" if armed else String(entry[2])
+		var tint := UI.GOLD if highlight else (UI.PAPER if ready_now else UI.MUTED)
+		if not quick:
+			UI.plate(self, rect, Color("#302419") if highlight else Color("#141a22"), edge, 4, 1, false)
+			_draw_icon(self, entry[1], Rect2(rect.position + Vector2(4, 9) * s, Vector2(22, 22) * s), tint)
+			_text(self, 12, rect.position + Vector2(30, 25) * s, label, tint)
+			continue
+		UI.plate(self, rect, Color("#392916") if armed else Color("#141a22"), edge, 3, 1, false)
+		var metal := Color("#ffce88") if armed else (Color.WHITE if ready_now else Color("#727278"))
+		draw_texture_rect(_steel, rect.grow(-3 * s), false, metal)
+		draw_rect(rect.grow(-3 * s), UI.alpha(edge, 0.66), false, s)
+		draw_line(rect.position + Vector2(57, 9) * s, rect.position + Vector2(57, 48) * s, UI.alpha(edge, 0.56), s)
+		_draw_icon(self, entry[1], Rect2(rect.position + Vector2(11, 7) * s, Vector2(43, 43) * s),
+			Color.WHITE if ready_now else UI.MUTED)
+		_text(self, 19, rect.position + Vector2(53, 36) * s, label[0] + "   " + label[1],
+			tint, HORIZONTAL_ALIGNMENT_CENTER, 117 * s, true, 2)
 
 
 func _draw_list(rects: Dictionary) -> void:
@@ -2026,18 +2142,18 @@ func _draw_list(rects: Dictionary) -> void:
 		title = "区域地图"
 	elif list_mode == "waypoints":
 		title = "传送阵"
-	_text(self, 10, panel.position + Vector2(10, 16) * scale, title, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	_text(self, 12, panel.position + Vector2(10, 20) * scale, title, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	var max_page := maxi(0, entries.size() - LIST_ROWS)
 	if entries.size() > LIST_ROWS:
-		_text(self, 8, panel.position + Vector2(108, 16) * scale, "%d-%d / %d" % [
+		_text(self, 10, panel.position + Vector2(61, 19) * scale, "%d-%d / %d" % [
 			mini(list_page + 1, entries.size()), mini(list_page + LIST_ROWS, entries.size()), entries.size()],
-			UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 90.0 * scale)
+			UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 63.0 * scale)
 	var up_rect: Rect2 = rects["list_up"]
 	var down_rect: Rect2 = rects["list_down"]
 	UI.plate(self, up_rect, Color("#1b1c22"), Color("#55422f") if list_page > 0 else Color("#343038"), 4, 1, false)
-	UI.glyph(self, "chevron", up_rect.grow(-4.0 * scale), UI.GOLD if list_page > 0 else UI.MUTED, -PI / 2.0)
+	UI.glyph(self, "chevron", up_rect.grow(-4.0 * scale), UI.GOLD if list_page > 0 else UI.MUTED, PI)
 	UI.plate(self, down_rect, Color("#1b1c22"), Color("#55422f") if list_page < max_page else Color("#343038"), 4, 1, false)
-	UI.glyph(self, "chevron", down_rect.grow(-4.0 * scale), UI.GOLD if list_page < max_page else UI.MUTED, PI / 2.0)
+	UI.glyph(self, "chevron", down_rect.grow(-4.0 * scale), UI.GOLD if list_page < max_page else UI.MUTED, 0.0)
 	var rows: Array = rects["list_rows"]
 	if entries.is_empty():
 		_text(self, 9, panel.position + Vector2(10, 98) * scale, "当前筛选无地点", UI.MUTED,
@@ -2058,13 +2174,13 @@ func _draw_list(rects: Dictionary) -> void:
 				Vector2(2.5 * scale, row_rect.size.y - 8.0 * scale)), UI.GOLD)
 		draw_circle(row_rect.position + Vector2(12, row_rect.size.y * 0.5 / scale) * scale, 4.0 * scale, Color("#0b0c0d"))
 		draw_circle(row_rect.position + Vector2(12, row_rect.size.y * 0.5 / scale) * scale, 2.8 * scale, tint)
-		var meta := _fit_text(String(entry.get("meta", "")), 9)
-		var label_width := row_rect.size.x - 34.0 * scale
+		var meta := _fit_text(String(entry.get("meta", "")), 10)
+		var label_width := row_rect.size.x - 30.0 * scale
 		if not meta.is_empty():
-			_text(self, 8, row_rect.position + Vector2(row_rect.size.x - 60.0 * scale, 17.0 * scale), meta, UI.MUTED,
+			_text(self, 10, row_rect.position + Vector2(row_rect.size.x - 60.0 * scale, 17.0 * scale), meta, UI.MUTED,
 				HORIZONTAL_ALIGNMENT_RIGHT, 54.0 * scale)
 			label_width -= 56.0 * scale
-		_text(self, 9, row_rect.position + Vector2(22, 18) * scale, _fit_text(String(entry.get("label", "")), 16),
+		_text(self, 11, row_rect.position + Vector2(22, 18) * scale, _fit_text(String(entry.get("label", "")), 20),
 			UI.PAPER if selected else UI.ASH, HORIZONTAL_ALIGNMENT_LEFT, label_width, selected)
 
 
@@ -2073,6 +2189,8 @@ func _draw_details(rects: Dictionary, now: int) -> void:
 	var scale := _layout_scale
 	UI.plate(self, panel, Color("#100f16"), Color("#55422f"), 6, 1, false)
 	var selection := _selection()
+	if selection["kind"] == "none":
+		return
 	var icon_rect := Rect2(panel.position + Vector2(10, 10) * scale, Vector2(36, 36) * scale)
 	UI.plate(self, icon_rect, Color("#16141c"), UI.alpha(selection.get("tint", UI.MUTED), 0.75), 6, 1, false)
 	var icon_size := 26.0 * scale
@@ -2082,11 +2200,11 @@ func _draw_details(rects: Dictionary, now: int) -> void:
 	var title := String(selection.get("title", "选择地点"))
 	var subtitle := String(selection.get("subtitle", ""))
 	var summary := String(selection.get("summary", ""))
-	_text(self, 11, panel.position + Vector2(54, 24) * scale, _fit_text(title, 20), UI.PAPER,
-		HORIZONTAL_ALIGNMENT_LEFT, 196.0 * scale, true)
-	_text(self, 8, panel.position + Vector2(54, 40) * scale, _fit_text(subtitle, 26),
-		Color(selection.get("tint", UI.MUTED)), HORIZONTAL_ALIGNMENT_LEFT, 196.0 * scale)
-	draw_rect(Rect2(panel.position + Vector2(10, 52) * scale, Vector2(244, 1) * scale), Color("#3c353a"))
+	_text(self, 13, panel.position + Vector2(54, 24) * scale, _fit_text(title, 20), UI.PAPER,
+		HORIZONTAL_ALIGNMENT_LEFT, 146.0 * scale, true)
+	_text(self, 10, panel.position + Vector2(54, 41) * scale, _fit_text(subtitle, 26),
+		Color(selection.get("tint", UI.MUTED)), HORIZONTAL_ALIGNMENT_LEFT, 146.0 * scale)
+	draw_rect(Rect2(panel.position + Vector2(10, 52) * scale, Vector2(188, 1) * scale), Color("#3c353a"))
 	var lines: Array[Dictionary] = []
 	if not summary.is_empty():
 		lines.append({"text": summary, "tint": UI.ASH})
@@ -2097,23 +2215,22 @@ func _draw_details(rects: Dictionary, now: int) -> void:
 	for entry: Dictionary in lines:
 		var text_value := String(entry.get("text", ""))
 		var tint: Color = entry.get("tint", UI.ASH)
-		for piece in _wrap_text(text_value, 46):
+		for piece in _wrap_text(text_value, 35):
 			wrapped.append({"text": piece, "tint": tint})
 	var max_lines := 7
-	var cursor_y := panel.position.y + 68.0 * scale
-	var line_height := 14.0 * scale
+	var compact: bool = wrapped.size() > 5 and not selection.get("actions", []).is_empty()
+	var cursor_y := panel.position.y + (63.0 if compact else 66.0) * scale
+	var line_height := (10.0 if compact else 14.0) * scale
 	for index in range(mini(wrapped.size(), max_lines)):
 		var entry: Dictionary = wrapped[index]
 		var text_value := String(entry.get("text", ""))
 		if index == max_lines - 1 and wrapped.size() > max_lines:
-			text_value = _fit_text(text_value, 42) + "…"
-		_text(self, 9, Vector2(panel.position.x + 12.0 * scale, cursor_y), text_value,
-			entry.get("tint", UI.ASH), HORIZONTAL_ALIGNMENT_LEFT, 240.0 * scale)
+			text_value = _fit_text(text_value, 32) + "…"
+		_text(self, 9 if compact else 10, Vector2(panel.position.x + 12.0 * scale, cursor_y), text_value,
+			entry.get("tint", UI.ASH), HORIZONTAL_ALIGNMENT_LEFT, 184.0 * scale)
 		cursor_y += line_height
 	var actions: Array = selection.get("actions", [])
 	if actions.is_empty():
-		_text(self, 8, Vector2(panel.position.x + 8.0 * scale, panel.position.y + 196.0 * scale),
-			"选择地点或坐标以查看可用操作", UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 248.0 * scale)
 		return
 	for index in 3:
 		var action_rect: Rect2 = rects["action_%d" % (index + 1)]
@@ -2150,7 +2267,7 @@ func _draw_details(rects: Dictionary, now: int) -> void:
 			edge = UI.alpha(UI.RED_LIGHT, 0.75)
 			text_tint = UI.RED_LIGHT
 		UI.plate(self, action_rect, fill, edge, 6, 1, false)
-		_text(self, 10 if label.length() <= 3 else 9, action_rect.position + Vector2(0, action_rect.size.y * 0.5 + 4.0 * scale),
+		_text(self, 12 if label.length() <= 3 else 11, action_rect.position + Vector2(0, action_rect.size.y * 0.5 + 4.0 * scale),
 			label, text_tint, HORIZONTAL_ALIGNMENT_CENTER, action_rect.size.x, enabled)
 
 
@@ -2165,7 +2282,8 @@ func _draw_map_canvas() -> void:
 	var canvas := _map_clip
 	canvas.draw_set_transform(-view.position, 0.0, Vector2.ONE)
 	var now := Time.get_ticks_msec()
-	canvas.draw_rect(Rect2(view.position, view.size), Color("#0a0f15"))
+	if layer != "map":
+		canvas.draw_rect(view, Color("#0a0f15"))
 	match layer:
 		"map":
 			_draw_map_layer(canvas, rects, view, now)
@@ -2370,32 +2488,57 @@ func _draw_map_title(canvas: CanvasItem, view: Rect2, ms: float) -> void:
 	var preview := selected_map_id != _current_map()
 	var title := "%s · %s · Lv.%d-%d" % [map_data.map_name(selected_map_id),
 		map_data.category_label(category), int(level_range[0]), int(level_range[1])]
-	var pill := Rect2(view.position + Vector2(10, 10) * ms, Vector2(206, 26) * ms)
+	var pill := Rect2(view.position + Vector2(10, 10) * ms, Vector2(230, 30) * ms)
 	if preview:
-		pill.size.x = 232.0 * ms
+		pill.size.x = 264.0 * ms
 	UI.plate(canvas, pill, Color("#0d1014e6"), UI.RARE if preview else UI.alpha(UI.BRASS, 0.9), 5, 1, false)
-	canvas.draw_circle(pill.position + Vector2(12, 13) * ms, 3.6 * ms, map_data.category_color(category))
-	var label_width := pill.size.x - 38.0 * ms
+	canvas.draw_circle(pill.position + Vector2(12, 15) * ms, 3.6 * ms, map_data.category_color(category))
+	var label_width := pill.size.x - 30.0 * ms
 	if preview:
 		label_width -= 30.0 * ms
 		_text(canvas, 8, pill.position + Vector2(pill.size.x - 34.0 * ms, 17.0 * ms), "预览", UI.RARE,
 			HORIZONTAL_ALIGNMENT_RIGHT, 28.0 * ms, true)
-	_text(canvas, 9, pill.position + Vector2(22, 18) * ms, _fit_text(title, 24), UI.PAPER,
+	_text(canvas, 11, pill.position + Vector2(22, 20) * ms, _fit_text(title, 33), UI.PAPER,
 		HORIZONTAL_ALIGNMENT_LEFT, label_width, true)
-	var nav_active := _nav_active() or bool(state.get("nav_active", false))
-	if nav_active:
-		var nav_target := String(_nav_path().get("target_map", ""))
-		if nav_target.is_empty():
-			var raw_nav: Variant = state.get("nav", {})
-			if raw_nav is Dictionary:
-				nav_target = String((raw_nav as Dictionary).get("target_map", ""))
-		var nav_text := "寻路中"
-		if not nav_target.is_empty() and nav_target != _current_map():
-			nav_text = "寻路中 · 前往 " + map_data.map_name(nav_target)
-		var nav_pill := Rect2(view.position + Vector2(10, 40) * ms, Vector2(176, 22) * ms)
-		UI.plate(canvas, nav_pill, Color("#0d1820e6"), UI.alpha(UI.TEAL, 0.85), 5, 1, false)
-		_text(canvas, 8, nav_pill.position + Vector2(8, 15) * ms, _fit_text(nav_text, 22), UI.TEAL,
-			HORIZONTAL_ALIGNMENT_LEFT, 160.0 * ms, true)
+
+
+# Try the other side of the symbol before dropping a crowded label.
+func _place_label(view: Rect2, pos: Vector2, gap: float, extent: Vector2,
+		labels: Array[Rect2], icons: Array[Rect2]) -> Rect2:
+	for direction in [Vector2.DOWN, Vector2.UP, Vector2.RIGHT, Vector2.LEFT]:
+		var center: Vector2 = pos + direction * (extent * 0.5 + Vector2.ONE * gap)
+		var box := Rect2(center - extent * 0.5, extent)
+		if direction.x == 0.0:
+			box.position.x = clampf(box.position.x, view.position.x + 6 * _layout_scale,
+				view.end.x - extent.x - 6 * _layout_scale)
+		if not view.encloses(box):
+			continue
+		var clear := true
+		for obstacle in icons:
+			if box.intersects(obstacle):
+				clear = false
+				break
+		if clear:
+			for label in labels:
+				if box.intersects(label.grow(_layout_scale)):
+					clear = false
+					break
+		if clear:
+			labels.append(box)
+			return box
+	return Rect2()
+
+
+func _draw_gate(canvas: CanvasItem, pos: Vector2, ms: float) -> void:
+	canvas.draw_set_transform(pos - _view_rect.position, 0, Vector2(ms, ms * 0.42))
+	canvas.draw_circle(Vector2(0, 14), 12, Color("#1a1009"))
+	canvas.draw_arc(Vector2(0, 14), 10, 0, TAU, 24, UI.GOLD, 2.5, true)
+	canvas.draw_set_transform(-_view_rect.position, 0, Vector2.ONE)
+	for i in 2:
+		var tip := pos + Vector2.DOWN * (4 - i * 6) * ms
+		var chevron := PackedVector2Array([tip + Vector2(-7, -6) * ms, tip, tip + Vector2(7, -6) * ms])
+		canvas.draw_polyline(chevron, Color("#251401"), 6 * ms, true)
+		canvas.draw_polyline(chevron, Color("#ffd560") if i == 0 else Color("#ee9f29"), 3 * ms, true)
 
 
 func _draw_marker(canvas: CanvasItem, geo: Dictionary, view: Rect2, marker: Dictionary, now: int,
@@ -2422,7 +2565,7 @@ func _draw_marker(canvas: CanvasItem, geo: Dictionary, view: Rect2, marker: Dict
 			UI.RARE, HORIZONTAL_ALIGNMENT_CENTER, 100.0 * ms, false, 2)
 		return
 	var zoom := float(_zoom.get("map", 1.0))
-	var icon_size := 21.0 * ms
+	var icon_size := (25.0 if kind == "portal" else 21.0) * ms
 	if kind == "landmark" and zoom < 1.35 and not selected:
 		icon_size = 17.0 * ms
 	var tint := Color.WHITE
@@ -2438,45 +2581,38 @@ func _draw_marker(canvas: CanvasItem, geo: Dictionary, view: Rect2, marker: Dict
 	if kind == "quest":
 		canvas.draw_arc(pos, icon_size * 0.74 + (2.0 + pulse * 3.0) * ms, 0.0, TAU, 24,
 			UI.alpha(MAP_MARKERS.color_for("quest"), 0.35 + 0.4 * (1.0 - pulse)), 1.6 * ms, true)
-	_draw_icon(canvas, MAP_MARKERS.icon_name(kind),
-		Rect2(pos - Vector2(icon_size, icon_size) * 0.5, Vector2(icon_size, icon_size)), tint)
-	var show_label := selected or ((zoom >= 1.35 or kind in ["waypoint", "portal", "boss", "quest", "pin"])
-		and kind != "npc") or (zoom >= 1.35 and kind == "npc")
-	if show_label:
-		var label := String(marker.get("label", ""))
-		if not label.is_empty():
-			var fitted := _fit_text(label, 12)
-			var label_width := minf(120.0, float(_text_units(fitted)) * 8.4 + 6.0) * ms
-			var label_rect := Rect2(pos.x - label_width * 0.5, pos.y + icon_size * 0.5 + 1.0 * ms,
-				label_width, 11.0 * ms)
-			var blocked := false
-			if not selected:
-				for icon_rect in placed_icons:
-					if icon_rect.intersects(label_rect):
-						blocked = true
-						break
-				if not blocked:
-					for used_rect in placed_labels:
-						if used_rect.grow(2.0 * ms).intersects(label_rect):
-							blocked = true
-							break
-			if not blocked:
-				var label_tint := MAP_MARKERS.color_for(kind) if selected else UI.PAPER
-				_text(canvas, 8, pos + Vector2(-60.0 * ms, icon_size * 0.5 + 11.0 * ms), fitted,
-					label_tint, HORIZONTAL_ALIGNMENT_CENTER, 120.0 * ms, selected, 2)
-				placed_labels.append(label_rect)
+	if kind == "portal":
+		_draw_gate(canvas, pos, ms)
+	else:
+		_draw_icon(canvas, MAP_MARKERS.icon_name(kind),
+			Rect2(pos - Vector2(icon_size, icon_size) * 0.5, Vector2(icon_size, icon_size)), tint)
+	if not selected and zoom < 2.25 and kind not in ["waypoint", "portal", "boss", "quest", "pin"]:
+		return
+	var fitted := _fit_text(String(marker.get("label", "")), 22)
+	if fitted.is_empty():
+		return
+	var extent := Vector2(_text_units(fitted) * 6 + 8, 16) * ms
+	var box := _place_label(view, pos, icon_size * 0.5 + 2 * ms, extent, placed_labels, placed_icons)
+	if box.has_area():
+		var tint_text := UI.GOLD if selected or kind == "portal" else UI.PAPER
+		_text(canvas, 11, box.position + Vector2(0, 12) * ms, fitted, tint_text,
+			HORIZONTAL_ALIGNMENT_CENTER, box.size.x, true, 3)
 
 
-func _draw_self_arrow(canvas: CanvasItem, geo: Dictionary, view: Rect2, now: int) -> void:
+func _draw_self_arrow(canvas: CanvasItem, geo: Dictionary, view: Rect2, now: int,
+		labels: Array[Rect2], icons: Array[Rect2]) -> void:
 	if selected_map_id != _current_map():
 		return
 	var ms := _layout_scale
 	var pos := _map_world_to_screen(geo, selected_map_id, _self_pos().x, _self_pos().y)
-	if not view.grow(20.0 * ms).has_point(pos):
+	if not view.has_point(pos):
 		return
 	var pulse := 0.5 + 0.5 * sin(float(now) * 0.005)
 	if _alive():
-		canvas.draw_arc(pos, (13.0 + pulse * 2.5) * ms, 0.0, TAU, 24, UI.alpha(UI.TEAL, 0.32 + 0.2 * (1.0 - pulse)),
+		for ring in range(5, 0, -1):
+			canvas.draw_circle(pos, (6 + ring * 3) * ms, Color(0.1, 1.0, 0.68, 0.09))
+		canvas.draw_circle(pos, 10 * ms, Color("#081e21ed"))
+		canvas.draw_arc(pos, (13.0 + pulse * 2.5) * ms, 0.0, TAU, 24, UI.alpha(UI.TEAL, 0.68 + 0.2 * (1.0 - pulse)),
 			1.4 * ms, true)
 	var dir := _self_facing()
 	var side := Vector2(-dir.y, dir.x)
@@ -2489,7 +2625,13 @@ func _draw_self_arrow(canvas: CanvasItem, geo: Dictionary, view: Rect2, now: int
 		pos + dir * 8.6 * ms, pos - dir * 4.8 * ms + side * 4.8 * ms,
 		pos - dir * 1.2 * ms, pos - dir * 4.8 * ms - side * 4.8 * ms,
 	])
-	canvas.draw_colored_polygon(inner, UI.TEAL)
+	canvas.draw_colored_polygon(inner, Color("#a4ffdf"))
+	if selected_id.is_empty():
+		var coords := "(%d, %d)" % [roundi(_self_pos().x), roundi(_self_pos().y)]
+		var box := _place_label(view, pos, 16 * ms, Vector2(coords.length() * 7 + 10, 18) * ms, labels, icons)
+		if box.has_area():
+			_text(canvas, 12, box.position + Vector2(0, 14) * ms, coords, Color("#80ffd0"),
+				HORIZONTAL_ALIGNMENT_CENTER, box.size.x, true, 3)
 
 
 func _draw_cursor_marker(canvas: CanvasItem, geo: Dictionary, view: Rect2, now: int) -> void:
@@ -2524,12 +2666,8 @@ func _draw_map_layer(canvas: CanvasItem, rects: Dictionary, view: Rect2, now: in
 	var geo := _layer_geometry("map")
 	var rect: Rect2 = geo["rect"]
 	var ms := _layout_scale
-	var texture: Texture2D = map_data.texture_for_path(map_data.map_texture_path(selected_map_id))
-	if texture != null:
-		canvas.draw_texture_rect(texture, rect, false, Color(1, 1, 1, 1))
-	else:
+	if _terrain.texture == null:
 		_draw_map_fallback(canvas, rect, selected_map_id)
-	canvas.draw_rect(rect, Color(0.03, 0.05, 0.08, 0.10))
 	_draw_map_regions(canvas, geo)
 	_draw_nav_path(canvas, geo, view, now)
 	var markers := _markers()
@@ -2538,17 +2676,29 @@ func _draw_map_layer(canvas: CanvasItem, rects: Dictionary, view: Rect2, now: in
 	for marker in markers:
 		var marker_pos := _map_world_to_screen(geo, selected_map_id, float(marker.get("x", 0.0)), float(marker.get("z", 0.0)))
 		placed_icons.append(Rect2(marker_pos - Vector2(8.0, 8.0) * ms, Vector2(16.0, 16.0) * ms))
+	if not _quick_menu() or selected_map_id != _current_map():
+		placed_icons.append(Rect2(view.position, Vector2(274, 40) * ms))
+	placed_icons.append(Rect2(view.end.x - 60 * ms, view.position.y, 60 * ms, 60 * ms))
+	if selected_map_id == _current_map():
+		var player := _map_world_to_screen(geo, selected_map_id, _self_pos().x, _self_pos().y)
+		placed_icons.append(Rect2(player - Vector2.ONE * 15 * ms, Vector2.ONE * 30 * ms))
 	var selected_marker: Dictionary = {}
+	var gates: Array[Dictionary] = []
 	for marker in markers:
 		if String(marker.get("id", "")) == selected_id:
 			selected_marker = marker
-			continue
-		_draw_marker(canvas, geo, view, marker, now, false, placed_labels, placed_icons)
-	_draw_self_arrow(canvas, geo, view, now)
+		elif marker.get("kind") == "portal":
+			gates.append(marker)
+		else:
+			_draw_marker(canvas, geo, view, marker, now, false, placed_labels, placed_icons)
+	for gate in gates:
+		_draw_marker(canvas, geo, view, gate, now, false, placed_labels, placed_icons)
 	_draw_cursor_marker(canvas, geo, view, now)
 	if not selected_marker.is_empty():
 		_draw_marker(canvas, geo, view, selected_marker, now, true, placed_labels, placed_icons)
-	_draw_map_title(canvas, view, ms)
+	_draw_self_arrow(canvas, geo, view, now, placed_labels, placed_icons)
+	if not _quick_menu() or selected_map_id != _current_map():
+		_draw_map_title(canvas, view, ms)
 	_draw_compass(canvas, Vector2(view.end.x - 34.0 * ms, view.position.y + 34.0 * ms), 21.0 * ms)
 	# Subtle zoom readout bottom-right.
 	var zoom_value := float(_zoom.get("map", 1.0))

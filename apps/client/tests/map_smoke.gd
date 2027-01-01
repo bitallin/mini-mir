@@ -25,6 +25,7 @@ func _initialize() -> void:
 		_finish()
 		return
 	_check_map_data()
+	_check_dungeon_masks()
 	_check_route_and_travel_rules()
 	_check_markers()
 	await _check_panel_layouts()
@@ -225,6 +226,34 @@ func _check_markers() -> void:
 	_check(not preview_has_pin, "pin from another map leaked into preview")
 
 
+func _check_dungeon_masks() -> void:
+	for id: String in map_data.maps_meta:
+		if map_data.map_category(id) != "dungeon":
+			continue
+		var layout: Dictionary = map_data.map_layout(id)
+		var bounds: Rect2 = map_data.map_bounds(id)
+		var mask := preload("res://map/dungeon_mask.gd").build(layout, bounds)
+		_check(mask != null, "missing dungeon floor " + id)
+		if mask == null:
+			continue
+		if id == "map.cinder_forge_2":
+			# The 8 m wide entrance corridor has a 0.4 m body clearance on both sides.
+			for z in [0.0, 3.2, 3.9, -6.0]:
+				var uv: Vector2 = map_data.world_to_map_uv(id, -18.0, z)
+				var visible_floor := mask.get_pixelv(Vector2i(uv * Vector2(mask.get_size()))).r > 0.5
+				_check(visible_floor == (absf(z) < 3.6), "wrong entrance clearance at z=%s" % z)
+		for obstacle: Dictionary in layout["blockers"]:
+			var pos: Array = obstacle["center_xz"]
+			var uv: Vector2 = map_data.world_to_map_uv(id, pos[0], pos[1])
+			if Rect2(0, 0, 1, 1).has_point(uv):
+				_check(mask.get_pixelv(Vector2i(uv * Vector2(mask.get_size()))).r < 0.5, "exposed obstacle " + id)
+		for anchor: Dictionary in layout["anchors"]:
+			if anchor["role"] == "spawn":
+				var pos: Array = anchor["position_xz"]
+				var uv: Vector2 = map_data.world_to_map_uv(id, pos[0], pos[1])
+				_check(mask.get_pixelv(Vector2i(uv * Vector2(mask.get_size()))).r > 0.5, "hidden spawn " + id)
+
+
 func _check_panel_layouts(map_id: String = "map.embermoon_city") -> void:
 	var layer := CanvasLayer.new()
 	root.add_child(layer)
@@ -246,6 +275,28 @@ func _check_panel_layouts(map_id: String = "map.embermoon_city") -> void:
 		panel.open_panel(_panel_state(map_id))
 		await process_frame
 		var rects: Dictionary = panel.layout_rects()
+		var quick_view: Rect2 = rects["map_view"]
+		var side: Rect2 = rects["sidebar"]
+		_check(quick_view.size.x >= 3.0 * side.size.x and is_equal_approx(quick_view.size.y, side.size.y),
+			"map should occupy the full height and at least three quarters of the content width")
+		var header: Array[Rect2] = [rects["toolbar"], rects["query"], rects["collapse"], rects["coords"], rects["close"]]
+		header.append_array(rects["tabs"])
+		for i in header.size():
+			_check(header[i].end.y <= quick_view.position.y, "header overlaps map")
+			for j in range(i):
+				_check(not header[i].intersects(header[j]), "overlapping map header controls")
+		for chip: Dictionary in rects["filter_chips"]:
+			_check(rects["filters_panel"].encloses(chip["rect"]), "filter outside quick menu")
+		var quick_parts: Array[Rect2] = [rects["filters_panel"]]
+		for key in ["browse", "town", "random", "waypoint_list"]:
+			var button: Rect2 = rects[key]
+			_check((rects["sidebar"] as Rect2).grow(0.1).encloses(button), key + " outside quick menu")
+			for other in quick_parts:
+				_check(not button.intersects(other), key + " overlaps quick menu")
+			quick_parts.append(button)
+		panel.handle_tap(rects["browse"].get_center())
+		rects = panel.layout_rects()
+		_check(rects["map_view"] == quick_view, "opening places must not move the map")
 		var panel_rect: Rect2 = rects["panel"]
 		if not area.grow(1.0).encloses(panel_rect):
 			_fail("panel %s leaves area %s at %s" % [panel_rect, area, matrix["size"]])
@@ -261,15 +312,45 @@ func _check_panel_layouts(map_id: String = "map.embermoon_city") -> void:
 		for action_key in ["action_1", "action_2", "action_3"]:
 			if not (rects["details_panel"] as Rect2).grow(1.0).encloses(rects[action_key]):
 				_fail("%s outside details panel at %s" % [action_key, matrix["size"]])
+		var occupied: Array[Rect2] = [rects["filters_panel"], rects["list_panel"], rects["details_panel"]]
+		for key in ["town", "random", "waypoint_list"]:
+			var button: Rect2 = rects[key]
+			_check((rects["sidebar"] as Rect2).grow(0.1).encloses(button), key + " outside sidebar")
+			for other in occupied:
+				_check(not button.intersects(other), key + " overlaps sidebar content")
+			occupied.append(button)
+		var view: Rect2 = rects["map_view"]
+		var labels: Array[Rect2] = []
+		var icons: Array[Rect2] = [Rect2(view.get_center() + Vector2(-10, 12), Vector2(20, 20))]
+		var label: Rect2 = panel._place_label(view, view.get_center(), 12, Vector2(90, 16), labels, icons)
+		_check(label.has_area() and view.encloses(label) and not label.intersects(icons[0]),
+			"map label should move away from a nearby icon")
 		if (rects["tabs"] as Array).size() != 3:
 			_fail("expected three layer tabs")
 		if (rects["filter_chips"] as Array).size() != 7:
 			_fail("expected seven filter chips")
 		if (rects["list_rows"] as Array).size() != 5:
 			_fail("expected five list rows")
+		_check_floor_framing(panel, quick_view)
 		panel.close_panel(false)
 	await process_frame
 	layer.queue_free()
+
+
+func _check_floor_framing(panel: Control, view: Rect2) -> void:
+	# The forge is asymmetric. Fitting around the world origin leaves a large empty band.
+	var id := "map.cinder_forge_2"
+	panel.open_panel(_panel_state(id))
+	var geo: Dictionary = panel._layer_geometry("map")
+	var west: Vector2 = panel._map_world_to_screen(geo, id, -43.5, 0)
+	var east: Vector2 = panel._map_world_to_screen(geo, id, 70.5, 0)
+	_check(view.has_point(west) and view.has_point(east), "forge edges clipped")
+	_check(east.x - west.x > view.size.x * 0.9, "forge has excessive horizontal margins")
+	_check(absf((east.x + west.x) * 0.5 - view.get_center().x) < 1, "forge floor not centered")
+	var anchor: Vector2 = panel._map_world_to_screen(geo, id, -6, 0)
+	panel._zoom_layer("map", 2.0, anchor)
+	var after: Vector2 = panel._map_world_to_screen(panel._layer_geometry("map"), id, -6, 0)
+	_check(anchor.distance_to(after) < 1, "zoom drifted from the touch position")
 
 
 func _find_chip(rects: Dictionary, key: String) -> Rect2:
@@ -318,6 +399,13 @@ func _check_panel_interactions() -> void:
 		_check(bool(panel.filters.get(key, false)), "all filter did not restore " + key)
 
 	# POI list selection and navigation.
+	_check(panel._quick_menu(), "map should start with the quick menu")
+	panel.handle_tap(rects["browse"].get_center())
+	_check(not panel._quick_menu(), "places should reveal the list")
+	panel.handle_tap(rects["collapse"].get_center())
+	_check(panel._quick_menu(), "collapse should restore the quick menu")
+	panel.handle_tap(rects["browse"].get_center())
+	rects = panel.layout_rects()
 	panel.set("list_page", 0)
 	var entries: Array = panel.call("_list_entries")
 	_check(entries.size() > 3, "city list entries missing")
