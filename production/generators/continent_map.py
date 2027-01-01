@@ -45,7 +45,7 @@ def add_reed_clump(builder, x, z, height, rng):
 
 
 def add_forge_spire(builder, x, z, height, rng):
-    add_rock(builder, x, z, height, rng)
+    base.add_rock(builder, x, z, height, rng)
     px = x + rng.uniform(-0.3, 0.3)
     pz = z + rng.uniform(-0.3, 0.3)
     base.add_loft(builder, "Ember", [
@@ -154,7 +154,7 @@ def add_biome_rock(builder, biome, x, z, height, rng):
 def build_scene(layout, style):
     rng = random.Random(style["seed"])
     builder = base.SceneBuilder(style["palette"])
-    if style["biome"] == "frost":
+    if style["id"].startswith("scene.frostcrow_keep_"):
         import frostcrow_keep
         return frostcrow_keep.build(builder, layout, style, rng)
     if style["biome"] == "crypt":
