@@ -1,14 +1,9 @@
-"""Frostcrow Keep, the frozen raven court. XZ metres.
-
-The third floor is a dedicated gothic ice chapel rather than a generic biome
-scene: a camera-facing winged reliquary, a raven-wing floor crest, frozen
-lantern finials and a snowbound outer bailey all share the compiled walkable
-layout without changing its collision or navigation contract.
-"""
+"""Frostcrow Keep: snowbound watch road, twin courts, fractured lake and ducal chapel."""
 import math
 
 import embermoon_landmarks as kit
 import map_scene as mesh
+import cinder_forge as masonry
 
 SCREEN_RIGHT = (math.cos(math.radians(35.0)), -math.sin(math.radians(35.0)))
 SCREEN_UP = (-math.sin(math.radians(35.0)), -math.cos(math.radians(35.0)))
@@ -117,7 +112,7 @@ def dress_arena_floor(builder, cx, cz):
 
 
 def build_raven_apse(builder, x, z, rng, lights):
-    """The main right-hand silhouette: twin gothic piers cradling a winged ice reliquary."""
+    """Twin gothic piers cradle the winged ice reliquary behind the duchess."""
     for y, r, h, mat in ((0.15, 1.78, 0.30, "DarkStone"), (0.40, 1.53, 0.22, "Stone"),
                          (0.63, 1.29, 0.24, "StoneLight")):
         mesh.add_loft(builder, mat, [(x, y - h * 0.5, z, r, r), (x, y + h * 0.5, z, r, r)],
@@ -199,7 +194,7 @@ def build_raven_apse(builder, x, z, rng, lights):
 
 
 def build_frozen_shrine(builder, x, z, rng, lights):
-    """Left-side reliquary pylon, low enough to stay clear of the task HUD."""
+    """A slim reliquary pylon marks the eastern edge of the court."""
     for y, r, h, mat in ((0.12, 0.98, 0.26, "DarkStone"), (0.34, 0.78, 0.20, "StoneLight")):
         mesh.add_loft(builder, mat, [(x, y - h * 0.5, z, r, r), (x, y + h * 0.5, z, r, r)],
                       8, math.pi / 8)
@@ -221,7 +216,7 @@ def build_frozen_shrine(builder, x, z, rng, lights):
 
 
 def build_royal_focus(builder, x, z, radius, height, rng, lights):
-    """The frostcrow crown at the southern focus, visible as the player circles the dais."""
+    """An ice crown on the lake, visible from both banks."""
     top = 0.42
     for y, k, h, mat in ((0.16, 1.0, 0.32, "DarkStone"), (0.42, 0.84, 0.24, "StoneLight")):
         mesh.add_loft(builder, mat, [(x, y - h * 0.5, z, radius * k, radius * k),
@@ -245,87 +240,135 @@ def build_royal_focus(builder, x, z, radius, height, rng, lights):
     lights.append((x, z, 1.35))
 
 
-def paint_ground(builder, layout, lights):
-    vertices = builder.parts["Ground"]["vertices"]
-    colors = []
-    for x, _y, z in vertices:
-        arena = math.hypot(x - 24.0, z) <= 13.0
-        walkable = mesh.walkable_contains(layout, x, z, 0.35)
-        if arena:
-            road_w, paving_w = 0.04, 0.94
-        elif walkable:
-            road_w, paving_w = 0.86, 0.18
-        else:
-            road_w, paving_w = 0.0, 0.0
-        variation = 0.92 + 0.07 * math.sin(x * 0.37 + z * 0.51) + 0.03 * math.cos(x * 0.69 - z * 0.43)
-        warmth = 0.0
-        for lx, lz, strength in lights:
-            dx, dz = x - lx, z - lz
-            warmth += strength * math.exp(-(dx * dx + dz * dz) / 17.0)
-        colors.append((min(1.0, road_w * variation), min(1.0, warmth * 0.95),
-                       max(0.0, min(1.0, paving_w * variation)), 1.0))
-    builder.ground_colors = colors
+def watchtower(builder, x, z, lights):
+    # Lantern chamber, snow-lined eaves and a gilded crescent above the slate roof.
+    for mat, bottom, top, r0, r1 in (
+            ("DarkStone", 0, 0.6, 2.35, 2.16), ("Stone", 0.6, 3.5, 2.0, 1.68),
+            ("Brass", 3.45, 3.64, 1.88, 1.88), ("Flame", 3.65, 4.75, 1.42, 1.42),
+            ("Snow", 4.74, 4.92, 2.28, 2.24), ("Roof", 4.92, 6.25, 2.26, 0.38)):
+        mesh.add_loft(builder, mat, [(x, bottom, z, r0, r0), (x, top, z, r1, r1)], 8, math.pi / 8)
+    for i in range(8):
+        a = math.tau * i / 8 + math.pi / 8
+        px, pz = x + math.cos(a) * 1.54, z + math.sin(a) * 1.54
+        mesh.add_box(builder, "DarkStone", (px, 4.18, pz), (0.32, 1.2, 0.32), -a)
+    kit.add_crescent(builder, "Brass", (x, 6.85, z), 0.76, CAMERA_YAW, span=3.5)
+    px, pz = toward_camera(x, z, 2.0)
+    kit.add_hanging_banner(builder, px, 3.4, pz, 1.1, 2.54, CAMERA_YAW)
+    lights.append((x, z, 2.0))
+
+
+def parapet(builder, layout, index, polygon, lights, rng, floor):
+    distance = 0.0
+    for ax, az, bx, bz, nx, nz in masonry.exposed_segments(layout, index, polygon):
+        length = math.hypot(bx - ax, bz - az)
+        count = max(1, math.ceil(length / 2.6))
+        for j in range(count):
+            t = (j + 0.5) / count
+            x, z = ax + t * (bx - ax), az + t * (bz - az)
+            if masonry.near_walkable(layout, x + nx * 0.38, z + nz * 0.38, 0.05):
+                continue
+            distance += length / count
+            dx, dz = (bx - ax) / (2 * count), (bz - az) / (2 * count)
+            for mat, width, y, height in (("DarkStone", 0.48, -0.53, 2.0),
+                                          ("Brass", 0.50, 0.47, 0.08), ("Snow", 0.54, 0.56, 0.12)):
+                masonry.add_segment_box(builder, mat, x-dx, z-dz, x+dx, z+dz, width, y, height)
+            # Twin narrow inlays run along the road, with breaks at junctions.
+            if index and length > 1.0:
+                for offset, width in ((0.70, 0.075), (0.92, 0.035)):
+                    u, v = x - nx * offset, z - nz * offset
+                    masonry.add_segment_box(builder, "Brass", u-dx, v-dz, u+dx, v+dz, width, 0.034, 0.01)
+            if distance > 8:
+                distance = 0
+                kit.add_lantern_pillar(builder, x, z, 1.8, emblem=False)
+                lights.append((x, z, 0.88))
+            else:
+                mesh.add_box(builder, "Stone", (x, 0.75, z), (0.65, 0.46, 0.65), -math.atan2(dz, dx))
+            if floor in (2, 3):
+                px, pz = x + nx * 0.32, z + nz * 0.32
+                mesh.add_taper(builder, "Ice", [(px, -0.16, pz), (px, -rng.uniform(1.1, 3.8), pz)],
+                               [0.32, 0.02], 5)
+
+
+def frozen_lake(builder, rng):
+    # Branching seams on the ice lie below the bridges, outside traversable space.
+    mesh.add_box(builder, "Water", (10, -1.72, 0), (122, 0.30, 90))
+    for i in range(46):
+        x, z = rng.uniform(-32, 56), rng.uniform(-33, 33)
+        a = rng.random() * math.tau
+        for j in range(6):
+            a += rng.uniform(-0.82, 0.82)
+            size = rng.uniform(1.3, 3.8)
+            u, v = x + math.cos(a) * size, z + math.sin(a) * size
+            masonry.add_segment_box(builder, "Ice", x, z, u, v, 0.09 - j * 0.012, -1.55, 0.025)
+            if j == 2:
+                masonry.add_segment_box(builder, "Crystal", x, z, x + v-z, z + x-u, 0.046, -1.54, 0.024)
+            x, z = u, v
+
+
+def pine_islands(builder, layout, rng):
+    for _ in range(100):
+        x, z = rng.uniform(-39, 62), rng.uniform(-36, 36)
+        if masonry.near_walkable(layout, x, z, 3.3) or not masonry.near_walkable(layout, x, z, 10):
+            continue
+        mesh.add_loft(builder, "Rock", [(x, -6, z, 3, 3), (x, 0, z, 2.6, 2.6)], 7, 0, 0.12, rng)
+        add_snowbank(builder, x, z, 2.3, rng)
+        h = rng.uniform(2.6, 5.8)
+        for i in range(3):
+            r, y = h * (0.29 - 0.05*i), h * (0.12 + 0.22*i)
+            for material, offset, width in (("Pine", 0, r), ("Snow", 0.10*h, r*0.82)):
+                mesh.add_loft(builder, material, [(x, y+offset, z, width, width),
+                                                  (x, y+0.49*h+offset, z, 0.03, 0.03)], 7, i)
 
 
 def build(builder, layout, style, rng):
-    mesh.add_ground(builder, layout, style)
-    mesh.add_camp_paving(builder, layout, style)
+    floor = int(style["id"].rsplit("_", 1)[1])
     lights = []
-    dress_arena_floor(builder, 24, 0)
-    apse_x, apse_z = arena_anchor(24, 0, 6.48, -0.38)
-    build_raven_apse(builder, apse_x, apse_z, rng, lights)
-    shrine_x, shrine_z = arena_anchor(24, 0, -5.70, -2.42)
-    build_frozen_shrine(builder, shrine_x, shrine_z, rng, lights)
-    # Six icy finials ring the chapel; the front pair sit outside the boss nova and remain legible.
-    for right, up, scale in ((-8.35, 1.08, 0.82), (8.25, -1.28, 0.86),
-                             (-5.30, 4.12, 0.76), (5.25, 3.98, 0.80),
-                             (-7.65, -3.30, 0.68), (7.45, -3.72, 0.72)):
-        px, pz = arena_anchor(24, 0, right, up)
-        add_frozen_finial(builder, px, pz, 2.75 + 0.40 * scale, lights, scale=scale)
-    # Snowbanks and crystal outcrops soften the rim between finials.
-    for angle, radius in ((0.12, 1.35), (1.28, 1.15), (2.34, 1.4), (3.28, 1.2),
-                          (4.22, 1.42), (5.28, 1.18)):
-        px, pz = 24 + math.cos(angle) * 11.15, math.sin(angle) * 10.25
-        add_snowbank(builder, px, pz, radius, rng)
-        add_ice_shard(builder, px + 0.18, pz - 0.08, 1.05 + 0.35 * (int(angle * 2) % 2),
-                      0.16, y=0.20, material="Crystal")
-        lights.append((px, pz, 0.44))
-    # The named landmarks remain visible during traversal and at the wider review camera.
-    for landmark in layout["landmarks"]:
-        kind = landmark["kind"]
-        x, z = landmark["position_xz"]
-        if kind == "gate":
-            continue
-        if kind == "mausoleum":
-            kit.add_mausoleum(builder, x, z, landmark["radius_m"], landmark["height_m"],
-                              rng, material="Stone", biome="frost", glowing="Rune")
-            lights.append((x, z, 0.95))
-        elif kind == "ice_spire":
-            build_royal_focus(builder, x, z, landmark["radius_m"], landmark["height_m"], rng, lights)
-    kit.add_camp_props(builder, layout, style, rng)
-    # The court bailey: broken spires and snowbanks surround the impassable terraces.
-    placed = 0
-    attempts = 0
-    while placed < 18 and attempts < 600:
-        attempts += 1
-        x = rng.uniform(-36.0, 36.0)
-        z = rng.uniform(-27.0, 27.0)
-        if not mesh.valid_scatter_position(layout, x, z, 1.6):
-            continue
-        if math.hypot(x - 24.0, z) < 14.5:
-            continue
-        add_snowbank(builder, x, z, rng.uniform(0.8, 1.45), rng)
-        if placed % 3 == 0:
-            add_frozen_finial(builder, x + 0.1, z, rng.uniform(2.1, 3.35), lights,
-                              scale=rng.uniform(0.62, 0.82), fire=False)
+    info = {"meta": []}
+    if floor == 3:
+        frozen_lake(builder, rng)
+    else:
+        pine_islands(builder, layout, rng)
+    for index, area in enumerate(layout["walkable_areas"]):
+        if "polygon_xz" in area:
+            polygon = area["polygon_xz"]
+            masonry.add_ground_polygon(builder, polygon, info)
+            masonry.build_polygon_skirt(builder, polygon, -5, floor, buttresses=False)
+            parapet(builder, layout, index, polygon, lights, rng, floor)
         else:
-            for index in range(3):
-                angle = index * math.tau / 3 + rng.uniform(-0.35, 0.35)
-                px = x + math.cos(angle) * rng.uniform(0.35, 0.75)
-                pz = z + math.sin(angle) * rng.uniform(0.30, 0.65)
-                add_ice_shard(builder, px, pz, rng.uniform(0.9, 2.25), rng.uniform(0.12, 0.24),
-                              y=0.08, material="Ice" if index else "Crystal",
-                              lean=(math.cos(angle) * 0.24, math.sin(angle) * 0.20))
-        placed += 1
-    paint_ground(builder, layout, lights)
+            masonry.build_corridor(builder, index, area, layout, rng, lights, info, floor, -5, rails=False, deck_y=-0.10)
+            points = area["points_xz"]
+            half = area["width_m"] / 2
+            for a, b in zip(points, points[1:]):
+                angle = math.atan2(b[1]-a[1], b[0]-a[0])
+                outline = []
+                for center, start in ((a, angle + math.pi/2), (b, angle - math.pi/2)):
+                    for step in range(9):
+                        t = start + step * math.pi/8
+                        outline.append((center[0]+half*math.cos(t), center[1]+half*math.sin(t)))
+                parapet(builder, layout, index, outline, lights, rng, floor)
+    kit.add_camp_props(builder, layout, style, rng)
+    for mark in layout["landmarks"]:
+        x, z = mark["position_xz"]
+        if mark["id"] == "landmark.throne":
+            build_raven_apse(builder, x, z, rng, lights)
+        elif mark["id"] == "landmark.crown":
+            build_frozen_shrine(builder, x, z, rng, lights)
+        elif mark["kind"] == "mausoleum":
+            watchtower(builder, x, z, lights)
+        elif mark["kind"] == "ice_spire":
+            build_royal_focus(builder, x, z, mark["radius_m"], mark["height_m"], rng, lights)
+    if floor == 4:
+        dress_arena_floor(builder, 24, 0)
+        for right in (-10, -6, 6, 10):
+            x, z = arena_anchor(24, 0, right, 11.8)
+            add_frozen_finial(builder, x, z, 3.2, lights)
+    else:
+        kit.add_flat_ring(builder, "Brass", 60, 0, 6.2, 6.38, 0.042, 48)
+        kit.add_crescent_flat(builder, "Brass", 60, 0.044, 0, 4.3, CAMERA_YAW, thickness=0.36, span=3.8)
+    colors = []
+    for (x, _, z), kind in zip(builder.parts["Ground"]["vertices"], info["meta"], strict=True):
+        warmth = sum(power * math.exp(-((x-lx)**2 + (z-lz)**2)/18) for lx, lz, power in lights)
+        road = kind == "corridor"
+        colors.append((0.84 if road else 0.06, min(warmth * 0.46, 0.55), 0.77 if road else 0.94, 1.0))
+    builder.ground_colors = colors
     return builder

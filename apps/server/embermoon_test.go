@@ -78,7 +78,7 @@ func TestEmbermoonExchange(t *testing.T) {
 }
 
 func TestEmbermoonBossHunts(t *testing.T) {
-	maps := []string{"map.bonecrypt_4", "map.drowned_mire_4", "map.cinder_forge_4", "map.frostcrow_keep_3", "map.abyssal_moonwell_4"}
+	maps := []string{"map.bonecrypt_4", "map.drowned_mire_4", "map.cinder_forge_4", "map.frostcrow_keep_4", "map.abyssal_moonwell_4"}
 	configs := travelLoadConfigs(t, maps...)
 	for _, mid := range maps {
 		h := newTravelHarness(t, configs, mid)

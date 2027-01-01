@@ -23,7 +23,7 @@ func travelAllMaps() []string {
 		"map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2", "map.bonecrypt_3", "map.bonecrypt_4",
 		"map.drowned_mire_1", "map.drowned_mire_2", "map.drowned_mire_3", "map.drowned_mire_4", "map.cinder_forge_1",
 		"map.cinder_forge_2", "map.cinder_forge_3", "map.cinder_forge_4", "map.frostcrow_keep_1", "map.frostcrow_keep_2",
-		"map.frostcrow_keep_3", "map.abyssal_moonwell_1", "map.abyssal_moonwell_2", "map.abyssal_moonwell_3",
+		"map.frostcrow_keep_3", "map.frostcrow_keep_4", "map.abyssal_moonwell_1", "map.abyssal_moonwell_2", "map.abyssal_moonwell_3",
 		"map.abyssal_moonwell_4", "map.crown_sanctum", "map.nightfall_ashroad", "map.frostfall_outpost",
 		"map.phase0_fixture",
 	}
@@ -164,7 +164,7 @@ func TestRealAtlasContentLoadsForAllHostedMaps(t *testing.T) {
 		"map.embermoon_city", "map.embermoon_wilds", "map.bonecrypt_1", "map.bonecrypt_2", "map.bonecrypt_3", "map.bonecrypt_4",
 		"map.drowned_mire_1", "map.drowned_mire_2", "map.drowned_mire_3", "map.drowned_mire_4", "map.cinder_forge_1",
 		"map.cinder_forge_2", "map.cinder_forge_3", "map.cinder_forge_4", "map.frostcrow_keep_1", "map.frostcrow_keep_2",
-		"map.frostcrow_keep_3", "map.abyssal_moonwell_1", "map.abyssal_moonwell_2", "map.abyssal_moonwell_3",
+		"map.frostcrow_keep_3", "map.frostcrow_keep_4", "map.abyssal_moonwell_1", "map.abyssal_moonwell_2", "map.abyssal_moonwell_3",
 		"map.abyssal_moonwell_4", "map.crown_sanctum", "map.nightfall_ashroad", "map.frostfall_outpost",
 	}
 	configs, err := loadWorldConfigs(testTravelBundle, all)

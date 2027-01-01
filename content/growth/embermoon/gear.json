@@ -122,7 +122,7 @@
       "exclusive": "item.exclusive_crucible"
     },
     "monster.frost_duchess": {
-      "map": "map.frostcrow_keep_3",
+      "map": "map.frostcrow_keep_4",
       "seal": "seal_rime",
       "name": "伊瑟琳·霜鸦公爵",
       "slots": [
@@ -224,7 +224,7 @@
         "item.relic_crucible": 12
       }
     },
-    "map.frostcrow_keep_3": {
+    "map.frostcrow_keep_4": {
       "monster.frost_duchess": {
         "item.yselin_frostscythe": 84,
         "item.relic_rime": 12

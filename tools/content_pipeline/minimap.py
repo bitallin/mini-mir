@@ -189,11 +189,16 @@ def draw_symbol(canvas, symbol, px, py):
         canvas.disc(px, py, 4.2, LANDMARK)
 
 
-def render_minimap_png(layout, bounds_m, *, crypt=False, chasm=False, forge=False, eclipse=False):
+def render_minimap_png(layout, bounds_m, *, crypt=False, chasm=False, forge=False, frost=False, eclipse=False):
     minimap = layout["minimap"]
     width, height = minimap["width_px"], minimap["height_px"]
     scale = minimap["meters_per_px"]
-    if forge:
+    if frost:
+        canvas = Canvas(width, height, (7, 18, 31))
+        paving, corridor, safe = (79, 111, 145), (107, 147, 175), (48, 147, 154)
+        road_fill, road_edge, road_center = (112, 153, 185), (158, 214, 235), (244, 215, 157)
+        blocked, terrace = (32, 60, 84), (90, 130, 162)
+    elif forge:
         canvas = Canvas(width, height, (18, 10, 9))
         paving, corridor, safe = (104, 82, 70), (138, 106, 84), (176, 96, 46)
         road_fill, road_edge, road_center = (150, 112, 78), (226, 150, 62), (255, 208, 128)
@@ -322,6 +327,7 @@ def main():
         output = render_minimap_png(record["layout"], [96, 72],
                                    crypt=args.map_id.startswith("map.bonecrypt_"),
                                    chasm=args.map_id.startswith("map.drowned_mire_"),
+                                   frost=args.map_id.startswith("map.frostcrow_keep_"),
                                    forge=args.map_id.startswith("map.cinder_forge_"),
                                    eclipse=args.map_id.startswith("map.abyssal_moonwell_"))
     args.output.parent.mkdir(parents=True, exist_ok=True)

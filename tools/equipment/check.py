@@ -51,6 +51,7 @@ MAP_IDS = [
     "map.frostcrow_keep_1",
     "map.frostcrow_keep_2",
     "map.frostcrow_keep_3",
+    "map.frostcrow_keep_4",
     "map.abyssal_moonwell_1",
     "map.abyssal_moonwell_2",
     "map.abyssal_moonwell_3",

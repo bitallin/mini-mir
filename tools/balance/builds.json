@@ -35,7 +35,7 @@
     {"Level": 3, "Map": "map.bonecrypt_4", "Pack": ["monster.bone_guard","monster.crypt_spider","monster.bone_captain"], "Boss": "monster.bishop_morgen"},
     {"Level": 6, "Map": "map.drowned_mire_4", "Pack": ["monster.mire_toad","monster.mire_vine","monster.mire_priest"], "Boss": "monster.mire_matriarch"},
     {"Level": 10, "Map": "map.cinder_forge_4", "Pack": ["monster.magma_imp","monster.iron_golem","monster.forge_overseer"], "Boss": "monster.forge_tyrant"},
-    {"Level": 14, "Map": "map.frostcrow_keep_3", "Pack": ["monster.frost_raven","monster.ice_guard","monster.frost_centurion"], "Boss": "monster.frost_duchess"},
+    {"Level": 14, "Map": "map.frostcrow_keep_4", "Pack": ["monster.frost_raven","monster.ice_guard","monster.frost_centurion"], "Boss": "monster.frost_duchess"},
     {"Level": 18, "Map": "map.abyssal_moonwell_4", "Pack": ["monster.star_acolyte","monster.void_crawler","monster.moon_priest"], "Boss": "monster.abyss_moonlord"},
     {"Level": 26, "Map": "map.abyssal_moonwell_4", "Pack": ["monster.star_acolyte","monster.void_crawler","monster.moon_priest"], "Boss": "monster.abyss_moonlord"}
   ]

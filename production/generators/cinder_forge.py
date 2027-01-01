@@ -481,7 +481,7 @@ def corridor_piers(builder, layout, points, base_y):
                 (px, -0.86, pz, 0.96, 0.96), (px, -0.62, pz, 1.04, 1.04), (px, -0.50, pz, 0.82, 0.82)], 8, 0.39)
 
 
-def build_corridor(builder, index, area, layout, rng, lights, info, floor, base_y, rails=True):
+def build_corridor(builder, index, area, layout, rng, lights, info, floor, base_y, rails=True, deck_y=-0.05):
     points = area["points_xz"]
     width = area["width_m"]
     half = width * 0.5
@@ -497,7 +497,7 @@ def build_corridor(builder, index, area, layout, rng, lights, info, floor, base_
         yaw = -math.atan2(dz, dx)
         mx, mz = (x1 + x2) * 0.5, (z1 + z2) * 0.5
         mesh.add_box(builder, "DeepStone", (mx, -0.35, mz), (length + 0.14, 0.64, width * 0.94), yaw)
-        mesh.add_box(builder, "DarkStone", (mx, -0.05, mz), (length + 0.10, 0.14, width + 0.02), yaw)
+        mesh.add_box(builder, "DarkStone", (mx, deck_y, mz), (length + 0.10, 0.14, width + 0.02), yaw)
         mesh.add_box(builder, "Brass", (mx, -0.44, mz), (length + 0.04, 0.10, width * 0.96), yaw)
     corridor_piers(builder, layout, points, base_y)
     if not rails:

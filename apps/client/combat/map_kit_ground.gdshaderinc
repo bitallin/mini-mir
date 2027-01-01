@@ -86,7 +86,7 @@ void fragment() {
 #ifdef EVERNIGHT
 	#include "res://combat/evernight_surface.gdshaderinc"
 #else
-	// Dungeon kits (military crypt, bone chasm, cinder forge, eclipse mausoleum) bake light pools into the unused green vertex channel.
+	// Dungeon kits bake light pools into the unused green vertex channel.
 	EMISSION = lantern_color * (0.04 + albedo.r) * vcol.g * lantern_gain;
 #endif
 	ALBEDO = albedo;

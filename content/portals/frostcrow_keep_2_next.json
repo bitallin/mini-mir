@@ -2,10 +2,10 @@
   "schema_version": 1,
   "id": "portal.frostcrow_keep_2_next",
   "map": "map.frostcrow_keep_2",
-  "display_name": "霜鸦冰堡 · 公爵王座",
+  "display_name": "霜鸦冰堡 · 裂冰镜湖",
   "position_xz": [
-    33,
-    22
+    62,
+    0
   ],
   "radius_m": 1.8,
   "target_map": "map.frostcrow_keep_3",

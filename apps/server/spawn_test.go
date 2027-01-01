@@ -16,6 +16,7 @@ func TestDangerDungeonTravelAndSpawn(t *testing.T) {
 		{"watch legion", "map.bonecrypt_", 4, 4},
 		{"bone chasm", "map.drowned_mire_", 4, 9},
 		{"cinder forge", "map.cinder_forge_", 4, 13},
+		{"frostcrow keep", "map.frostcrow_keep_", 4, 16},
 		{"eclipse mausoleum", "map.abyssal_moonwell_", 4, 19},
 	} {
 		t.Run(dungeon.name, func(t *testing.T) {
@@ -44,7 +45,7 @@ func checkDungeonRandomSpawn(t *testing.T, id string, config worldConfig) {
 	if !c.profile.RandomSpawn || len(c.monsters) == 0 {
 		t.Fatalf("%s missing random population", id)
 	}
-	// Rendered floors are a union of even-metre rectangles. A character
+	// Rendered floors join polygon platforms and corridors. A character
 	// must also be able to cross every shared edge after radius inset.
 	for x := -w.layout.Bounds[0] / 2; x < w.layout.Bounds[0]/2; x++ {
 		for z := -w.layout.Bounds[1] / 2; z < w.layout.Bounds[1]/2; z++ {

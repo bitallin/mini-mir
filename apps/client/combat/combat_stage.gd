@@ -52,13 +52,13 @@ const REALM_GRADE := {
 	"bonecrypt_4": {"ground": 0.68, "tint": "e4cfb2", "lantern_gain": 2.55, "lantern": [1.0, 0.62, 0.30]},
 	"drowned_mire_4": {"ground": 0.53, "tint": "aecbc1", "lantern_gain": 2.40, "lantern": [1.0, 0.67, 0.32]},
 	"cinder_forge_4": {"ground": 0.70, "tint": "efd8c6", "lantern_gain": 2.35, "lantern": [1.0, 0.48, 0.20]},
-	"frostcrow_keep_3": {"ground": 0.78, "tint": "bdd9ea", "lantern_gain": 2.15, "lantern": [0.42, 0.76, 1.0]},
+	"frostcrow_keep_4": {"ground": 0.78, "tint": "bdd9ea", "lantern_gain": 2.15, "lantern": [0.42, 0.76, 1.0]},
 	"abyssal_moonwell_4": {"ground": 0.47, "tint": "9ea9d8", "lantern_gain": 1.95, "lantern": [0.46, 0.72, 1.0]},
 }
 const REALM_COLORS := {
 	# The default snow albedo clipped to white under the cold sun; muted ice
 	# keeps the raven reliquary and cyan attack cues clearly separated.
-	"frostcrow_keep_3": {"snow": "a9c4d8", "ice": "79b6d8", "crystal": "67d4ff"},
+	"frostcrow_keep_4": {"snow": "a9c4d8", "ice": "79b6d8", "crystal": "67d4ff"},
 }
 
 var world: Node
@@ -424,6 +424,9 @@ func _kit_ground_material(def: Dictionary) -> ShaderMaterial:
 	elif style.get("biome") == "eclipse":
 		material.set_shader_parameter("lantern_gain", 2.1)
 		material.set_shader_parameter("lantern_color", Vector3(1.0, 0.74, 0.40))
+	elif style.get("biome") == "frost":
+		material.set_shader_parameter("lantern_gain", 2.15)
+		material.set_shader_parameter("lantern_color", Vector3(0.95, 0.73, 0.46))
 	elif style.get("biome") == "forge":
 		material.set_shader_parameter("lantern_gain", 2.35)
 		material.set_shader_parameter("lantern_color", Vector3(1.0, 0.56, 0.28))
@@ -475,7 +478,7 @@ func _kit_material(key: String) -> Material:
 			"Road":
 				def = surfaces.get("road", {})
 			"Brass":
-				if style.get("biome") in ["crypt", "chasm", "eclipse", "forge"]:
+				if style.get("biome") in ["crypt", "chasm", "eclipse", "forge", "frost"]:
 					# The brass follows the same joints as the underlying flagstones.
 					def = surfaces.ground.paving.duplicate()
 					def.merge({"tint": palette.brass, "brightness": 4.3, "saturation": 0.06,
@@ -938,7 +941,7 @@ func _build_audio_and_hud() -> void:
 	_layer.add_child(hud)
 	var map_label := String(map_record.get("display_name", "灰烬古道")).split("·")
 	var radar_name := map_label[0].strip_edges()
-	if style.get("biome") in ["crypt", "chasm", "eclipse", "forge"] and map_label.size() > 1:
+	if style.get("biome") in ["crypt", "chasm", "eclipse", "forge", "frost"] and map_label.size() > 1:
 		radar_name = map_label[1].strip_edges()
 	hud.configure(layout, radar_name, _load_minimap(), camera)
 	hud.configure_growth(growth_def)

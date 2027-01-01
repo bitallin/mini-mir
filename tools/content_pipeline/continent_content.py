@@ -871,45 +871,8 @@ def city_layout():
 
 
 # ---------------------------------------------------------------------------
-# Dungeon floor layouts (80 x 64 m); shared west landing and themed chambers
+# Dungeon floor layouts (144 x 112 m); shared west landing and themed chambers
 # ---------------------------------------------------------------------------
-
-THEMES = {
-    "crypt": {
-        "normals": ("bone_guard", "crypt_spider"), "elite": "bone_captain",
-        "boss": "bishop_morgen", "field_boss": "ash_hound_alpha",
-        "landmark1": ("crypt", "蚀骨壁龛", 1.8, 3.0),
-        "landmark2": ("bone_pile", "殉葬骨堆", 1.8, 2.2, ["low_cover"], "skull"),
-        "biome_prop": "bone_cluster", "biome_tree": "tree_cluster",
-    },
-    "mire": {
-        "normals": ("mire_toad", "mire_vine"), "elite": "mire_priest",
-        "boss": "mire_matriarch", "field_boss": "bog_colossus",
-        "landmark1": ("mausoleum", "沉没水陵", 2.0, 3.4),
-        "landmark2": ("shrine", "水陵祭坛", 1.7, 2.8, ["low_cover"], "diamond"),
-        "biome_prop": "reed_cluster", "biome_tree": "moor_tree",
-    },
-    "frost": {
-        "normals": ("frost_raven", "ice_guard"), "elite": "frost_centurion",
-        "boss": "frost_duchess", "field_boss": "frost_roc",
-        "landmark1": ("mausoleum", "霜鸦墓窖", 2.0, 3.2),
-        "landmark2": ("ice_spire", "冰封尖碑", 1.8, 5.5, ["tall_cover"], "spire"),
-        "biome_prop": "ice_cluster", "biome_tree": "tree_cluster",
-    },
-    "abyss": {
-        "normals": ("star_acolyte", "void_crawler"), "elite": "moon_priest",
-        "boss": "abyss_moonlord", "field_boss": "eclipse_walker",
-        "landmark1": ("obelisk", "星蚀方尖碑", 1.7, 4.4),
-        "landmark2": ("crystal", "月蚀晶簇", 2.0, 4.0, ["tall_cover"], "crystal"),
-        "biome_prop": "crystal_cluster", "biome_tree": "tree_cluster",
-    },
-}
-
-
-def room_shape(theme, cx, cz, hx, hz):
-    chamfer = {"crypt": 1.5, "mire": 2.5, "frost": 3.0, "abyss": 3.5}[theme]
-    return rect_poly(cx, cz, hx, hz, min(chamfer, hx - 1.0, hz - 1.0))
-
 
 def dungeon_landing(layout):
     layout["safe_zone"] = {"id": "safe.entry_landing", "polygon_xz": rect_poly(-33, 0, 5, 6)}
@@ -922,230 +885,34 @@ def dungeon_landing(layout):
     layout["roads"] = [road("camp", "camp", 3.8, [(-34, 0), (-29, 0), (-27, 0)])]
 
 
-def dungeon_landmarks(theme, layout, variant, side=1):
-    info = THEMES[theme]
-    kind1, name1, r1, h1 = info["landmark1"]
-    kind2, name2, r2, h2, tags2, symbol2 = info["landmark2"]
-    if variant in ("A", "B"):
-        pos1, ap1 = (-22, 4 * side), (-18, 2 * side)
-        pos2, ap2 = (28, 29 * side), (28, 21 * side)
-    elif variant == "C":
-        pos1, ap1, pos2, ap2 = (-25, 5), (-18, 2), (27, 27), (27, 19)
-    else:  # final floor
-        pos1, ap1 = (-25, 8 * side), (-19, 2 * side)
-        if theme == "crypt":
-            kind2, name2, r2, h2, tags2, symbol2 = ("crypt", "主教寝陵", 2.4, 4.2, ["structure", "tall_cover"], "altar")
-        elif theme == "mire":
-            kind2, name2, r2, h2, tags2, symbol2 = ("shrine", "水陵主祭坛", 2.2, 4.4, ["structure", "tall_cover"], "altar")
-        elif theme == "frost":
-            kind2, name2, r2, h2, tags2, symbol2 = ("ice_spire", "冰封王座", 2.2, 6.2, ["tall_cover"], "altar")
-        else:
-            kind2, name2, r2, h2, tags2, symbol2 = ("moongate", "深渊月门", 2.6, 5.2, ["structure", "tall_cover"], "altar")
-        pos2, ap2 = (24, -16 * side), (24, -8 * side)
-    layout["landmarks"] = [
-        landmark("gate", "入口月门", "gate", (-27, 0), (-24, 0), 2.0, 3.4,
-                 ["gate_frame"], "gate", "asset.waygate_arch"),
-        landmark("theme_ornament", name1, kind1, pos1, ap1, r1, h1,
-                 ["structure", "tall_cover"], "altar"),
-        landmark("theme_focus", name2, kind2, pos2, ap2, r2, h2, tags2, symbol2),
-    ]
-    gate_pos = (-27, 0)
-    occ = [
-        occluder("gate_arch", "gate", gate_pos, 2.2, 3.5, ["gate_frame"], "fade_candidate"),
-        occluder("theme_ornament", "wall", pos1, r1 + 0.4, h1, ["structure", "tall_cover"]),
-        occluder("theme_focus", "wall", pos2, max(r2, 2.0), max(h2, 2.4), tags2 or ["low_cover", "tall_cover"]),
-        occluder("cluster_ne", info["biome_prop"], (-35, -26), 3.5, 2.8, ["low_cover"], count=4),
-        occluder("cluster_se", "ruin_cluster", (35, -26), 3.5, 2.7, ["tall_cover", "structure"], count=4),
-        occluder("cluster_nw", info["biome_tree"], (-35, 26), 3.5, 3.6, ["canopy", "low_cover"], count=4),
-        occluder("cluster_sw", "ruin_cluster", (35, 26), 3.5, 2.7, ["structure"], count=4),
-    ]
-    if "low_cover" not in tags2:
-        occ[2]["tags"] = list(tags2) + ["low_cover"]
-    layout["occluders"] = occ
-
-
-def dungeon_slots(theme, variant, boss_slug=None):
-    info = THEMES[theme]
-    a, b = info["normals"]
-    elite = info["elite"]
-    if variant in ("A", "B"):
-        side = -1 if variant == "A" else 1
+def watch_slots(final):
+    a, b, elite = "bone_guard", "crypt_spider", "bone_captain"
+    if not final:
         return [
             slot("chamber_1", "encounter", (-14, 0), 2.0, [(a, 2), (b, 2)], first=True),
-            slot("chamber_2a", "encounter", (4, -3 * side), 2.0, [(a, 1), (b, 3)]),
-            slot("chamber_2b", "encounter", (12, 3 * side), 2.0, [(a, 2), (b, 2)]),
-            slot("chamber_3", "encounter", (28, 18 * side), 2.0,
-                 [(a, 1), (b, 2), (elite, 1)]),
-        ]
-    if variant == "C":
-        return [
-            slot("chamber_1", "encounter", (-15, 0), 2.0, [(a, 2), (b, 2)], first=True),
-            slot("chamber_2", "encounter", (2, 0), 2.0, [(a, 2), (b, 2)]),
-            slot("chamber_3", "encounter", (27, 16), 2.0, [(a, 1), (b, 2), (elite, 1)]),
+            slot("chamber_2a", "encounter", (4, 3), 2.0, [(a, 1), (b, 3)]),
+            slot("chamber_2b", "encounter", (12, -3), 2.0, [(a, 2), (b, 2)]),
+            slot("chamber_3", "encounter", (36, 0), 2.0, [(a, 1), (b, 2), (elite, 1)]),
         ]
     return [
         slot("chamber_1", "encounter", (-18, 2), 2.0, [(a, 2), (b, 2)], first=True),
         slot("chamber_2", "encounter", (-2, 4), 2.0, [(a, 1), (b, 1), (elite, 1)]),
-        slot("boss", "boss", (24, 0), 4.0, [(boss_slug, 1)]),
+        slot("boss", "boss", (24, 0), 4.0, [("bishop_morgen", 1)]),
     ]
 
 
-def dungeon_variant_ab(theme, variant):
-    layout = layout_shell(80, 64, "dungeon")
-    side = -1 if variant == "A" else 1
-    landing_poly = rect_poly(-33, 0, 6, 7)
-    r1 = room_shape(theme, -12, 0, 8, 8)
-    r2 = room_shape(theme, 8, 0, 9, 9)
-    r3 = room_shape(theme, 28, 18 * side, 9, 7)
-    layout["walkable_areas"] = [
-        {"id": "walk.entry_landing", "kind": "camp", "polygon_xz": landing_poly},
-        {"id": "walk.chamber_1", "kind": "clearing", "polygon_xz": r1},
-        {"id": "walk.chamber_2", "kind": "clearing", "polygon_xz": r2},
-        {"id": "walk.chamber_3", "kind": "clearing", "polygon_xz": r3},
-        {"id": "walk.link_landing", "kind": "corridor", "points_xz": [(-27, 0), (-18, 0)], "width_m": 4.4},
-        {"id": "walk.link_12", "kind": "corridor", "points_xz": [(-6, 0), (1, 0)], "width_m": 4.4},
-        {"id": "walk.link_23_main", "kind": "corridor",
-         "points_xz": [(8, 7 * side), (8, 18 * side), (21, 18 * side)], "width_m": 4.2},
-        {"id": "walk.link_13_side", "kind": "corridor",
-         "points_xz": [(-12, 6 * side), (-12, 22 * side), (4, 28 * side), (20, 24 * side),
-                       (27, 22 * side), (28, 18 * side)], "width_m": 4.0},
-    ]
-    dungeon_landing(layout)
-    layout["anchors"].append(anchor("junction", "junction", (-12, 0)))
-    layout["blockers"] = [
-        circle_blocker("chamber_pillar_a", (14, -6 * side), 0.9, 2.4, "low_cover"),
-        circle_blocker("chamber_pillar_b", (23, 13 * side), 0.8, 2.2, "low_cover"),
-    ]
-    layout["roads"] += [
-        road("main", "main", 4.0, [(-27, 0), (-24, 0), (-18, 0), (-12, 0), (-5, 0),
-                                   (1, 0), (6, 0), (8, 7 * side), (8, 18 * side),
-                                   (21, 18 * side), (28, 18 * side)]),
-        road("side", "side", 3.8, [(-12, 0), (-12, 6 * side), (-12, 22 * side),
-                                   (4, 28 * side), (20, 24 * side), (27, 22 * side),
-                                   (28, 18 * side)]),
-    ]
-    layout["slots"] = dungeon_slots(theme, variant)
-    dungeon_landmarks(theme, layout, variant, side)
-    layout["routes"] = [
-        route("exit", "exit", [(-34, 0), (-29, 0), (-27, 0), (-24, 0), (-18, 0), (-14, 0)]),
-        route("return", "return", [(-14, 0), (-18, 0), (-24, 0), (-27, 0), (-29, 0), (-36, 2)]),
-        route("loop_main", "loop_main", [(-12, 0), (-5, 0), (1, 0), (6, 0), (8, 7 * side),
-                                         (8, 18 * side), (21, 18 * side), (28, 18 * side)]),
-        route("loop_side", "loop_side", [(-12, 0), (-12, 6 * side), (-12, 22 * side),
-                                         (4, 28 * side), (20, 24 * side), (27, 22 * side),
-                                         (28, 18 * side)]),
-    ]
-    return layout
+DUNGEON_CIRCLE_SIDES = 36
 
 
-def dungeon_variant_c(theme):
-    layout = layout_shell(80, 64, "dungeon")
-    layout["walkable_areas"] = [
-        {"id": "walk.entry_landing", "kind": "camp", "polygon_xz": rect_poly(-33, 0, 6, 7)},
-        {"id": "walk.chamber_1", "kind": "clearing", "polygon_xz": room_shape(theme, -13, 0, 7, 7)},
-        {"id": "walk.chamber_2", "kind": "clearing", "polygon_xz": room_shape(theme, 2, 0, 10, 6)},
-        {"id": "walk.chamber_3", "kind": "clearing", "polygon_xz": room_shape(theme, 27, 16, 8, 7)},
-        {"id": "walk.link_landing", "kind": "corridor", "points_xz": [(-27, 0), (-17, 0)], "width_m": 4.4},
-        {"id": "walk.link_23_main", "kind": "corridor",
-         "points_xz": [(8, 3), (12, 8), (20, 12), (27, 16)], "width_m": 4.2},
-        {"id": "walk.link_13_side", "kind": "corridor",
-         "points_xz": [(-13, 5), (-13, 14), (0, 22), (10, 24), (19, 18),
-                       (23, 17), (27, 16)], "width_m": 4.0},
-    ]
-    dungeon_landing(layout)
-    layout["anchors"].append(anchor("junction", "junction", (-13, 0)))
-    layout["blockers"] = [
-        circle_blocker("chamber_pillar_a", (8, -4), 0.9, 2.4, "low_cover"),
-        circle_blocker("chamber_pillar_b", (30, 12), 0.8, 2.2, "low_cover"),
-    ]
-    layout["roads"] += [
-        road("main", "main", 4.0, [(-27, 0), (-24, 0), (-18, 0), (-13, 0), (-6, 0),
-                                   (2, 0), (8, 3), (12, 8), (20, 12), (27, 16)]),
-        road("side", "side", 3.8, [(-13, 0), (-13, 5), (-13, 14), (0, 22), (10, 24),
-                                   (19, 18), (23, 17), (27, 16)]),
-    ]
-    layout["slots"] = dungeon_slots(theme, "C")
-    dungeon_landmarks(theme, layout, "C")
-    layout["routes"] = [
-        route("exit", "exit", [(-34, 0), (-29, 0), (-27, 0), (-24, 0), (-18, 0), (-15, 0)]),
-        route("return", "return", [(-15, 0), (-18, 0), (-24, 0), (-27, 0), (-29, 0), (-36, 2)]),
-        route("loop_main", "loop_main", [(-13, 0), (-6, 0), (2, 0), (8, 3), (12, 8),
-                                         (20, 12), (27, 16)]),
-        route("loop_side", "loop_side", [(-13, 0), (-13, 5), (-13, 14), (0, 22), (10, 24),
-                                         (19, 18), (23, 17), (27, 16)]),
-    ]
-    return layout
-
-
-def dungeon_variant_f(theme, side=1, boss_slug=None):
-    layout = layout_shell(80, 64, "dungeon")
-    info = THEMES[theme]
-    a, b = info["normals"]
-    elite = info["elite"]
-    layout["walkable_areas"] = [
-        {"id": "walk.entry_landing", "kind": "camp", "polygon_xz": rect_poly(-33, 0, 6, 7)},
-        {"id": "walk.chamber_1", "kind": "clearing", "polygon_xz": room_shape(theme, -14, 0, 8, 7)},
-        {"id": "walk.chamber_2", "kind": "clearing", "polygon_xz": room_shape(theme, 0, 0, 8, 7)},
-        {"id": "walk.boss_arena", "kind": "arena", "polygon_xz": rect_poly(24, 0, 13, 13, 2.5)},
-        {"id": "walk.link_landing", "kind": "corridor", "points_xz": [(-27, 0), (-20, 0)], "width_m": 4.4},
-        {"id": "walk.link_12", "kind": "corridor", "points_xz": [(-8, 0), (-6, 0)], "width_m": 4.2},
-        {"id": "walk.link_arena_main", "kind": "corridor",
-         "points_xz": [(6, 2 * side), (12, 4 * side)], "width_m": 4.4},
-        {"id": "walk.link_arena_side", "kind": "corridor",
-         "points_xz": [(-14, -5 * side), (-14, -20 * side), (-2, -24 * side),
-                       (10, -24 * side), (12, -12 * side), (12, -4 * side)], "width_m": 4.0},
-    ]
-    dungeon_landing(layout)
-    layout["anchors"] += [
-        anchor("junction", "junction", (-14, 0)),
-        anchor("arena_entry_main", "arena_entry", (12, 4 * side)),
-        anchor("arena_entry_side", "arena_entry", (12, -4 * side)),
-    ]
-    layout["blockers"] = [
-        circle_blocker("chamber_pillar_a", (-10, 4 * side), 0.8, 2.2, "low_cover"),
-        circle_blocker("chamber_pillar_b", (4, -4 * side), 0.8, 2.2, "low_cover"),
-    ]
-    layout["roads"] += [
-        road("main", "main", 4.0, [(-27, 0), (-24, 0), (-18, 0), (-14, 0), (-6, 0),
-                                   (-1, 0), (4, 2 * side), (9, 3 * side), (12, 4 * side)]),
-        road("side", "side", 3.8, [(-14, 0), (-14, -5 * side), (-14, -20 * side),
-                                   (-2, -24 * side), (10, -24 * side), (12, -12 * side),
-                                   (12, -4 * side)]),
-    ]
-    layout["slots"] = [
-        slot("chamber_1", "encounter", (-18, 2 * side), 2.0, [(a, 2), (b, 2)], first=True),
-        slot("chamber_2", "encounter", (-2, 4 * side), 2.0, [(a, 1), (b, 1), (elite, 1)]),
-        slot("boss", "boss", (24, 0), 4.0, [(boss_slug, 1)]),
-    ]
-    layout["boss_arena"] = {
-        "id": "arena.boss_sanctum", "center_xz": [24, 0], "size_m": [24, 24],
-        "entry_anchor_ids": ["anchor.arena_entry_main", "anchor.arena_entry_side"],
-    }
-    dungeon_landmarks(theme, layout, "F", side)
-    layout["routes"] = [
-        route("exit", "exit", [(-34, 0), (-29, 0), (-27, 0), (-24, 0), (-18, 0), (-18, 2 * side)]),
-        route("return", "return", [(-18, 2 * side), (-18, 0), (-24, 0), (-27, 0), (-29, 0), (-36, 2)]),
-        route("loop_main", "loop_main", [(-14, 0), (-6, 0), (-1, 0), (4, 2 * side),
-                                         (9, 3 * side), (12, 4 * side)]),
-        route("loop_side", "loop_side", [(-14, 0), (-14, -5 * side), (-14, -20 * side),
-                                         (-2, -24 * side), (10, -24 * side),
-                                         (12, -12 * side), (12, -4 * side)]),
-    ]
-    return layout
-
-
-ECLIPSE_CIRCLE_SIDES = 36
-
-
-def eclipse_circle(rid, cx, cz, radius, kind="clearing"):
+def dungeon_circle(rid, cx, cz, radius, kind="clearing"):
     """Circular platform rasterised as a convex polygon shared by navigation and rendering."""
-    polygon = [[round(cx + radius * math.cos(math.tau * i / ECLIPSE_CIRCLE_SIDES), 3),
-                round(cz + radius * math.sin(math.tau * i / ECLIPSE_CIRCLE_SIDES), 3)]
-               for i in range(ECLIPSE_CIRCLE_SIDES)]
+    polygon = [[round(cx + radius * math.cos(math.tau * i / DUNGEON_CIRCLE_SIDES), 3),
+                round(cz + radius * math.sin(math.tau * i / DUNGEON_CIRCLE_SIDES), 3)]
+               for i in range(DUNGEON_CIRCLE_SIDES)]
     return {"id": "walk." + rid, "kind": kind, "polygon_xz": polygon}
 
 
-def eclipse_walk(rid, points, width):
+def dungeon_walk(rid, points, width):
     return {"id": "walk." + rid, "kind": "corridor",
             "points_xz": [list(point) for point in points], "width_m": width}
 
@@ -1166,10 +933,10 @@ def eclipse_layout(floor, bounds):
                                     ["gate_frame"], "gate", "asset.waygate_arch")]
 
     def walk(rid, points, width):
-        layout["walkable_areas"].append(eclipse_walk(rid, points, width))
+        layout["walkable_areas"].append(dungeon_walk(rid, points, width))
 
     def circle(rid, cx, cz, radius, kind="clearing"):
-        layout["walkable_areas"].append(eclipse_circle(rid, cx, cz, radius, kind))
+        layout["walkable_areas"].append(dungeon_circle(rid, cx, cz, radius, kind))
 
     def keep(key, cx, cz, radius, height, kind="wall"):
         layout["blockers"].append(circle_blocker(key, (cx, cz), radius, height, "structure"))
@@ -1348,23 +1115,7 @@ def eclipse_layout(floor, bounds):
     return layout
 
 
-FORGE_CIRCLE_SIDES = 36
-
-
-def forge_circle(rid, cx, cz, radius, kind="clearing"):
-    """Circular platform rasterised as a convex polygon shared by navigation and rendering."""
-    polygon = [[round(cx + radius * math.cos(math.tau * i / FORGE_CIRCLE_SIDES), 3),
-                round(cz + radius * math.sin(math.tau * i / FORGE_CIRCLE_SIDES), 3)]
-               for i in range(FORGE_CIRCLE_SIDES)]
-    return {"id": "walk." + rid, "kind": kind, "polygon_xz": polygon}
-
-
-def forge_walk(rid, points, width):
-    return {"id": "walk." + rid, "kind": "corridor",
-            "points_xz": [list(point) for point in points], "width_m": width}
-
-
-def forge_platform(rid, cx, cz, hx, hz, chamfer=1.1, angle_deg=0.0, kind="clearing"):
+def dungeon_platform(rid, cx, cz, hx, hz, chamfer=1.1, angle_deg=0.0, kind="clearing"):
     """Chamfered rectangle, optionally rotated about its centre, as a convex polygon."""
     polygon = rect_poly(0.0, 0.0, hx, hz, chamfer)
     if angle_deg:
@@ -1392,13 +1143,13 @@ def forge_layout(floor, bounds):
                                     ["gate_frame"], "gate", "asset.waygate_arch")]
 
     def walk(rid, points, width):
-        layout["walkable_areas"].append(forge_walk(rid, points, width))
+        layout["walkable_areas"].append(dungeon_walk(rid, points, width))
 
     def circle(rid, cx, cz, radius, kind="clearing"):
-        layout["walkable_areas"].append(forge_circle(rid, cx, cz, radius, kind))
+        layout["walkable_areas"].append(dungeon_circle(rid, cx, cz, radius, kind))
 
     def platform(rid, cx, cz, hx, hz, chamfer=1.1, angle_deg=0.0):
-        layout["walkable_areas"].append(forge_platform(rid, cx, cz, hx, hz, chamfer, angle_deg))
+        layout["walkable_areas"].append(dungeon_platform(rid, cx, cz, hx, hz, chamfer, angle_deg))
 
     def keep(key, cx, cz, radius, height, tags=("structure", "tall_cover")):
         layout["blockers"].append(circle_blocker(
@@ -1644,9 +1395,10 @@ DUNGEONS = {
         "start_level": 10,
     },
     "frost": {
-        "slugs": ["frostcrow_keep_1", "frostcrow_keep_2", "frostcrow_keep_3"],
-        "names": ["霜鸦冰堡 · 一层", "霜鸦冰堡 · 二层", "霜鸦冰堡 · 公爵王座"],
-        "variants": ["C", "B", "F"], "start_level": 13, "final_side": -1,
+        "slugs": [f"frostcrow_keep_{i}" for i in range(1, 5)],
+        "names": ["霜鸦冰堡 · 雪岭哨道", "霜鸦冰堡 · 双庭回廊",
+                  "霜鸦冰堡 · 裂冰镜湖", "霜鸦冰堡 · 公爵王座"],
+        "start_level": 13,
     },
     "eclipse": {
         "slugs": ["abyssal_moonwell_1", "abyssal_moonwell_2",
@@ -1759,9 +1511,7 @@ def watch_layout(floor, bounds):
     layout["routes"] = [route("exit", "exit", [(-34, 0), (-27, 0), junction]),
                         route("return", "return", [junction, (-27, 0), (-36, 2)]),
                         route("loop_main", "loop_main", main), route("loop_side", "loop_side", side)]
-    layout["slots"] = dungeon_slots("crypt", "F" if floor == 4 else "A", THEMES["crypt"]["boss"])
-    if floor != 4:
-        layout["slots"][-1]["position_xz"] = [36, 0]
+    layout["slots"] = watch_slots(floor == 4)
     return layout
 
 
@@ -1958,28 +1708,97 @@ def chasm_layout(floor, bounds):
     return layout
 
 
+FROST_EXITS = [(62, 0), (62, 0), (62, 0)]
+
+
+def frost_layout(floor, bounds):
+    layout = layout_shell(*bounds, "dungeon")
+    dungeon_landing(layout)
+    junction = (-12, 0)
+    areas = [dungeon_circle("landing", -34, 0, 9.5, "camp"),
+             dungeon_walk("causeway", [(-26, 0), junction], 9)]
+    layout["walkable_areas"] = areas
+    layout["blockers"] = []
+    layout["occluders"] = [occluder("gate_arch", "gate", (-27, 0), 2.2, 3.5, ["gate_frame"], "fade_candidate")]
+    layout["landmarks"] = [landmark("gate", "霜鸦关门", "gate", (-27, 0), (-24, 0), 2, 3.4,
+                                    ["gate_frame"], "gate", "asset.waygate_arch")]
+    layout["anchors"].append(anchor("junction", "junction", junction))
+
+    def tower(key, name, pos, approach, kind="mausoleum", radius=2.5, height=6):
+        tags = ["structure", "tall_cover"]
+        layout["blockers"].append(circle_blocker(key, pos, radius, height, "structure"))
+        layout["occluders"].append(occluder(key, "wall", pos, radius, height, tags))
+        layout["landmarks"].append(landmark(key, name, kind, pos, approach, radius, height, tags, "spire"))
+
+    if floor < 4:
+        end = FROST_EXITS[floor - 1]
+        areas.append(dungeon_circle("moon_gate", 60, 0, 10))
+    if floor == 1:
+        main = [junction, (-4, -14), (10, -19), (23, -14), (34, 4), (46, 8), end]
+        side = [junction, (-8, 16), (4, 26), (20, 26), (34, 14), (34, 4)]
+        areas.extend([dungeon_circle("watch", 10, -19, 9), dungeon_circle("pass", 4, 26, 9)])
+        tower("watch", "北风哨楼", (10, -25), (10, -19))
+        tower("pass", "落羽烽台", (4, 32), (4, 26))
+        groups = [junction, (10, -19), (4, 26), (34, 10), (51, 5)]
+    elif floor == 2:
+        main = [junction, (22, 0), (54, 0), end]
+        side = [junction, (-12, -25), (54, -25), (54, 0)]
+        areas.append(dungeon_walk("south_wall", [junction, (-12, 25), (54, 25), (54, 0)], 9))
+        for i, z in enumerate((-25, 25)):
+            areas.append(dungeon_platform(f"bastion_{i}", 22, z, 10, 9, 3))
+            tower(f"tower_{i}", ("寒月北楼", "寒月南楼")[i], (22, z * 1.24), (22, z))
+        groups = [junction, (22, -25), (22, 25), (22, 0), (54, -14), (54, 14)]
+    elif floor == 3:
+        main = [junction, (0, -16), (16, -23), (35, -23), (50, -10), end]
+        side = [junction, (0, 16), (16, 23), (35, 23), (50, 10), end]
+        areas.extend([dungeon_walk("ice_bridge", [(16, -23), (16, 23)], 9),
+                      dungeon_circle("spire", 16, 0, 11)])
+        tower("heart", "镜湖冰心", (21, 0), (15, 0), "ice_spire", 3.6, 8)
+        for i, z in enumerate((-23, 23)):
+            areas.append(dungeon_circle(f"shard_{i}", 35, z, 9))
+            tower(f"shard_{i}", ("碎星冰棱", "断月冰棱")[i], (35, z * 1.26), (35, z), "ice_spire")
+        groups = [junction, (16, -23), (16, 23), (13, 0), (35, 23), (35, -23)]
+    else:
+        main = [junction, (0, 0), (12, 0)]
+        side = [junction, (-8, 18), (6, 28), (24, 26), (24, 12)]
+        areas.extend([dungeon_circle("throne", 24, 0, 16, "arena"),
+                      dungeon_walk("north_wing", [(x, -z) for x, z in side], 9)])
+        layout["anchors"].extend([anchor("west", "arena_entry", main[-1]),
+                                  anchor("south", "arena_entry", side[-1])])
+        layout["boss_arena"] = {"id": "arena.frostcrow", "center_xz": [24, 0], "size_m": [24, 24],
+                                "entry_anchor_ids": ["anchor.west", "anchor.south"]}
+        tower("throne", "双翼寒座", (16, -11), (20, -6), radius=3.2, height=7)
+        tower("crown", "霜冠圣龛", (37, -2), (31, -2), "ice_spire", 2, 4)
+        groups = [junction, (-6, -19), (-6, 19), (17, 27)]
+    # Align the first bend and the watch platform after the character-radius inset.
+    main_width = 9.8 if floor == 1 else 10
+    areas.extend([dungeon_walk("main", main, main_width), dungeon_walk("side", side, 9)])
+    layout["roads"].extend([road("main", "main", 6, [(-27, 0)] + main), road("side", "side", 5, side)])
+    layout["routes"] = [route("exit", "exit", [(-34, 0), (-27, 0), junction]),
+                        route("return", "return", [junction, (-27, 0), (-36, 2)]),
+                        route("loop_main", "loop_main", main), route("loop_side", "loop_side", side)]
+    layout["slots"] = []
+    for i, pos in enumerate(groups):
+        elite = i == len(groups) - 1 or (floor >= 3 and i == 2)
+        ravens = 1 if elite else 2 + int(floor == 1 and i % 2 == 0)
+        roster = [("frost_raven", ravens), ("ice_guard", 4 - ravens - int(elite))]
+        if elite:
+            roster.append(("frost_centurion", 1))
+        layout["slots"].append(slot(f"chamber_{i + 1}", "encounter", pos, 2, roster, first=i == 0))
+    if floor == 4:
+        layout["slots"].append(slot("boss", "boss", (24, 0), 4, [("frost_duchess", 1)]))
+    return layout
+
+
 def dungeon_map_records():
     maps = {}
     layout_functions = {"crypt": watch_layout, "chasm": chasm_layout,
-                        "forge": forge_layout, "eclipse": eclipse_layout}
+                        "frost": frost_layout, "forge": forge_layout, "eclipse": eclipse_layout}
     for theme, info in DUNGEONS.items():
         for index, slug in enumerate(info["slugs"]):
-            if theme in layout_functions:
-                mid, name, bounds, spawn, _, _ = MAP_INFO[slug]
-                layout_fn = layout_functions[theme]
-                maps[slug] = map_record(mid, name, bounds, spawn, slug, layout_fn(index + 1, bounds))
-                continue
-            variant = info["variants"][index]
-            if variant == "A":
-                layout = dungeon_variant_ab(theme, "A")
-            elif variant == "B":
-                layout = dungeon_variant_ab(theme, "B")
-            elif variant == "C":
-                layout = dungeon_variant_c(theme)
-            else:
-                layout = dungeon_variant_f(theme, info["final_side"], THEMES[theme]["boss"])
-            map_id = f"map.{slug}"
-            maps[slug] = map_record(map_id, info["names"][index], (80, 64), (-34, 0), slug, layout)
+            mid, name, bounds, spawn, _, _ = MAP_INFO[slug]
+            layout = layout_functions[theme](index + 1, bounds)
+            maps[slug] = map_record(mid, name, bounds, spawn, slug, layout)
     return maps
 
 
@@ -2284,9 +2103,8 @@ MAP_INFO = {
        for i, slug in enumerate(DUNGEONS["chasm"]["slugs"])},
     **{slug: (f"map.{slug}", DUNGEONS["forge"]["names"][i], (144, 112), (-34, 0), "forge", 2131 + i)
        for i, slug in enumerate(DUNGEONS["forge"]["slugs"])},
-    "frostcrow_keep_1": ("map.frostcrow_keep_1", "霜鸦冰堡 · 一层", (80, 64), (-34, 0), "frost", 2141),
-    "frostcrow_keep_2": ("map.frostcrow_keep_2", "霜鸦冰堡 · 二层", (80, 64), (-34, 0), "frost", 2142),
-    "frostcrow_keep_3": ("map.frostcrow_keep_3", "霜鸦冰堡 · 公爵王座", (80, 64), (-34, 0), "frost", 2143),
+    **{slug: (f"map.{slug}", DUNGEONS["frost"]["names"][i], (144, 112), (-34, 0), "frost", 2141 + i)
+       for i, slug in enumerate(DUNGEONS["frost"]["slugs"])},
     **{slug: (f"map.{slug}", DUNGEONS["eclipse"]["names"][i], (144, 112), (-34, 0), "eclipse", 2151 + i)
        for i, slug in enumerate(DUNGEONS["eclipse"]["slugs"])},
 }
@@ -2296,7 +2114,7 @@ SLUG_THEME = {
     **dict.fromkeys(DUNGEONS["chasm"]["slugs"], "chasm"),
     **dict.fromkeys(DUNGEONS["forge"]["slugs"], "forge"),
     **dict.fromkeys(DUNGEONS["eclipse"]["slugs"], "eclipse"),
-    "frostcrow_keep_1": "frost", "frostcrow_keep_2": "frost", "frostcrow_keep_3": "frost",
+    **dict.fromkeys(DUNGEONS["frost"]["slugs"], "frost"),
 }
 
 FIRST_DROP = {
@@ -2356,6 +2174,9 @@ def make_map_style(slug):
         "trees": {"trunk_radius_m": 0.18, "base_height_m": 3.6, "sides": 9},
         "rocks": {"sides": 8},
     }
+    if biome == "frost":
+        style["palette"].update(brass="d9b679", flame="ffe2a3", ember="ff993b", snow="a9c4d8",
+                                ice="79b6d8", crystal="67d4ff", water="18405a", cloth="193860")
     if biome == "crypt":
         style["palette"].update(cloth="982838", cloth_dark="54182a", brass="dba353",
                                 flame="ffe9a1", ember="ff802a", rune="ffcb65")
@@ -2390,7 +2211,7 @@ def combat_and_growth(maps, rewards):
             profile["safe"] = True
         else:
             profile["skills"] = ["skill.flame_wheel"]
-        if any(slug in DUNGEONS[theme]["slugs"] for theme in ("crypt", "chasm", "forge", "eclipse")):
+        if record["layout"]["kind"] == "dungeon":
             profile["random_spawn"] = True
         combat[slug] = profile
         monster_rewards = {}
@@ -2451,25 +2272,11 @@ def all_portals():
             portals[ret_id] = portal_record(
                 ret_id, map_id, "返回余烬月城", (-36, -3), city, sanctuary.RETURN, 1, 1.8)
             if index < total - 1:
-                if theme == "crypt":
-                    pos = WATCH_EXITS[index]
-                elif theme == "chasm":
-                    pos = CHASM_EXITS[index]
-                elif theme == "forge":
-                    pos = FORGE_EXITS[index]
-                elif theme == "eclipse":
-                    pos = ECLIPSE_EXITS[index]
-                else:
-                    variant = info["variants"][index]
-                    pos = {"A": (33, -22), "B": (33, 22), "C": (32, 20)}[variant]
+                pos = {"crypt": WATCH_EXITS, "chasm": CHASM_EXITS, "forge": FORGE_EXITS,
+                       "frost": FROST_EXITS, "eclipse": ECLIPSE_EXITS}[theme][index]
                 next_slug = slugs[index + 1]
                 next_id = f"{slug}_next"
-                if theme == "crypt":
-                    next_level = info["start_level"] + 1
-                elif theme in ("chasm", "forge", "eclipse"):
-                    next_level = info["start_level"] + 1 + index
-                else:
-                    next_level = info["start_level"] + index + 1
+                next_level = info["start_level"] + 1 + (0 if theme == "crypt" else index)
                 portals[next_id] = portal_record(
                     next_id, map_id, info["names"][index + 1], pos,
                     f"map.{next_slug}", (-32, 1), next_level, 1.8)

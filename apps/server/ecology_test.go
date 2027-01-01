@@ -24,7 +24,7 @@ func TestEmbermoonFootprints(t *testing.T) {
 func TestEmbermoonEncounters(t *testing.T) {
 	cases := map[string][2]string{
 		"map.bonecrypt_4": {"lane", "cross"}, "map.drowned_mire_4": {"pool", "blight"},
-		"map.cinder_forge_4": {"cross", "star"}, "map.frostcrow_keep_3": {"wings", "wings"},
+		"map.cinder_forge_4": {"cross", "star"}, "map.frostcrow_keep_4": {"wings", "wings"},
 		"map.abyssal_moonwell_4": {"hollow", "eclipse"},
 	}
 	for mid, want := range cases {

@@ -22,7 +22,8 @@
     "embermoon_wilds",
     "frostcrow_keep_1",
     "frostcrow_keep_2",
-    "frostcrow_keep_3"
+    "frostcrow_keep_3",
+    "frostcrow_keep_4"
   ],
   "styles": [
     "abyssal_moonwell_1",
@@ -45,9 +46,10 @@
     "embermoon_wilds",
     "frostcrow_keep_1",
     "frostcrow_keep_2",
-    "frostcrow_keep_3"
+    "frostcrow_keep_3",
+    "frostcrow_keep_4"
   ],
-  "portals": 45,
+  "portals": 47,
   "new_assets": [
     "abyss_moonlord",
     "ash_hound_alpha",
@@ -167,13 +169,12 @@
     "asset_registry_new": 48,
     "items_new": 20,
     "monsters_new": 25,
-    "maps_new": 21,
-    "styles": 21,
-    "combat": 21,
-    "growth": 21,
-    "portals_new": 45,
+    "maps_new": 22,
+    "styles": 22,
+    "combat": 22,
+    "growth": 22,
+    "portals_new": 47,
     "npcs_new": 4,
-    "quests_new": 6,
-    "waywatcher_attachments": 23
+    "quests_new": 6
   }
 }

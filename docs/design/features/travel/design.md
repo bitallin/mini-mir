@@ -54,7 +54,7 @@
 | `waypoints` | `id`、`map`、`display_name`、`summary`、`position_xz`、`radius_m`（1.2–3.2）、`unlock{initial,visit,level}`、`order` | 1–32 个；踩点必须在安全区可行走地面、不压阻挡体/传送门/NPC/出生点 1.5 m；地图必须存在 layout |
 | `travel` | `combat_lock_ticks`（0–600）；`modes.waypoint/town/random`：显示名、摘要、图标、金币、`cross_continent_gold`、卷轴 `item/item_count`、冷却 Tick、是否禁传区受阻；random 另含 `allow_categories`、`forbid_safe_zone`、`min_distance_m`（4–80） | 模式至少有一种成本；卷轴必须存在于成长物品表且 `item_count≥1`；跨大陆金币 ≥ 本地金币；随机模式必须声明允许类别 |
 
-当前内容：1 个世界「月陨之境」、3 个大陆（烬月大陆 open、霜陨北境 open、沉星海 locked）、21 张地图（17 第一大陆 + 旧夜幕灰烬古道/烬冠圣所 + Phase0 测试图 + 新 `map.frostfall_outpost`）、8 个传送阵、3 种旅行模式；`frostfall_outpost`（72×56 m，安全营地，`category=outpost`，Lv5–12 推荐，界门 `portal.outpost_to_city` 返回余烬月城）作为跨大陆接入样板。
+当前内容：1 个世界「月陨之境」、3 个大陆（烬月大陆 open、霜陨北境 open、沉星海 locked）、26 张地图（22 第一大陆 + 旧夜幕灰烬古道/烬冠圣所 + Phase0 测试图 + 新 `map.frostfall_outpost`）、8 个传送阵、3 种旅行模式；`frostfall_outpost`（72×56 m，安全营地，`category=outpost`，Lv5–12 推荐，界门 `portal.outpost_to_city` 返回余烬月城）作为跨大陆接入样板。
 
 ### 4.2 编译双视图
 
@@ -182,7 +182,7 @@
 | `waypoint.bonecrypt` | 蚀骸墓窟 1 层 | 入口营地自动落入 | 到访 + Lv3 | 墓窟入口阵 |
 | `waypoint.drowned_mire` | 蚀骨深渊 1 层（碎骨环谷） | 入口营地 | 到访 + Lv6 | 深渊入口阵 |
 | `waypoint.cinder_forge` | 熔脊深坑 1 层（矿轨环坑） | 入口营地 | 到访 + Lv10 | 深坑入口阵 |
-| `waypoint.frostcrow_keep` | 霜鸦冰堡 1 层 | 入口营地 | 到访 + Lv13 | 冰堡入口阵 |
+| `waypoint.frostcrow_keep` | 霜鸦冰堡 1 层（雪岭哨道） | 入口营地 | 到访 + Lv13 | 冰堡入口阵 |
 | `waypoint.abyssal_moonwell` | 月蚀圣陵 1 层（星盘前庭） | 入口营地 | 到访 + Lv16 | 圣陵入口阵 |
 | `waypoint.frostfall_outpost` | 凛风哨站 | (-10,4) | Lv5 自动结契（无需到访） | 凛风界阵，跨大陆目标 |
 

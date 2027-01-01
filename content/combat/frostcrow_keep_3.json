@@ -13,11 +13,11 @@
   },
   "monster_assets": {
     "asset.frost_centurion": "monster.frost_centurion",
-    "asset.frost_duchess": "monster.frost_duchess",
     "asset.frost_raven": "monster.frost_raven",
     "asset.ice_guard": "monster.ice_guard"
   },
   "skills": [
     "skill.flame_wheel"
-  ]
+  ],
+  "random_spawn": true
 }

@@ -6,7 +6,7 @@ const CASES := {
 	"map.bonecrypt_4": ["monster.bishop_morgen", Vector2(24, 0), "cross", "item.exclusive_marrow"],
 	"map.drowned_mire_4": ["monster.mire_matriarch", Vector2(30, 0), "blight", "item.exclusive_fen"],
 	"map.cinder_forge_4": ["monster.forge_tyrant", Vector2(18, 2), "star", "item.exclusive_crucible"],
-	"map.frostcrow_keep_3": ["monster.frost_duchess", Vector2(24, 0), "wings", "item.exclusive_rime"],
+	"map.frostcrow_keep_4": ["monster.frost_duchess", Vector2(24, 0), "wings", "item.exclusive_rime"],
 	"map.abyssal_moonwell_4": ["monster.abyss_moonlord", Vector2(14, 2), "eclipse", "item.exclusive_umbra"],
 }
 

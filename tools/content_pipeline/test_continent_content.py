@@ -25,9 +25,9 @@ class ContinentContentTests(unittest.TestCase):
 
     def test_continent_scope_and_cross_references(self):
         data = self.data
-        self.assertEqual(len(data["maps"]), 21)
-        self.assertEqual(len(data["styles"]), 21)
-        self.assertEqual(len(data["portals"]), 45)
+        self.assertEqual(len(data["maps"]), 22)
+        self.assertEqual(len(data["styles"]), 22)
+        self.assertEqual(len(data["portals"]), 47)
         self.assertEqual(len(data["monsters"]), 25)
         self.assertEqual(len(data["items"]), 20)
         self.assertEqual(len(data["asset_registry"]), 48)
@@ -93,12 +93,12 @@ class ContinentContentTests(unittest.TestCase):
             self.assertGreaterEqual(len(slot.get("roam_points_xz", [])), 2, slot["id"])
         dungeon_bosses = set()
         for theme, info in cc.DUNGEONS.items():
-            self.assertGreaterEqual(len(info["slugs"]), 2)
-            self.assertLessEqual(len(info["slugs"]), 4)
+            self.assertEqual(len(info["slugs"]), 4)
             for index, slug in enumerate(info["slugs"]):
                 record = data["maps"][slug]
                 layout = record["layout"]
                 self.assertEqual(layout["kind"], "dungeon")
+                self.assertTrue(data["combat"][slug]["random_spawn"])
                 self.assertEqual(data["styles"][slug]["biome"], theme)
                 final = index == len(info["slugs"]) - 1
                 boss_slots = [slot for slot in layout["slots"] if slot["kind"] == "boss"]

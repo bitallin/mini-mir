@@ -33,7 +33,7 @@
     ["map.bonecrypt_4","monster.bishop_morgen","marrow","蚀骨执印","emberforged_medal",6,2,[9,4,20],["focus","precise","leech"]],
     ["map.drowned_mire_4","monster.mire_matriarch","fen","折苇心坠","embertear_pendant",10,3,[13,5,25],["swift","focus","deadly"]],
     ["map.cinder_forge_4","monster.forge_tyrant","crucible","炉心战戒","moonoath_ring",14,4,[18,6,30],["ember","authority","precise"]],
-    ["map.frostcrow_keep_3","monster.frost_duchess","rime","永冻护手","moonward_bracer",18,5,[22,10,35],["leech","swift","breaker"]],
+    ["map.frostcrow_keep_4","monster.frost_duchess","rime","永冻护手","moonward_bracer",18,5,[22,10,35],["leech","swift","breaker"]],
     ["map.abyssal_moonwell_4","monster.abyss_moonlord","umbra","坠月裂锋","erinys_moonblade",26,8,[200,8,30],["deadly","authority","swift","moonwrath"]]
   ],
   "RetireDrops": [["map.abyssal_moonwell_3","monster.star_acolyte","item.embertear_pendant"]],

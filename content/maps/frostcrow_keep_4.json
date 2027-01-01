@@ -1,0 +1,994 @@
+{
+  "schema_version": 1,
+  "id": "map.frostcrow_keep_4",
+  "display_name": "霜鸦冰堡 · 公爵王座",
+  "bounds_m": [
+    144,
+    112
+  ],
+  "interest_radius_m": 20.0,
+  "spawn_xz_m": [
+    -34,
+    0
+  ],
+  "preview_asset": "asset.waygate_arch",
+  "scene_glb": "maps/frostcrow_keep_4.glb",
+  "layout": {
+    "kind": "dungeon",
+    "coordinate_system": {
+      "up": "+y",
+      "plane": "xz",
+      "unit": "m"
+    },
+    "tile_origin_xz_m": [
+      0.0,
+      0.0
+    ],
+    "character_radius_m": 0.4,
+    "minimap": {
+      "width_px": 1152,
+      "height_px": 896,
+      "meters_per_px": 0.125,
+      "origin_px": [
+        576.0,
+        448.0
+      ],
+      "north": "-z",
+      "bearing_anchors": {
+        "north": {
+          "world_xz": [
+            0.0,
+            -56.0
+          ],
+          "px": [
+            576.0,
+            0.0
+          ]
+        },
+        "south": {
+          "world_xz": [
+            0.0,
+            56.0
+          ],
+          "px": [
+            576.0,
+            896.0
+          ]
+        },
+        "west": {
+          "world_xz": [
+            -72.0,
+            0.0
+          ],
+          "px": [
+            0.0,
+            448.0
+          ]
+        },
+        "east": {
+          "world_xz": [
+            72.0,
+            0.0
+          ],
+          "px": [
+            1152.0,
+            448.0
+          ]
+        }
+      }
+    },
+    "camera": {
+      "azimuth_deg": 35.0,
+      "pitch_deg": 56.0,
+      "follow_span_m": 12.6,
+      "crowded_span_m": 14.0,
+      "zoom_min_span_m": 10.4,
+      "zoom_max_span_m": 14.0,
+      "zoom_step": 1.1,
+      "review_span_m": 22.0,
+      "follow_damping": 10.0,
+      "dead_zone_m": 0.25,
+      "look_ahead_m": 1.0,
+      "target_bias": 0.1,
+      "max_target_bias_m": 2.0,
+      "bounds_margin_m": 0.0,
+      "lod0_min_pixel_height": 40.0,
+      "cutaway_radius_m": 1.8,
+      "cutaway_cone": 0.14,
+      "cutaway_reach_m": 12.0,
+      "cutaway_strength": 1.0,
+      "occlusion_policy_order": [
+        "composition_placement",
+        "camera_height",
+        "local_cutaway"
+      ]
+    },
+    "safe_zone": {
+      "id": "safe.entry_landing",
+      "polygon_xz": [
+        [
+          -38,
+          -6
+        ],
+        [
+          -28,
+          -6
+        ],
+        [
+          -28,
+          6
+        ],
+        [
+          -38,
+          6
+        ]
+      ]
+    },
+    "anchors": [
+      {
+        "id": "anchor.spawn",
+        "role": "spawn",
+        "position_xz": [
+          -34,
+          0
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.return",
+        "role": "return",
+        "position_xz": [
+          -36,
+          2
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.gate_west",
+        "role": "gate",
+        "position_xz": [
+          -29,
+          0
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.gate_east",
+        "role": "gate",
+        "position_xz": [
+          -24,
+          0
+        ],
+        "facing_xz": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "anchor.junction",
+        "role": "junction",
+        "position_xz": [
+          -12,
+          0
+        ]
+      },
+      {
+        "id": "anchor.west",
+        "role": "arena_entry",
+        "position_xz": [
+          12,
+          0
+        ]
+      },
+      {
+        "id": "anchor.south",
+        "role": "arena_entry",
+        "position_xz": [
+          24,
+          12
+        ]
+      }
+    ],
+    "roads": [
+      {
+        "id": "road.camp",
+        "kind": "camp",
+        "width_m": 3.8,
+        "points_xz": [
+          [
+            -34,
+            0
+          ],
+          [
+            -29,
+            0
+          ],
+          [
+            -27,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "road.main",
+        "kind": "main",
+        "width_m": 6,
+        "points_xz": [
+          [
+            -27,
+            0
+          ],
+          [
+            -12,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            12,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "road.side",
+        "kind": "side",
+        "width_m": 5,
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            -8,
+            18
+          ],
+          [
+            6,
+            28
+          ],
+          [
+            24,
+            26
+          ],
+          [
+            24,
+            12
+          ]
+        ]
+      }
+    ],
+    "walkable_areas": [
+      {
+        "id": "walk.landing",
+        "kind": "camp",
+        "polygon_xz": [
+          [
+            -24.5,
+            0.0
+          ],
+          [
+            -24.644,
+            1.65
+          ],
+          [
+            -25.073,
+            3.249
+          ],
+          [
+            -25.773,
+            4.75
+          ],
+          [
+            -26.723,
+            6.106
+          ],
+          [
+            -27.894,
+            7.277
+          ],
+          [
+            -29.25,
+            8.227
+          ],
+          [
+            -30.751,
+            8.927
+          ],
+          [
+            -32.35,
+            9.356
+          ],
+          [
+            -34.0,
+            9.5
+          ],
+          [
+            -35.65,
+            9.356
+          ],
+          [
+            -37.249,
+            8.927
+          ],
+          [
+            -38.75,
+            8.227
+          ],
+          [
+            -40.106,
+            7.277
+          ],
+          [
+            -41.277,
+            6.106
+          ],
+          [
+            -42.227,
+            4.75
+          ],
+          [
+            -42.927,
+            3.249
+          ],
+          [
+            -43.356,
+            1.65
+          ],
+          [
+            -43.5,
+            0.0
+          ],
+          [
+            -43.356,
+            -1.65
+          ],
+          [
+            -42.927,
+            -3.249
+          ],
+          [
+            -42.227,
+            -4.75
+          ],
+          [
+            -41.277,
+            -6.106
+          ],
+          [
+            -40.106,
+            -7.277
+          ],
+          [
+            -38.75,
+            -8.227
+          ],
+          [
+            -37.249,
+            -8.927
+          ],
+          [
+            -35.65,
+            -9.356
+          ],
+          [
+            -34.0,
+            -9.5
+          ],
+          [
+            -32.35,
+            -9.356
+          ],
+          [
+            -30.751,
+            -8.927
+          ],
+          [
+            -29.25,
+            -8.227
+          ],
+          [
+            -27.894,
+            -7.277
+          ],
+          [
+            -26.723,
+            -6.106
+          ],
+          [
+            -25.773,
+            -4.75
+          ],
+          [
+            -25.073,
+            -3.249
+          ],
+          [
+            -24.644,
+            -1.65
+          ]
+        ]
+      },
+      {
+        "id": "walk.causeway",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            -26,
+            0
+          ],
+          [
+            -12,
+            0
+          ]
+        ],
+        "width_m": 9
+      },
+      {
+        "id": "walk.throne",
+        "kind": "arena",
+        "polygon_xz": [
+          [
+            40.0,
+            0.0
+          ],
+          [
+            39.757,
+            2.778
+          ],
+          [
+            39.035,
+            5.472
+          ],
+          [
+            37.856,
+            8.0
+          ],
+          [
+            36.257,
+            10.285
+          ],
+          [
+            34.285,
+            12.257
+          ],
+          [
+            32.0,
+            13.856
+          ],
+          [
+            29.472,
+            15.035
+          ],
+          [
+            26.778,
+            15.757
+          ],
+          [
+            24.0,
+            16.0
+          ],
+          [
+            21.222,
+            15.757
+          ],
+          [
+            18.528,
+            15.035
+          ],
+          [
+            16.0,
+            13.856
+          ],
+          [
+            13.715,
+            12.257
+          ],
+          [
+            11.743,
+            10.285
+          ],
+          [
+            10.144,
+            8.0
+          ],
+          [
+            8.965,
+            5.472
+          ],
+          [
+            8.243,
+            2.778
+          ],
+          [
+            8.0,
+            0.0
+          ],
+          [
+            8.243,
+            -2.778
+          ],
+          [
+            8.965,
+            -5.472
+          ],
+          [
+            10.144,
+            -8.0
+          ],
+          [
+            11.743,
+            -10.285
+          ],
+          [
+            13.715,
+            -12.257
+          ],
+          [
+            16.0,
+            -13.856
+          ],
+          [
+            18.528,
+            -15.035
+          ],
+          [
+            21.222,
+            -15.757
+          ],
+          [
+            24.0,
+            -16.0
+          ],
+          [
+            26.778,
+            -15.757
+          ],
+          [
+            29.472,
+            -15.035
+          ],
+          [
+            32.0,
+            -13.856
+          ],
+          [
+            34.285,
+            -12.257
+          ],
+          [
+            36.257,
+            -10.285
+          ],
+          [
+            37.856,
+            -8.0
+          ],
+          [
+            39.035,
+            -5.472
+          ],
+          [
+            39.757,
+            -2.778
+          ]
+        ]
+      },
+      {
+        "id": "walk.north_wing",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            -8,
+            -18
+          ],
+          [
+            6,
+            -28
+          ],
+          [
+            24,
+            -26
+          ],
+          [
+            24,
+            -12
+          ]
+        ],
+        "width_m": 9
+      },
+      {
+        "id": "walk.main",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            12,
+            0
+          ]
+        ],
+        "width_m": 10
+      },
+      {
+        "id": "walk.side",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            -8,
+            18
+          ],
+          [
+            6,
+            28
+          ],
+          [
+            24,
+            26
+          ],
+          [
+            24,
+            12
+          ]
+        ],
+        "width_m": 9
+      }
+    ],
+    "blockers": [
+      {
+        "id": "block.throne",
+        "kind": "circle",
+        "center_xz": [
+          16,
+          -11
+        ],
+        "radius_m": 3.2,
+        "height_m": 7,
+        "occlusion_tag": "structure"
+      },
+      {
+        "id": "block.crown",
+        "kind": "circle",
+        "center_xz": [
+          37,
+          -2
+        ],
+        "radius_m": 2,
+        "height_m": 4,
+        "occlusion_tag": "structure"
+      }
+    ],
+    "occluders": [
+      {
+        "id": "occ.gate_arch",
+        "kind": "gate",
+        "position_xz": [
+          -27,
+          0
+        ],
+        "radius_m": 2.2,
+        "height_m": 3.5,
+        "tags": [
+          "gate_frame"
+        ],
+        "policy": "fade_candidate"
+      },
+      {
+        "id": "occ.throne",
+        "kind": "wall",
+        "position_xz": [
+          16,
+          -11
+        ],
+        "radius_m": 3.2,
+        "height_m": 7,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      },
+      {
+        "id": "occ.crown",
+        "kind": "wall",
+        "position_xz": [
+          37,
+          -2
+        ],
+        "radius_m": 2,
+        "height_m": 4,
+        "tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "policy": "reposition_first"
+      }
+    ],
+    "landmarks": [
+      {
+        "id": "landmark.gate",
+        "display_name": "霜鸦关门",
+        "kind": "gate",
+        "position_xz": [
+          -27,
+          0
+        ],
+        "approach_xz": [
+          -24,
+          0
+        ],
+        "radius_m": 2,
+        "height_m": 3.4,
+        "occlusion_tags": [
+          "gate_frame"
+        ],
+        "minimap_symbol": "gate",
+        "asset": "asset.waygate_arch"
+      },
+      {
+        "id": "landmark.throne",
+        "display_name": "双翼寒座",
+        "kind": "mausoleum",
+        "position_xz": [
+          16,
+          -11
+        ],
+        "approach_xz": [
+          20,
+          -6
+        ],
+        "radius_m": 3.2,
+        "height_m": 7,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "spire"
+      },
+      {
+        "id": "landmark.crown",
+        "display_name": "霜冠圣龛",
+        "kind": "ice_spire",
+        "position_xz": [
+          37,
+          -2
+        ],
+        "approach_xz": [
+          31,
+          -2
+        ],
+        "radius_m": 2,
+        "height_m": 4,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "spire"
+      }
+    ],
+    "boss_arena": {
+      "id": "arena.frostcrow",
+      "center_xz": [
+        24,
+        0
+      ],
+      "size_m": [
+        24,
+        24
+      ],
+      "entry_anchor_ids": [
+        "anchor.west",
+        "anchor.south"
+      ]
+    },
+    "routes": [
+      {
+        "id": "route.exit",
+        "kind": "exit",
+        "points_xz": [
+          [
+            -34,
+            0
+          ],
+          [
+            -27,
+            0
+          ],
+          [
+            -12,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "route.return",
+        "kind": "return",
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            -27,
+            0
+          ],
+          [
+            -36,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "route.loop_main",
+        "kind": "loop_main",
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            12,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "route.loop_side",
+        "kind": "loop_side",
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            -8,
+            18
+          ],
+          [
+            6,
+            28
+          ],
+          [
+            24,
+            26
+          ],
+          [
+            24,
+            12
+          ]
+        ]
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot.chamber_1",
+        "kind": "encounter",
+        "position_xz": [
+          -12,
+          0
+        ],
+        "group_radius_m": 2,
+        "roster": [
+          {
+            "asset": "asset.frost_raven",
+            "count": 2
+          },
+          {
+            "asset": "asset.ice_guard",
+            "count": 2
+          }
+        ],
+        "first_encounter": true
+      },
+      {
+        "id": "slot.chamber_2",
+        "kind": "encounter",
+        "position_xz": [
+          -6,
+          -19
+        ],
+        "group_radius_m": 2,
+        "roster": [
+          {
+            "asset": "asset.frost_raven",
+            "count": 2
+          },
+          {
+            "asset": "asset.ice_guard",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "slot.chamber_3",
+        "kind": "encounter",
+        "position_xz": [
+          -6,
+          19
+        ],
+        "group_radius_m": 2,
+        "roster": [
+          {
+            "asset": "asset.frost_raven",
+            "count": 1
+          },
+          {
+            "asset": "asset.ice_guard",
+            "count": 2
+          },
+          {
+            "asset": "asset.frost_centurion",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "slot.chamber_4",
+        "kind": "encounter",
+        "position_xz": [
+          17,
+          27
+        ],
+        "group_radius_m": 2,
+        "roster": [
+          {
+            "asset": "asset.frost_raven",
+            "count": 1
+          },
+          {
+            "asset": "asset.ice_guard",
+            "count": 2
+          },
+          {
+            "asset": "asset.frost_centurion",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "slot.boss",
+        "kind": "boss",
+        "position_xz": [
+          24,
+          0
+        ],
+        "group_radius_m": 4,
+        "roster": [
+          {
+            "asset": "asset.frost_duchess",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  }
+}

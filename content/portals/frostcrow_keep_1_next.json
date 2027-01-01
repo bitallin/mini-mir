@@ -2,10 +2,10 @@
   "schema_version": 1,
   "id": "portal.frostcrow_keep_1_next",
   "map": "map.frostcrow_keep_1",
-  "display_name": "霜鸦冰堡 · 二层",
+  "display_name": "霜鸦冰堡 · 双庭回廊",
   "position_xz": [
-    32,
-    20
+    62,
+    0
   ],
   "radius_m": 1.8,
   "target_map": "map.frostcrow_keep_2",

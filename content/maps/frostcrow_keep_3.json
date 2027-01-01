@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "id": "map.frostcrow_keep_3",
-  "display_name": "霜鸦冰堡 · 公爵王座",
+  "display_name": "霜鸦冰堡 · 裂冰镜湖",
   "bounds_m": [
-    80,
-    64
+    144,
+    112
   ],
   "interest_radius_m": 20.0,
   "spawn_xz_m": [
@@ -26,53 +26,53 @@
     ],
     "character_radius_m": 0.4,
     "minimap": {
-      "width_px": 640,
-      "height_px": 512,
+      "width_px": 1152,
+      "height_px": 896,
       "meters_per_px": 0.125,
       "origin_px": [
-        320.0,
-        256.0
+        576.0,
+        448.0
       ],
       "north": "-z",
       "bearing_anchors": {
         "north": {
           "world_xz": [
             0.0,
-            -32.0
+            -56.0
           ],
           "px": [
-            320.0,
+            576.0,
             0.0
           ]
         },
         "south": {
           "world_xz": [
             0.0,
-            32.0
+            56.0
           ],
           "px": [
-            320.0,
-            512.0
+            576.0,
+            896.0
           ]
         },
         "west": {
           "world_xz": [
-            -40.0,
+            -72.0,
             0.0
           ],
           "px": [
             0.0,
-            256.0
+            448.0
           ]
         },
         "east": {
           "world_xz": [
-            40.0,
+            72.0,
             0.0
           ],
           "px": [
-            640.0,
-            256.0
+            1152.0,
+            448.0
           ]
         }
       }
@@ -103,220 +103,6 @@
         "local_cutaway"
       ]
     },
-    "walkable_areas": [
-      {
-        "id": "walk.entry_landing",
-        "kind": "camp",
-        "polygon_xz": [
-          [
-            -39,
-            -7
-          ],
-          [
-            -27,
-            -7
-          ],
-          [
-            -27,
-            7
-          ],
-          [
-            -39,
-            7
-          ]
-        ]
-      },
-      {
-        "id": "walk.chamber_1",
-        "kind": "clearing",
-        "polygon_xz": [
-          [
-            -19.0,
-            -7
-          ],
-          [
-            -9.0,
-            -7
-          ],
-          [
-            -6,
-            -4.0
-          ],
-          [
-            -6,
-            4.0
-          ],
-          [
-            -9.0,
-            7
-          ],
-          [
-            -19.0,
-            7
-          ],
-          [
-            -22,
-            4.0
-          ],
-          [
-            -22,
-            -4.0
-          ]
-        ]
-      },
-      {
-        "id": "walk.chamber_2",
-        "kind": "clearing",
-        "polygon_xz": [
-          [
-            -5.0,
-            -7
-          ],
-          [
-            5.0,
-            -7
-          ],
-          [
-            8,
-            -4.0
-          ],
-          [
-            8,
-            4.0
-          ],
-          [
-            5.0,
-            7
-          ],
-          [
-            -5.0,
-            7
-          ],
-          [
-            -8,
-            4.0
-          ],
-          [
-            -8,
-            -4.0
-          ]
-        ]
-      },
-      {
-        "id": "walk.boss_arena",
-        "kind": "arena",
-        "polygon_xz": [
-          [
-            13.5,
-            -13
-          ],
-          [
-            34.5,
-            -13
-          ],
-          [
-            37,
-            -10.5
-          ],
-          [
-            37,
-            10.5
-          ],
-          [
-            34.5,
-            13
-          ],
-          [
-            13.5,
-            13
-          ],
-          [
-            11,
-            10.5
-          ],
-          [
-            11,
-            -10.5
-          ]
-        ]
-      },
-      {
-        "id": "walk.link_landing",
-        "kind": "corridor",
-        "points_xz": [
-          [
-            -27,
-            0
-          ],
-          [
-            -20,
-            0
-          ]
-        ],
-        "width_m": 4.4
-      },
-      {
-        "id": "walk.link_12",
-        "kind": "corridor",
-        "points_xz": [
-          [
-            -8,
-            0
-          ],
-          [
-            -6,
-            0
-          ]
-        ],
-        "width_m": 4.2
-      },
-      {
-        "id": "walk.link_arena_main",
-        "kind": "corridor",
-        "points_xz": [
-          [
-            6,
-            -2
-          ],
-          [
-            12,
-            -4
-          ]
-        ],
-        "width_m": 4.4
-      },
-      {
-        "id": "walk.link_arena_side",
-        "kind": "corridor",
-        "points_xz": [
-          [
-            -14,
-            5
-          ],
-          [
-            -14,
-            20
-          ],
-          [
-            -2,
-            24
-          ],
-          [
-            10,
-            24
-          ],
-          [
-            12,
-            12
-          ],
-          [
-            12,
-            4
-          ]
-        ],
-        "width_m": 4.0
-      }
-    ],
     "safe_zone": {
       "id": "safe.entry_landing",
       "polygon_xz": [
@@ -391,24 +177,8 @@
         "id": "anchor.junction",
         "role": "junction",
         "position_xz": [
-          -14,
+          -12,
           0
-        ]
-      },
-      {
-        "id": "anchor.arena_entry_main",
-        "role": "arena_entry",
-        "position_xz": [
-          12,
-          -4
-        ]
-      },
-      {
-        "id": "anchor.arena_entry_side",
-        "role": "arena_entry",
-        "position_xz": [
-          12,
-          4
         ]
       }
     ],
@@ -435,240 +205,947 @@
       {
         "id": "road.main",
         "kind": "main",
-        "width_m": 4.0,
+        "width_m": 6,
         "points_xz": [
           [
             -27,
             0
           ],
           [
-            -24,
+            -12,
             0
           ],
           [
-            -18,
+            0,
+            -16
+          ],
+          [
+            16,
+            -23
+          ],
+          [
+            35,
+            -23
+          ],
+          [
+            50,
+            -10
+          ],
+          [
+            62,
             0
-          ],
-          [
-            -14,
-            0
-          ],
-          [
-            -6,
-            0
-          ],
-          [
-            -1,
-            0
-          ],
-          [
-            4,
-            -2
-          ],
-          [
-            9,
-            -3
-          ],
-          [
-            12,
-            -4
           ]
         ]
       },
       {
         "id": "road.side",
         "kind": "side",
-        "width_m": 3.8,
+        "width_m": 5,
         "points_xz": [
           [
-            -14,
+            -12,
             0
           ],
           [
-            -14,
-            5
+            0,
+            16
           ],
           [
-            -14,
-            20
+            16,
+            23
           ],
           [
-            -2,
-            24
+            35,
+            23
           ],
           [
-            10,
-            24
+            50,
+            10
           ],
           [
-            12,
-            12
-          ],
-          [
-            12,
-            4
+            62,
+            0
           ]
         ]
       }
     ],
+    "walkable_areas": [
+      {
+        "id": "walk.landing",
+        "kind": "camp",
+        "polygon_xz": [
+          [
+            -24.5,
+            0.0
+          ],
+          [
+            -24.644,
+            1.65
+          ],
+          [
+            -25.073,
+            3.249
+          ],
+          [
+            -25.773,
+            4.75
+          ],
+          [
+            -26.723,
+            6.106
+          ],
+          [
+            -27.894,
+            7.277
+          ],
+          [
+            -29.25,
+            8.227
+          ],
+          [
+            -30.751,
+            8.927
+          ],
+          [
+            -32.35,
+            9.356
+          ],
+          [
+            -34.0,
+            9.5
+          ],
+          [
+            -35.65,
+            9.356
+          ],
+          [
+            -37.249,
+            8.927
+          ],
+          [
+            -38.75,
+            8.227
+          ],
+          [
+            -40.106,
+            7.277
+          ],
+          [
+            -41.277,
+            6.106
+          ],
+          [
+            -42.227,
+            4.75
+          ],
+          [
+            -42.927,
+            3.249
+          ],
+          [
+            -43.356,
+            1.65
+          ],
+          [
+            -43.5,
+            0.0
+          ],
+          [
+            -43.356,
+            -1.65
+          ],
+          [
+            -42.927,
+            -3.249
+          ],
+          [
+            -42.227,
+            -4.75
+          ],
+          [
+            -41.277,
+            -6.106
+          ],
+          [
+            -40.106,
+            -7.277
+          ],
+          [
+            -38.75,
+            -8.227
+          ],
+          [
+            -37.249,
+            -8.927
+          ],
+          [
+            -35.65,
+            -9.356
+          ],
+          [
+            -34.0,
+            -9.5
+          ],
+          [
+            -32.35,
+            -9.356
+          ],
+          [
+            -30.751,
+            -8.927
+          ],
+          [
+            -29.25,
+            -8.227
+          ],
+          [
+            -27.894,
+            -7.277
+          ],
+          [
+            -26.723,
+            -6.106
+          ],
+          [
+            -25.773,
+            -4.75
+          ],
+          [
+            -25.073,
+            -3.249
+          ],
+          [
+            -24.644,
+            -1.65
+          ]
+        ]
+      },
+      {
+        "id": "walk.causeway",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            -26,
+            0
+          ],
+          [
+            -12,
+            0
+          ]
+        ],
+        "width_m": 9
+      },
+      {
+        "id": "walk.moon_gate",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            70.0,
+            0.0
+          ],
+          [
+            69.848,
+            1.736
+          ],
+          [
+            69.397,
+            3.42
+          ],
+          [
+            68.66,
+            5.0
+          ],
+          [
+            67.66,
+            6.428
+          ],
+          [
+            66.428,
+            7.66
+          ],
+          [
+            65.0,
+            8.66
+          ],
+          [
+            63.42,
+            9.397
+          ],
+          [
+            61.736,
+            9.848
+          ],
+          [
+            60.0,
+            10.0
+          ],
+          [
+            58.264,
+            9.848
+          ],
+          [
+            56.58,
+            9.397
+          ],
+          [
+            55.0,
+            8.66
+          ],
+          [
+            53.572,
+            7.66
+          ],
+          [
+            52.34,
+            6.428
+          ],
+          [
+            51.34,
+            5.0
+          ],
+          [
+            50.603,
+            3.42
+          ],
+          [
+            50.152,
+            1.736
+          ],
+          [
+            50.0,
+            0.0
+          ],
+          [
+            50.152,
+            -1.736
+          ],
+          [
+            50.603,
+            -3.42
+          ],
+          [
+            51.34,
+            -5.0
+          ],
+          [
+            52.34,
+            -6.428
+          ],
+          [
+            53.572,
+            -7.66
+          ],
+          [
+            55.0,
+            -8.66
+          ],
+          [
+            56.58,
+            -9.397
+          ],
+          [
+            58.264,
+            -9.848
+          ],
+          [
+            60.0,
+            -10.0
+          ],
+          [
+            61.736,
+            -9.848
+          ],
+          [
+            63.42,
+            -9.397
+          ],
+          [
+            65.0,
+            -8.66
+          ],
+          [
+            66.428,
+            -7.66
+          ],
+          [
+            67.66,
+            -6.428
+          ],
+          [
+            68.66,
+            -5.0
+          ],
+          [
+            69.397,
+            -3.42
+          ],
+          [
+            69.848,
+            -1.736
+          ]
+        ]
+      },
+      {
+        "id": "walk.ice_bridge",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            16,
+            -23
+          ],
+          [
+            16,
+            23
+          ]
+        ],
+        "width_m": 9
+      },
+      {
+        "id": "walk.spire",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            27.0,
+            0.0
+          ],
+          [
+            26.833,
+            1.91
+          ],
+          [
+            26.337,
+            3.762
+          ],
+          [
+            25.526,
+            5.5
+          ],
+          [
+            24.426,
+            7.071
+          ],
+          [
+            23.071,
+            8.426
+          ],
+          [
+            21.5,
+            9.526
+          ],
+          [
+            19.762,
+            10.337
+          ],
+          [
+            17.91,
+            10.833
+          ],
+          [
+            16.0,
+            11.0
+          ],
+          [
+            14.09,
+            10.833
+          ],
+          [
+            12.238,
+            10.337
+          ],
+          [
+            10.5,
+            9.526
+          ],
+          [
+            8.929,
+            8.426
+          ],
+          [
+            7.574,
+            7.071
+          ],
+          [
+            6.474,
+            5.5
+          ],
+          [
+            5.663,
+            3.762
+          ],
+          [
+            5.167,
+            1.91
+          ],
+          [
+            5.0,
+            0.0
+          ],
+          [
+            5.167,
+            -1.91
+          ],
+          [
+            5.663,
+            -3.762
+          ],
+          [
+            6.474,
+            -5.5
+          ],
+          [
+            7.574,
+            -7.071
+          ],
+          [
+            8.929,
+            -8.426
+          ],
+          [
+            10.5,
+            -9.526
+          ],
+          [
+            12.238,
+            -10.337
+          ],
+          [
+            14.09,
+            -10.833
+          ],
+          [
+            16.0,
+            -11.0
+          ],
+          [
+            17.91,
+            -10.833
+          ],
+          [
+            19.762,
+            -10.337
+          ],
+          [
+            21.5,
+            -9.526
+          ],
+          [
+            23.071,
+            -8.426
+          ],
+          [
+            24.426,
+            -7.071
+          ],
+          [
+            25.526,
+            -5.5
+          ],
+          [
+            26.337,
+            -3.762
+          ],
+          [
+            26.833,
+            -1.91
+          ]
+        ]
+      },
+      {
+        "id": "walk.shard_0",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            44.0,
+            -23.0
+          ],
+          [
+            43.863,
+            -21.437
+          ],
+          [
+            43.457,
+            -19.922
+          ],
+          [
+            42.794,
+            -18.5
+          ],
+          [
+            41.894,
+            -17.215
+          ],
+          [
+            40.785,
+            -16.106
+          ],
+          [
+            39.5,
+            -15.206
+          ],
+          [
+            38.078,
+            -14.543
+          ],
+          [
+            36.563,
+            -14.137
+          ],
+          [
+            35.0,
+            -14.0
+          ],
+          [
+            33.437,
+            -14.137
+          ],
+          [
+            31.922,
+            -14.543
+          ],
+          [
+            30.5,
+            -15.206
+          ],
+          [
+            29.215,
+            -16.106
+          ],
+          [
+            28.106,
+            -17.215
+          ],
+          [
+            27.206,
+            -18.5
+          ],
+          [
+            26.543,
+            -19.922
+          ],
+          [
+            26.137,
+            -21.437
+          ],
+          [
+            26.0,
+            -23.0
+          ],
+          [
+            26.137,
+            -24.563
+          ],
+          [
+            26.543,
+            -26.078
+          ],
+          [
+            27.206,
+            -27.5
+          ],
+          [
+            28.106,
+            -28.785
+          ],
+          [
+            29.215,
+            -29.894
+          ],
+          [
+            30.5,
+            -30.794
+          ],
+          [
+            31.922,
+            -31.457
+          ],
+          [
+            33.437,
+            -31.863
+          ],
+          [
+            35.0,
+            -32.0
+          ],
+          [
+            36.563,
+            -31.863
+          ],
+          [
+            38.078,
+            -31.457
+          ],
+          [
+            39.5,
+            -30.794
+          ],
+          [
+            40.785,
+            -29.894
+          ],
+          [
+            41.894,
+            -28.785
+          ],
+          [
+            42.794,
+            -27.5
+          ],
+          [
+            43.457,
+            -26.078
+          ],
+          [
+            43.863,
+            -24.563
+          ]
+        ]
+      },
+      {
+        "id": "walk.shard_1",
+        "kind": "clearing",
+        "polygon_xz": [
+          [
+            44.0,
+            23.0
+          ],
+          [
+            43.863,
+            24.563
+          ],
+          [
+            43.457,
+            26.078
+          ],
+          [
+            42.794,
+            27.5
+          ],
+          [
+            41.894,
+            28.785
+          ],
+          [
+            40.785,
+            29.894
+          ],
+          [
+            39.5,
+            30.794
+          ],
+          [
+            38.078,
+            31.457
+          ],
+          [
+            36.563,
+            31.863
+          ],
+          [
+            35.0,
+            32.0
+          ],
+          [
+            33.437,
+            31.863
+          ],
+          [
+            31.922,
+            31.457
+          ],
+          [
+            30.5,
+            30.794
+          ],
+          [
+            29.215,
+            29.894
+          ],
+          [
+            28.106,
+            28.785
+          ],
+          [
+            27.206,
+            27.5
+          ],
+          [
+            26.543,
+            26.078
+          ],
+          [
+            26.137,
+            24.563
+          ],
+          [
+            26.0,
+            23.0
+          ],
+          [
+            26.137,
+            21.437
+          ],
+          [
+            26.543,
+            19.922
+          ],
+          [
+            27.206,
+            18.5
+          ],
+          [
+            28.106,
+            17.215
+          ],
+          [
+            29.215,
+            16.106
+          ],
+          [
+            30.5,
+            15.206
+          ],
+          [
+            31.922,
+            14.543
+          ],
+          [
+            33.437,
+            14.137
+          ],
+          [
+            35.0,
+            14.0
+          ],
+          [
+            36.563,
+            14.137
+          ],
+          [
+            38.078,
+            14.543
+          ],
+          [
+            39.5,
+            15.206
+          ],
+          [
+            40.785,
+            16.106
+          ],
+          [
+            41.894,
+            17.215
+          ],
+          [
+            42.794,
+            18.5
+          ],
+          [
+            43.457,
+            19.922
+          ],
+          [
+            43.863,
+            21.437
+          ]
+        ]
+      },
+      {
+        "id": "walk.main",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            0,
+            -16
+          ],
+          [
+            16,
+            -23
+          ],
+          [
+            35,
+            -23
+          ],
+          [
+            50,
+            -10
+          ],
+          [
+            62,
+            0
+          ]
+        ],
+        "width_m": 10
+      },
+      {
+        "id": "walk.side",
+        "kind": "corridor",
+        "points_xz": [
+          [
+            -12,
+            0
+          ],
+          [
+            0,
+            16
+          ],
+          [
+            16,
+            23
+          ],
+          [
+            35,
+            23
+          ],
+          [
+            50,
+            10
+          ],
+          [
+            62,
+            0
+          ]
+        ],
+        "width_m": 9
+      }
+    ],
     "blockers": [
       {
-        "id": "block.chamber_pillar_a",
+        "id": "block.heart",
         "kind": "circle",
         "center_xz": [
-          -10,
-          -4
+          21,
+          0
         ],
-        "radius_m": 0.8,
-        "height_m": 2.2,
-        "occlusion_tag": "low_cover"
+        "radius_m": 3.6,
+        "height_m": 8,
+        "occlusion_tag": "structure"
       },
       {
-        "id": "block.chamber_pillar_b",
+        "id": "block.shard_0",
         "kind": "circle",
         "center_xz": [
-          4,
-          4
+          35,
+          -28.98
         ],
-        "radius_m": 0.8,
-        "height_m": 2.2,
-        "occlusion_tag": "low_cover"
-      }
-    ],
-    "slots": [
-      {
-        "id": "slot.chamber_1",
-        "kind": "encounter",
-        "position_xz": [
-          -18,
-          -2
-        ],
-        "group_radius_m": 2.0,
-        "roster": [
-          {
-            "asset": "asset.frost_raven",
-            "count": 2
-          },
-          {
-            "asset": "asset.ice_guard",
-            "count": 2
-          }
-        ],
-        "first_encounter": true
+        "radius_m": 2.5,
+        "height_m": 6,
+        "occlusion_tag": "structure"
       },
       {
-        "id": "slot.chamber_2",
-        "kind": "encounter",
-        "position_xz": [
-          -2,
-          -4
+        "id": "block.shard_1",
+        "kind": "circle",
+        "center_xz": [
+          35,
+          28.98
         ],
-        "group_radius_m": 2.0,
-        "roster": [
-          {
-            "asset": "asset.frost_raven",
-            "count": 1
-          },
-          {
-            "asset": "asset.ice_guard",
-            "count": 1
-          },
-          {
-            "asset": "asset.frost_centurion",
-            "count": 1
-          }
-        ]
-      },
-      {
-        "id": "slot.boss",
-        "kind": "boss",
-        "position_xz": [
-          24,
-          0
-        ],
-        "group_radius_m": 4.0,
-        "roster": [
-          {
-            "asset": "asset.frost_duchess",
-            "count": 1
-          }
-        ]
-      }
-    ],
-    "boss_arena": {
-      "id": "arena.boss_sanctum",
-      "center_xz": [
-        24,
-        0
-      ],
-      "size_m": [
-        24,
-        24
-      ],
-      "entry_anchor_ids": [
-        "anchor.arena_entry_main",
-        "anchor.arena_entry_side"
-      ]
-    },
-    "landmarks": [
-      {
-        "id": "landmark.gate",
-        "display_name": "入口月门",
-        "kind": "gate",
-        "position_xz": [
-          -27,
-          0
-        ],
-        "approach_xz": [
-          -24,
-          0
-        ],
-        "radius_m": 2.0,
-        "height_m": 3.4,
-        "occlusion_tags": [
-          "gate_frame"
-        ],
-        "minimap_symbol": "gate",
-        "asset": "asset.waygate_arch"
-      },
-      {
-        "id": "landmark.theme_ornament",
-        "display_name": "霜鸦墓窖",
-        "kind": "mausoleum",
-        "position_xz": [
-          -25,
-          -8
-        ],
-        "approach_xz": [
-          -19,
-          -2
-        ],
-        "radius_m": 2.0,
-        "height_m": 3.2,
-        "occlusion_tags": [
-          "structure",
-          "tall_cover"
-        ],
-        "minimap_symbol": "altar"
-      },
-      {
-        "id": "landmark.theme_focus",
-        "display_name": "冰封王座",
-        "kind": "ice_spire",
-        "position_xz": [
-          24,
-          16
-        ],
-        "approach_xz": [
-          24,
-          8
-        ],
-        "radius_m": 2.2,
-        "height_m": 6.2,
-        "occlusion_tags": [
-          "tall_cover"
-        ],
-        "minimap_symbol": "altar"
+        "radius_m": 2.5,
+        "height_m": 6,
+        "occlusion_tag": "structure"
       }
     ],
     "occluders": [
@@ -687,14 +1164,14 @@
         "policy": "fade_candidate"
       },
       {
-        "id": "occ.theme_ornament",
+        "id": "occ.heart",
         "kind": "wall",
         "position_xz": [
-          -25,
-          -8
+          21,
+          0
         ],
-        "radius_m": 2.4,
-        "height_m": 3.2,
+        "radius_m": 3.6,
+        "height_m": 8,
         "tags": [
           "structure",
           "tall_cover"
@@ -702,81 +1179,116 @@
         "policy": "reposition_first"
       },
       {
-        "id": "occ.theme_focus",
+        "id": "occ.shard_0",
         "kind": "wall",
         "position_xz": [
-          24,
-          16
+          35,
+          -28.98
         ],
-        "radius_m": 2.2,
-        "height_m": 6.2,
+        "radius_m": 2.5,
+        "height_m": 6,
         "tags": [
-          "tall_cover",
-          "low_cover"
+          "structure",
+          "tall_cover"
         ],
         "policy": "reposition_first"
       },
       {
-        "id": "occ.cluster_ne",
-        "kind": "ice_cluster",
-        "position_xz": [
-          -35,
-          -26
-        ],
-        "radius_m": 3.5,
-        "height_m": 2.8,
-        "tags": [
-          "low_cover"
-        ],
-        "policy": "reposition_first",
-        "count": 4
-      },
-      {
-        "id": "occ.cluster_se",
-        "kind": "ruin_cluster",
+        "id": "occ.shard_1",
+        "kind": "wall",
         "position_xz": [
           35,
-          -26
+          28.98
         ],
-        "radius_m": 3.5,
-        "height_m": 2.7,
+        "radius_m": 2.5,
+        "height_m": 6,
         "tags": [
-          "tall_cover",
-          "structure"
+          "structure",
+          "tall_cover"
         ],
-        "policy": "reposition_first",
-        "count": 4
-      },
+        "policy": "reposition_first"
+      }
+    ],
+    "landmarks": [
       {
-        "id": "occ.cluster_nw",
-        "kind": "tree_cluster",
+        "id": "landmark.gate",
+        "display_name": "霜鸦关门",
+        "kind": "gate",
         "position_xz": [
-          -35,
-          26
+          -27,
+          0
         ],
-        "radius_m": 3.5,
-        "height_m": 3.6,
-        "tags": [
-          "canopy",
-          "low_cover"
+        "approach_xz": [
+          -24,
+          0
         ],
-        "policy": "reposition_first",
-        "count": 4
+        "radius_m": 2,
+        "height_m": 3.4,
+        "occlusion_tags": [
+          "gate_frame"
+        ],
+        "minimap_symbol": "gate",
+        "asset": "asset.waygate_arch"
       },
       {
-        "id": "occ.cluster_sw",
-        "kind": "ruin_cluster",
+        "id": "landmark.heart",
+        "display_name": "镜湖冰心",
+        "kind": "ice_spire",
+        "position_xz": [
+          21,
+          0
+        ],
+        "approach_xz": [
+          15,
+          0
+        ],
+        "radius_m": 3.6,
+        "height_m": 8,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "spire"
+      },
+      {
+        "id": "landmark.shard_0",
+        "display_name": "碎星冰棱",
+        "kind": "ice_spire",
         "position_xz": [
           35,
-          26
+          -28.98
         ],
-        "radius_m": 3.5,
-        "height_m": 2.7,
-        "tags": [
-          "structure"
+        "approach_xz": [
+          35,
+          -23
         ],
-        "policy": "reposition_first",
-        "count": 4
+        "radius_m": 2.5,
+        "height_m": 6,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "spire"
+      },
+      {
+        "id": "landmark.shard_1",
+        "display_name": "断月冰棱",
+        "kind": "ice_spire",
+        "position_xz": [
+          35,
+          28.98
+        ],
+        "approach_xz": [
+          35,
+          23
+        ],
+        "radius_m": 2.5,
+        "height_m": 6,
+        "occlusion_tags": [
+          "structure",
+          "tall_cover"
+        ],
+        "minimap_symbol": "spire"
       }
     ],
     "routes": [
@@ -789,24 +1301,12 @@
             0
           ],
           [
-            -29,
-            0
-          ],
-          [
             -27,
             0
           ],
           [
-            -24,
+            -12,
             0
-          ],
-          [
-            -18,
-            0
-          ],
-          [
-            -18,
-            -2
           ]
         ]
       },
@@ -815,23 +1315,11 @@
         "kind": "return",
         "points_xz": [
           [
-            -18,
-            -2
-          ],
-          [
-            -18,
-            0
-          ],
-          [
-            -24,
+            -12,
             0
           ],
           [
             -27,
-            0
-          ],
-          [
-            -29,
             0
           ],
           [
@@ -845,28 +1333,28 @@
         "kind": "loop_main",
         "points_xz": [
           [
-            -14,
+            -12,
             0
           ],
           [
-            -6,
+            0,
+            -16
+          ],
+          [
+            16,
+            -23
+          ],
+          [
+            35,
+            -23
+          ],
+          [
+            50,
+            -10
+          ],
+          [
+            62,
             0
-          ],
-          [
-            -1,
-            0
-          ],
-          [
-            4,
-            -2
-          ],
-          [
-            9,
-            -3
-          ],
-          [
-            12,
-            -4
           ]
         ]
       },
@@ -875,33 +1363,154 @@
         "kind": "loop_side",
         "points_xz": [
           [
-            -14,
+            -12,
             0
           ],
           [
-            -14,
-            5
+            0,
+            16
           ],
           [
-            -14,
-            20
+            16,
+            23
           ],
           [
-            -2,
-            24
+            35,
+            23
           ],
           [
-            10,
-            24
+            50,
+            10
           ],
           [
-            12,
-            12
-          ],
-          [
-            12,
-            4
+            62,
+            0
           ]
+        ]
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot.chamber_1",
+        "kind": "encounter",
+        "position_xz": [
+          -12,
+          0
+        ],
+        "group_radius_m": 2,
+        "roster": [
+          {
+            "asset": "asset.frost_raven",
+            "count": 2
+          },
+          {
+            "asset": "asset.ice_guard",
+            "count": 2
+          }
+        ],
+        "first_encounter": true
+      },
+      {
+        "id": "slot.chamber_2",
+        "kind": "encounter",
+        "position_xz": [
+          16,
+          -23
+        ],
+        "group_radius_m": 2,
+        "roster": [
+          {
+            "asset": "asset.frost_raven",
+            "count": 2
+          },
+          {
+            "asset": "asset.ice_guard",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "slot.chamber_3",
+        "kind": "encounter",
+        "position_xz": [
+          16,
+          23
+        ],
+        "group_radius_m": 2,
+        "roster": [
+          {
+            "asset": "asset.frost_raven",
+            "count": 1
+          },
+          {
+            "asset": "asset.ice_guard",
+            "count": 2
+          },
+          {
+            "asset": "asset.frost_centurion",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "slot.chamber_4",
+        "kind": "encounter",
+        "position_xz": [
+          13,
+          0
+        ],
+        "group_radius_m": 2,
+        "roster": [
+          {
+            "asset": "asset.frost_raven",
+            "count": 2
+          },
+          {
+            "asset": "asset.ice_guard",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "slot.chamber_5",
+        "kind": "encounter",
+        "position_xz": [
+          35,
+          23
+        ],
+        "group_radius_m": 2,
+        "roster": [
+          {
+            "asset": "asset.frost_raven",
+            "count": 2
+          },
+          {
+            "asset": "asset.ice_guard",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "slot.chamber_6",
+        "kind": "encounter",
+        "position_xz": [
+          35,
+          -23
+        ],
+        "group_radius_m": 2,
+        "roster": [
+          {
+            "asset": "asset.frost_raven",
+            "count": 1
+          },
+          {
+            "asset": "asset.ice_guard",
+            "count": 2
+          },
+          {
+            "asset": "asset.frost_centurion",
+            "count": 1
+          }
         ]
       }
     ]
