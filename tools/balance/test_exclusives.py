@@ -53,28 +53,28 @@ class ExclusivesTests(unittest.TestCase):
         items = exclusives.relic_items(self.spec)
         self.assertEqual(len(items), 5)
         umbra = items["item.exclusive_umbra"]
-        self.assertEqual((umbra["tier"], umbra["level_req"], umbra["slot"], umbra["attack_bonus"]), (10, 26, "weapon", 200))
-        self.assertEqual(umbra["fixed_affixes"], ["affix.deadly", "affix.authority", "affix.swift"])
+        self.assertEqual((umbra["tier"], umbra["level_req"], umbra["slot"], umbra["attack_bonus"]), (10, 26, "weapon", 140))
+        self.assertEqual(umbra["fixed_affixes"], ["affix.butcher", "affix.deadly"])
         self.assertEqual(umbra["unique_effect"]["id"], "effect.moon_haste")
         self.assertNotIn("set_id", umbra)
         owned = exclusives.owned_relics(self.spec, self.ctx["world"])
         values = {r["Key"]: [(a["id"], a["value"]) for a in owned[r["Key"]]["affixes"]] for r in self.spec["Relics"]}
-        self.assertEqual(values["umbra"], [("affix.deadly", 21), ("affix.authority", 7), ("affix.swift", 4)])
+        self.assertEqual(values["umbra"], [("affix.butcher", 48), ("affix.deadly", 21)])
         self.assertEqual(values["marrow"], [("affix.butcher", 48), ("affix.breaker", 11), ("affix.deadly", 21)])
-        self.assertEqual(values["fen"], [("affix.moondraw", 21), ("affix.keen", 30), ("affix.deadly", 21)])
+        self.assertEqual(values["fen"], [("affix.keen", 30), ("affix.deadly", 21), ("affix.precise", 4)])
         self.assertEqual(values["crucible"], [("affix.butcher", 48), ("affix.deadly", 21), ("affix.breaker", 11)])
-        self.assertEqual(values["rime"], [("affix.keen", 30), ("affix.leech", 7), ("affix.swift", 4)])
+        self.assertEqual(values["rime"], [("affix.keen", 30), ("affix.leech", 7)])
 
     def test_variants_and_state_swap(self):
         variants = exclusives.variants(self.spec)
-        self.assertEqual([v["label"] for v in variants],
-                         ["umbra:replace", "marrow:replace", "fen:replace", "crucible:replace", "crucible:second",
-                          "rime:replace", "rime:second"])
+        self.assertEqual([v["label"] for v in variants], ["umbra", "marrow", "fen", "crucible", "rime"])
         by_label = {v["label"]: v for v in variants}
-        self.assertEqual((by_label["umbra:replace"]["slot"], by_label["umbra:replace"]["pieces"]), ("weapon", 8))
-        self.assertEqual((by_label["crucible:replace"]["slot"], by_label["crucible:replace"]["pieces"]), ("ring_1", 8))
-        self.assertEqual((by_label["crucible:second"]["slot"], by_label["crucible:second"]["pieces"]), ("ring_2", 9))
-        self.assertEqual((by_label["rime:second"]["slot"], by_label["rime:second"]["pieces"]), ("bracelet_2", 9))
+        self.assertEqual((by_label["umbra"]["slot"], by_label["umbra"]["pieces"]), ("weapon", 8))
+        self.assertEqual((by_label["crucible"]["slot"], by_label["crucible"]["pieces"]), ("ring_1", 8))
+        self.assertEqual((by_label["rime"]["slot"], by_label["rime"]["pieces"]), ("bracelet_1", 8))
+        self.assertEqual({v["slot"] for v in variants},
+                         {"weapon", "medal", "necklace", "ring_1", "bracelet_1"})
+        self.assertFalse(any(v["slot"] in ("ring_2", "bracelet_2") for v in variants))
 
         state = dict(equipment=dict(weapon="set.w", ring_1="set.r1", ring_2="old.r2"), equipped="set.w", bag_capacity=5,
                      bag=[dict(id="set.w", item="i1"), dict(id="set.r1", item="i2"), dict(id="old.r2", item="i3")])
@@ -84,10 +84,11 @@ class ExclusivesTests(unittest.TestCase):
         self.assertNotIn("set.w", {item["id"] for item in out["bag"]})
         self.assertEqual(len(out["bag"]), 3)
         self.assertEqual(state["equipment"]["weapon"], "set.w")
-        kept = exclusives.apply_variant(state, "ring_2", dict(owned, id="mix.crucible"))
-        self.assertEqual(kept["equipment"]["ring_1"], "set.r1")
+        kept = exclusives.apply_variant(state, "ring_1", dict(owned, id="mix.crucible"))
+        self.assertEqual(kept["equipment"]["ring_1"], "mix.crucible")
+        self.assertEqual(kept["equipment"]["ring_2"], "old.r2")
         self.assertEqual(kept["equipped"], "set.w")
-        self.assertNotIn("old.r2", {item["id"] for item in kept["bag"]})
+        self.assertNotIn("set.r1", {item["id"] for item in kept["bag"]})
         with self.assertRaises(ValueError):
             exclusives.apply_variant(state, "helmet", owned)
         with self.assertRaises(ValueError):
@@ -106,11 +107,11 @@ class ExclusivesTests(unittest.TestCase):
 
         raw = [
             row("auto", "base", "clear", 10.0, 100.0, 100.0),
-            row("auto", "umbra:replace", "clear", 9.0, 111.0, 100.0),
+            row("auto", "umbra", "clear", 9.0, 111.0, 100.0),
             row("assisted", "base", "death", 5.0, 80.0, 0.0),
-            row("assisted", "umbra:replace", "clear", 8.0, 90.0, 40.0),
+            row("assisted", "umbra", "clear", 8.0, 90.0, 40.0),
             row("manual", "base", "clear", 10.0, 100.0, 100.0),
-            row("manual", "umbra:replace", "clear", 10.0, 100.0, 100.0),
+            row("manual", "umbra", "clear", 10.0, 100.0, 100.0),
         ]
         result = exclusives.analyze(spec, raw)
         self.assertEqual(len(result), 1)

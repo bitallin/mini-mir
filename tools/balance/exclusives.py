@@ -12,10 +12,8 @@ import run
 HERE = players.HERE
 SLOT_KEYS = {"weapon": "weapon", "medal": "medal", "necklace": "necklace", "ring": "ring_1",
              "bracelet": "bracelet_1", "armor": "armor", "helmet": "helmet", "belt": "belt", "boots": "boots"}
-SECOND_SLOT = {"ring": "ring_2", "bracelet": "bracelet_2"}
 SLOT_NAMES = {"weapon": "武器", "medal": "徽章", "necklace": "项链", "ring": "戒指", "bracelet": "护腕",
               "armor": "重铠", "helmet": "面甲", "belt": "束带", "boots": "战靴"}
-PLACEMENT_NAMES = {"replace": "替换套装位（8 件套）", "second": "第二槽（保留 9 件套）"}
 
 
 def effect_library():
@@ -112,14 +110,10 @@ def owned_relics(spec, world):
 
 
 def variants(spec):
-    result = []
-    for relic in spec["Relics"]:
-        result.append(dict(key=relic["Key"] + ":replace", label=relic["Key"] + ":replace", relic=relic,
-                           placement="replace", category=relic["Slot"], slot=SLOT_KEYS[relic["Slot"]], pieces=8))
-        if relic["Slot"] in SECOND_SLOT:
-            result.append(dict(key=relic["Key"] + ":second", label=relic["Key"] + ":second", relic=relic,
-                               placement="second", category=relic["Slot"], slot=SECOND_SLOT[relic["Slot"]], pieces=9))
-    return result
+    # Rule: boss exclusives replace one of the nine set slots, keeping the
+    # 8-piece threshold active; they may not enter the second ring/bracelet slot.
+    return [dict(key=relic["Key"], label=relic["Key"], relic=relic, slot=SLOT_KEYS[relic["Slot"]], pieces=8)
+            for relic in spec["Relics"]]
 
 
 def apply_variant(state, slot_key, owned):
@@ -155,7 +149,7 @@ def build_samples(spec, world, sources):
             samples.append(dict(Profile=row["Profile"], Family=family, Label="base", Seed=row["Seed"], State=base_state))
             for variant in specs:
                 key = variant["relic"]["Key"]
-                inst = dict(id=f"mix.{key}.{variant['placement']}", item=relics[key]["item"],
+                inst = dict(id=f"mix.{key}", item=relics[key]["item"],
                             affixes=[dict(a) for a in relics[key]["affixes"]])
                 state = apply_variant(base_state, variant["slot"], inst)
                 bag = {item["id"]: item for item in state["bag"]}
@@ -214,8 +208,8 @@ def publish(out, spec, results, raw_count, world):
     monsters = {mid: m.get("display_name", mid) for mid, m in run.records("monsters").items()}
     effects = effect_library()
     report = dict(config=spec, results=[
-        dict(family=r["family"], variant=r["variant"]["label"], placement=r["variant"]["placement"],
-             slot=r["variant"]["slot"], overall=r["overall"], encounters=r["encounters"], profiles=r["profiles"])
+        dict(family=r["family"], variant=r["variant"]["label"], slot=r["variant"]["slot"],
+             overall=r["overall"], encounters=r["encounters"], profiles=r["profiles"])
         for r in results], raw_fights=raw_count)
     owned = owned_relics(spec, world)
     report["relics"] = []
@@ -241,18 +235,17 @@ def publish(out, spec, results, raw_count, world):
         v, s = r["variant"], r["overall"]
         on, off = s["on"], s["off"]
         name = v["relic"]["Name"]
-        body.append([families.get(r["family"], r["family"]), name,
-                     PLACEMENT_NAMES[v["placement"]] + f' · {SLOT_NAMES[v["category"]]}', v["pieces"], s["fights"],
+        body.append([families.get(r["family"], r["family"]), name, SLOT_NAMES[v["relic"]["Slot"]], v["pieces"], s["fights"],
                      f'{off["wins"]} → {on["wins"]} / {s["fights"]}', f'{s["rescued"]} / {s["lost"]}',
                      fmt(s["hp_delta"]["mean"], 1),
                      f'{fmt(s["dps_gain"]["p50"], 2)} / {fmt(s["dps_gain"]["mean"], 2)}',
                      f'{fmt(s["time_saved"]["p50"], 2)} / {fmt(s["time_saved"]["mean"], 2)}',
                      fmt(s["seconds_saved"]["mean"], 2)])
-    html += mechanics.table(["流派", "专属", "放置 · 槽位", "套装件数", "场数", "胜场 关→开", "救援/丢失", "余血差均值",
+    html += mechanics.table(["流派", "专属", "槽位", "套装件数", "场数", "胜场 关→开", "救援/丢失", "余血差均值",
                              "双胜DPS提升% 中位/均值", "双胜节时% 中位/均值", "平均节时s"], body)
-    html += ('<p class="note">关 = 角色自己的九件套终局配装；开 = 只把目标槽位换成该专属（其余装备、词缀、预算不变）。'
-             "替换套装位：8 件家族装 + 1 件专属，仍保留 8 件套机制；第二槽：戒指/护腕专属放进副戒/副腕槽，"
-             "保留全部 9 件家族装。救援 = 关败开胜，丢失 = 关胜开败；双胜 DPS 提升与节时只统计双方均胜的配对。</p>")
+    html += ('<p class="note">关 = 角色自己的九件套终局配装；开 = 只把目标槽位换成该专属（其余装备、词缀、预算不变），'
+             "为 8 件家族装 + 1 件专属，仍保留 8 件套阈值与机制。规则禁止首领专属放入副戒/副腕第二槽，"
+             "因此不再列出第二槽对照。救援 = 关败开胜，丢失 = 关胜开败；双胜 DPS 提升与节时只统计双方均胜的配对。</p>")
 
     html += "<h2>分遭遇（九件套 → 方案）</h2>"
     body = []
@@ -260,12 +253,12 @@ def publish(out, spec, results, raw_count, world):
         v = r["variant"]
         for enc, s in r["encounters"].items():
             on, off = s["on"], s["off"]
-            body.append([families.get(r["family"], r["family"]), v["relic"]["Name"], PLACEMENT_NAMES[v["placement"]],
+            body.append([families.get(r["family"], r["family"]), v["relic"]["Name"],
                          enc, f'{off["wins"]} → {on["wins"]} / {s["fights"]}', f'{s["rescued"]} / {s["lost"]}',
                          fmt(s["hp_delta"]["mean"], 1), fmt(s["dps_gain"]["p50"], 2), fmt(s["dps_gain"]["mean"], 2),
                          fmt(s["time_saved"]["p50"], 2), fmt(s["time_saved"]["mean"], 2),
                          f'{fmt(off["hp"]["p50"], 1)} → {fmt(on["hp"]["p50"], 1)}'])
-    html += mechanics.table(["流派", "专属", "放置", "遭遇", "胜场 关→开", "救援/丢失", "余血差均值", "DPS提升%中位",
+    html += mechanics.table(["流派", "专属", "遭遇", "胜场 关→开", "救援/丢失", "余血差均值", "DPS提升%中位",
                              "DPS提升%均值", "节时%中位", "节时%均值", "胜场余血中位% 关→开"], body)
 
     html += "<h2>分策略（三遭遇合计，九件套 → 方案）</h2>"
@@ -276,26 +269,26 @@ def publish(out, spec, results, raw_count, world):
             if not s:
                 continue
             on, off = s["on"], s["off"]
-            body.append([families.get(r["family"], r["family"]), v["relic"]["Name"], PLACEMENT_NAMES[v["placement"]],
+            body.append([families.get(r["family"], r["family"]), v["relic"]["Name"],
                          players.NAMES.get(profile, profile), s["fights"], f'{off["wins"]} → {on["wins"]}',
                          fmt(s["hp_delta"]["mean"], 1), fmt(s["dps_gain"]["mean"], 2), fmt(s["time_saved"]["mean"], 2)])
-    html += mechanics.table(["流派", "专属", "放置", "策略", "场数", "胜场 关→开", "余血差均值", "DPS提升%均值", "节时%均值"], body)
+    html += mechanics.table(["流派", "专属", "策略", "场数", "胜场 关→开", "余血差均值", "DPS提升%均值", "节时%均值"], body)
 
     timeline = "、".join(
         f"{e['Name']}（" + "、".join(f"{m['Monster'].split('.')[-1]} {m['HP']} 血 / {m['Damage']} 攻" for m in e["Monsters"]) + "）"
         for e in spec["Encounters"])
     html += ("<h2>方法</h2>"
              f"<p>样本：开放兑换组 {len(spec['Families'])} 个流派共 36 名角色的 60 小时终局真实状态，基准为各角色自己的九件套终局配装；"
-             "实验世界沿用 mechanics.json 启用的三流派候选机制（8 件阈值均成立，替换套装位后仍为 8 件）。"
-             "专属为实验新增的传世装备：tier 10、26 级、史诗、不含套装 ID，固定词缀按 tier 10 满值确定性生成。"
+             "实验世界沿用 mechanics.json 启用的三流派候选机制（替换一件套装位后仍为 8 件家族装，8 件阈值与机制成立）。"
+             "专属为实验新增的传世装备：tier 10、26 级、史诗、不含套装 ID，固定词缀按 tier 10 满值确定性生成；每个传世效果按已装备状态判定，同名效果同时装备不叠加。"
              f"每个方案每个遭遇每名角色 {spec['Trials']} 场（种子 = 终局种子 + 场次 × 10000019），"
              f"合计 {raw_count} 场战斗。单场上限 {spec['Seconds']} 秒。遭遇：{timeline}。</p>"
              "<p>DPS = 对怪物造成的有效伤害 / 战斗秒数；余血 = 结束时生命百分比（阵亡为 0）；余血差 = 方案 − 九件套（阵亡场记 0，"
              "覆盖全部配对）；双胜 DPS 提升与节时只在双方均胜的配对中计算。固定词缀在装备时自动满值，"
              "相同属性不会重复；超出的词缀收益会直接反映在 DPS 上，可能让专属成为唯一最优（本实验要回答的问题）。</p>"
              "<p>限制：只评估隔离场地内的战斗数值，没有模拟专属掉落归属、刷取成本、虚拟玩家是否换图或是否愿意打破九件套；"
-             "专属基础数值为第一版人工候选；第二槽方案没有计入副戒/副腕旅程装的其余收益（如移速、抗性），"
-             "且实战中若专属可放第二槽会直接叠加在九件套之上。</p>")
+             "专属基础数值为第二轮调参候选。副戒/副腕第二槽在本轮规则中禁止放入首领专属（首轮实测放入第二槽会保留九件套，"
+             "带来 +3.8%～+13.2% 的免费 DPS 提升），第二槽仍由其他家族旅程装占位且其收益未计入对照。</p>")
     template = (HERE / "exclusives.html").read_text(encoding="utf-8")
     (out / "index.html").write_text(template.replace("__REPORT__", html), encoding="utf-8")
 
