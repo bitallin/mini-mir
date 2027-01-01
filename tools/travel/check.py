@@ -18,14 +18,14 @@ Flow:
    audits and checkpoint maps, then apply the level-26 fixture used for the
    high-level travel scenarios and restart the server.
 4. Launch the client again (--phase=resume, --expect-map=map.embermoon_wilds):
-   combat-lock travel denial, random scroll travel from the bag outside the
-   safe zone, safe-zone denial, town return via return scroll, multi-hop
+   combat-lock travel denial, random stone travel from the bag outside the
+   safe zone, safe-zone denial, town return via return stone, multi-hop
    cross-map navigation city -> bonecrypt_1 -> bonecrypt_2, boss-arena
    no-teleport denial, cross-continent direct travel to frostfall outpost,
    outpost portal auto-navigation back to the city and a final cross-continent
    travel back to the outpost, plus screenshots and metrics.
 5. Stop the server, assert final persisted state (outpost bind,
-   gold, scrolls, travel cooldown timestamp, audits), restart and run a
+   gold, travel stones, travel cooldown timestamp, audits), restart and run a
    low-quality pass (--phase=low --quality=low) capturing screenshots.
 """
 
@@ -370,12 +370,14 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
     fresh = initial.get("fresh", {})
     require(int(fresh.get("level", 0)) == 1 and int(fresh.get("gold", -1)) == 0,
             f"initial fresh state mismatch: {fresh}")
+    require(int(fresh.get("return_scrolls", 0)) == 5 and int(fresh.get("random_scrolls", 0)) == 5,
+            f"initial starter travel stones mismatch: {fresh}")
     require("waypoints" not in fresh, f"initial snapshot still exposes waypoints: {fresh}")
     require(fresh.get("town_bind") == "map.embermoon_city", f"initial town bind mismatch: {fresh}")
     require(int(fresh.get("remotes", 0)) >= 1, f"peer remote not visible on initial: {fresh}")
     require(initial.get("teammate_selected") is True, "teammate marker selection evidence missing")
     kit = initial.get("kit", {})
-    require(int(kit.get("return_scrolls", 0)) == 2 and int(kit.get("random_scrolls", 0)) == 2
+    require(int(kit.get("return_scrolls", 0)) == 7 and int(kit.get("random_scrolls", 0)) == 7
             and kit.get("done_talk") is True,
             f"wayfinder kit evidence mismatch: {kit}")
     salvage = initial.get("salvage", {})
@@ -425,7 +427,7 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
             and "waypoints" not in cross
             and cross.get("town_bind") == "map.embermoon_city"
             and int(cross.get("gold", 0)) == 124
-            and int(cross.get("return_scrolls", 0)) == 2 and int(cross.get("random_scrolls", 0)) == 2,
+            and int(cross.get("return_scrolls", 0)) == 7 and int(cross.get("random_scrolls", 0)) == 7,
             f"cross-map arrival state mismatch: {cross}")
     wild_pos = cross.get("pos", [])
     require(len(wild_pos) == 2 and abs(wild_pos[0] + 57.0) <= 1.0 and abs(wild_pos[1]) <= 1.0,
@@ -478,8 +480,8 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
     require(int(progress.get("travel_ready_at_ms", 0)) > 0, "travel_ready_at_ms not persisted")
     require(int(progress.get("currencies", {}).get("gold", 0)) == 124,
             f"persisted gold mismatch: {progress.get('currencies')}")
-    require(bag_stock(progress, "item.return_scroll") == 2 and bag_stock(progress, "item.random_scroll") == 2,
-            "persisted wayfinder scrolls mismatch")
+    require(bag_stock(progress, "item.return_scroll") == 7 and bag_stock(progress, "item.random_scroll") == 7,
+            "persisted travel stones mismatch")
     require(bag_stock(progress, "item.night_tome") == 1, "persisted night tome missing")
     audits = psql_json(container, (
         "SELECT coalesce(json_agg(json_build_object('kind', kind, 'target_id', target_id, "
@@ -532,7 +534,7 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
     require(int(restored.get("level", 0)) == 26 and restored.get("map_id") == "map.embermoon_wilds"
             and restored.get("town_bind") == "map.embermoon_city"
             and int(restored.get("gold", 0)) == 124
-            and int(restored.get("return_scrolls", 0)) == 2 and int(restored.get("random_scrolls", 0)) == 2,
+            and int(restored.get("return_scrolls", 0)) == 7 and int(restored.get("random_scrolls", 0)) == 7,
             f"resume restored state mismatch: {restored}")
     rpos = restored.get("pos", [])
     require(len(rpos) == 2 and abs(rpos[0] + 57.0) <= 2.0 and abs(rpos[1]) <= 2.0,
@@ -548,16 +550,16 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
             and random.get("travel_event", {}).get("reason") == "random"
             and float(random.get("moved_m", 0.0)) >= 17.2
             and int(random.get("cooldown_ticks", 0)) > 0
-            and int(random.get("gold", 0)) == 124 and int(random.get("random_scrolls", 0)) == 1
+            and int(random.get("gold", 0)) == 124 and int(random.get("random_scrolls", 0)) == 6
             and int(random.get("safe_wait_hurt", -1)) == 0,
-            f"random scroll travel evidence mismatch: {random}")
+            f"random stone travel evidence mismatch: {random}")
     safe = resume.get("safe_zone_denial", {})
     require(safe.get("event", {}).get("reason") == "forbid_safe_zone" and safe.get("float_shown") is True,
             f"safe-zone denial evidence mismatch: {safe}")
     town = resume.get("town_return", {})
     tpos = town.get("pos", [])
     require(len(tpos) == 2 and abs(tpos[0] + 2.905) <= 1.1 and abs(tpos[1] - 2.913) <= 1.1
-            and int(town.get("return_scrolls", -1)) == 1 and int(town.get("gold", 0)) == 124,
+            and int(town.get("return_scrolls", -1)) == 6 and int(town.get("gold", 0)) == 124,
             f"town return evidence mismatch: {town}")
     require(any("抵达" in text or "传送" in text for text in town.get("banners", [])),
             f"town return banner missing: {town.get('banners')}")
@@ -592,7 +594,7 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
             and len(fpos) == 2 and abs(fpos[0]) <= 1.2 and abs(fpos[1] - 8.0) <= 1.2
             and int(final.get("gold", 0)) == 34 and final.get("town_bind") == "map.frostfall_outpost"
             and int(final.get("travel_cd", 0)) > 0
-            and int(final.get("return_scrolls", -1)) == 1 and int(final.get("random_scrolls", -1)) == 1,
+            and int(final.get("return_scrolls", -1)) == 6 and int(final.get("random_scrolls", -1)) == 6,
             f"resume final state mismatch: {final}")
     require("waypoints" not in final, f"resume final still exposes waypoints: {final}")
     raudio = resume.get("audio", {})
@@ -626,9 +628,9 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
             f"persisted final progress still contains waypoints: {progress2.get('waypoints')}")
     require(int(progress2.get("currencies", {}).get("gold", 0)) == 34,
             f"persisted final gold mismatch: {progress2.get('currencies')}")
-    require(bag_stock(progress2, "item.return_scroll") == 1
-            and bag_stock(progress2, "item.random_scroll") == 1,
-            "persisted final scroll counts mismatch")
+    require(bag_stock(progress2, "item.return_scroll") == 6
+            and bag_stock(progress2, "item.random_scroll") == 6,
+            "persisted final travel stone counts mismatch")
     require(progress2.get("travel_kit_claimed") is True, "travel_kit_claimed lost after restart")
     require(int(progress2.get("travel_ready_at_ms", 0)) > 0, "travel cooldown timestamp not persisted")
     audits2 = psql_json(container, (
@@ -676,8 +678,8 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
     require(low_restored.get("map_id") == "map.frostfall_outpost"
             and low_restored.get("town_bind") == "map.frostfall_outpost"
             and int(low_restored.get("gold", 0)) == 34
-            and int(low_restored.get("return_scrolls", 0)) == 1
-            and int(low_restored.get("random_scrolls", 0)) == 1,
+            and int(low_restored.get("return_scrolls", 0)) == 6
+            and int(low_restored.get("random_scrolls", 0)) == 6,
             f"low-quality restored state mismatch: {low_restored}")
     low_frames = low.get("frames", {})
     require(int(low_frames.get("count", 0)) > 0 and int(low_frames.get("peak_draw_calls", 0)) > 0,

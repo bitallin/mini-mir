@@ -1316,6 +1316,26 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
                 raise ValueError(f"{path}: supply_kit references unknown item {kit_item}")
             if items[kit_item].get("level_req", 1) > player["max_level"]:
                 raise ValueError(f"{path}: supply_kit item {kit_item} exceeds max level")
+        starter_consumables = list(player.get("starter_consumables", []))
+        if len(starter_consumables) > 8:
+            raise ValueError(f"{path}: starter_consumables is too long")
+        seen_starter_consumables = set()
+        starter_slots = 1
+        for entry in starter_consumables:
+            item_id = entry["item"]
+            item = items.get(item_id)
+            if item is None:
+                raise ValueError(f"{path}: starter_consumables references unknown item {item_id}")
+            if item.get("kind") != "consumable" or not item.get("use"):
+                raise ValueError(f"{path}: starter_consumables item {item_id} must be a usable consumable")
+            if item_id in seen_starter_consumables:
+                raise ValueError(f"{path}: starter_consumables repeats item {item_id}")
+            if entry["count"] < 1 or entry["count"] > item.get("stack_max", 1):
+                raise ValueError(f"{path}: starter_consumables item {item_id} has an invalid count")
+            seen_starter_consumables.add(item_id)
+            starter_slots += 1
+        if starter_slots + supply_kit_slots(items, supply_kit) - 1 > player["bag_capacity"]:
+            raise ValueError(f"{path}: starter consumables and supply_kit do not fit the starting bag")
         combat = combat_server[map_id]
         if combat["player"]["max_hp"] != player["base_max_hp"]:
             raise ValueError(f"{path}: player.base_max_hp must match combat player max_hp")
@@ -1326,7 +1346,7 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
         if reward_monsters != combat_monsters:
             raise ValueError(
                 f"{path}: monsters {sorted(reward_monsters)} must match combat monsters {sorted(combat_monsters)}")
-        used_items = {starter, record["first_drop"], *supply_kit}
+        used_items = {starter, record["first_drop"], *supply_kit, *seen_starter_consumables}
         for monster_id, reward in record["monsters"].items():
             if monster_id not in monsters:
                 raise ValueError(f"{path}: unknown monster {monster_id}")

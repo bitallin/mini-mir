@@ -2,12 +2,13 @@
 """Deterministic original SVG icons for the world map, minimap and travel UI.
 
 All icons are vector primitives defined here (no external art, fonts or traced
-assets). Writes apps/client/combat/icons/map/*.svg and the two travel scroll
+assets). Writes apps/client/combat/icons/map/*.svg and the two travel stone
 item icons under apps/client/combat/icons/items/.
 """
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -270,23 +271,34 @@ def _rect(x, y, w, h, r, fill, stroke=INK, width=5):
 
 
 def _scroll_svg(kind):
-    """Original 128x128 item icons for the town and random travel scrolls."""
+    """Original 128x128 item icons for the town and random travel stones."""
     if kind == "return":
-        accent, seal, glyph = "#d8b26a", TEAL, "M64,52 C54,52 48,60 48,68 C48,78 56,84 64,84 C72,84 80,78 80,68 C80,60 74,52 64,52 Z"
+        accent, stone, seal = "#d8b26a", "#3a4654", TEAL
+        glyph = [
+            _path("M72,46 C58,46 48,55 48,67 C48,79 58,88 72,88 C63,82 60,74 60,67 C60,60 63,52 72,46 Z",
+                  seal, INK, 4),
+            _circle(74, 58, 5, GOLD_LIGHT, INK, 3),
+        ]
     else:
-        accent, seal, glyph = "#b48cff", VIOLET, "M48,70 C54,56 60,56 64,66 C68,76 76,76 80,64"
-    body = [
-        f'<circle cx="64" cy="64" r="54" fill="url(#g)"/>',
-        f'<path d="M36,30 C50,26 78,26 92,30 C96,32 96,42 92,44 L90,44 L90,88 C94,90 94,98 90,100 C76,104 52,104 38,100 C34,98 34,90 38,88 L40,44 L36,44 C32,42 32,32 36,30 Z" fill="#e8d8b4" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>',
-        f'<rect x="42" y="42" width="44" height="46" rx="4" fill="#2a221d" stroke="{accent}" stroke-width="3"/>',
-        _path(glyph, "none", seal, 5),
-        f'<circle cx="64" cy="96" r="7" fill="{accent}" stroke="{INK}" stroke-width="3"/>',
-        f'<path d="M50,32 C58,29 70,29 78,32" fill="none" stroke="{accent}" stroke-width="3" opacity="0.8"/>',
+        accent, stone, seal = "#b48cff", "#3a2d4d", VIOLET
+        glyph = [
+            _path("M36,64 C36,54 44,46 54,44", "none", seal, 4),
+            _path("M74,44 C88,48 96,58 94,70 C92,82 80,90 66,88", "none", seal, 4),
+            _poly([(64, 46), (70, 58), (84, 64), (70, 70), (64, 82), (58, 70), (44, 64), (58, 58)],
+                  seal, INK, 4),
+            _circle(64, 64, 4, GOLD_LIGHT, INK, 2),
+        ]
+    octagon = [(64 + 36 * math.cos(index * math.pi / 4 + math.pi / 8),
+                64 + 36 * math.sin(index * math.pi / 4 + math.pi / 8))
+               for index in range(8)]
+    body = _plate(accent, "round") + [
+        _poly(octagon, stone, INK, 5),
+        _circle(64, 64, 25, "none", accent, 4, 0.92),
+        *glyph,
+        _circle(64, 33, 4, seal, INK, 2),
+        _circle(64, 95, 4, seal, INK, 2),
     ]
-    defs = ('<defs><radialGradient id="g" cx="0.5" cy="0.45" r="0.6">'
-            f'<stop offset="0" stop-color="{accent}" stop-opacity="0.34"/>'
-            f'<stop offset="1" stop-color="{accent}" stop-opacity="0"/></radialGradient></defs>')
-    return _wrap(body, defs)
+    return _wrap(body, _defs(accent))
 
 
 def all_icons():
@@ -303,7 +315,7 @@ def write_all(repo_root=ROOT):
     files = all_icons()
     for name, content in sorted(files.items()):
         (target / name).write_text(content, encoding="utf-8")
-    # Item icons for the two travel scrolls use the same 128x128 convention.
+    # Item icons for the two travel stones use the same 128x128 convention.
     items_dir = repo_root / "apps/client/combat/icons/items"
     items_dir.mkdir(parents=True, exist_ok=True)
     (items_dir / "return_scroll.svg").write_text(files["scroll_return.svg"], encoding="utf-8")

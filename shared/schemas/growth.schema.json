@@ -112,6 +112,29 @@
             "type": "string",
             "pattern": "^item\\.[a-z][a-z0-9_]{0,63}$"
           }
+        },
+        "starter_consumables": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "item",
+              "count"
+            ],
+            "properties": {
+              "item": {
+                "type": "string",
+                "pattern": "^item\\.[a-z][a-z0-9_]{0,63}$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              }
+            }
+          }
         }
       }
     },

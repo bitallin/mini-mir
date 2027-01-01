@@ -468,7 +468,7 @@ func (w *instance) hostedLayout(mapID string) (mapLayout, bool) {
 
 // checkTravel validates a travel request end to end. When viaItem is true the
 // caller (inventory item use) has already verified ownership and consumes the
-// item itself, so no gold or scroll cost is added to the plan.
+// item itself, so no gold or extra item cost is added to the plan.
 func (w *instance) checkTravel(p *player, f *fighter, mode, targetMap string, viaItem bool) (travelPlan, string) {
 	var plan travelPlan
 	atlas := w.atlasRules()
@@ -792,8 +792,8 @@ func (w *instance) refundTravelCost(p *player, progress *progressState, plan tra
 	}
 }
 
-// serveWayfinder handles the city travel NPC: a one-time travel kit of scrolls
-// so players can try item-driven travel without changing starter bags.
+// serveWayfinder handles the city travel NPC: a one-time travel kit of stones
+// as an extra top-up on top of every player's starter travel consumables.
 func (w *instance) serveWayfinder(p *player, f *fighter, npc npcRules) {
 	if w.combat == nil || w.growth == nil || p == nil || f == nil {
 		return

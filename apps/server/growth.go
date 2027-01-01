@@ -152,19 +152,20 @@ type slotRules struct {
 }
 
 type growthPlayerRules struct {
-	BaseMaxHP         int      `json:"base_max_hp"`
-	MaxHPPerLevel     int      `json:"max_hp_per_level"`
-	BaseAttack        int      `json:"base_attack"`
-	AttackPerLevel    int      `json:"attack_per_level"`
-	MaxLevel          int      `json:"max_level"`
-	XPToNext          []int    `json:"xp_to_next"`
-	PickupRangeM      float64  `json:"pickup_range_m"`
-	BagCapacity       int      `json:"bag_capacity"`
-	OwnershipTicks    int      `json:"ownership_ticks"`
-	DropLifetimeTicks int      `json:"drop_lifetime_ticks"`
-	MaxGroundDrops    int      `json:"max_ground_drops"`
-	StarterItem       string   `json:"starter_item"`
-	SupplyKit         []string `json:"supply_kit,omitempty"`
+	BaseMaxHP          int             `json:"base_max_hp"`
+	MaxHPPerLevel      int             `json:"max_hp_per_level"`
+	BaseAttack         int             `json:"base_attack"`
+	AttackPerLevel     int             `json:"attack_per_level"`
+	MaxLevel           int             `json:"max_level"`
+	XPToNext           []int           `json:"xp_to_next"`
+	PickupRangeM       float64         `json:"pickup_range_m"`
+	BagCapacity        int             `json:"bag_capacity"`
+	OwnershipTicks     int             `json:"ownership_ticks"`
+	DropLifetimeTicks  int             `json:"drop_lifetime_ticks"`
+	MaxGroundDrops     int             `json:"max_ground_drops"`
+	StarterItem        string          `json:"starter_item"`
+	StarterConsumables []itemCountRule `json:"starter_consumables,omitempty"`
+	SupplyKit          []string        `json:"supply_kit,omitempty"`
 }
 
 type growthDropRule struct {
@@ -242,37 +243,38 @@ type pickupRecord struct {
 }
 
 type playerProgressState struct {
-	Level            int               `json:"level"`
-	XP               int               `json:"xp"`
-	Bag              []ownedItem       `json:"bag"`
-	Equipped         string            `json:"equipped"`
-	Equipment        map[string]string `json:"equipment,omitempty"`
-	FirstDropGranted bool              `json:"first_drop_granted,omitempty"`
-	SupplyKitGranted bool              `json:"supply_kit_granted,omitempty"`
-	Pickups          []pickupRecord    `json:"pickups,omitempty"`
-	Currencies       map[string]int    `json:"currencies,omitempty"`
-	BagCapacity      int               `json:"bag_capacity,omitempty"`
-	BagNext          uint64            `json:"bag_next,omitempty"`
-	Ops              []inventoryOp     `json:"inventory_ops,omitempty"`
-	Skills           map[string]int    `json:"skills,omitempty"`
-	SkillPoints      int               `json:"skill_points,omitempty"`
-	Quickbar         []string          `json:"quickbar,omitempty"`
-	Titles           []string          `json:"titles,omitempty"`
-	Title            string            `json:"title,omitempty"`
-	Talents          map[string]int    `json:"talents,omitempty"`
-	Fashion          map[string]string `json:"fashion,omitempty"`
-	FashionShow      *bool             `json:"fashion_show,omitempty"`
-	Guild            string            `json:"guild,omitempty"`
-	PKMode           string            `json:"pk_mode,omitempty"`
-	PKValue          int               `json:"pk_value,omitempty"`
-	Artifact         string            `json:"artifact,omitempty"`
-	Toggles          map[string]bool   `json:"toggles,omitempty"`
-	TownBind         string            `json:"town_bind,omitempty"`
-	TravelReadyAtMs  int64             `json:"travel_ready_at_ms,omitempty"`
-	TravelKitClaimed bool              `json:"travel_kit_claimed,omitempty"`
-	ConsumableBar    []string          `json:"consumable_bar,omitempty"`
-	HuntTarget       string            `json:"hunt_target,omitempty"`
-	AutoSalvage      autoSalvageRules  `json:"auto_salvage"`
+	Level                     int               `json:"level"`
+	XP                        int               `json:"xp"`
+	Bag                       []ownedItem       `json:"bag"`
+	Equipped                  string            `json:"equipped"`
+	Equipment                 map[string]string `json:"equipment,omitempty"`
+	FirstDropGranted          bool              `json:"first_drop_granted,omitempty"`
+	SupplyKitGranted          bool              `json:"supply_kit_granted,omitempty"`
+	StarterConsumablesGranted bool              `json:"starter_consumables_granted,omitempty"`
+	Pickups                   []pickupRecord    `json:"pickups,omitempty"`
+	Currencies                map[string]int    `json:"currencies,omitempty"`
+	BagCapacity               int               `json:"bag_capacity,omitempty"`
+	BagNext                   uint64            `json:"bag_next,omitempty"`
+	Ops                       []inventoryOp     `json:"inventory_ops,omitempty"`
+	Skills                    map[string]int    `json:"skills,omitempty"`
+	SkillPoints               int               `json:"skill_points,omitempty"`
+	Quickbar                  []string          `json:"quickbar,omitempty"`
+	Titles                    []string          `json:"titles,omitempty"`
+	Title                     string            `json:"title,omitempty"`
+	Talents                   map[string]int    `json:"talents,omitempty"`
+	Fashion                   map[string]string `json:"fashion,omitempty"`
+	FashionShow               *bool             `json:"fashion_show,omitempty"`
+	Guild                     string            `json:"guild,omitempty"`
+	PKMode                    string            `json:"pk_mode,omitempty"`
+	PKValue                   int               `json:"pk_value,omitempty"`
+	Artifact                  string            `json:"artifact,omitempty"`
+	Toggles                   map[string]bool   `json:"toggles,omitempty"`
+	TownBind                  string            `json:"town_bind,omitempty"`
+	TravelReadyAtMs           int64             `json:"travel_ready_at_ms,omitempty"`
+	TravelKitClaimed          bool              `json:"travel_kit_claimed,omitempty"`
+	ConsumableBar             []string          `json:"consumable_bar,omitempty"`
+	HuntTarget                string            `json:"hunt_target,omitempty"`
+	AutoSalvage               autoSalvageRules  `json:"auto_salvage"`
 }
 
 type dropState struct {
@@ -381,38 +383,39 @@ type activePickup struct {
 }
 
 type progressState struct {
-	level                int
-	xp                   int
-	bag                  []ownedItem
-	equipped             string
-	equipment            map[string]string
-	firstDropGranted     bool
-	supplyKitGranted     bool
-	pickups              []pickupRecord
-	currencies           map[string]int
-	bagCapacity          int
-	bagNext              uint64
-	ops                  []inventoryOp
-	characterInitialized bool
-	skills               map[string]int
-	skillPoints          int
-	quickbar             []string
-	titles               []string
-	title                string
-	talents              map[string]int
-	fashion              map[string]string
-	fashionShow          bool
-	guild                string
-	pkMode               string
-	pkValue              int
-	artifact             string
-	toggles              map[string]bool
-	townBind             string
-	travelReadyAt        int64
-	travelKitClaimed     bool
-	consumableBar        []string
-	huntTarget           string
-	autoSalvage          autoSalvageRules
+	level                     int
+	xp                        int
+	bag                       []ownedItem
+	equipped                  string
+	equipment                 map[string]string
+	firstDropGranted          bool
+	supplyKitGranted          bool
+	starterConsumablesGranted bool
+	pickups                   []pickupRecord
+	currencies                map[string]int
+	bagCapacity               int
+	bagNext                   uint64
+	ops                       []inventoryOp
+	characterInitialized      bool
+	skills                    map[string]int
+	skillPoints               int
+	quickbar                  []string
+	titles                    []string
+	title                     string
+	talents                   map[string]int
+	fashion                   map[string]string
+	fashionShow               bool
+	guild                     string
+	pkMode                    string
+	pkValue                   int
+	artifact                  string
+	toggles                   map[string]bool
+	townBind                  string
+	travelReadyAt             int64
+	travelKitClaimed          bool
+	consumableBar             []string
+	huntTarget                string
+	autoSalvage               autoSalvageRules
 }
 
 type playerStats struct {
@@ -792,6 +795,23 @@ func validateGrowthProfile(profile *growthProfile) error {
 			return fmt.Errorf("growth profile %s supply_kit has invalid item %s", profile.ID, kitItem)
 		}
 	}
+	if len(player.StarterConsumables) > 8 {
+		return fmt.Errorf("growth profile %s starter_consumables is too long", profile.ID)
+	}
+	seenStarterConsumables := make(map[string]bool, len(player.StarterConsumables))
+	starterSlots := 1
+	for _, entry := range player.StarterConsumables {
+		item, ok := profile.Items[entry.Item]
+		if !ok || itemKindOf(item) != kindConsumable || item.Use == nil ||
+			entry.Count < 1 || entry.Count > itemStackMaxOf(item) || seenStarterConsumables[entry.Item] {
+			return fmt.Errorf("growth profile %s starter_consumables has invalid item %s", profile.ID, entry.Item)
+		}
+		seenStarterConsumables[entry.Item] = true
+		starterSlots++
+	}
+	if starterSlots+supplyKitSlots(profile, player.SupplyKit)-1 > player.BagCapacity {
+		return fmt.Errorf("growth profile %s starter_consumables and supply_kit do not fit the bag", profile.ID)
+	}
 	if len(profile.Monsters) == 0 && len(profile.FirstDrop) == 0 {
 		return fmt.Errorf("growth profile %s has no monster rewards", profile.ID)
 	}
@@ -857,7 +877,40 @@ func (g *growth) ensureProgress(p *player) *progressState {
 	if g.hasCharacter() && !progress.characterInitialized {
 		g.initCharacterProgress(progress)
 	}
+	if !progress.starterConsumablesGranted && len(g.profile.Player.StarterConsumables) > 0 {
+		g.ensureStarterConsumables(progress)
+	}
 	return progress
+}
+
+// ensureStarterConsumables grants the content-defined travel stones once for
+// every player. Existing saves without the marker are backfilled on restore;
+// if the bag is full the marker stays clear so a later load can retry.
+func (g *growth) ensureStarterConsumables(progress *progressState) bool {
+	if g == nil || progress == nil {
+		return false
+	}
+	if progress.starterConsumablesGranted {
+		return true
+	}
+	if len(g.profile.Player.StarterConsumables) == 0 {
+		return true
+	}
+	sim := &progressState{
+		bag: copyOwnedItems(progress.bag), bagCapacity: progress.bagCapacity, bagNext: progress.bagNext,
+	}
+	for _, entry := range g.profile.Player.StarterConsumables {
+		if !g.addToBag(sim, entry.Item, "", entry.Count, false) {
+			return false
+		}
+	}
+	for _, entry := range g.profile.Player.StarterConsumables {
+		if !g.addToBag(progress, entry.Item, "", entry.Count, true) {
+			return false
+		}
+	}
+	progress.starterConsumablesGranted = true
+	return true
 }
 
 func (g *growth) ownedItemForInstance(progress *progressState, instance string) (ownedItem, bool) {
@@ -2042,18 +2095,19 @@ func (g *growth) exportProgress(p *player) *playerProgressState {
 	progress := g.ensureProgress(p)
 	state := &playerProgressState{
 		Level: progress.level, XP: progress.xp,
-		Bag:              copyOwnedItems(progress.bag),
-		Equipped:         progress.equipped,
-		Equipment:        copyEquipment(progress.equipment),
-		FirstDropGranted: progress.firstDropGranted,
-		SupplyKitGranted: progress.supplyKitGranted,
-		Pickups:          append([]pickupRecord(nil), progress.pickups...),
-		Currencies:       copyCurrencies(progress.currencies),
-		BagCapacity:      g.capacity(progress),
-		BagNext:          progress.bagNext,
-		Ops:              copyInventoryOps(progress.ops),
-		HuntTarget:       progress.huntTarget,
-		AutoSalvage:      copyAutoSalvage(progress.autoSalvage),
+		Bag:                       copyOwnedItems(progress.bag),
+		Equipped:                  progress.equipped,
+		Equipment:                 copyEquipment(progress.equipment),
+		FirstDropGranted:          progress.firstDropGranted,
+		SupplyKitGranted:          progress.supplyKitGranted,
+		StarterConsumablesGranted: progress.starterConsumablesGranted,
+		Pickups:                   append([]pickupRecord(nil), progress.pickups...),
+		Currencies:                copyCurrencies(progress.currencies),
+		BagCapacity:               g.capacity(progress),
+		BagNext:                   progress.bagNext,
+		Ops:                       copyInventoryOps(progress.ops),
+		HuntTarget:                progress.huntTarget,
+		AutoSalvage:               copyAutoSalvage(progress.autoSalvage),
 	}
 	g.exportCharacterState(progress, state)
 	exportTravelState(progress, state)
@@ -2254,18 +2308,19 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 	equipped := equipment[slotWeapon]
 	restored := &progressState{
 		level: saved.Level, xp: saved.XP,
-		bag:              normalizedBag,
-		equipped:         equipped,
-		equipment:        equipment,
-		firstDropGranted: saved.FirstDropGranted,
-		supplyKitGranted: saved.SupplyKitGranted,
-		pickups:          append([]pickupRecord(nil), saved.Pickups...),
-		currencies:       currencies,
-		bagCapacity:      capacity,
-		bagNext:          bagNext,
-		ops:              ops,
-		huntTarget:       saved.HuntTarget,
-		autoSalvage:      autoSalvage,
+		bag:                       normalizedBag,
+		equipped:                  equipped,
+		equipment:                 equipment,
+		firstDropGranted:          saved.FirstDropGranted,
+		supplyKitGranted:          saved.SupplyKitGranted,
+		starterConsumablesGranted: saved.StarterConsumablesGranted,
+		pickups:                   append([]pickupRecord(nil), saved.Pickups...),
+		currencies:                currencies,
+		bagCapacity:               capacity,
+		bagNext:                   bagNext,
+		ops:                       ops,
+		huntTarget:                saved.HuntTarget,
+		autoSalvage:               autoSalvage,
 	}
 	if err := g.restoreCharacterState(restored, saved, itemsByInstance); err != nil {
 		return err
@@ -2277,6 +2332,7 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 		return err
 	}
 	p.progress = restored
+	g.ensureStarterConsumables(restored)
 	return nil
 }
 

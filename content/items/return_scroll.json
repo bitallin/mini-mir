@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "item.return_scroll",
-  "display_name": "回城卷轴",
+  "display_name": "回城石",
   "kind": "consumable",
   "rarity": "common",
   "stack_max": 20,

@@ -519,7 +519,7 @@ func travel_cost_preview(mode: String, cross_continent: bool, bag: Array, curren
 	if gold > 0:
 		parts.append("金币 ×%d" % gold)
 	if not item_id.is_empty() and item_count > 0:
-		parts.append("%s ×%d（无卷轴时）" % [item_name(item_id), item_count])
+		parts.append("%s ×%d（无%s时改用金币）" % [item_name(item_id), item_count, item_name(item_id)])
 	return {
 		"item": "" if gold > 0 else item_id, "item_count": 0 if gold > 0 else item_count,
 		"gold": gold, "has_item": false,
@@ -563,7 +563,9 @@ func travel_rule_preview(mode: String, cross_continent: bool) -> String:
 		var item_id := String(rule.get("item", ""))
 		if not item_id.is_empty():
 			parts.append("%s ×%d" % [item_name(item_id), int(rule.get("item_count", 1))])
-		parts.append("无卷轴时消耗金币 ×%d" % int(rule.get("gold", 0)))
+			parts.append("无%s时消耗金币 ×%d" % [item_name(item_id), int(rule.get("gold", 0))])
+		else:
+			parts.append("消耗金币 ×%d" % int(rule.get("gold", 0)))
 	parts.append("冷却 %.0f 秒" % (float(int(rule.get("cooldown_ticks", 0))) * 0.05))
 	return " · ".join(parts)
 

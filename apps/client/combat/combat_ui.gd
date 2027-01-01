@@ -247,7 +247,7 @@ static func denial_text(reason: String) -> String:
 		"travel_cost":
 			return "金币不足"
 		"missing_item":
-			return "缺少传送卷轴"
+			return "缺少传送石"
 		"unknown_map":
 			return "未知地图"
 		"unknown_travel_mode":

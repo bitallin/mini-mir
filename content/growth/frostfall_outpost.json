@@ -41,6 +41,16 @@
     "drop_lifetime_ticks": 2400,
     "max_ground_drops": 24,
     "starter_item": "item.moss_iron_spear",
+    "starter_consumables": [
+      {
+        "item": "item.return_scroll",
+        "count": 5
+      },
+      {
+        "item": "item.random_scroll",
+        "count": 5
+      }
+    ],
     "supply_kit": [
       "item.ashhide_vest",
       "item.ashhide_helm",

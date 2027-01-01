@@ -11,7 +11,7 @@
 1. **常驻小地图**：地图名、实时坐标与区域名、自身位置/朝向、地形、任务/NPC/传送门/BOSS/怪物/同行者/标记，寻路折线与边缘方向箭头；点击展开大地图。
 2. **世界大地图**：地图 / 大陆 / 世界三层，缩放、拖拽、定位自身、坐标查询、标记与删除、6 类 POI 筛选（同时承担图例）、5 行分页 POI 列表、详情、寻路与直达传送。
 3. **导航与自动寻路**：地图点选、POI/任务目标、跨地图入口均可发起；服务端 A* 网格寻路、路径平滑、卡位侧移与重寻、跨地图传送门链路 BFS、到达/取消/手动接管/不可达/死亡/眩晕等状态反馈。
-4. **传送系统**：**地图直达**（选择任意可见地图后直接传送到目标地图安全出生点）、回城、随机传送；跨地图/跨大陆、消耗金币或卷轴、共享冷却、战斗锁定、禁传区域、安全区限制、随机落点安全、失败原因中文反馈、全链路服务端校验与审计。
+4. **传送系统**：**地图直达**（选择任意可见地图后直接传送到目标地图安全出生点）、回城、随机传送；每个玩家自动配发回城石与随机传送石，可在消耗品栏或行囊中直接使用、无需传送门；跨地图/跨大陆、消耗金币或传送石、共享冷却、战斗锁定、禁传区域、安全区限制、随机落点安全、失败原因中文反馈、全链路服务端校验与审计。
 5. **统一地图架构**：一张 `atlas.json` 描述世界、大陆、地图层级、区域、禁传区与旅行规则；编译为客户端公开视图与服务端规则视图；小地图与大地图共享 `MapData`/`MapMarkers` 数据源；新地图只需内容配置与资产，不写逐地图代码。
 
 **已取消的设计**：2027-01-02 起不再有「传送阵」实体、地图标记、解锁/到访点亮机制、专属图标/音效与持久化状态。定点传送改为按地图直达目标出生点；副本与大陆层级的世界内物理入口传送门（`content/portals`）继续保留，作为步行/寻路路线与叙事入口。
@@ -20,7 +20,7 @@
 
 ## 2. 设计原则
 
-- **服务端权威**：寻路路径、移动步进、传送校验、扣费/扣卷、冷却、随机落点与跨图事务全部由 Go 在 20 Hz 单写入者 Tick 内结算；Godot 只提交意图（`navigate` / `nav_cancel` / `travel` / 背包使用卷轴）并绘制服务端返回的路径与事件。
+- **服务端权威**：寻路路径、移动步进、传送校验、扣费/扣道具、冷却、随机落点与跨图事务全部由 Go 在 20 Hz 单写入者 Tick 内结算；Godot 只提交意图（`navigate` / `nav_cancel` / `travel` / 消耗品栏或背包使用传送石）并绘制服务端返回的路径与事件。
 - **数据驱动、稳定 ID**：世界/大陆/地图/区域/POI 均以内容 ID 命名（`world.*`、`continent.*`、`map.*`、`region.*`、`poi.<kind>.<slug>`），由 `shared/schemas/atlas.schema.json` 与 `build_maps.py` 校验引用、范围与可行走性。
 - **单一数据源**：`apps/client/generated/maps.json` 的 `atlas` 一节同时驱动小地图覆盖层与大地图三层、列表、详情与规则预览；不允许客户端硬编码地图名、POI 或旅行数值。
 - **显式状态归属**：寻路意图（`player.nav`）与自动战斗一样是**在线连接内存状态**，不持久化；城镇绑定、冷却就绪时间、一次性旅行补给领取标记进入 `progress_state` JSONB（Schema v9 无迁移）；位置/地图/战斗清空/`settlement_audit` 随既有检查点事务提交。
@@ -36,13 +36,13 @@
 3. 在地图层可直接点图或点 POI/标记：下方详情卡显示名称、类型、说明、坐标、距离/路线/消耗等，并按对象给出 1–3 个动作（寻路、前往目标地图、标记/删除标记等）。
 4. **直达传送**：在大陆层/世界层选中任意可见地图（或点工具栏「传送」打开「传送目的地」列表，25 张可见地图按大陆分组），详情卡提供「传送到此处」动作，两步确认（3 s）后服务端直接传送到目标地图的出生安全落点。目标地图推荐等级下限、金币、跨大陆费用、冷却、战斗锁定与禁传区均前置显示；失败给出中文原因且不扣资源。
 5. 发起寻路后服务端返回 `nav_path`：大地图绘制发光折线，小地图绘制折线/首段方向箭头（跨图时指向下一传送门），底部状态显示「寻路中」或「寻路 · 目标地图」。到达、取消、手动摇杆/普攻/技能/交互/拾取/传送/自动战斗、死亡、眩晕、断连均清理寻路。
-6. 回城 / 随机传送通过地图工具栏或行囊里使用回城/随机卷轴触发；跨图成功后以「传送 · …」「抵达 · …」横幅、浮字与音效确认，并自动续接未完成的跨图寻路目标。
+6. 回城 / 随机传送通过地图工具栏，或在消耗品栏/行囊里直接使用回城石/随机传送石触发；跨图成功后以「传送 · …」「抵达 · …」横幅、浮字与音效确认，并自动续接未完成的跨图寻路目标。
 
 ### 3.2 失败与边界反馈
 
 - 客户端先按同源规则给出禁用态与原因（等级不足、冷却中、战斗中、禁传区域、安全区不可随机、此处不可用、金币不足等）；服务端返回 `denied.reason` 后统一映射为中文浮字、toast 与日志，不在客户端自行判定成功。
 - 跨图传送提交前被阻塞或服务中断时数据库保持源图，客户端重连按最后检查点恢复并显示中断提示；提交后丢失 transfer 文本帧时客户端以本地 `pending_travel` 回退显示「传送 · …」与抵达信息。
-- 不可达坐标、目标地图未托管、槽位已满、缺少卷轴/金币、冷却/战斗锁定等均有明确拒绝且不扣资源。
+- 不可达坐标、目标地图未托管、槽位已满、缺少传送石/金币、冷却/战斗锁定等均有明确拒绝且不扣资源。
 
 ## 4. 统一地图数据架构
 
@@ -54,7 +54,7 @@
 | --- | --- | --- |
 | `world` | 世界 ID/显示名/简介/世界图；`continents[]`（ID、名、摘要、accent、归一化 rect、美术、顺序、`open/locked`）；`links[]`（大陆航路标签） | 1–6 大陆；ID 前缀 `continent.`；links 引用存在且不自环 |
 | `maps` | 每张地图的 `continent`、`category`（`city/wild/dungeon/outpost/test`）、可选 `hidden`、`group/layer/layers`、`short_name`、`summary`、`recommended_level`（`[min,max]`）、`rect`、可选 `forbid`、`regions[]` | 必须与已编译地图集合完全一致；同 group 层数一致且从 1 连续；rect 在 0–1 画布内；region 多边形 3–32 点且在地图边界内；ID 前缀 `region.`；`forbid`/region `forbid` 仅 `direct/town/random`；推荐等级 `1..50` 且 `min ≤ max` |
-| `travel` | `combat_lock_ticks`（0–600）；`modes.direct/town/random`：显示名、摘要、图标、金币、`cross_continent_gold`、卷轴 `item/item_count`、冷却 Tick、是否禁传区受阻；random 另含 `allow_categories`、`forbid_safe_zone`、`min_distance_m`（4–80） | 模式至少有一种成本；卷轴必须存在于成长物品表且 `item_count≥1`；跨大陆金币 ≥ 本地金币；随机模式必须声明允许类别 |
+| `travel` | `combat_lock_ticks`（0–600）；`modes.direct/town/random`：显示名、摘要、图标、金币、`cross_continent_gold`、道具 `item/item_count`、冷却 Tick、是否禁传区受阻；random 另含 `allow_categories`、`forbid_safe_zone`、`min_distance_m`（4–80） | 模式至少有一种成本；道具必须存在于成长物品表且 `item_count≥1`；跨大陆金币 ≥ 本地金币；随机模式必须声明允许类别 |
 
 当前内容：1 个世界「月陨之境」、3 个大陆（烬月大陆 open、霜陨北境 open、沉星海 locked）、26 张地图（烬月大陆 25 张含 1 张隐藏测试图 + 霜陨北境 `map.frostfall_outpost` 样板）、3 种旅行模式（`direct/town/random`）；**无 `waypoints` 节、无传送阵 POI**。`frostfall_outpost`（72×56 m，安全营地，`category=outpost`，Lv5–12 推荐，界门 `portal.outpost_to_city` 返回余烬月城）作为跨大陆接入样板。
 
@@ -94,7 +94,7 @@
 
 ### 5.2 传送（`apps/server/travel.go`）
 
-`checkTravel(p, f, mode, targetMap, viaItem)` 先完成全部校验再返回 `travelPlan`，任一拒绝不修改金币/卷轴/位置/冷却：
+`checkTravel(p, f, mode, targetMap, viaItem)` 先完成全部校验再返回 `travelPlan`，任一拒绝不修改金币/传送石/位置/冷却：
 
 **通用校验顺序**
 
@@ -107,29 +107,29 @@
 | 模式 | 目标 | 校验 | 成本（`atlas.travel.modes`） | 冷却 |
 | --- | --- | --- | --- | --- |
 | `direct` 地图直达 | 请求的 `target_map` 的地图出生点（`layout.Spawn`，位于安全可行走地面） | 当前位置禁传区 `no_teleport_zone`；地图不存在或 `hidden` → `unknown_map`；等级低于 `recommended_level[0]` → `level_too_low`；目标地图未托管 → `portal_unavailable`；跨图需票据模式与 hub 支持；同图需出生点可站立 | 金币 20，跨大陆 45；不足 `travel_cost` | 200 Tick（10 s） |
-| `town` 回城 | `town_bind`（最近驻留的城镇：位于城市/哨站则更新为该图）的地图出生点 | 禁传区 `no_teleport_zone`；目标未托管 `portal_unavailable` | 背包有回城卷轴则优先消耗 1 张（`item.return_scroll`），否则金币 25 | 600 Tick（30 s） |
-| `random` 随机传送 | 当前地图随机合法落点 | 地图类别必须在 `allow_categories`（当前仅 `wild`），否则 `mode_forbidden`；禁传区 `no_teleport_zone`；安全区内 `forbid_safe_zone`；无候选 `no_landing` | 优先随机卷轴 1 张（`item.random_scroll`），否则金币 20 | 600 Tick（30 s） |
+| `town` 回城 | `town_bind`（最近驻留的城镇：位于城市/哨站则更新为该图）的地图出生点 | 禁传区 `no_teleport_zone`；目标未托管 `portal_unavailable` | 背包有回城石则优先消耗 1 块（`item.return_scroll`），否则金币 25 | 600 Tick（30 s） |
+| `random` 随机传送 | 当前地图随机合法落点 | 地图类别必须在 `allow_categories`（当前仅 `wild`），否则 `mode_forbidden`；禁传区 `no_teleport_zone`；安全区内 `forbid_safe_zone`；无候选 `no_landing` | 优先消耗随机传送石 1 块（`item.random_scroll`），否则金币 20 | 600 Tick（30 s） |
 
 跨图传送要求目标槽位预占成功（失败返回 `portal_unavailable` 并**退还**已扣成本、清冷却）；同图传送要求目标落点可站立。地图直达不检查是否到访过目标地图，也不要求任何解锁条件——只按推荐等级下限设门。
 
 **随机落点安全**：`randomLandingCandidates` 以 2 m 步长遍历 0.5 m 导航网格，要求可行走、不在安全区、不在禁传区，并排除所有战斗出生点与游荡点周围危险圈：普通怪 `max(aggro+4, 7.5) m`、BOSS `12.5 m`，以及当前怪物巢位 7.5 m；`pickRandomLanding` 再要求距当前位置 ≥ `min_distance_m`（18 m，最多 48 次尝试）且可站立。候选按实例缓存。`travel_test.go` 重复随机 8 次断言落点与所有出生/游荡点保持安全距离，端到端在野外安全等待 30 s 断言 `hurt=0`。
 
-**执行与事务**：`executeTravelPlan` 按计划扣卷轴或金币，写入 `travelReadyAt = now + cooldown_ticks×50 ms`，清移动/攻击/寻路/自动战斗并 `f.version++`；发 `travel` 事件（`reason=mode`、`target_map`、`x/z`、`gold`、`item/count`）。
+**执行与事务**：`executeTravelPlan` 按计划扣传送石或金币，写入 `travelReadyAt = now + cooldown_ticks×50 ms`，清移动/攻击/寻路/自动战斗并 `f.version++`；发 `travel` 事件（`reason=mode`、`target_map`、`x/z`、`gold`、`item/count`）。
 
 - **同图**：立即写权威坐标并追加 `settlement_audit(kind="travel", detail{mode,target_map,map,x,z,gold,item,item_count,from_map,tick})`，随下一检查点事务提交。
 - **跨图**：复用 Phase 7 `hub.reserveTransfer` 预占目标槽位，设置 `p.transferring{PortalID="travel."+mode, TargetMapID, X, Z, Mode}`；`world.go` 检查点事务提交角色地图/坐标、清空源图战斗、检查点 `map_id` 与 `settlement_audit(kind="transfer")`（带 `mode`），提交成功后 `completeTransfer` 向连接发送 `{"type":"transfer","map_id","portal","mode"?}`，等待 35 ms 后以正常关闭原因 `transfer` 关闭，避免 Godot 同一轮询吞掉关闭前的文本帧；客户端重新取票进入目标图。提交前中断则数据库保持源图。
 
-**城镇绑定**：`syncTravelState` 每 Tick 对城市/哨站类地图上的在线玩家写 `town_bind = 当前地图`；`townBindMap` 否则沿用已保存绑定（默认 `map.embermoon_city`），使回城卷轴与 NPC 向导都符合“返回最近驻留城镇”。
+**城镇绑定**：`syncTravelState` 每 Tick 对城市/哨站类地图上的在线玩家写 `town_bind = 当前地图`；`townBindMap` 否则沿用已保存绑定（默认 `map.embermoon_city`），使回城石与 NPC 向导都符合“返回最近驻留城镇”。
 
-**旅行导引 NPC**：`npc.wayfinder` 提供一次性旅行补给（回城×2、随机×2，标记 `travel_kit_claimed`，重复交谈 `talk reason=wayfarer_done`），避免新手资源门槛导致无法体验传送；与传送阵解锁无关。
+**初始传送石**：内容规则 `growth.player.starter_consumables` 为每名玩家配置回城石×5、随机传送石×5（`item.return_scroll` / `item.random_scroll` 保持稳定 ID 以兼容既有存档），新角色创建时自动进入行囊并标记 `starter_consumables_granted`；旧存档首次恢复时补发一次，行囊不足则保留标记为空供后续重试。`npc.wayfinder` 仍提供一次性旅行补给（回城石×2、随机传送石×2，标记 `travel_kit_claimed`，重复交谈 `talk reason=wayfarer_done`）；与传送阵解锁无关。
 
-### 5.3 卷轴使用
+### 5.3 传送石使用
 
-`item.return_scroll` / `item.random_scroll` 定义 `use.travel="town"|"random"`。`inventory.go` 校验 `use.travel` 后走 `checkTravel(..., viaItem=true)`：只校验存活/状态/冷却/禁传/安全区/落点等，**不额外扣金币**，物品扣除由既有幂等 `use` 动作（`request_id` + `inventory_ops`）完成；传送失败不扣卷轴并返回拒绝原因。地图直达不使用卷轴。
+`item.return_scroll`「回城石」/ `item.random_scroll`「随机传送石」定义 `use.travel="town"|"random"`。在消耗品栏或行囊直接使用时，`inventory.go` 校验 `use.travel` 后走 `checkTravel(..., viaItem=true)`：只校验存活/状态/冷却/禁传/安全区/落点等，**不额外扣金币、不依赖任何传送门或传送阵**，物品扣除由既有幂等 `use` 动作（`request_id` + `inventory_ops`）完成；传送失败不扣传送石并返回拒绝原因。地图直达仍使用金币。
 
 ### 5.4 持久化、审计与协议
 
-- **JSONB（Schema v9，无迁移）**：`progress_state` 含 `town_bind`、`travel_ready_at_ms`、`travel_kit_claimed`；`restoreTravelState` 校验城镇绑定前缀与冷却范围并兼容旧档（旧档残留的 `waypoints` 字段在反序列化时被安全忽略）。跨图时地图/位置仍走 `characters.map_id` 与检查点事务。
+- **JSONB（Schema v9，无迁移）**：`progress_state` 含 `town_bind`、`travel_ready_at_ms`、`travel_kit_claimed`、`starter_consumables_granted`；`restoreTravelState` 校验城镇绑定前缀与冷却范围并兼容旧档（旧档残留的 `waypoints` 字段在反序列化时被安全忽略）。跨图时地图/位置仍走 `characters.map_id` 与检查点事务。
 - **审计**：同图传送写 `settlement_audit(kind="travel")`；跨图写既有 `kind="transfer"` 并附加 `mode` 字段（不再携带 `waypoint`）；Portal 自动寻路仍使用原 `kind="transfer"`。
 - **协议 2 仅加法**：
   - 动作：`navigate{target_map?,x,z}`（字段闭包严格，互斥其他动作字段）、`nav_cancel`（无附加字段）、`travel{mode, target_map?}`（`mode ∈ direct/town/random`；`direct` 必带合法 `map.*` 目标，`town/random` 禁止带）。
@@ -142,7 +142,7 @@
 
 ### 6.1 数据与标记（共享源）
 
-- `apps/client/map/map_data.gd`（RefCounted）：加载 `maps.json` 的 `atlas`、`portals`、`npcs`、`quests`、`combat`、`growth` 等；提供地图/大陆/世界查询、坐标换算（§4.4）、区域与禁传判断（含地图级与区域级 `forbid`）、`plan_route` 客户端预判跨图链路、`travel_cost_preview/travel_rule_preview`（金币/跨大陆/卷轴/冷却展示）、POI/传送门/区域查询。`_target_spawn` 统一返回布局出生点（安全落点），不再有传送阵坐标特例。
+- `apps/client/map/map_data.gd`（RefCounted）：加载 `maps.json` 的 `atlas`、`portals`、`npcs`、`quests`、`combat`、`growth` 等；提供地图/大陆/世界查询、坐标换算（§4.4）、区域与禁传判断（含地图级与区域级 `forbid`）、`plan_route` 客户端预判跨图链路、`travel_cost_preview/travel_rule_preview`（金币/跨大陆/传送石/冷却展示）、POI/传送门/区域查询。`_target_spawn` 统一返回布局出生点（安全落点），不再有传送阵坐标特例。
 - `apps/client/map/map_markers.gd`：统一小地图与大地图的标记词汇/颜色/图标/筛选（npc 金、monster 橙红、boss 深红、portal 青绿、landmark 骨白、quest 金、pin 天蓝、player 青、teammate 天蓝；不含 waypoint）；`build_markers` 合并静态 POI 与实时状态（活动怪物、同行者 `remotes`、任务目标、个人标记）。当前没有组队系统，因此“队友”以同图在线同行者（`remotes`，标签「同行者」）呈现。
 - 个人标记存于 `MapPanel` 静态数组（最多 24 个，跨开关保留，会话内有效，不持久化/不跨设备）。
 
@@ -177,11 +177,11 @@
 
 ### 7.1 旅行模式与限制
 
-| 模式 | 金币（无卷轴时） | 卷轴（优先） | 冷却 | 禁传区 | 其他限制 |
+| 模式 | 金币（无传送石时） | 传送石（优先） | 冷却 | 禁传区 | 其他限制 |
 | --- | --- | --- | --- | --- | --- |
 | `direct` 地图直达 | 20 / 跨大陆 45 | 无 | 200 Tick（10 s） | 禁止 | 目标地图存在且非隐藏；等级 ≥ `recommended_level[0]`；落点为地图出生安全点；跨图需目标图托管槽位 |
-| `town` 回城 | 25 | 回城卷轴×1 | 600 Tick（30 s） | 禁止 | 回到最近驻留城镇出生点 |
-| `random` 随机传送 | 20 | 随机卷轴×1 | 600 Tick（30 s） | 禁止 | 仅 `wild` 类别；安全区禁止；距离 ≥18 m；避开怪物/BOSS 危险圈 |
+| `town` 回城 | 25 | 回城石×1 | 600 Tick（30 s） | 禁止 | 回到最近驻留城镇出生点 |
+| `random` 随机传送 | 20 | 随机传送石×1 | 600 Tick（30 s） | 禁止 | 仅 `wild` 类别；安全区禁止；距离 ≥18 m；避开怪物/BOSS 危险圈 |
 
 通用：战斗锁定 100 Tick（5 s，自最近受伤/出手起）；跨所有模式共享冷却；死亡/眩晕/施法/拾取/决斗/转移中不可传送；地图直达不设到访/解锁门槛，也不受旧存档影响（旧档缺少城镇绑定时默认 `map.embermoon_city`）。
 
@@ -195,7 +195,7 @@
 
 - **语言**：延续暗黑锻铁/暗金描边/骨白纸色/青绿强调的「夜幕」HUD 与 936×516 面板体系；地图底色 `#0a0f15`，面板 `#14131a`，边框 `UI.BRASS`，高亮/选中 `UI.GOLD`，青绿 `UI.TEAL`，警告橙 `#ffb45c`，敌对红、任务金、标记蓝；状态从不只靠颜色（文字、图标、图形、禁用原因并用）。
 - **地图美术**：原创程序化大陆/世界底图（`atlas_art.py`：确定性地形噪声、浮雕阴影、海岸线、等高/山脊、森林、河流、雾气、经纬/罗盘纹饰；840×630 大陆、1000×620 世界），暗色低饱和底图保证 POI 与路线高对比；每张地图小地图/场景仍由 `minimap.py` 与地图布局同源生成。
-- **图标**：25 个原创确定性 SVG（`atlas_icons.py`，128×128 视框、统一深铜底/金青描边，`apps/client/combat/icons/map/`：npc/monster/boss/portal/landmark/quest/player/pin/locate/zoom/layer/travel/nav/close/lock/filter/compass/chest/scroll 等）+ 回城/随机卷轴物品图标（`icons/items/return_scroll.svg`、`random_scroll.svg`）；无外部素材，已删除传送阵专用图标。
+- **图标**：25 个原创确定性 SVG（`atlas_icons.py`，128×128 视框、统一深铜底/金青描边，`apps/client/combat/icons/map/`：npc/monster/boss/portal/landmark/quest/player/pin/locate/zoom/layer/travel/nav/close/lock/filter/compass/chest/scroll 等）+ 回城石/随机传送石物品图标（`icons/items/return_scroll.svg`、`random_scroll.svg`）；无外部素材，已删除传送阵专用图标。
 - **触控**：面板在 960×540 下完整显示；按钮最小 36–40 px 高，动作按钮 78×32；列表行 26 px、筛选 chip 高 20（横屏多项目标）；数字键盘 5×4 网格、单键约 56×48；拖拽阈值 6 px 区分点按/平移，双指缩放；所有交互经真实触摸事件路径在端到端脚本中验证（`travel_smoke.gd` 使用 InputEventScreenTouch 等真实输入注入）。
 - **动态与降级**：路线虚线流动/终点脉冲/选中环；低档关闭阴影与脉冲，不改变布局与数据；不再有世界内传送阵节点。
 - **无障碍/可读性**：中文字体系统 Noto Sans CJK SC，面板正文 8–10 px、标题 16 px、标题粗描边；重要名字/坐标 > 世界背景时加底板/描边；所有拒绝原因有中文文案（`UI.denial_text`）与浮字/toast；`M`/`Esc` 键盘可达；标记上限 24 并给出“标记数量已达上限”禁用原因。
@@ -206,7 +206,7 @@
 | --- | --- | --- | --- |
 | 地图目录 | `content/atlas/atlas.json` + `generate_atlas_content.py` | 编译进两端 `maps.json`（atlas 节） | atlas 源 137,173 B |
 | 大陆/世界底图 | `tools/content_pipeline/atlas_art.py`（纯标准库确定性 PNG） | `apps/client/generated/atlas_art/{world_map,continent_embermoon,continent_frostfall,continent_drowned}.png` | 1,620,963 B（4 张） |
-| 地图/卷轴图标 | `tools/content_pipeline/atlas_icons.py` | `apps/client/combat/icons/map/*.svg`（25）+ `icons/items/{return,random}_scroll.svg` | 29,792 B（25 张）+ 卷轴图标 |
+| 地图/传送石图标 | `tools/content_pipeline/atlas_icons.py` | `apps/client/combat/icons/map/*.svg`（25）+ `icons/items/{return,random}_scroll.svg` | 29,792 B（25 张）+ 传送石图标 |
 | UI 音效 | `production/art/audio/build_sound.py` + `audio.json` | 9 条地图/旅行 WAV（22,050 Hz/16-bit 单声道程序化）与运行时清单 | 91,682 B |
 | 新地图内容 | `content/maps|combat|growth/npcs|portals|items` + `production/art/maps/frostfall_outpost.json` + 生成器 | `frostfall_outpost` 场景 GLB/小地图/样式及 38 条第一大陆传送门（含 `portal.outpost_to_city`） | 场景/小地图由 `make content` 重建 |
 
@@ -221,7 +221,7 @@
 1. **地图** `content/maps/<slug>.json`：合法 `layout`（`kind` 与 `atlas.category` 对应：`city/outpost/wild/dungeon/test`；`safe_zone`、`walkable_areas`、`blockers`、`spawn_xz_m`、`minimap` 尺寸/原点/`meters_per_px`/朝向锚点、`slots`/`landmarks` 等）；`bounds_m`；`interest_radius_m: 8`。`kind=city` 同时用于 `city`/`outpost` 两类 atlas 类别。
 2. **战斗/成长** `content/combat/<slug>.json`、`content/growth/<slug>.json`（安全城可 `monsters:{}`、`safe:true`；野外/副本填怪物、掉落、等级等；成长引用已有物品或新增物品定义）。
 3. **传送门**（可选）`content/portals/<name>.json`：`map/display_name/position_xz(安全区可行走)/radius_m/target_map/target_spawn_xz/min_level`；双向地图需两条。
-4. **NPC/任务/物品**（可选）：NPC 引用存在资产、位于安全区可行走且避开阻挡/传送门；旅行功能 NPC 用 `service:"travel"`；卷轴类物品用 `use.travel:"town"|"random"`（Schema 已支持）。
+4. **NPC/任务/物品**（可选）：NPC 引用存在资产、位于安全区可行走且避开阻挡/传送门；旅行功能 NPC 用 `service:"travel"`；传送石类消耗品用 `use.travel:"town"|"random"`（Schema 已支持）。
 5. **场景美术**：在 `production/art/maps/<slug>.json` 定义风格参数，运行 `make content` 由 `map_scene.py`/`minimap.py` 生成场景 GLB、样式与同源小地图 PNG（新区域先确保样式配置键存在；也可复用既有主题）。
 
 ### 10.2 地图目录（Atlas）
@@ -248,7 +248,7 @@
 - 设计/实现/验收报告：[`docs/reports/MAP_TRAVEL_SYSTEM.md`](../../../reports/MAP_TRAVEL_SYSTEM.md)；既有证据归档 [`docs/reports/travel/`](../../../reports/travel/)（对应 2026-12-25 传送阵版本的历史验收）。
 - **2027-01-02 直达改版**：`tools/travel/check.py`、`apps/client/tests/travel_smoke.gd`、`apps/client/tests/map_smoke.gd`、服务端 `travel_test.go` 与内容管线测试均已同步为「无传送阵 / 地图直达」流程：
   - 快照/成长/持久化 progress 与 transfer/travel 审计均断言不含 `waypoint(s)` 字段；旧档含 `"waypoints"` 仍可安全反序列化。
-  - 地图直达覆盖：主城同图直达（金币 144→124、冷却开始、落点主城出生点）；等级门（Lv1 对 `map.bonecrypt_1` 推荐 Lv3 本地禁用 + 服务端 `level_too_low`）；跨大陆直达 `map.frostfall_outpost`（45 金币、出生点 `[0, 8]`、城镇绑定哨站）；BOSS 场地 `no_teleport_zone`；冷却 `travel_cooldown`；战斗锁 `in_combat`；随机卷轴/回城卷轴流程与 30 s 零受伤；跨图寻路主城→边关、主城→墓窟1→墓窟2、哨站界门返回主城。
+  - 地图直达覆盖：主城同图直达（金币 144→124、冷却开始、落点主城出生点）；等级门（Lv1 对 `map.bonecrypt_1` 推荐 Lv3 本地禁用 + 服务端 `level_too_low`）；跨大陆直达 `map.frostfall_outpost`（45 金币、出生点 `[0, 8]`、城镇绑定哨站）；BOSS 场地 `no_teleport_zone`；冷却 `travel_cooldown`；战斗锁 `in_combat`；初始传送石与随机/回城直接使用流程与 30 s 零受伤；跨图寻路主城→边关、主城→墓窟1→墓窟2、哨站界门返回主城。
   - 本机验证：Go 全量测试与 `vet` 通过；内容管线 74 项、音频 7 项通过；`map_smoke.gd` 通过；`travel_smoke.gd` 通过 `--check-only` 语法检查。当前 Windows 环境无 Docker/PostgreSQL 16，**未重跑 `make travel-e2e`**，其真实数据库证据仍需在具备 Docker 的环境补采。
 - 回归基线（历史）：Go 全量 `-race`、内容/音频、客户端无头冒烟与第一大陆 `portals` 38 条、`smoke` 回归在 2026-12-25 版本通过；本次改版后的回归以本轮实际执行结果为准。
 

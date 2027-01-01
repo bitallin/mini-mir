@@ -2137,6 +2137,10 @@ PLAYER_GROWTH = {
     "base_max_hp": 120, "max_hp_per_level": 20, "base_attack": 60, "attack_per_level": 8,
     "max_level": 26, "xp_to_next": XP_TO_NEXT, "pickup_range_m": 1.8, "bag_capacity": inventory_content.BAG_CAPACITY,
     "ownership_ticks": 1200, "drop_lifetime_ticks": 2400, "max_ground_drops": 24, "starter_item": "item.moss_iron_spear",
+    "starter_consumables": [
+        {"item": "item.return_scroll", "count": 5},
+        {"item": "item.random_scroll", "count": 5},
+    ],
 }
 
 WILD_REWARD_OVERRIDES = {

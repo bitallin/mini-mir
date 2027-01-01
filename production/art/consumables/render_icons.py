@@ -126,24 +126,13 @@ def make_materials():
         "liquid_teal": principled("liquid_teal", (0.02, 0.42, 0.36), rough=0.12, emit=(0.08, 0.85, 0.7),
                                   emit_strength=1.1, coat=0.7),
         "bubble": principled("bubble", (0.9, 0.8, 0.6), rough=0.1, emit=(1.0, 0.5, 0.25), emit_strength=0.6),
-        "parchment": principled("parchment", (0.74, 0.58, 0.34), rough=0.86, noise_bump=0.28, noise_scale=16.0,
-                                color_variation=0.22),
-        "parchment_roll": principled("parchment_roll", (0.52, 0.38, 0.2), rough=0.9, noise_bump=0.3, noise_scale=22.0,
-                                     color_variation=0.18),
-        "parchment_dark": principled("parchment_dark", (0.23, 0.16, 0.27), rough=0.84, noise_bump=0.3,
-                                     noise_scale=16.0, color_variation=0.3),
-        "parchment_dark_roll": principled("parchment_dark_roll", (0.12, 0.08, 0.16), rough=0.88, noise_bump=0.3,
-                                          noise_scale=22.0, color_variation=0.25),
         "leather": principled("leather", (0.16, 0.085, 0.045), rough=0.6, noise_bump=0.2, noise_scale=26.0, coat=0.2),
-        "leather_purple": principled("leather_purple", (0.11, 0.06, 0.17), rough=0.58, noise_bump=0.2,
-                                     noise_scale=26.0, coat=0.2),
         "brass": principled("brass", (0.86, 0.56, 0.2), metal=1.0, rough=0.24, noise_bump=0.06, noise_scale=40.0),
         "brass_dark": principled("brass_dark", (0.42, 0.26, 0.1), metal=1.0, rough=0.34, noise_bump=0.12,
                                  noise_scale=38.0),
         "iron": principled("iron", (0.14, 0.15, 0.19), metal=0.9, rough=0.4, noise_bump=0.14, noise_scale=34.0),
         "cork": principled("cork", (0.44, 0.25, 0.1), rough=0.9, noise_bump=0.4, noise_scale=45.0,
                            color_variation=0.25),
-        "wax_red": principled("wax_red", (0.52, 0.04, 0.03), rough=0.36, coat=0.4, noise_bump=0.08, noise_scale=30.0),
         "rune_teal": principled("rune_teal", (0.02, 0.28, 0.25), emit=(0.10, 0.95, 0.80), emit_strength=1.05),
         "rune_violet": principled("rune_violet", (0.18, 0.06, 0.36), emit=(0.62, 0.32, 1.0), emit_strength=1.15),
         "rune_gold": principled("rune_gold", (0.42, 0.25, 0.04), emit=(1.0, 0.62, 0.18), emit_strength=0.66),
@@ -152,7 +141,6 @@ def make_materials():
                             color_variation=0.4, coat=0.25),
         "stone_light": principled("stone_light", (0.18, 0.24, 0.32), rough=0.42, metal=0.35, noise_bump=0.32,
                                   noise_scale=11.0, color_variation=0.35, coat=0.3),
-        "ink": principled("ink", (0.05, 0.045, 0.06), rough=0.8),
     }
 
 
@@ -347,45 +335,6 @@ def track_scene_objects():
 # lights frame everything uniformly.
 
 
-def add_sheet(width, height, curve, mat, nx=26, nz=30, thickness=0.04, wobble=0.0, name="sheet"):
-    """A gently curved parchment sheet facing -Y, with thickness and torn edges."""
-    verts = []
-    faces = []
-    for iz in range(nz + 1):
-        v = iz / nz
-        z = (v - 0.5) * height
-        for ix in range(nx + 1):
-            u = ix / nx
-            taper = 1.0
-            if wobble > 0.0:
-                taper = 1.0 - wobble * (abs(math.sin(v * 11.0 + 0.7)) * 0.6 + abs(math.sin(v * 23.0)) * 0.4)
-            x = (u - 0.5) * width * taper
-            y = curve(x, z) + (math.sin(v * 19.0 + u * 7.0) * wobble * 0.05 if wobble > 0.0 else 0.0)
-            verts.append((x, y, z))
-    for iz in range(nz):
-        for ix in range(nx):
-            a = iz * (nx + 1) + ix
-            b = a + 1
-            c = a + nx + 2
-            d = a + nx + 1
-            faces.append((a, b, c, d))
-    mesh = bpy.data.meshes.new(name)
-    mesh.from_pydata(verts, [], faces)
-    mesh.update()
-    for poly in mesh.polygons:
-        poly.use_smooth = True
-    obj = bpy.data.objects.new(name, mesh)
-    solid = obj.modifiers.new("solid", "SOLIDIFY")
-    solid.thickness = thickness
-    solid.offset = 0.0
-    bevel = obj.modifiers.new("bevel", "BEVEL")
-    bevel.width = 0.012
-    bevel.segments = 2
-    bevel.limit_method = "ANGLE"
-    bevel.angle_limit = math.radians(55)
-    return link_object(obj, mat)
-
-
 def add_faceted_ring(radius, z, height, mat, segments=6, name="facet_ring"):
     profile = [
         (radius, z - height * 0.5), (radius + 0.03, z - height * 0.3),
@@ -470,74 +419,51 @@ def build_greater_potion(mats):
     return parts
 
 
-def build_scroll_parts(mats, dark):
+def build_travel_stone_parts(mats, dark):
+    """An octagonal runestone tablet: teal moon for town, violet rift for random."""
     parts = []
-    mat_sheet = mats["parchment_dark"] if dark else mats["parchment"]
-    mat_roll = mats["parchment_dark_roll"] if dark else mats["parchment_roll"]
-    mat_trim = mats["iron"] if dark else mats["brass"]
-    mat_trim_low = mats["brass_dark"] if dark else mats["brass"]
+    mat_body = mats["stone"] if dark else mats["stone_light"]
+    mat_back = mats["brass_dark"] if dark else mats["iron"]
+    mat_trim = mats["brass_dark"] if dark else mats["brass"]
     mat_rune = mats["rune_violet"] if dark else mats["rune_teal"]
-    mat_core = mats["rune_gold"] if dark else mats["rune_gold"]
-    width, height = 0.92, 1.08
+    mat_core = mats["rune_gold"]
+    parts.append(add_cylinder((0, 0.16, 0), 0.63, 0.12, mat_back, rotation=(math.radians(90), 0, 0),
+                              vertices=8, bevel=0.04, name="backing", scale=(1, 1.14, 1)))
+    tablet = add_cylinder((0, 0.0, 0), 0.57, 0.26, mat_body, rotation=(math.radians(90), 0, 0),
+                          vertices=8, bevel=0.045, name="tablet", scale=(1, 1.14, 1))
+    for poly in tablet.data.polygons:
+        poly.use_smooth = False
+    parts.append(tablet)
+    front = -0.15
     if dark:
-        curve = lambda x, z: -0.10 * math.cos(math.pi * x / width * 0.82) + 0.035 * math.cos(z * 2.6)
-    else:
-        curve = lambda x, z: -0.12 * math.cos(math.pi * x / width * 0.8) + 0.03 * math.cos(z * 2.4 + 0.4)
-    parts.append(add_sheet(width, height, curve, mat_sheet, wobble=0.035 if dark else 0.014, name="sheet"))
-    roll_z = height * 0.5 + 0.01
-    for side in (-1, 1):
-        parts.append(add_cylinder((0, curve(0, 0) - 0.02, side * roll_z), 0.115, width * 1.1, mat_roll,
-                                  rotation=(0, math.radians(90), 0), vertices=48, bevel=0.02, name="roll"))
-        for end in (-1, 1):
-            x = end * width * 0.55
-            parts.append(add_torus((x, curve(0, 0) - 0.02, side * roll_z), 0.118, 0.028, mat_trim,
-                                   rotation=(0, math.radians(90), 0), name="roll_trim"))
-            parts.append(add_sphere((x + end * 0.02, curve(0, 0) - 0.02, side * roll_z), 0.085, mat_trim_low,
-                                    name="roll_knob"))
-    front = curve(0.0, 0.0) - 0.045
-    if dark:
-        # Shattered portal ring and rift star.
         for start, end in [(18, 72), (108, 162), (198, 252), (288, 342)]:
-            parts.append(add_tube(arc_points((0, front - 0.01, 0.04), 0.235, start, end, 18), 0.034, mat_rune,
+            parts.append(add_tube(arc_points((0, front - 0.015, 0), 0.39, start, end, 18), 0.03, mat_rune,
                                   name="ring_shard"))
         star = []
         for index in range(8):
             angle = index * math.pi / 4.0 + math.pi / 4.0
-            radius = 0.185 if index % 2 == 0 else 0.05
+            radius = 0.24 if index % 2 == 0 else 0.07
             star.append((math.cos(angle) * radius, math.sin(angle) * radius))
-        parts.append(add_flat_shape(star, mat_rune, (0, front, 0.04), thickness=0.035, bevel=0.006, name="rift"))
-        parts.append(add_sphere((0, front - 0.03, 0.04), 0.055, mat_core, name="rift_core"))
-        # Dark ink script and a brass rule at the foot.
-        for row, z in enumerate((-0.42, -0.35)):
-            parts.append(add_tube([(-0.24, front + 0.02, z), (0.22, front + 0.02, z)], 0.014, mats["rune_violet"],
-                                  name="script"))
-        parts.append(add_tube([(-0.3, front + 0.02, -0.49), (0.3, front + 0.02, -0.49)], 0.02, mat_trim, name="rule"))
-        # Leather strap over the left roll.
-        parts.append(add_tube([(-0.42, front + 0.02, 0.36), (-0.4, front - 0.02, 0.5), (-0.38, curve(0, 0) - 0.1, 0.62),
-                               (-0.38, curve(0, 0) + 0.06, 0.66)], 0.045, mats["leather_purple"], name="strap"))
+        parts.append(add_flat_shape(star, mat_rune, (0, front - 0.02, 0), thickness=0.04, bevel=0.007, name="rift"))
+        parts.append(add_sphere((0, front - 0.06, 0), 0.06, mat_core, name="rift_core"))
     else:
-        parts.append(add_torus((0, front + 0.01, 0.08), 0.285, 0.03, mat_trim, rotation=(math.radians(90), 0, 0),
+        parts.append(add_torus((0, front - 0.01, 0.02), 0.39, 0.028, mat_trim, rotation=(math.radians(90), 0, 0),
                                name="moon_ring"))
-        parts.append(add_flat_shape(crescent_polygon(0.235, 0.224, 0.046, 48), mat_rune, (0.01, front, 0.08),
+        parts.append(add_flat_shape(crescent_polygon(0.26, 0.248, 0.052, 48), mat_rune, (0.015, front - 0.025, 0.02),
                                     thickness=0.04, bevel=0.007, name="crescent"))
-        parts.append(add_sphere((0.115, front - 0.035, 0.095), 0.04, mat_core, name="moon_star"))
-        for row, z in enumerate((-0.36, -0.29, -0.22)):
-            x0 = -0.26 if row != 1 else -0.2
-            parts.append(add_tube([(x0, front + 0.02, z), (0.22, front + 0.02, z)], 0.015, mats["ink"], name="script"))
-        parts.append(add_tube([(-0.3, front + 0.02, -0.45), (0.3, front + 0.02, -0.45)], 0.018, mat_trim, name="rule"))
-        # Crimson wax seal pressed with a crescent.
-        parts.append(add_cylinder((0.26, front - 0.01, -0.38), 0.13, 0.06, mats["wax_red"],
-                                  rotation=(math.radians(90), 0, 0), bevel=0.025, name="wax"))
-        parts.append(add_flat_shape(crescent_polygon(0.078, 0.074, 0.015, 32), mats["rune_gold"],
-                                    (0.26, front - 0.05, -0.38), thickness=0.03, bevel=0.004, name="wax_mark"))
-    motes = [(-0.66, -0.3, 0.42, 0.036), (0.68, -0.26, 0.34, 0.044), (0.74, -0.22, -0.16, 0.026),
-             (-0.72, -0.24, -0.3, 0.026), (0.56, -0.3, 0.72, 0.024)]
+        parts.append(add_sphere((0.12, front - 0.06, 0.035), 0.05, mat_core, name="moon_star"))
+    for z in (-0.43, 0.43):
+        parts.append(add_torus((0, front - 0.005, z), 0.065, 0.02, mat_trim, rotation=(math.radians(90), 0, 0),
+                               name="rune_stud"))
+        parts.append(add_sphere((0, front - 0.03, z), 0.032, mat_rune, name="rune_stud_core"))
+    motes = [(-0.68, -0.3, 0.38, 0.032), (0.7, -0.26, 0.28, 0.038), (0.72, -0.22, -0.22, 0.024),
+             (-0.7, -0.24, -0.32, 0.024), (0.5, -0.3, 0.68, 0.022)]
     for x, y, z, r in motes:
         parts.append(add_sphere((x, y, z), r, mat_rune, name="mote"))
     if dark:
-        parent_all(parts, rotation=(math.radians(-4), math.radians(9), math.radians(8)))
+        parent_all(parts, rotation=(math.radians(3), math.radians(-11), math.radians(7)))
     else:
-        parent_all(parts, rotation=(math.radians(-3), math.radians(-8), math.radians(-7)))
+        parent_all(parts, rotation=(math.radians(-4), math.radians(10), math.radians(-6)))
     return parts
 
 
@@ -633,8 +559,8 @@ def build_fallback_consumable(mats):
 BUILDERS = {
     "health_potion": build_health_potion,
     "greater_potion": build_greater_potion,
-    "return_scroll": lambda mats: build_scroll_parts(mats, dark=False),
-    "random_scroll": lambda mats: build_scroll_parts(mats, dark=True),
+    "return_scroll": lambda mats: build_travel_stone_parts(mats, dark=False),
+    "random_scroll": lambda mats: build_travel_stone_parts(mats, dark=True),
     "fallback_travel": build_fallback_travel,
     "fallback_potion": build_fallback_potion,
     "fallback_consumable": build_fallback_consumable,
@@ -644,8 +570,8 @@ BUILDERS = {
 FRAMING = {
     "health_potion": (2.35, 0.14, 16, 11),
     "greater_potion": (2.8, 0.2, 15, 10),
-    "return_scroll": (2.4, 0.0, -8, 11),
-    "random_scroll": (2.4, 0.0, 8, 11),
+    "return_scroll": (2.3, 0.02, -8, 12),
+    "random_scroll": (2.3, 0.02, 8, 12),
     "fallback_travel": (2.45, 0.14, 8, 12),
     "fallback_potion": (2.15, 0.12, 14, 11),
     "fallback_consumable": (2.3, 0.12, 12, 10),

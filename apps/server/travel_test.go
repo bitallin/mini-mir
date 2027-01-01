@@ -319,10 +319,16 @@ func TestTravelCostsItemsAndCooldown(t *testing.T) {
 	city.step(1)
 	p := city.player()
 	f := city.fighter()
+	progress := city.w.growth.ensureProgress(p)
+	if stock := city.w.growth.itemStock(progress, "item.return_scroll"); stock != 5 {
+		t.Fatalf("starter return stones mismatch: %d", stock)
+	}
+	if !city.w.growth.consumeItems(progress, "item.return_scroll", 5) {
+		t.Fatal("could not clear starter return stones")
+	}
 	city.giveGold(100)
 
 	city.w.applyTravel(p, f, travelModeTown, "")
-	progress := city.w.growth.ensureProgress(p)
 	if got := city.w.growth.currency(progress, "gold"); got != 75 {
 		t.Fatalf("town return gold cost mismatch: %d", got)
 	}
@@ -383,6 +389,12 @@ func TestRandomTravelRulesLandingAndScrollItem(t *testing.T) {
 	p := wilds.player()
 	f := wilds.fighter()
 	progress := wilds.w.growth.ensureProgress(p)
+	if stock := wilds.w.growth.itemStock(progress, "item.random_scroll"); stock != 5 {
+		t.Fatalf("starter random stones mismatch: %d", stock)
+	}
+	if !wilds.w.growth.consumeItems(progress, "item.random_scroll", 5) {
+		t.Fatal("could not clear starter random stones")
+	}
 
 	// Safe zone camp rejects random teleport.
 	start := len(wilds.w.combat.events)
@@ -630,16 +642,22 @@ func TestWayfinderKitAndScrollUse(t *testing.T) {
 	city.step(1)
 	p := city.player()
 	p.X, p.Z = -6, 8.5
+	progress := city.w.growth.ensureProgress(p)
+	starterReturn := city.w.growth.itemStock(progress, "item.return_scroll")
+	starterRandom := city.w.growth.itemStock(progress, "item.random_scroll")
+	if starterReturn != 5 || starterRandom != 5 || !progress.starterConsumablesGranted {
+		t.Fatalf("starter travel stones mismatch: return=%d random=%d granted=%v",
+			starterReturn, starterRandom, progress.starterConsumablesGranted)
+	}
 	start := len(city.w.combat.events)
 	city.w.quests.interact(city.w, p, "npc.wayfinder")
-	progress := city.w.growth.ensureProgress(p)
 	if !progress.travelKitClaimed {
 		t.Fatal("wayfinder did not record the claimed kit")
 	}
-	if got := city.w.growth.itemStock(progress, "item.return_scroll"); got != wayfarerKitReturn {
+	if got := city.w.growth.itemStock(progress, "item.return_scroll"); got != starterReturn+wayfarerKitReturn {
 		t.Fatalf("return scroll kit count mismatch: %d", got)
 	}
-	if got := city.w.growth.itemStock(progress, "item.random_scroll"); got != wayfarerKitRandom {
+	if got := city.w.growth.itemStock(progress, "item.random_scroll"); got != starterRandom+wayfarerKitRandom {
 		t.Fatalf("random scroll kit count mismatch: %d", got)
 	}
 	ev, ok := travelEvent(city.w.combat.events[start:], eventTalk)
@@ -651,7 +669,7 @@ func TestWayfinderKitAndScrollUse(t *testing.T) {
 	if ev, ok = travelEvent(city.w.combat.events[start:], eventTalk); !ok || ev.Reason != "wayfarer_done" {
 		t.Fatalf("second wayfinder interaction should be done: %+v", ev)
 	}
-	if got := city.w.growth.itemStock(progress, "item.return_scroll"); got != wayfarerKitReturn {
+	if got := city.w.growth.itemStock(progress, "item.return_scroll"); got != starterReturn+wayfarerKitReturn {
 		t.Fatalf("second interaction granted more scrolls: %d", got)
 	}
 	// Using a return scroll while its cooldown is active fails without consuming it.
@@ -664,7 +682,7 @@ func TestWayfinderKitAndScrollUse(t *testing.T) {
 		}
 	}
 	city.w.growth.useItem(city.w, p, city.fighter(), instanceID, "returnreq0000001")
-	if got := city.w.growth.itemStock(progress, "item.return_scroll"); got != wayfarerKitReturn {
+	if got := city.w.growth.itemStock(progress, "item.return_scroll"); got != starterReturn+wayfarerKitReturn {
 		t.Fatalf("denied scroll use consumed an item: %d", got)
 	}
 	if reason := lastDeniedReason(city.w.combat.events); reason != "travel_cooldown" {
@@ -672,8 +690,118 @@ func TestWayfinderKitAndScrollUse(t *testing.T) {
 	}
 	progress.travelReadyAt = 0
 	city.w.growth.useItem(city.w, p, city.fighter(), instanceID, "returnreq0000002")
-	if got := city.w.growth.itemStock(progress, "item.return_scroll"); got != wayfarerKitReturn-1 {
+	if got := city.w.growth.itemStock(progress, "item.return_scroll"); got != starterReturn+wayfarerKitReturn-1 {
 		t.Fatalf("accepted scroll use did not consume one: %d", got)
+	}
+}
+
+func TestStarterTravelStonesUseDirectlyWithoutPortals(t *testing.T) {
+	configs := travelLoadConfigs(t)
+	wilds := newTravelHarness(t, configs, "map.embermoon_wilds")
+	wilds.step(1)
+	p := wilds.player()
+	f := wilds.fighter()
+	progress := wilds.w.growth.ensureProgress(p)
+	if got := wilds.w.growth.itemStock(progress, "item.return_scroll"); got != 5 {
+		t.Fatalf("starter return stones mismatch: %d", got)
+	}
+	if got := wilds.w.growth.itemStock(progress, "item.random_scroll"); got != 5 {
+		t.Fatalf("starter random stones mismatch: %d", got)
+	}
+	if !progress.starterConsumablesGranted {
+		t.Fatal("starter consumables marker was not recorded")
+	}
+	wilds.travelHub("map.embermoon_wilds", "map.embermoon_city")
+
+	// Using a random stone outside the safe camp teleports within the wilds
+	// without any portal or gold cost.
+	p.X, p.Z = -24, -8
+	wilds.step(1)
+	fromX, fromZ := p.X, p.Z
+	randomInstance := ""
+	returnInstance := ""
+	for _, owned := range progress.bag {
+		switch owned.Item {
+		case "item.random_scroll":
+			randomInstance = owned.ID
+		case "item.return_scroll":
+			returnInstance = owned.ID
+		}
+	}
+	if randomInstance == "" || returnInstance == "" {
+		t.Fatal("starter travel stones missing from the bag")
+	}
+	start := len(wilds.w.combat.events)
+	wilds.w.growth.useItem(wilds.w, p, f, randomInstance, "starterrandom001")
+	if math.Hypot(p.X-fromX, p.Z-fromZ) < 18.0 {
+		t.Fatalf("random stone did not teleport far enough: %v,%v -> %v,%v", fromX, fromZ, p.X, p.Z)
+	}
+	if got := wilds.w.growth.itemStock(progress, "item.random_scroll"); got != 4 {
+		t.Fatalf("random stone was not consumed by direct use: %d", got)
+	}
+	if ev, ok := travelEvent(wilds.w.combat.events[start:], eventTravel); !ok || ev.Reason != travelModeRandom || ev.Gold != 0 {
+		t.Fatalf("random stone direct travel event mismatch: %+v", ev)
+	}
+
+	// Using a return stone starts an item-driven transfer to the bound town.
+	progress.travelReadyAt = 0
+	start = len(wilds.w.combat.events)
+	wilds.w.growth.useItem(wilds.w, p, f, returnInstance, "starterreturn001")
+	if p.transferring == nil || p.transferring.TargetMapID != "map.embermoon_city" ||
+		p.transferring.Mode != travelModeTown {
+		t.Fatalf("return stone did not start a direct town transfer: %+v", p.transferring)
+	}
+	if got := wilds.w.growth.itemStock(progress, "item.return_scroll"); got != 4 {
+		t.Fatalf("return stone was not consumed by direct use: %d", got)
+	}
+	if ev, ok := travelEvent(wilds.w.combat.events[start:], eventTravel); !ok || ev.Reason != travelModeTown || ev.Gold != 0 {
+		t.Fatalf("return stone direct travel event mismatch: %+v", ev)
+	}
+}
+
+func TestLegacySaveReceivesStarterTravelStonesOnce(t *testing.T) {
+	configs := travelLoadConfigs(t)
+	source := newTravelHarness(t, configs, "map.embermoon_city")
+	source.step(1)
+	saved := source.w.growth.exportProgress(source.player())
+	legacyBag := make([]ownedItem, 0, 1)
+	for _, owned := range saved.Bag {
+		if owned.Item != "item.return_scroll" && owned.Item != "item.random_scroll" {
+			legacyBag = append(legacyBag, owned)
+		}
+	}
+	saved.Bag = legacyBag
+	saved.StarterConsumablesGranted = false
+
+	target := newTravelHarness(t, configs, "map.embermoon_city")
+	target.step(1)
+	progress := target.w.growth.ensureProgress(target.player())
+	if !target.w.growth.consumeItems(progress, "item.return_scroll", 5) ||
+		!target.w.growth.consumeItems(progress, "item.random_scroll", 5) {
+		t.Fatal("could not reset target starter stones")
+	}
+	progress.starterConsumablesGranted = false
+	if err := target.w.growth.restoreProgress(target.player(), saved); err != nil {
+		t.Fatalf("legacy restore failed: %v", err)
+	}
+	back := target.w.growth.ensureProgress(target.player())
+	if got := target.w.growth.itemStock(back, "item.return_scroll"); got != 5 {
+		t.Fatalf("legacy save did not receive return stones: %d", got)
+	}
+	if got := target.w.growth.itemStock(back, "item.random_scroll"); got != 5 {
+		t.Fatalf("legacy save did not receive random stones: %d", got)
+	}
+	if !back.starterConsumablesGranted {
+		t.Fatal("legacy backfill did not persist the marker")
+	}
+	// A second restore of the same save does not double-grant.
+	again := target.w.growth.exportProgress(target.player())
+	if err := target.w.growth.restoreProgress(target.player(), again); err != nil {
+		t.Fatalf("restore after backfill failed: %v", err)
+	}
+	reloaded := target.w.growth.ensureProgress(target.player())
+	if got := target.w.growth.itemStock(reloaded, "item.return_scroll"); got != 5 {
+		t.Fatalf("starter stones were granted twice: %d", got)
 	}
 }
 

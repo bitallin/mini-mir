@@ -3059,9 +3059,9 @@ func _on_talk_event(npc_id: String, quest_id: String, reason: String, item_id: S
 				audio.play("cancel", -4.0)
 			"wayfarer":
 				hud.show_dialogue(service_heading,
-					"行路辛苦。收下这份行囊：回城卷轴与随机传送卷轴各两张。点开右上角舆图即可寻路或直接传送前往各张地图；带着卷轴时回城与随机传送会优先消耗卷轴。")
-				hud.add_banner("引路人赠礼 · 传送卷轴", Color("#f3cd7c"), 2.0)
-				hud.add_float(self_display + Vector3.UP * 2.25, "获得 · 传送卷轴 ×4", Color("#8ee6d1"), true)
+					"行路辛苦。收下这份行囊：回城石与随机传送石各两块。点开右上角舆图即可寻路或直达；也可在消耗品栏或行囊中直接使用传送石，回城与随机传送无需传送门。")
+				hud.add_banner("引路人赠礼 · 传送石", Color("#f3cd7c"), 2.0)
+				hud.add_float(self_display + Vector3.UP * 2.25, "获得 · 传送石 ×4", Color("#8ee6d1"), true)
 				audio.play("pickup", -3.0)
 			"wayfarer_done":
 				hud.show_dialogue(service_heading, "舆图已记下你的足迹。前路迢迢，愿月脉照你往返。")

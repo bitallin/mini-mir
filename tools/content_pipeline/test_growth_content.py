@@ -163,6 +163,14 @@ class GrowthContentTests(unittest.TestCase):
         expect("not marked starter", lambda r: r["player"].__setitem__("starter_item", "item.lost_moonspine"))
         expect("unknown first_drop", lambda r: r.__setitem__("first_drop", "item.ghost"))
         expect("must not be the starter item", lambda r: r.__setitem__("first_drop", "item.moss_iron_spear"))
+        expect("starter_consumables references unknown item", lambda r: r["player"]["starter_consumables"][0].__setitem__(
+            "item", "item.ghost"))
+        expect("starter_consumables item item.lost_moonspine must be a usable consumable",
+               lambda r: r["player"]["starter_consumables"][0].__setitem__("item", "item.lost_moonspine"))
+        expect("starter_consumables repeats item", lambda r: r["player"]["starter_consumables"].append(
+            {"item": "item.return_scroll", "count": 1}))
+        expect("less than the minimum of 1",
+               lambda r: r["player"]["starter_consumables"][0].__setitem__("count", 0))
         expect("base_max_hp", lambda r: r["player"].__setitem__("base_max_hp", 121))
         expect("base_attack", lambda r: r["player"].__setitem__("base_attack", 61))
         expect("must match combat monsters", lambda r: r["monsters"].pop("monster.barkkin"))

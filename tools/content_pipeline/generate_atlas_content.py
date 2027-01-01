@@ -135,12 +135,12 @@ TRAVEL = {
             "cooldown_ticks": 200, "forbid_in_no_teleport": True,
         },
         "town": {
-            "display_name": "回城", "summary": "返回最近驻留的城镇；持有回城卷轴时优先消耗卷轴。",
+            "display_name": "回城", "summary": "返回最近驻留的城镇；持有回城石时优先消耗回城石。",
             "icon": "travel_town", "gold": 25, "item": "item.return_scroll", "item_count": 1,
             "cooldown_ticks": 600, "forbid_in_no_teleport": True,
         },
         "random": {
-            "display_name": "随机传送", "summary": "在野外随机安全落点现身；持有随机传送卷轴时优先消耗卷轴。",
+            "display_name": "随机传送", "summary": "在野外随机安全落点现身；持有随机传送石时优先消耗随机传送石。",
             "icon": "travel_random", "gold": 20, "item": "item.random_scroll", "item_count": 1,
             "cooldown_ticks": 600, "forbid_in_no_teleport": True,
             "allow_categories": ["wild"], "forbid_safe_zone": True, "min_distance_m": 18,

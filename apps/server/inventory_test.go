@@ -125,6 +125,31 @@ func newInventoryHarness(t *testing.T) (*combatHarness, string, *peer) {
 	return harness, token, peer
 }
 
+func TestStarterConsumablesValidation(t *testing.T) {
+	valid := inventoryTestProfile()
+	valid.Player.StarterConsumables = []itemCountRule{{Item: "item.health_potion", Count: 2}}
+	if err := validateGrowthProfile(valid); err != nil {
+		t.Fatalf("valid starter consumables rejected: %v", err)
+	}
+	cases := map[string][]itemCountRule{
+		"unknown":      {{Item: "item.ghost", Count: 1}},
+		"not usable":   {{Item: "item.test_armor", Count: 1}},
+		"zero count":   {{Item: "item.health_potion", Count: 0}},
+		"over stack":   {{Item: "item.health_potion", Count: 4}},
+		"duplicate":    {{Item: "item.health_potion", Count: 1}, {Item: "item.health_potion", Count: 1}},
+		"bag capacity": {{Item: "item.health_potion", Count: 1}, {Item: "item.greater_potion", Count: 1}},
+	}
+	for label, rules := range cases {
+		t.Run(label, func(t *testing.T) {
+			profile := inventoryTestProfile()
+			profile.Player.StarterConsumables = rules
+			if err := validateGrowthProfile(profile); err == nil {
+				t.Fatalf("invalid starter consumables were accepted: %+v", rules)
+			}
+		})
+	}
+}
+
 func inventoryAction(h *combatHarness, token string, peer *peer, input actionInput) snapshot {
 	h.t.Helper()
 	h.world.applyAction(token, peer, input)

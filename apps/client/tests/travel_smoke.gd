@@ -991,8 +991,8 @@ func _run_initial() -> void:
 	}
 	_check(int(fresh["level"]) == 1, "fresh character should be level 1")
 	_check(String(fresh["town_bind"]) == MAP_CITY, "fresh town bind mismatch: %s" % str(fresh["town_bind"]))
-	_check(int(fresh["gold"]) == 0 and int(fresh["return_scrolls"]) == 0 and int(fresh["random_scrolls"]) == 0,
-		"fresh inventory should have no gold or scrolls")
+	_check(int(fresh["gold"]) == 0 and int(fresh["return_scrolls"]) == 5 and int(fresh["random_scrolls"]) == 5,
+		"fresh inventory should have starter travel stones")
 	await _capture("00_city_minimap_peer")
 
 	# --- Big map opened by tapping the minimap; teammate marker ------------
@@ -1204,13 +1204,13 @@ func _run_initial() -> void:
 	await _capture("12_wayfinder_kit_dialogue")
 	await _close_dialogue()
 	_check(await _wait_until(func() -> bool:
-		return _bag_count_item("item.return_scroll") == 2 and _bag_count_item("item.random_scroll") == 2, 2500),
-		"wayfarer kit scrolls missing: return=%d random=%d" % [_bag_count_item("item.return_scroll"), _bag_count_item("item.random_scroll")])
+		return _bag_count_item("item.return_scroll") == 7 and _bag_count_item("item.random_scroll") == 7, 2500),
+		"wayfarer travel stones missing: return=%d random=%d" % [_bag_count_item("item.return_scroll"), _bag_count_item("item.random_scroll")])
 	var done_talk := await _interact_and_wait("wayfarer_done", NPC_WAYFINDER)
 	_check(not done_talk.is_empty(), "second wayfarer talk should report the kit as already claimed")
 	await _close_dialogue()
 	await _sleep_ms(150)
-	_check(_bag_count_item("item.return_scroll") == 2 and _bag_count_item("item.random_scroll") == 2,
+	_check(_bag_count_item("item.return_scroll") == 7 and _bag_count_item("item.random_scroll") == 7,
 		"wayfarer kit was granted twice")
 	_check(int(_self_growth().get("level", 0)) == 1 and _currency("gold") == 0,
 		"wayfarer kit should not change level or gold")
@@ -1241,7 +1241,7 @@ func _run_initial() -> void:
 	_check(not salvage_ev.is_empty() and int(salvage_ev.get("gold", 0)) == 144,
 		"salvage event mismatch: " + str(salvage_ev))
 	_check(await _wait_until(func() -> bool:
-		return _currency("gold") == 144 and _bag_items().size() == 9, 3500),
+		return _currency("gold") == 144 and _bag_items().size() == 11, 3500),
 		"salvage state mismatch: gold=%d bag=%d before=%d" % [_currency("gold"), _bag_items().size(), bag_before_salvage])
 
 	# --- Direct map travel, cost & cooldown -------------------------------------
@@ -1505,8 +1505,8 @@ func _run_resume() -> void:
 	_check(_self_pos().distance_to(Vector2(-57.0, 0.0)) <= 1.5, "persisted position mismatch: %s" % _self_pos())
 	_check(String(restored["town_bind"]) == MAP_CITY, "persisted town bind mismatch: " + String(restored["town_bind"]))
 	_check(int(restored["gold"]) == 124, "persisted gold mismatch: %d" % int(restored["gold"]))
-	_check(int(restored["return_scrolls"]) == 2 and int(restored["random_scrolls"]) == 2,
-		"persisted wayfinder scrolls mismatch: %d/%d" % [int(restored["return_scrolls"]), int(restored["random_scrolls"])])
+	_check(int(restored["return_scrolls"]) == 7 and int(restored["random_scrolls"]) == 7,
+		"persisted travel stones mismatch: %d/%d" % [int(restored["return_scrolls"]), int(restored["random_scrolls"])])
 	_check(int(restored["travel_cd"]) == 0, "travel cooldown should have expired before resume")
 	await _capture("20_resumed_wilds_minimap")
 
@@ -1560,7 +1560,7 @@ func _run_resume() -> void:
 	var safe_float_shown := _floater_has("安全区") or _toast_text().contains("安全区")
 	_check(safe_float_shown,
 		"safe-zone denial feedback missing: float=%s toast=%s" % [str(_floater_has("安全区")), _toast_text()])
-	_check(_bag_count_item("item.random_scroll") == 2, "safe-zone denial consumed a random scroll")
+	_check(_bag_count_item("item.random_scroll") == 7, "safe-zone denial consumed a random stone")
 	await _capture("23_wilds_safezone_denial")
 
 	# --- Random scroll travel from the bag outside the safe zone ---------------
@@ -1592,8 +1592,8 @@ func _run_resume() -> void:
 	_check(await _wait_until(func() -> bool:
 		var pos := _self_pos()
 		return pos.is_finite() and pos.distance_to(pos_before_random) >= 17.2 and link.self_travel_cd > 0 \
-			and _bag_count_item("item.random_scroll") == 1, 4500),
-		"random travel landing mismatch: pos=%s moved=%.1f cd=%d scrolls=%d" % [str(_self_pos()),
+			and _bag_count_item("item.random_scroll") == 6, 4500),
+		"random travel landing mismatch: pos=%s moved=%.1f cd=%d stones=%d" % [str(_self_pos()),
 			_self_pos().distance_to(pos_before_random), link.self_travel_cd, _bag_count_item("item.random_scroll")])
 	var random_land_pos := _self_pos()
 	var random_cd := int(link.self_travel_cd)
@@ -1855,8 +1855,8 @@ func _run_low() -> void:
 	_check(String(restored["map_id"]) == MAP_OUTPOST, "low-quality map mismatch: " + String(restored["map_id"]))
 	_check(String(restored["town_bind"]) == MAP_OUTPOST, "low-quality town bind mismatch: " + String(restored["town_bind"]))
 	_check(int(restored["gold"]) == 34, "low-quality gold mismatch: %d" % int(restored["gold"]))
-	_check(int(restored["return_scrolls"]) == 1 and int(restored["random_scrolls"]) == 1,
-		"low-quality scrolls mismatch: %d/%d" % [int(restored["return_scrolls"]), int(restored["random_scrolls"])])
+	_check(int(restored["return_scrolls"]) == 6 and int(restored["random_scrolls"]) == 6,
+		"low-quality travel stones mismatch: %d/%d" % [int(restored["return_scrolls"]), int(restored["random_scrolls"])])
 	_check(await _map_open_with_key(), "M key did not open the map in low quality")
 	await _sleep_ms(200)
 	await _capture("40_low_outpost_map")

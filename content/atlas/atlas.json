@@ -6801,7 +6801,7 @@
         "item": "item.random_scroll",
         "item_count": 1,
         "min_distance_m": 18,
-        "summary": "在野外随机安全落点现身；持有随机传送卷轴时优先消耗卷轴。"
+        "summary": "在野外随机安全落点现身；持有随机传送石时优先消耗随机传送石。"
       },
       "town": {
         "cooldown_ticks": 600,
@@ -6811,7 +6811,7 @@
         "icon": "travel_town",
         "item": "item.return_scroll",
         "item_count": 1,
-        "summary": "返回最近驻留的城镇；持有回城卷轴时优先消耗卷轴。"
+        "summary": "返回最近驻留的城镇；持有回城石时优先消耗回城石。"
       }
     }
   },

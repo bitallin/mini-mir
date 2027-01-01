@@ -1,11 +1,19 @@
 # 项目当前状态
 
+## 2027-01-02 · 全玩家初始配发回城石与随机传送石
+
+补充试玩要求：不再使用卷轴名称与卷轴图标，改为每个玩家默认配发「回城石」「随机传送石」消耗品，可在消耗品栏或行囊中直接使用传送，无需传送门或传送阵。
+
+- **内容与发放。** `content/items/return_scroll.json` / `random_scroll.json` 保持稳定内部 ID 以兼容旧存档，显示名改为「回城石」「随机传送石」；`growth.player.starter_consumables` 作为内容源为每张地图的成长档案配置回城石×5、随机传送石×5，经 `build_maps.py` 校验物品存在、为可用消耗品、数量/堆叠与初始行囊容量合法，并同步到客户端/服务端 `maps.json`。服务端新增 `starter_consumables_granted`：新角色创建时自动入包，旧存档首次恢复自动补发一次，行囊不足时保留标记为空以便后续重试；`npc.wayfinder` 的一次性补给继续作为额外补充（各 2 块）。
+- **直接使用。** `item.return_scroll` / `item.random_scroll` 的 `use.travel` 沿用既有直接使用链路：消耗 1 块后由 `checkTravel(..., viaItem=true)` 与 `executeTravelPlan` 权威结算，回城回绑定城镇出生点、随机传送在野外安全落点现身，不扣金币、不依赖物理传送门或传送阵；`atlas.json` 文案、客户端地图费用预览提示、引路人对话与消耗品说明同步改为传送石措辞。
+- **美术与验证。** `production/art/consumables/render_icons.py` 将两件图标重做为八角符文石（青绿月牙回城石 / 暗紫碎裂星环随机传送石），`atlas_icons.py` 的 SVG 兜底同步更新并重算 README 哈希。Go 全量测试与 `vet` 通过（新增初始发放、直接使用、旧档补发只发一次与内容校验用例）；内容管线全量通过；`map_smoke.gd` 通过；`travel_smoke.gd` 已同步初始 5/5、引路人后 7/7、随机/回城后各 6 的断言，`tools/travel/check.py` 同步更新；本机无 Docker 未重跑真实 PostgreSQL `make travel-e2e`。
+
 ## 2027-01-02 · 取消传送阵，改为地图直达
 
 试玩反馈小地图/地图的传送「没有用」：旧流程要求先到访点亮目标传送阵，未点亮的传送阵只能寻路不能传送，且点了没有直达入口。按负责人要求彻底删除传送阵，改为在大地图或新增的「传送目的地」列表里选中任意可见地图后直接传送到目标地图的安全出生点。
 
 - **内容与协议。** `content/atlas/atlas.json` 与 `atlas.schema.json` 删除 `waypoints` 节与 POI；旅行模式由 `waypoint` 改为 `direct`（显示名「地图直达」，金币 20 / 跨大陆 45 / 冷却 200 Tick，`forbid_in_no_teleport`），BOSS 场地禁传列表改为 `direct/town/random`；`travel` 动作改为 `{mode:"direct", target_map}`（`town/random` 禁止带 `target_map`），`transfer` 通知移除 `waypoint` 与 `waypoint_id` 字段，快照 `growth` 移除 `waypoints[]`，`travel`/`transfer` 审计不再写 `waypoint`。删除 `waypoint.svg`、`travel_waypoint.svg`、`ui_waypoint_unlock.wav` 与对应生成器/运行时清单。
-- **服务端。** `travel.go` 的 `checkTravel` 对直达校验目标地图存在且非隐藏（`unknown_map`）、等级 ≥ `recommended_level[0]`（`level_too_low`）、目标地图已托管（`portal_unavailable`）、当前位置禁传区（`no_teleport_zone`）、战斗锁定/共享冷却，落点统一为目标 `layout.Spawn`；同图直达同样走金币与冷却；跨大陆按 45 金币；`progress_state` 仅保留 `town_bind/travel_ready_at_ms/travel_kit_claimed`，旧档含 `waypoints` 仍可安全反序列化。回城、随机传送、卷轴、引路人一次性补给与物理入口传送门不变。
+- **服务端。** `travel.go` 的 `checkTravel` 对直达校验目标地图存在且非隐藏（`unknown_map`）、等级 ≥ `recommended_level[0]`（`level_too_low`）、目标地图已托管（`portal_unavailable`）、当前位置禁传区（`no_teleport_zone`）、战斗锁定/共享冷却，落点统一为目标 `layout.Spawn`；同图直达同样走金币与冷却；跨大陆按 45 金币；`progress_state` 保留 `town_bind/travel_ready_at_ms/travel_kit_claimed/starter_consumables_granted`，旧档含 `waypoints` 仍可安全反序列化。回城、随机传送、每名玩家默认配发的回城石/随机传送石、引路人一次性补给与物理入口传送门保留。
 - **客户端。** `map_panel.gd` 删除传送阵 POI/筛选/标记/音效与解锁态；筛选缩为 6 类；工具栏「传送」打开「传送目的地」列表（25 张可见地图，按大陆分组、隐藏地图不列出），选中行切到大陆层并选中该地图；地图详情新增「直达消耗/跨大陆传送」行与「传送到此处」两步确认动作（等级不足/冷却/战斗锁定/禁传/金币不足/目标未托管给出中文原因）；`map_data.gd` 删除全部 waypoint 查询与解锁函数，`target_spawn` 统一返回地图出生点；`combat_hud.gd` 雷达不再绘制传送阵菱形；`CombatStage` 删除世界内传送阵节点、解锁横幅与音效；引路人对话改为舆图直达文案。`travel_smoke.gd`、`map_smoke.gd`、`tools/travel/check.py` 全部改为直达流程并断言快照/成长/持久化/审计不含 `waypoint(s)`。
 - **验证。** Go `go test ./... -count=1` 与 `go vet ./...` 通过；内容管线 74 项、音频 7 项通过；`map_smoke.gd` 无头通过；`travel_smoke.gd` 通过 `--check-only` 语法检查；`git diff --check` 通过。当前 Windows 环境无 Docker/PostgreSQL 16，未重跑 `make travel-e2e`（脚本已同步，真实数据库证据需在 Docker 环境补采）。
 

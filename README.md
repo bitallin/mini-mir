@@ -98,7 +98,7 @@ make check
 | `make warrior-animation-preview` | 用真实 `waywatcher.glb` 与 `waywatcher_female.glb` 分别渲染 20 个采样动作片段 × 3 关键帧到 `build/anim-preview/male` 与 `build/anim-preview/female`（locomotion 新增 5 片段、三连击/受击/眩晕与 10 主动技能）；需 `xvfb-run` |
 | `make warrior-feel-preview` | 渲染 3D 武器拖尾（弧/线）、命中闪光与骨骼姿势残影 4 张 PNG 到 `build/feel-preview/`；需 `xvfb-run` |
 | `make travel-check` | 运行地图、导航与传送专项检查：`test_atlas_content.py` 7 项、Go `TestTravel|TestTownBind|TestNavigate|TestCrossMap|TestRandom|TestWayfinder|TestValidAction|TestValidateAtlas|TestRealAtlas` 与无头 `map_smoke.gd` |
-| `make travel-e2e` | 运行地图、导航与传送端到端验收：一次性 PostgreSQL 16 + 真实 Go 18 图区服 + 双渲染 Godot 客户端（同行者 + 主客户端），经真实触摸 UI 验证小地图/三层大地图/键盘/标记/筛选/先行补给、地图直达（20/跨大陆 45 金币、等级门与冷却）、跨图寻路自动进传送门、手动/停止打断、不可达/战斗锁/安全区/禁传区拒绝、随机卷轴安全落点（30 s 零受伤）、回城卷轴、主城→墓窟1→墓窟2 多跳、跨大陆哨站传送与入口寻路、审计/检查点/重启恢复与低档画质，输出 `build/travel/result.json`、43 张标准 + 4 张低档 + 1 张同行者 960×540 截图与帧时/内存；[实现验收](docs/reports/MAP_TRAVEL_SYSTEM.md) |
+| `make travel-e2e` | 运行地图、导航与传送端到端验收：一次性 PostgreSQL 16 + 真实 Go 18 图区服 + 双渲染 Godot 客户端（同行者 + 主客户端），经真实触摸 UI 验证小地图/三层大地图/键盘/标记/筛选/先行补给、地图直达（20/跨大陆 45 金币、等级门与冷却）、跨图寻路自动进传送门、手动/停止打断、不可达/战斗锁/安全区/禁传区拒绝、初始回城石/随机传送石直接使用与随机安全落点（30 s 零受伤）、主城→墓窟1→墓窟2 多跳、跨大陆哨站传送与入口寻路、审计/检查点/重启恢复与低档画质，输出 `build/travel/result.json`、43 张标准 + 4 张低档 + 1 张同行者 960×540 截图与帧时/内存；[实现验收](docs/reports/MAP_TRAVEL_SYSTEM.md) |
 | `make camera-check` | 运行 `camera_smoke.gd` 无头校验与 `tools/camera/check.py` 20 个渲染场景（同场景 5 预设、16:9/19.5:9/20:9 探索、遮挡前后、50 单位群怪/技能暴击、100 单位团战/低档），输出 `build/camera/bench/result.json` 与截图；`GODOT_BIN=<4.7.2>` |
 | `make camera-bench` | 只运行渲染场景对比 `tools/camera/check.py`（需 Xvfb + OpenGL；可用 `CAMERA_ARGS=--only=presets_960x540` 裁剪） |
 | `make camera-e2e` | 汇总镜头渲染场景 + 真实 PostgreSQL/Go/Godot 双客户端 BOSS/PvP（`warrior-versus-e2e`）与 21 图旅行（`travel-e2e`）验收 |

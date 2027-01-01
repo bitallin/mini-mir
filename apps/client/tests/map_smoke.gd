@@ -120,8 +120,8 @@ func _check_map_data() -> void:
 	_check(map_data.texture_for_path(map_data.world_art_path()) != null, "world atlas art missing")
 	_check(map_data.texture_for_path(map_data.continent_art_path("continent.embermoon")) != null, "continent art missing")
 	_check(map_data.travel_rule("direct").size() > 0, "direct travel rule missing")
-	_check(map_data.item_name("item.return_scroll") == "回城卷轴", "return scroll item name mismatch")
-	_check(map_data.item_name("item.random_scroll") == "随机传送卷轴", "random scroll item name mismatch")
+	_check(map_data.item_name("item.return_scroll") == "回城石", "return stone item name mismatch")
+	_check(map_data.item_name("item.random_scroll") == "随机传送石", "random stone item name mismatch")
 
 
 func _check_route_and_travel_rules() -> void:
@@ -166,13 +166,13 @@ func _check_route_and_travel_rules() -> void:
 	_check(not bool(map_data.plan_route("map.frostfall_outpost", "map.embermoon_city", 1).get("ok", true)),
 		"outpost portal should be level gated at level 1")
 
-	var bag_with_scrolls := [{"id": "s1", "item": "item.return_scroll", "count": 2}]
-	var town_scroll: Dictionary = map_data.travel_cost_preview("town", false, bag_with_scrolls, {"gold": 100})
-	_check(bool(town_scroll.get("has_item", false)) and String(town_scroll.get("item", "")) == "item.return_scroll",
-		"town travel should prefer return scroll: %s" % town_scroll)
+	var bag_with_stones := [{"id": "s1", "item": "item.return_scroll", "count": 2}]
+	var town_stone: Dictionary = map_data.travel_cost_preview("town", false, bag_with_stones, {"gold": 100})
+	_check(bool(town_stone.get("has_item", false)) and String(town_stone.get("item", "")) == "item.return_scroll",
+		"town travel should prefer return stone: %s" % town_stone)
 	var town_gold: Dictionary = map_data.travel_cost_preview("town", false, [], {"gold": 100})
 	_check(not bool(town_gold.get("has_item", true)) and int(town_gold.get("gold", 0)) == 25,
-		"town travel without scroll should cost 25 gold: %s" % town_gold)
+		"town travel without stone should cost 25 gold: %s" % town_gold)
 	var direct_local: Dictionary = map_data.travel_cost_preview("direct", false, [], {"gold": 100})
 	_check(int(direct_local.get("gold", 0)) == 20, "local direct travel cost should be 20")
 	var direct_cross: Dictionary = map_data.travel_cost_preview("direct", true, [], {"gold": 100})
