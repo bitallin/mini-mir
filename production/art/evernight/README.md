@@ -2,7 +2,7 @@
 
 主地图沿用 `map.embermoon_city`。中央圣坛、内缘摊位、城外道路、桥梁与五座秘境门由 Blender 生成，西路的边关门由客户端按传送配置绘制。边关继续承载野怪、首领和新手任务。
 
-安全区是符文光环围成的中央广场，半径 16 米（占地图约 2.6%）：四座服务摊位位于广场内缘 11.4 米处，月泉传送阵在 (−10.5, 10)，引路人洛恩在 (−7, 10)，回城落点为 (6, 8)。14 座会馆沿 32.5 米环排列——四段 60° 门间各 2 座，东侧 120° 宽段排 6 座——与广场之间留出一圈可自由穿行的林间花园。
+安全区是符文光环围成的中央广场，半径 16 米（占地图约 2.6%）：四座服务摊位位于广场内缘 11.4 米处，引路人洛恩在 (−7, 10)，回城落点为 (6, 8)。14 座会馆沿 32.5 米环排列——四段 60° 门间各 2 座，东侧 120° 宽段排 6 座——与广场之间留出一圈可自由穿行的林间花园。
 
 ## 地形与碰撞
 
@@ -29,7 +29,7 @@ make client-import
 
 ## 地图底图
 
-大地图与小地图共用 `minimap.png`：`bake_minimap.py` 驱动 `apps/client/tests/evernight_map_capture.gd` 用正式 `CombatStage`（同一 GLB、套件着色器、光照和实例）渲染一张北向正交俯瞰图——范围 176 × 176 米，每米 10 像素（1760 × 1760），北为 −Z，再做亮度/对比/饱和度校正。`tools/content_pipeline/minimap.py` 将底图复制为 `apps/client/generated/minimap_embermoon_city.png`，并以 mipmap + VRAM 压缩导入，供右上角圆形雷达和“月陨舆图”全景缩放显示；NPC、传送门、传送阵和任务标记仍由客户端按数据叠加。
+大地图与小地图共用 `minimap.png`：`bake_minimap.py` 驱动 `apps/client/tests/evernight_map_capture.gd` 用正式 `CombatStage`（同一 GLB、套件着色器、光照和实例）渲染一张北向正交俯瞰图——范围 176 × 176 米，每米 10 像素（1760 × 1760），北为 −Z，再做亮度/对比/饱和度校正。`tools/content_pipeline/minimap.py` 将底图复制为 `apps/client/generated/minimap_embermoon_city.png`，并以 mipmap + VRAM 压缩导入，供右上角圆形雷达和“月陨舆图”全景缩放显示；NPC、传送门和任务标记仍由客户端按数据叠加。
 
 ## 来源
 

@@ -3,11 +3,11 @@ extends SceneTree
 # Map, navigation and travel end-to-end smoke driven through the shipped
 # Godot client against the real Go world server and PostgreSQL:
 # minimap, big map layers/filters/POI details/pins/zoom/pan/keypad, wayfinder
-# kit, quartermaster supply salvage funding, fixed-point waypoint travel,
+# kit, quartermaster supply salvage funding, direct map travel,
 # cooldown and level-gate denials, cross-map portal auto-navigation with
 # continuation, manual interruption, stop-navigation, unreachable feedback,
 # random scroll travel from the bag, safe-zone/combat-lock/boss-arena denials,
-# town return, cross-continent waypoint travel, outpost portal linkage and
+# town return, cross-continent direct travel, outpost portal linkage and
 # multiplayer teammate markers.
 
 const REALM_ENTRY := preload("res://bootstrap/realm_entry.tscn")
@@ -563,16 +563,6 @@ func _currency(currency_id: String) -> int:
 	return 0
 
 
-func _has_waypoint(waypoint_id: String) -> bool:
-	var raw: Variant = _self_growth().get("waypoints", [])
-	return raw is Array and (raw as Array).has(waypoint_id)
-
-
-func _growth_waypoints() -> Array:
-	var raw: Variant = _self_growth().get("waypoints", [])
-	return (raw as Array).duplicate() if raw is Array else []
-
-
 func _town_bind() -> String:
 	return String(_self_growth().get("town_bind", ""))
 
@@ -691,14 +681,14 @@ func _keypad_key_rect(rects: Dictionary, key: String) -> Rect2:
 	return Rect2()
 
 
-func _set_waypoint_list(wanted: bool) -> bool:
-	if bool(_panel().get("list_mode") == "waypoints") == wanted:
+func _set_destination_list(wanted: bool) -> bool:
+	if bool(_panel().get("list_mode") == "destinations") == wanted:
 		return true
 	var rects := _panel_rects()
-	_tap_rect(rects["waypoint_list"] as Rect2)
+	_tap_rect(rects["destinations"] as Rect2)
 	await process_frame
 	await process_frame
-	return bool(_panel().get("list_mode") == "waypoints") == wanted
+	return bool(_panel().get("list_mode") == "destinations") == wanted
 
 
 func _list_select(target_id: String) -> bool:
@@ -985,15 +975,13 @@ func _run_initial() -> void:
 		return
 	_check(await _wait_until(func() -> bool: return _remote_count() >= 1, 8000),
 		"peer remote player did not appear in the city")
-	_check(await _wait_until(func() -> bool: return _has_waypoint("waypoint.embermoon_city"), 3000),
-		"initial city waypoint was not unlocked")
+	_check(not _self_growth().has("waypoints"), "growth snapshot should not expose waypoints")
 	await _sleep_ms(350)
 	var remotes_raw: Array = _minimap_state().get("remotes", [])
 	var fresh := {
 		"level": int(_self_growth().get("level", 0)),
 		"map_id": link.map_id,
 		"pos": [_self_pos().x, _self_pos().y],
-		"waypoints": _growth_waypoints(),
 		"town_bind": _town_bind(),
 		"gold": _currency("gold"),
 		"travel_cd": int(link.self_travel_cd),
@@ -1002,8 +990,6 @@ func _run_initial() -> void:
 		"remotes": remotes_raw.size(),
 	}
 	_check(int(fresh["level"]) == 1, "fresh character should be level 1")
-	_check(_growth_waypoints().size() == 1 and _has_waypoint("waypoint.embermoon_city"),
-		"fresh waypoints mismatch: %s" % str(_growth_waypoints()))
 	_check(String(fresh["town_bind"]) == MAP_CITY, "fresh town bind mismatch: %s" % str(fresh["town_bind"]))
 	_check(int(fresh["gold"]) == 0 and int(fresh["return_scrolls"]) == 0 and int(fresh["random_scrolls"]) == 0,
 		"fresh inventory should have no gold or scrolls")
@@ -1108,15 +1094,20 @@ func _run_initial() -> void:
 	for marker: Variant in _panel().call("_markers"):
 		if marker is Dictionary:
 			preview_kinds[String((marker as Dictionary).get("kind", ""))] = true
-	_check(preview_kinds.has("waypoint") and preview_kinds.has("npc") and preview_kinds.has("portal"),
+	_check(preview_kinds.has("npc") and preview_kinds.has("portal") and not preview_kinds.has("waypoint"),
 		"outpost preview markers incomplete: %s" % str(preview_kinds.keys()))
-	_check(await _list_select("poi.waypoint.frostfall_outpost"), "outpost waypoint row missing in preview")
-	var preview_wp_sel: Dictionary = _panel().call("_selection")
-	var preview_wp_actions: Array = preview_wp_sel.get("actions", [])
-	_check(preview_wp_actions.size() == 3 and not bool((preview_wp_actions[1] as Dictionary).get("enabled", true)),
-		"outpost waypoint should be locked at level 1")
+	_check(await _set_destination_list(true), "destination list did not open from outpost preview")
+	_check(await _list_select("map:" + MAP_OUTPOST), "outpost destination row missing")
+	var preview_outpost_sel: Dictionary = _panel().call("_selection")
+	var preview_outpost_actions: Array = preview_outpost_sel.get("actions", [])
+	_check(preview_outpost_actions.size() == 3 and String((preview_outpost_actions[2] as Dictionary).get("key", "")) == "travel"
+		and not bool((preview_outpost_actions[2] as Dictionary).get("enabled", true)),
+		"outpost direct travel should be locked at level 1")
+	await _panel_action(2)
+	var locked_outpost_toast := _toast_text()
+	_check(locked_outpost_toast.length() > 0, "locked outpost direct travel should toast")
 	await _sleep_ms(150)
-	await _capture("07_map_outpost_waypoint_locked")
+	await _capture("07_map_outpost_direct_locked")
 	await _toolbar_tap("locate")
 	_check(String(_panel().get("layer")) == "map" and String(_panel().get("selected_map_id")) == MAP_CITY,
 		"locate button did not return to the current city map")
@@ -1253,44 +1244,45 @@ func _run_initial() -> void:
 		return _currency("gold") == 144 and _bag_items().size() == 9, 3500),
 		"salvage state mismatch: gold=%d bag=%d before=%d" % [_currency("gold"), _bag_items().size(), bag_before_salvage])
 
-	# --- Fixed-point waypoint travel, cost & cooldown ---------------------------
-	_check(await _open_map_via_minimap(), "could not open the map for waypoint travel")
+	# --- Direct map travel, cost & cooldown -------------------------------------
+	_check(await _open_map_via_minimap(), "could not open the map for direct travel")
 	await _toolbar_tap("random")
 	_check(_toast_text().contains("无法使用") or _toast_text().contains("此处无法"), "random travel in city should toast: " + _toast_text())
 	var city_random_toast := _toast_text()
-	_check(await _set_waypoint_list(true), "waypoint list button did not switch list mode")
-	_check(await _list_select("poi.waypoint.bonecrypt"), "bonecrypt waypoint row missing")
+	_check(await _set_destination_list(true), "destination list button did not switch list mode")
+	_check(await _list_select("map:map.bonecrypt_1"), "bonecrypt destination row missing")
 	var locked_sel: Dictionary = _panel().call("_selection")
 	var locked_actions: Array = locked_sel.get("actions", [])
-	_check(locked_actions.size() == 3 and not bool((locked_actions[1] as Dictionary).get("enabled", true)),
-		"bonecrypt waypoint should be locked")
-	await _panel_action(1)
-	var locked_wp_toast := _toast_text()
-	_check(locked_wp_toast.length() > 0, "locked waypoint action should toast")
-	_check(await _list_select("poi.waypoint.embermoon_city"), "city waypoint row missing")
-	var wp_sel: Dictionary = _panel().call("_selection")
-	var wp_actions: Array = wp_sel.get("actions", [])
-	_check(wp_actions.size() == 3 and String((wp_actions[1] as Dictionary).get("key", "")) == "travel"
-		and bool((wp_actions[1] as Dictionary).get("enabled", false)),
-		"city waypoint travel action should be enabled")
+	_check(locked_actions.size() == 3 and not bool((locked_actions[2] as Dictionary).get("enabled", true)),
+		"bonecrypt direct travel should be locked at level 1")
+	await _panel_action(2)
+	var locked_destination_toast := _toast_text()
+	_check(locked_destination_toast.length() > 0, "locked destination action should toast")
+	_check(await _list_select("map:" + MAP_CITY), "city destination row missing")
+	var direct_sel: Dictionary = _panel().call("_selection")
+	var direct_actions: Array = direct_sel.get("actions", [])
+	_check(direct_actions.size() == 3 and String((direct_actions[2] as Dictionary).get("key", "")) == "travel"
+		and bool((direct_actions[2] as Dictionary).get("enabled", false)),
+		"city direct travel action should be enabled")
 	await _sleep_ms(160)
-	await _capture("13_map_waypoint_selected")
-	var gold_before_wp := _currency("gold")
-	var wp_from := _events.size()
-	await _double_panel_action(1)
-	var wp_travel_ev := await _wait_event("travel", wp_from, self_id, "", "reason", "waypoint", 3500)
-	_check(not wp_travel_ev.is_empty() and int(wp_travel_ev.get("gold", 0)) == 20
-		and String(wp_travel_ev.get("waypoint", "")) == "waypoint.embermoon_city",
-		"waypoint travel event mismatch: " + str(wp_travel_ev))
+	await _capture("13_map_destination_selected")
+	var gold_before_travel := _currency("gold")
+	var travel_from := _events.size()
+	await _double_panel_action(2)
+	var direct_travel_ev := await _wait_event("travel", travel_from, self_id, "", "reason", "direct", 3500)
+	_check(not direct_travel_ev.is_empty() and int(direct_travel_ev.get("gold", 0)) == 20
+		and String(direct_travel_ev.get("target_map", "")) == MAP_CITY and not direct_travel_ev.has("waypoint"),
+		"direct travel event mismatch: " + str(direct_travel_ev))
+	var city_spawn: Vector2 = _panel().call("_map_spawn_pos", MAP_CITY)
 	_check(await _wait_until(func() -> bool:
-		return _self_pos().distance_to(Vector2(-10.5, 10.0)) <= 0.9 \
-			and _currency("gold") == gold_before_wp - 20 and link.self_travel_cd > 0, 3500),
-		"waypoint travel state mismatch: pos=%s gold=%d cd=%d" % [str(_self_pos()), _currency("gold"), link.self_travel_cd])
-	var cd_after_wp := int(link.self_travel_cd)
-	var wp_pos_after := _self_pos()
+		return _self_pos().distance_to(city_spawn) <= 0.9 \
+			and _currency("gold") == gold_before_travel - 20 and link.self_travel_cd > 0, 3500),
+		"direct travel state mismatch: pos=%s gold=%d cd=%d" % [str(_self_pos()), _currency("gold"), link.self_travel_cd])
+	var cd_after_travel := int(link.self_travel_cd)
+	var travel_pos_after := _self_pos()
 	_track_audio()
 	await _sleep_ms(160)
-	await _capture("14_city_waypoint_arrived")
+	await _capture("14_city_direct_arrived")
 
 	# Cooldown: local toolbar guard plus authoritative server denial.
 	_check(await _open_map_via_minimap(), "could not reopen the map for cooldown denial")
@@ -1344,18 +1336,13 @@ func _run_initial() -> void:
 	_track_audio()
 	var wild_arrived := await _wait_event("navigate", route_from, self_id, "", "reason", "arrived", 16000)
 	_check(not wild_arrived.is_empty(), "cross-map navigation did not resume and arrive in the wilds")
-	_check(await _wait_until(func() -> bool: return _has_waypoint("waypoint.embermoon_wilds"), 3000),
-		"wilds waypoint did not unlock on visit")
-	var wp_unlock_ev := await _wait_event("waypoint", route_from, self_id, "", "waypoint", "waypoint.embermoon_wilds", 3000)
-	_check(not wp_unlock_ev.is_empty() and String(wp_unlock_ev.get("reason", "")) == "unlocked",
-		"wilds waypoint unlock event missing")
-	_check(await _wait_self_near(Vector2(-52.0, 5.0), 0.75, 3000),
-		"wilds waypoint arrival position mismatch: %s" % _self_pos())
+	_check(await _wait_self_near(Vector2(-57.0, 0.0), 0.75, 3000),
+		"wilds spawn arrival position mismatch: %s" % _self_pos())
 	var wild_arrived_pos := _self_pos()
 	_check(link.nav_path.is_empty() and not bool(_minimap_state().get("nav_active", true)),
 		"navigation path should clear after cross-map arrival")
 	await _sleep_ms(160)
-	await _capture("19_wilds_waypoint_unlocked")
+	await _capture("19_wilds_arrived")
 	_track_audio()
 
 	# --- Manual interruption -----------------------------------------------------
@@ -1432,16 +1419,13 @@ func _run_initial() -> void:
 	await _capture("22_map_level_gate_toast")
 	_check(await _close_map_via_button(), "close map after level gate failed")
 
-	# --- Settle back at the wilds waypoint for the restart handoff --------------
-	_check(await _open_map_via_minimap(), "could not open map for the final waypoint return")
-	_check(await _set_waypoint_list(true), "waypoint list did not open for the final return")
-	_check(await _list_select("poi.waypoint.embermoon_wilds"), "wilds waypoint missing for the final return")
+	# --- Settle at the wilds spawn for the restart handoff ----------------------
 	var settle_from := _events.size()
-	await _panel_action(0)
+	var settle_started := await _navigate_via_keypad("-57", "0")
 	var settle_arrived := await _wait_event("navigate", settle_from, self_id, "", "reason", "arrived", 12000)
-	_check(not settle_arrived.is_empty(), "final navigation back to the wilds waypoint failed")
-	_check(await _wait_self_near(Vector2(-52.0, 5.0), 0.9, 3000),
-		"final waypoint return position mismatch: %s" % _self_pos())
+	_check(not settle_started.is_empty() and not settle_arrived.is_empty(), "final navigation to the wilds spawn failed")
+	_check(await _wait_self_near(Vector2(-57.0, 0.0), 0.9, 3000),
+		"final wilds spawn return position mismatch: %s" % _self_pos())
 
 	# --- Final state & settlement evidence --------------------------------------
 	_check(_self_alive(), "character should be alive at the end of the initial phase")
@@ -1451,13 +1435,13 @@ func _run_initial() -> void:
 	_track_audio()
 	var audio_checks: Dictionary = {}
 	for clip in ["map_open", "map_close", "map_tab", "map_pin", "nav_start", "nav_arrive", "nav_cancel",
-			"travel_cast", "travel_arrive", "waypoint_unlock"]:
+			"travel_cast", "travel_arrive"]:
 		audio_checks[clip] = bool(_audio_seen.get(clip, false))
 	_check(bool(audio_checks["map_open"]) and bool(audio_checks["map_close"]) and bool(audio_checks["map_tab"]),
 		"map UI audio feedback missing: " + str(audio_checks))
 	_check(bool(audio_checks["nav_start"]) and bool(audio_checks["nav_arrive"]) and bool(audio_checks["nav_cancel"]),
 		"navigation audio feedback missing: " + str(audio_checks))
-	_check(bool(audio_checks["travel_cast"]) and bool(audio_checks["travel_arrive"]) and bool(audio_checks["waypoint_unlock"]),
+	_check(bool(audio_checks["travel_cast"]) and bool(audio_checks["travel_arrive"]),
 		"travel audio feedback missing: " + str(audio_checks))
 	notes["initial"] = {
 		"fresh": fresh,
@@ -1468,12 +1452,13 @@ func _run_initial() -> void:
 			"done_talk": not done_talk.is_empty()},
 		"salvage": {"count": int(salvage_ev.get("count", 0)), "gold": int(salvage_ev.get("gold", 0)),
 			"bag_after": _bag_items().size()},
-		"waypoint_travel": {
-			"event": wp_travel_ev, "pos": [wp_pos_after.x, wp_pos_after.y],
-			"gold_before": gold_before_wp, "gold_after": _currency("gold"), "cooldown_ticks": cd_after_wp,
+		"direct_travel": {
+			"event": direct_travel_ev, "pos": [travel_pos_after.x, travel_pos_after.y],
+			"gold_before": gold_before_travel, "gold_after": _currency("gold"), "cooldown_ticks": cd_after_travel,
 		},
 		"denials": {
-			"city_random_toast": city_random_toast, "locked_waypoint_toast": locked_wp_toast,
+			"city_random_toast": city_random_toast, "locked_destination_toast": locked_destination_toast,
+			"locked_outpost_toast": locked_outpost_toast,
 			"cooldown_toast": cooldown_toast, "cooldown_event": cd_denied,
 			"unreachable_event": unreach_denied, "unreachable_float": unreachable_feedback_seen,
 			"level_panel_toast": level_toast, "level_disabled_text": level_disabled_text,
@@ -1481,9 +1466,9 @@ func _run_initial() -> void:
 		},
 		"cross_map": {
 			"nav_path": route_path, "started": cross_started, "arrived": wild_arrived,
-			"waypoint_event": wp_unlock_ev, "banners": arrival_banners,
+			"banners": arrival_banners,
 			"map_id": link.map_id, "pos": [wild_arrived_pos.x, wild_arrived_pos.y],
-			"waypoints": _growth_waypoints(), "town_bind": _town_bind(), "gold": _currency("gold"),
+			"town_bind": _town_bind(), "gold": _currency("gold"),
 			"return_scrolls": _bag_count_item("item.return_scroll"),
 			"random_scrolls": _bag_count_item("item.random_scroll"),
 		},
@@ -1504,15 +1489,11 @@ func _run_resume() -> void:
 	notes["phase"] = "resume"
 	if not await _enter_and_wait_world(MAP_WILDS):
 		return
-	_check(await _wait_until(func() -> bool:
-		return _has_waypoint("waypoint.embermoon_wilds") and _has_waypoint("waypoint.frostfall_outpost"), 5000),
-		"persisted or level-granted waypoints missing: %s" % str(_growth_waypoints()))
 	await _sleep_ms(350)
 	var restored := {
 		"level": int(_self_growth().get("level", 0)),
 		"map_id": link.map_id,
 		"pos": [_self_pos().x, _self_pos().y],
-		"waypoints": _growth_waypoints(),
 		"town_bind": _town_bind(),
 		"gold": _currency("gold"),
 		"travel_cd": int(link.self_travel_cd),
@@ -1521,9 +1502,7 @@ func _run_resume() -> void:
 	}
 	_check(int(restored["level"]) == 26, "fixture level mismatch: %d" % int(restored["level"]))
 	_check(String(restored["map_id"]) == MAP_WILDS, "persisted map mismatch: " + String(restored["map_id"]))
-	_check(_self_pos().distance_to(Vector2(-52.0, 5.0)) <= 1.5, "persisted position mismatch: %s" % _self_pos())
-	_check(_has_waypoint("waypoint.embermoon_city") and _has_waypoint("waypoint.embermoon_wilds")
-		and _has_waypoint("waypoint.frostfall_outpost"), "persisted waypoints mismatch: %s" % str(_growth_waypoints()))
+	_check(_self_pos().distance_to(Vector2(-57.0, 0.0)) <= 1.5, "persisted position mismatch: %s" % _self_pos())
 	_check(String(restored["town_bind"]) == MAP_CITY, "persisted town bind mismatch: " + String(restored["town_bind"]))
 	_check(int(restored["gold"]) == 124, "persisted gold mismatch: %d" % int(restored["gold"]))
 	_check(int(restored["return_scrolls"]) == 2 and int(restored["random_scrolls"]) == 2,
@@ -1558,14 +1537,13 @@ func _run_resume() -> void:
 	_check(link.request_travel("random", ""), "direct combat-lock travel rejected locally")
 	var combat_denied := await _wait_event("denied", combat_from, self_id, "", "reason", "in_combat", 2500)
 	_check(not combat_denied.is_empty(), "server did not deny travel in_combat")
-	# Escape to the wilds waypoint safe camp.
-	_check(await _set_waypoint_list(true), "waypoint list did not open during combat lock")
-	_check(await _list_select("poi.waypoint.embermoon_wilds"), "wilds waypoint row missing during escape")
+	# Escape to the wilds spawn safe camp.
 	var escape_from := _events.size()
-	await _panel_action(0)
+	var escape_started := await _navigate_via_keypad("-57", "0")
 	var escape_arrived := await _wait_event("navigate", escape_from, self_id, "", "reason", "arrived", 28000)
-	_check(not escape_arrived.is_empty() and _self_alive(), "escape navigation to the wilds waypoint failed")
-	_check(await _wait_self_near(Vector2(-52.0, 5.0), 1.0, 4000), "escape position mismatch: %s" % _self_pos())
+	_check(not escape_started.is_empty() and not escape_arrived.is_empty() and _self_alive(),
+		"escape navigation to the wilds spawn failed")
+	_check(await _wait_self_near(Vector2(-57.0, 0.0), 1.0, 4000), "escape position mismatch: %s" % _self_pos())
 	_check(await _wait_until(func() -> bool:
 		return int(link.self_travel_cd) == 0 and not bool(_minimap_state().get("in_combat_lock", false)), 12000),
 		"travel cooldown or combat lock should clear before the random scroll test")
@@ -1653,7 +1631,8 @@ func _run_resume() -> void:
 	var town_banners := _banner_texts()
 	_track_audio()
 	await _sleep_ms(220)
-	_check(_self_pos().distance_to(Vector2(0.0, 16.0)) <= 1.0, "town return spawn mismatch: %s" % _self_pos())
+	var town_spawn: Vector2 = _panel().call("_map_spawn_pos", MAP_CITY)
+	_check(_self_pos().distance_to(town_spawn) <= 1.0, "town return spawn mismatch: %s" % _self_pos())
 	_check(_bag_count_item("item.return_scroll") == return_before - 1, "return scroll count mismatch: %d" % _bag_count_item("item.return_scroll"))
 	_check(_currency("gold") == gold_before_random, "town return with scroll should not spend gold")
 	_check(int(link.self_travel_cd) > 0, "town return should start the travel cooldown")
@@ -1722,30 +1701,31 @@ func _run_resume() -> void:
 		_check(await _wait_self_near(Vector2(-34.0, 0.0), 1.2, 5000), "arena exit position mismatch: %s" % _self_pos())
 	_check(await _wait_until(func() -> bool:
 		return int(link.self_travel_cd) == 0 and not bool(_minimap_state().get("in_combat_lock", false)), 12000),
-		"travel cooldown or combat lock did not clear before the outpost waypoint: cd=%d" % link.self_travel_cd)
+		"travel cooldown or combat lock did not clear before the outpost travel: cd=%d" % link.self_travel_cd)
 
-	# --- Cross-continent waypoint travel to the frostfall outpost --------------
-	_check(await _open_map_via_minimap(), "could not open the map for outpost waypoint")
-	_check(await _set_waypoint_list(true), "waypoint list did not open for outpost travel")
-	_check(await _list_select("poi.waypoint.frostfall_outpost"), "outpost waypoint row missing")
-	var outpost_wp_sel: Dictionary = _panel().call("_selection")
-	var outpost_actions: Array = outpost_wp_sel.get("actions", [])
-	_check(outpost_actions.size() == 3 and bool((outpost_actions[1] as Dictionary).get("enabled", false)),
-		"outpost waypoint travel should be enabled: " + str(outpost_actions))
+	# --- Cross-continent direct travel to the frostfall outpost ----------------
+	_check(await _open_map_via_minimap(), "could not open the map for outpost travel")
+	_check(await _set_destination_list(true), "destination list did not open for outpost travel")
+	_check(await _list_select("map:" + MAP_OUTPOST), "outpost destination row missing")
+	var outpost_sel: Dictionary = _panel().call("_selection")
+	var outpost_actions: Array = outpost_sel.get("actions", [])
+	_check(outpost_actions.size() == 3 and bool((outpost_actions[2] as Dictionary).get("enabled", false)),
+		"outpost direct travel should be enabled: " + str(outpost_actions))
 	var outpost_lines := ""
-	for line: Variant in outpost_wp_sel.get("lines", []):
+	for line: Variant in outpost_sel.get("lines", []):
 		if line is Dictionary:
 			outpost_lines += String((line as Dictionary).get("text", "")) + "|"
-	_check(outpost_lines.contains("跨大陆"), "outpost waypoint should show the cross-continent hint: " + outpost_lines)
+	_check(outpost_lines.contains("跨大陆"), "outpost destination should show the cross-continent hint: " + outpost_lines)
 	await _sleep_ms(160)
-	await _capture("33_map_outpost_waypoint")
+	await _capture("33_map_outpost_destination")
 	var gold_before_outpost := _currency("gold")
-	await _double_panel_action(1)
-	_check(await _wait_map_ready(MAP_OUTPOST, 20000), "cross-continent waypoint travel did not transfer to outpost")
+	var outpost_spawn: Vector2 = _panel().call("_map_spawn_pos", MAP_OUTPOST)
+	await _double_panel_action(2)
+	_check(await _wait_map_ready(MAP_OUTPOST, 20000), "cross-continent direct travel did not transfer to outpost")
 	_check(await _wait_until(func() -> bool:
-		return _currency("gold") == gold_before_outpost - 45 and _self_pos().distance_to(Vector2(-10.0, 4.0)) <= 1.1 \
+		return _currency("gold") == gold_before_outpost - 45 and _self_pos().distance_to(outpost_spawn) <= 1.1 \
 			and _town_bind() == MAP_OUTPOST and int(link.self_travel_cd) > 0, 3500),
-		"outpost waypoint state mismatch: gold=%d pos=%s bind=%s cd=%d" % [_currency("gold"), str(_self_pos()), _town_bind(), link.self_travel_cd])
+		"outpost direct travel state mismatch: gold=%d pos=%s bind=%s cd=%d" % [_currency("gold"), str(_self_pos()), _town_bind(), link.self_travel_cd])
 	var outpost_banners := _banner_texts()
 	_check(_banner_has("抵达") or _banner_has("传送"), "outpost arrival feedback missing: " + str(outpost_banners))
 	var outpost_gold_after := _currency("gold")
@@ -1760,7 +1740,7 @@ func _run_resume() -> void:
 	for marker: Variant in _panel().call("_markers"):
 		if marker is Dictionary:
 			outpost_kinds[String((marker as Dictionary).get("kind", ""))] = true
-	_check(outpost_kinds.has("waypoint") and outpost_kinds.has("npc") and outpost_kinds.has("portal"),
+	_check(outpost_kinds.has("npc") and outpost_kinds.has("portal") and not outpost_kinds.has("waypoint"),
 		"outpost live markers incomplete: " + str(outpost_kinds.keys()))
 
 	# --- Outpost portal auto-navigation back to the city -----------------------
@@ -1778,24 +1758,25 @@ func _run_resume() -> void:
 	_check(await _wait_map_ready(MAP_CITY, 25000), "outpost portal did not transfer to city")
 	_track_audio()
 	var return_arrived := await _wait_event("navigate", return_from, self_id, "", "reason", "arrived", 20000)
-	_check(not return_arrived.is_empty(), "outpost portal navigation did not resume to the city waypoint")
-	_check(await _wait_self_near(Vector2(-10.5, 10.0), 1.0, 4000),
-		"city waypoint arrival mismatch after outpost portal: %s" % _self_pos())
+	_check(not return_arrived.is_empty(), "outpost portal navigation did not resume to the city spawn")
+	var resume_city_spawn: Vector2 = _panel().call("_map_spawn_pos", MAP_CITY)
+	_check(await _wait_self_near(resume_city_spawn, 1.0, 4000),
+		"city spawn arrival mismatch after outpost portal: %s" % _self_pos())
 	var return_pos_after := _self_pos()
 	await _sleep_ms(160)
 	await _capture("37_city_via_outpost_portal")
 
-	# --- Final cross-continent waypoint travel to the outpost ------------------
+	# --- Final cross-continent direct travel to the outpost --------------------
 	_check(await _wait_until(func() -> bool: return int(link.self_travel_cd) == 0, 15000),
 		"travel cooldown did not clear before the final outpost travel")
 	_check(await _open_map_via_minimap(), "could not open the map for the final outpost travel")
-	_check(await _set_waypoint_list(true), "waypoint list did not open for the final outpost travel")
-	_check(await _list_select("poi.waypoint.frostfall_outpost"), "outpost waypoint row missing for the final travel")
+	_check(await _set_destination_list(true), "destination list did not open for the final outpost travel")
+	_check(await _list_select("map:" + MAP_OUTPOST), "outpost destination row missing for the final travel")
 	var final_gold_before := _currency("gold")
-	await _double_panel_action(1)
-	_check(await _wait_map_ready(MAP_OUTPOST, 20000), "final cross-continent waypoint travel did not transfer to outpost")
+	await _double_panel_action(2)
+	_check(await _wait_map_ready(MAP_OUTPOST, 20000), "final cross-continent direct travel did not transfer to outpost")
 	_check(await _wait_until(func() -> bool:
-		return _currency("gold") == final_gold_before - 45 and _self_pos().distance_to(Vector2(-10.0, 4.0)) <= 1.1 \
+		return _currency("gold") == final_gold_before - 45 and _self_pos().distance_to(outpost_spawn) <= 1.1 \
 			and _town_bind() == MAP_OUTPOST and int(link.self_travel_cd) > 0, 3500),
 		"final outpost state mismatch: gold=%d pos=%s bind=%s cd=%d" % [_currency("gold"), str(_self_pos()), _town_bind(), link.self_travel_cd])
 	_track_audio()
@@ -1803,7 +1784,7 @@ func _run_resume() -> void:
 	await _capture("38_outpost_final")
 	_check(_self_alive(), "character should be alive at the end of the resume phase")
 	var audio_checks: Dictionary = {}
-	for clip in ["map_open", "map_close", "map_tab", "travel_cast", "travel_arrive", "waypoint_unlock", "nav_start", "nav_arrive"]:
+	for clip in ["map_open", "map_close", "map_tab", "travel_cast", "travel_arrive", "nav_start", "nav_arrive"]:
 		audio_checks[clip] = bool(_audio_seen.get(clip, false))
 	notes["resume"] = {
 		"restored": restored,
@@ -1843,7 +1824,7 @@ func _run_resume() -> void:
 		"final": {
 			"map_id": link.map_id, "pos": [_self_pos().x, _self_pos().y],
 			"gold": _currency("gold"), "town_bind": _town_bind(),
-			"waypoints": _growth_waypoints(), "travel_cd": int(link.self_travel_cd),
+			"travel_cd": int(link.self_travel_cd),
 			"return_scrolls": _bag_count_item("item.return_scroll"),
 			"random_scrolls": _bag_count_item("item.random_scroll"),
 		},
@@ -1861,14 +1842,11 @@ func _run_low() -> void:
 	notes["phase"] = "low"
 	if not await _enter_and_wait_world(MAP_OUTPOST):
 		return
-	_check(await _wait_until(func() -> bool: return _has_waypoint("waypoint.frostfall_outpost"), 4000),
-		"low-quality resume lost the outpost waypoint")
 	await _sleep_ms(320)
 	var restored := {
 		"level": int(_self_growth().get("level", 0)),
 		"map_id": link.map_id,
 		"pos": [_self_pos().x, _self_pos().y],
-		"waypoints": _growth_waypoints(),
 		"town_bind": _town_bind(),
 		"gold": _currency("gold"),
 		"return_scrolls": _bag_count_item("item.return_scroll"),

@@ -183,13 +183,13 @@ WebSocket 的 TCP 有序交付在丢包时会延迟后续状态。用同一套�
 - **动作（`action` + `action_seq`）**：
   - `navigate`：`x`、`z`（有限坐标），可选 `target_map`（合法地图 ID）；互斥其他字段。同图 A* 寻路；跨图用传送门等级门 BFS 规划并自动进入首段传送门。
   - `nav_cancel`：无附加字段，停止当前寻路（`navigate reason=cancelled`）。
-  - `travel`：`mode ∈ waypoint/town/random`；`waypoint` 必带 `waypoint_id`，`town/random` 禁止带；互斥其他字段。
+  - `travel`：`mode ∈ direct/town/random`；`direct` 必带 `target_map`（合法 `map.*` ID），`town/random` 禁止带；互斥其他字段。
 - **顶层服务端消息 `nav_path`**：`{"type":"nav_path","seq","map_id","target_map","x","z","path":[[x,z]...],"route":[{"map","portal","target_map"}],"reason":"start|repath"}`；`seq` 单调，客户端只接受更大序号并严格校验路径点数/坐标范围/route 结构。
-- **transfer 元数据**：既有 `transfer` 通知增加可选 `mode`（`waypoint/town/random`）与 `waypoint`（传送阵 ID）；服务端在写入通知后等待 35 ms 再关闭源连接（避免 Godot 同轮询丢文本帧）；客户端在 `welcome` 紧随 `transfer_pending` 时置 `transfer_arrival_pending`，并用本地 `pending_travel` 在通知帧丢失时回退显示传送/抵达反馈。
-- **快照**：本人 `combat.players[]` 增加 `nav:{target_map?,x,z}` 与 `travel_cd`（剩余 Tick）；本人 `growth` 增加 `waypoints[]`（已解锁传送阵，≤32、`waypoint.` 前缀、去重）与 `town_bind`（地图 ID）。他人摘要不含寻路/冷却。
-- **事件**：`navigate`（`reason=started/arrived/cancelled/manual/dead/stunned/unreachable/repath`、`x/z`）、`travel`（`reason=mode`、`waypoint`、`x/z`、`gold`、`item`、`count`）、`waypoint`（`reason=unlocked`、`waypoint`、`x/z`）；拒绝 `denied.reason` 扩展 `travel_unavailable/in_combat/travel_cooldown/unknown_waypoint/no_teleport_zone/waypoint_locked/level_too_low/travel_cost/missing_item/mode_forbidden/forbid_safe_zone/no_landing/unknown_travel_mode/busy/duel_active/unreachable/portal_unavailable`；`forbid_safe_zone` 独立于决斗安全区的 `safe_zone`。
+- **transfer 元数据**：既有 `transfer` 通知增加可选 `mode`（`direct/town/random`）；服务端在写入通知后等待 35 ms 再关闭源连接（避免 Godot 同轮询丢文本帧）；客户端在 `welcome` 紧随 `transfer_pending` 时置 `transfer_arrival_pending`，并用本地 `pending_travel` 在通知帧丢失时回退显示传送/抵达反馈。
+- **快照**：本人 `combat.players[]` 增加 `nav:{target_map?,x,z}` 与 `travel_cd`（剩余 Tick）；本人 `growth` 增加 `town_bind`（地图 ID）。他人摘要不含寻路/冷却。
+- **事件**：`navigate`（`reason=started/arrived/cancelled/manual/dead/stunned/unreachable/repath`、`x/z`）、`travel`（`reason=mode`、`target_map`、`x/z`、`gold`、`item`、`count`）；拒绝 `denied.reason` 扩展 `travel_unavailable/in_combat/travel_cooldown/unknown_map/no_teleport_zone/level_too_low/travel_cost/missing_item/mode_forbidden/forbid_safe_zone/no_landing/unknown_travel_mode/busy/duel_active/unreachable/portal_unavailable`；`forbid_safe_zone` 独立于决斗安全区的 `safe_zone`。
 - **卷轴使用**：物品定义 `use.travel="town"|"random"`；`use` 动作经幂等 `inventory_ops` 扣除卷轴后走 `viaItem` 传送校验，不额外扣金币；失败不扣卷轴。
-- **校验与边界**：服务端 `validateAtlasRules` 启动校验 atlas；寻路仅在线内存、不持久化，手动移动/动作/死亡/眩晕/传送/断线/转移清空；跨图沿既有槽位预占与检查点事务（`settlement_audit(kind="transfer")` 附 `mode/waypoint`）；同图传送写 `kind="travel"` 审计；持久化 `progress_state` 增加 `waypoints/town_bind/travel_ready_at_ms/travel_kit_claimed` 并严格恢复兼容旧档。
+- **校验与边界**：服务端 `validateAtlasRules` 启动校验 atlas；寻路仅在线内存、不持久化，手动移动/动作/死亡/眩晕/传送/断线/转移清空；跨图沿既有槽位预占与检查点事务（`settlement_audit(kind="transfer")` 附 `mode`）；同图传送写 `kind="travel"` 审计；持久化 `progress_state` 含 `town_bind/travel_ready_at_ms/travel_kit_claimed` 并严格恢复兼容旧档（旧档中的 `waypoints` 字段被安全忽略）。
 
 
 ## 镜头升级后的 AOI 与快照压缩（2026-12-25 / ADR-020）

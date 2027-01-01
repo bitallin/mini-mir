@@ -334,44 +334,44 @@ type monsterState struct {
 }
 
 type combatEvent struct {
-	Seq      uint64   `json:"seq"`
-	Tick     uint64   `json:"tick"`
-	Kind     string   `json:"kind"`
-	Source   string   `json:"source,omitempty"`
-	Target   string   `json:"target,omitempty"`
-	Amount   int      `json:"amount,omitempty"`
-	X        float64  `json:"x"`
-	Z        float64  `json:"z"`
-	AimX     float64  `json:"aim_x,omitempty"`
-	AimZ     float64  `json:"aim_z,omitempty"`
-	Item     string   `json:"item,omitempty"`
-	Drop     string   `json:"drop,omitempty"`
-	Request  string   `json:"request,omitempty"`
-	Reason   string   `json:"reason,omitempty"`
-	Level    int      `json:"level,omitempty"`
-	Skill    string   `json:"skill,omitempty"`
-	Quest    string   `json:"quest,omitempty"`
-	Slot     string   `json:"slot,omitempty"`
-	Items    []string `json:"items,omitempty"`
-	Count    int      `json:"count,omitempty"`
-	Gold     int      `json:"gold,omitempty"`
-	Moon     int      `json:"moon_essence,omitempty"`
-	Capacity int      `json:"capacity,omitempty"`
-	Enhance  int      `json:"enhance,omitempty"`
-	Crit     bool     `json:"crit,omitempty"`
-	Title    string   `json:"title,omitempty"`
-	Talent   string   `json:"talent,omitempty"`
-	Rank     int      `json:"rank,omitempty"`
-	Buff     string   `json:"buff,omitempty"`
-	Duration int      `json:"duration_ticks,omitempty"`
-	Points   int      `json:"points,omitempty"`
-	Guild    string   `json:"guild,omitempty"`
-	Artifact string   `json:"artifact,omitempty"`
-	Mode     string   `json:"mode,omitempty"`
-	PKValue  int      `json:"pk_value,omitempty"`
-	Enabled  bool     `json:"enabled,omitempty"`
-	Waypoint string   `json:"waypoint,omitempty"`
-	Auto     bool     `json:"auto,omitempty"`
+	Seq       uint64   `json:"seq"`
+	Tick      uint64   `json:"tick"`
+	Kind      string   `json:"kind"`
+	Source    string   `json:"source,omitempty"`
+	Target    string   `json:"target,omitempty"`
+	Amount    int      `json:"amount,omitempty"`
+	X         float64  `json:"x"`
+	Z         float64  `json:"z"`
+	AimX      float64  `json:"aim_x,omitempty"`
+	AimZ      float64  `json:"aim_z,omitempty"`
+	Item      string   `json:"item,omitempty"`
+	Drop      string   `json:"drop,omitempty"`
+	Request   string   `json:"request,omitempty"`
+	Reason    string   `json:"reason,omitempty"`
+	Level     int      `json:"level,omitempty"`
+	Skill     string   `json:"skill,omitempty"`
+	Quest     string   `json:"quest,omitempty"`
+	Slot      string   `json:"slot,omitempty"`
+	Items     []string `json:"items,omitempty"`
+	Count     int      `json:"count,omitempty"`
+	Gold      int      `json:"gold,omitempty"`
+	Moon      int      `json:"moon_essence,omitempty"`
+	Capacity  int      `json:"capacity,omitempty"`
+	Enhance   int      `json:"enhance,omitempty"`
+	Crit      bool     `json:"crit,omitempty"`
+	Title     string   `json:"title,omitempty"`
+	Talent    string   `json:"talent,omitempty"`
+	Rank      int      `json:"rank,omitempty"`
+	Buff      string   `json:"buff,omitempty"`
+	Duration  int      `json:"duration_ticks,omitempty"`
+	Points    int      `json:"points,omitempty"`
+	Guild     string   `json:"guild,omitempty"`
+	Artifact  string   `json:"artifact,omitempty"`
+	Mode      string   `json:"mode,omitempty"`
+	TargetMap string   `json:"target_map,omitempty"`
+	PKValue   int      `json:"pk_value,omitempty"`
+	Enabled   bool     `json:"enabled,omitempty"`
+	Auto      bool     `json:"auto,omitempty"`
 }
 
 type combatSnapshot struct {
@@ -798,7 +798,6 @@ type actionInput struct {
 	Slots             []string
 	Mode              string
 	TargetMap         string
-	WaypointID        string
 	NavX, NavZ        float64
 }
 
@@ -905,7 +904,7 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 			c.emitDenied(p, "dead")
 			return
 		}
-		w.applyTravel(p, f, input.Mode, input.WaypointID)
+		w.applyTravel(p, f, input.Mode, input.TargetMap)
 	case "pickup":
 		if w.growth != nil {
 			w.growth.queuePickup(w, p, f, input.RequestID, input.DropID)

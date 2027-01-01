@@ -729,17 +729,6 @@ def _ui_travel_arrive(t, duration, rng):
     return _envelope(t, duration, 0.004, 0.14) * (total + settle)
 
 
-def _ui_waypoint_unlock(t, duration, rng):
-    # Rune activation: three ascending bells plus a breath of air.
-    total = 0.0
-    for offset, frequency, level in ((0.0, 523.25, 0.7), (0.09, 659.25, 0.7), (0.18, 783.99, 0.85)):
-        local = t - offset
-        if local >= 0:
-            total += math.sin(TAU * frequency * local) * math.exp(-local / 0.16) * level
-    air = rng.uniform(-1.0, 1.0) * math.exp(-t / 0.18) * 0.10
-    return _envelope(t, duration, 0.008, 0.20) * (total * 0.6 + air)
-
-
 def _ui_nav_start(t, duration, rng):
     # Compass tick and an upward cue for auto-pathing.
     tick = math.sin(TAU * 1040.0 * t) * math.exp(-t / 0.008) * 0.55
@@ -833,7 +822,6 @@ CLIPS = {
         "map_pin": (0.11, _ui_map_pin),
         "travel_cast": (0.50, _ui_travel_cast),
         "travel_arrive": (0.42, _ui_travel_arrive),
-        "waypoint_unlock": (0.62, _ui_waypoint_unlock),
         "nav_start": (0.16, _ui_nav_start),
         "nav_arrive": (0.24, _ui_nav_arrive),
         "nav_cancel": (0.12, _ui_nav_cancel),

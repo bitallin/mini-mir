@@ -2071,34 +2071,6 @@ def load_atlas_content(schema_dir, atlas_dir, source_records, client_maps, npc_c
         if sorted(group["members"]) != list(range(1, group["layers"] + 1)):
             raise ValueError(f"{path}: map group {name} layers are not contiguous from 1")
 
-    waypoint_ids = set()
-    for waypoint in atlas["waypoints"]:
-        if waypoint["id"] in waypoint_ids:
-            raise ValueError(f"{path}: duplicate waypoint id {waypoint['id']}")
-        waypoint_ids.add(waypoint["id"])
-        map_id = waypoint["map"]
-        if map_id not in source_records or "layout" not in source_records[map_id]:
-            raise ValueError(f"{path}: {waypoint['id']} references map without layout {map_id}")
-        record = source_records[map_id]
-        layout = record["layout"]
-        x, z = waypoint["position_xz"]
-        if not in_bounds(record, x, z, -0.25) or not walkable_contains(layout, x, z, 0.02):
-            raise ValueError(f"{path}: {waypoint['id']} is not on walkable ground")
-        radius = layout.get("character_radius_m", 0.4)
-        for blocker in layout["blockers"]:
-            if blocker_distance(x, z, blocker) <= radius + 0.05:
-                raise ValueError(f"{path}: {waypoint['id']} overlaps blocker {blocker['id']}")
-        if not point_in_polygon(x, z, layout["safe_zone"]["polygon_xz"]):
-            raise ValueError(f"{path}: {waypoint['id']} must sit inside the safe zone")
-        if math.hypot(x - record["spawn_xz_m"][0], z - record["spawn_xz_m"][1]) < 1.5:
-            raise ValueError(f"{path}: {waypoint['id']} crowds the map spawn point")
-        for portal in portals_server.get(map_id, []):
-            if math.hypot(x - portal["position_xz"][0], z - portal["position_xz"][1]) < portal["radius_m"] + 1.0:
-                raise ValueError(f"{path}: {waypoint['id']} overlaps portal {portal['id']}")
-        for npc in npc_client.get(map_id, []):
-            if math.hypot(x - npc["position_xz"][0], z - npc["position_xz"][1]) < npc.get("interaction_radius_m", 2.8) + 0.5:
-                raise ValueError(f"{path}: {waypoint['id']} crowds NPC {npc['id']}")
-
     modes = atlas["travel"]["modes"]
     for mode_name, mode in modes.items():
         if mode["item"] != "":
@@ -2110,9 +2082,9 @@ def load_atlas_content(schema_dir, atlas_dir, source_records, client_maps, npc_c
             raise ValueError(f"{path}: travel mode {mode_name} declares item_count without an item")
         if mode["gold"] <= 0 and mode["item"] == "":
             raise ValueError(f"{path}: travel mode {mode_name} has no cost")
-    waypoint_mode = modes["waypoint"]
-    if waypoint_mode["cross_continent_gold"] < waypoint_mode["gold"]:
-        raise ValueError(f"{path}: cross-continent waypoint travel cannot be cheaper than local travel")
+    direct_mode = modes["direct"]
+    if direct_mode["cross_continent_gold"] < direct_mode["gold"]:
+        raise ValueError(f"{path}: cross-continent direct travel cannot be cheaper than local travel")
     random_mode = modes["random"]
     if random_mode["min_distance_m"] <= 0:
         raise ValueError(f"{path}: random travel needs a positive minimum distance")
@@ -2124,7 +2096,6 @@ def load_atlas_content(schema_dir, atlas_dir, source_records, client_maps, npc_c
         if not layout:
             continue
         entries = []
-        map_meta = atlas["maps"][map_id]
         for npc in npc_client.get(map_id, []):
             entries.append({
                 "id": "poi.npc." + poi_suffix(npc["id"], "npc."), "kind": "npc", "map": map_id,
@@ -2145,16 +2116,6 @@ def load_atlas_content(schema_dir, atlas_dir, source_records, client_maps, npc_c
                 "position_xz": portal["position_xz"],
                 "details": {"portal_id": portal["id"], "target_map": target_map, "target_name": target_name,
                             "min_level": rules.get("min_level", 1), "radius_m": portal["radius_m"]},
-            })
-        for waypoint in atlas["waypoints"]:
-            if waypoint["map"] != map_id:
-                continue
-            entries.append({
-                "id": "poi.waypoint." + poi_suffix(waypoint["id"], "waypoint."), "kind": "waypoint", "map": map_id,
-                "display_name": waypoint["display_name"], "subtitle": "地图传送阵",
-                "position_xz": waypoint["position_xz"],
-                "details": {"waypoint_id": waypoint["id"], "unlock": waypoint["unlock"],
-                            "order": waypoint["order"], "continent": map_meta["continent"]},
             })
         monster_by_asset = {}
         profile = combat_client.get(map_id, {})
@@ -2202,7 +2163,7 @@ def load_atlas_content(schema_dir, atlas_dir, source_records, client_maps, npc_c
                 "position_xz": landmark["approach_xz"] if profile.get("random_spawn") else landmark["position_xz"],
                 "details": {"landmark_id": landmark["id"], "kind": landmark["kind"]},
             })
-        order = {"waypoint": 0, "npc": 1, "portal": 2, "boss": 3, "monster": 4, "landmark": 5}
+        order = {"npc": 0, "portal": 1, "boss": 2, "monster": 3, "landmark": 4}
         entries.sort(key=lambda entry: (order[entry["kind"]], entry["id"]))
         pois[map_id] = entries
 
@@ -2210,7 +2171,6 @@ def load_atlas_content(schema_dir, atlas_dir, source_records, client_maps, npc_c
         "schema_version": 1,
         "world": world,
         "maps": atlas["maps"],
-        "waypoints": atlas["waypoints"],
         "travel": atlas["travel"],
         "pois": pois,
     }
@@ -2219,7 +2179,6 @@ def load_atlas_content(schema_dir, atlas_dir, source_records, client_maps, npc_c
         "continents": [{"id": c["id"], "display_name": c["display_name"], "status": c["status"]}
                        for c in world["continents"]],
         "maps": {},
-        "waypoints": atlas["waypoints"],
         "travel": atlas["travel"],
     }
     for map_id in sorted(atlas["maps"]):
@@ -2227,6 +2186,7 @@ def load_atlas_content(schema_dir, atlas_dir, source_records, client_maps, npc_c
         server_meta = {
             "continent": meta["continent"], "category": meta["category"], "group": meta["group"],
             "layer": meta["layer"], "layers": meta["layers"], "regions": meta["regions"],
+            "recommended_level": meta["recommended_level"],
         }
         if meta.get("forbid"):
             server_meta["forbid"] = meta["forbid"]

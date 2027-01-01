@@ -39,7 +39,7 @@ signal pk_requested(enabled: bool)
 signal artifact_requested(artifact_id: String)
 signal navigate_requested(target_map: String, x: float, z: float)
 signal nav_cancel_requested
-signal travel_requested(mode: String, waypoint_id: String)
+signal travel_requested(mode: String, target_map: String)
 signal zoom_requested(factor: float)
 
 const TOUCH_MOVE = preload("res://world/touch_move.gd")
@@ -117,6 +117,9 @@ const ATTACK_RADIUS := 46.5
 const EDGE_BANDS := 10
 const EDGE_DEPTH := 42.0
 const MINIMAP_RANGE_M := 16.0
+const MINIMAP_RADAR_INSET := Vector2(4.5, 2.0)
+const MINIMAP_RADAR_SIZE := 94.0
+const MINIMAP_RADAR_RADIUS := 43.0
 const AUTO_COMPACT_UNITS := 28
 const LABEL_PAD := 2.0
 const DROP_ICON_SIZE := 14.0
@@ -358,9 +361,9 @@ func _build_map_panel() -> void:
 	_map_panel.navigate_requested.connect(func(target_map: String, x: float, z: float) -> void:
 		_close_map(false)
 		navigate_requested.emit(target_map, x, z))
-	_map_panel.travel_requested.connect(func(mode: String, waypoint_id: String) -> void:
+	_map_panel.travel_requested.connect(func(mode: String, target_map: String) -> void:
 		_close_map(false)
-		travel_requested.emit(mode, waypoint_id))
+		travel_requested.emit(mode, target_map))
 	_map_panel.nav_cancel_requested.connect(func() -> void: nav_cancel_requested.emit())
 
 
@@ -1203,9 +1206,6 @@ func _map_panel_state() -> Dictionary:
 		state["alive"] = self_alive
 	if not state.has("level"):
 		state["level"] = self_level
-	if not state.has("waypoints"):
-		var growth_waypoints: Variant = self_growth.get("waypoints", [])
-		state["waypoints"] = growth_waypoints if growth_waypoints is Array else []
 	if not state.has("bag"):
 		var bag: Variant = self_growth.get("bag", [])
 		state["bag"] = bag if bag is Array else []
@@ -3523,10 +3523,10 @@ func _draw_target(rect: Rect2) -> void:
 
 
 func _draw_minimap(rect: Rect2) -> void:
-	var radar := Rect2(rect.position + Vector2(4.5, 2.0), Vector2(94, 94))
+	var radar := Rect2(rect.position + MINIMAP_RADAR_INSET, Vector2.ONE * MINIMAP_RADAR_SIZE)
 	var center := radar.get_center()
 	UI.skin(self, "map_base", radar)
-	var inner_r := 43.0
+	var inner_r := MINIMAP_RADAR_RADIUS
 	var scale_px := inner_r / MINIMAP_RANGE_M
 	var map_id := String(minimap_state.get("map_id", ""))
 	if minimap != null and has_self and not layout.is_empty():
@@ -3637,16 +3637,6 @@ func _draw_minimap_overlay(center: Vector2, inner_r: float, scale_px: float, map
 		var marker := String(view.get("marker", ""))
 		if marker in ["available", "ready", "active"]:
 			draw_arc(point, 4.6 + pulse * 2.4, 0.0, TAU, 14, Color(1.0, 0.83, 0.48, 0.85 - 0.55 * pulse), 1.2, true)
-	if map_data != null and map_data.available() and not map_id.is_empty():
-		var waypoint: Dictionary = map_data.waypoint_for_map(map_id)
-		if not waypoint.is_empty():
-			var wp_pos: Array = waypoint.get("position_xz", [0.0, 0.0])
-			var offset := Vector2(float(wp_pos[0]) - self_world_xz.x, float(wp_pos[1]) - self_world_xz.y) * scale_px
-			if offset.length() <= inner_r - 6.0:
-				var unlocked: bool = map_data.waypoint_is_unlocked(String(waypoint.get("id", "")),
-					minimap_state.get("waypoints", []))
-				_draw_minimap_diamond(center + offset, 4.4, Color("#7fd4b4") if unlocked else Color("#6a7078"),
-					Color("#0b0c0d"), 1.3)
 	for view in monster_views:
 		var pos_xz: Vector3 = view["world_pos"]
 		if int(view.get("hp", 0)) <= 0:

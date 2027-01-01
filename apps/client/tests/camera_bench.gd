@@ -29,7 +29,6 @@ class PreviewLink extends Node:
 	var events: Array = []
 	var quest: Dictionary = {}
 	var pickup_pending := false
-	var waypoints: Array = []
 	var town_bind := ""
 	var self_nav: Dictionary = {}
 	var nav_goal: Dictionary = {}
@@ -176,7 +175,6 @@ func _build_stage(crowd_units: int) -> void:
 	link.positions[SELF_ID] = self_pos
 	link.combat_players[SELF_ID] = _self_state()
 	link.quest = {"id": "quest.embermoon_01_ash_hunt", "status": "active", "progress": [2, 0]}
-	link.waypoints = ["waypoint.embermoon_city"]
 	link.town_bind = map_id
 
 	var peer_count := 0
@@ -317,7 +315,7 @@ func _self_state() -> Dictionary:
 			"equipped": "starter", "equipment": {"weapon": "starter"},
 			"currencies": {"gold": 124, "moon_essence": 3},
 			"skills": {}, "quickbar": ["skill.flame_wheel", "", "", ""],
-			"waypoints": ["waypoint.embermoon_city"], "town_bind": MAP_ID,
+			"town_bind": MAP_ID,
 			"title": "title.night_watch", "guild": "guild.nightwatch", "pk_mode": "peace",
 			"toggles": {}, "body": "male",
 		},

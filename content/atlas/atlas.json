@@ -841,7 +841,7 @@
           "forbid": [
             "town",
             "random",
-            "waypoint"
+            "direct"
           ],
           "id": "region.abyssal_moonwell_4_lord",
           "polygon_xz": [
@@ -1960,7 +1960,7 @@
           "forbid": [
             "town",
             "random",
-            "waypoint"
+            "direct"
           ],
           "id": "region.bonecrypt_4_lord",
           "polygon_xz": [
@@ -3125,7 +3125,7 @@
           "forbid": [
             "town",
             "random",
-            "waypoint"
+            "direct"
           ],
           "id": "region.cinder_forge_4_lord",
           "polygon_xz": [
@@ -3517,7 +3517,7 @@
           "forbid": [
             "town",
             "random",
-            "waypoint"
+            "direct"
           ],
           "id": "region.crown_sanctum_lord",
           "polygon_xz": [
@@ -4452,7 +4452,7 @@
           "forbid": [
             "town",
             "random",
-            "waypoint"
+            "direct"
           ],
           "id": "region.drowned_mire_4_lord",
           "polygon_xz": [
@@ -4883,7 +4883,7 @@
         }
       ],
       "short_name": "余烬月城",
-      "summary": "烬月大陆最后的月泉城邦，安全区与传送阵枢纽。"
+      "summary": "烬月大陆最后的月泉城邦，安全区与商旅枢纽。"
     },
     "map.embermoon_wilds": {
       "category": "wild",
@@ -6061,7 +6061,7 @@
           "forbid": [
             "town",
             "random",
-            "waypoint"
+            "direct"
           ],
           "id": "region.frostcrow_keep_4_lord",
           "polygon_xz": [
@@ -6496,7 +6496,7 @@
           "forbid": [
             "town",
             "random",
-            "waypoint"
+            "direct"
           ],
           "id": "region.nightfall_ashroad_lord",
           "polygon_xz": [
@@ -6777,6 +6777,17 @@
   "travel": {
     "combat_lock_ticks": 100,
     "modes": {
+      "direct": {
+        "cooldown_ticks": 200,
+        "cross_continent_gold": 45,
+        "display_name": "地图直达",
+        "forbid_in_no_teleport": true,
+        "gold": 20,
+        "icon": "layer_continent",
+        "item": "",
+        "item_count": 0,
+        "summary": "直接传送到目标地图的安全落点；跨大陆需额外金币。"
+      },
       "random": {
         "allow_categories": [
           "wild"
@@ -6801,158 +6812,9 @@
         "item": "item.return_scroll",
         "item_count": 1,
         "summary": "返回最近驻留的城镇；持有回城卷轴时优先消耗卷轴。"
-      },
-      "waypoint": {
-        "cooldown_ticks": 200,
-        "cross_continent_gold": 45,
-        "display_name": "定点传送",
-        "forbid_in_no_teleport": true,
-        "gold": 20,
-        "icon": "travel_waypoint",
-        "item": "",
-        "item_count": 0,
-        "summary": "传送到已点亮的地图传送阵；跨大陆需额外金币。"
       }
     }
   },
-  "waypoints": [
-    {
-      "display_name": "月泉传送阵",
-      "id": "waypoint.embermoon_city",
-      "map": "map.embermoon_city",
-      "order": 1,
-      "position_xz": [
-        -10.5,
-        10
-      ],
-      "radius_m": 2.2,
-      "summary": "余烬月城的古月脉传送阵，已与旅者结契。",
-      "unlock": {
-        "initial": true,
-        "level": 1,
-        "visit": true
-      }
-    },
-    {
-      "display_name": "边关传送阵",
-      "id": "waypoint.embermoon_wilds",
-      "map": "map.embermoon_wilds",
-      "order": 2,
-      "position_xz": [
-        -52,
-        5
-      ],
-      "radius_m": 2.2,
-      "summary": "踏入边关营地后点亮，可直返各层入口阵。",
-      "unlock": {
-        "initial": false,
-        "level": 1,
-        "visit": true
-      }
-    },
-    {
-      "display_name": "军陵入口阵",
-      "id": "waypoint.bonecrypt",
-      "map": "map.bonecrypt_1",
-      "order": 3,
-      "position_xz": [
-        -30.5,
-        0.0
-      ],
-      "radius_m": 2.2,
-      "summary": "首次踏入守夜军陵入口营地后点亮。",
-      "unlock": {
-        "initial": false,
-        "level": 3,
-        "visit": true
-      }
-    },
-    {
-      "display_name": "深渊入口阵",
-      "id": "waypoint.drowned_mire",
-      "map": "map.drowned_mire_1",
-      "order": 4,
-      "position_xz": [
-        -30.5,
-        0.0
-      ],
-      "radius_m": 2.2,
-      "summary": "首次踏入蚀骨深渊入口营地后点亮。",
-      "unlock": {
-        "initial": false,
-        "level": 6,
-        "visit": true
-      }
-    },
-    {
-      "display_name": "深坑入口阵",
-      "id": "waypoint.cinder_forge",
-      "map": "map.cinder_forge_1",
-      "order": 5,
-      "position_xz": [
-        -30.5,
-        0.0
-      ],
-      "radius_m": 2.2,
-      "summary": "首次踏入熔脊深坑（矿轨环坑）入口营地后点亮。",
-      "unlock": {
-        "initial": false,
-        "level": 10,
-        "visit": true
-      }
-    },
-    {
-      "display_name": "冰堡入口阵",
-      "id": "waypoint.frostcrow_keep",
-      "map": "map.frostcrow_keep_1",
-      "order": 6,
-      "position_xz": [
-        -30.5,
-        0.0
-      ],
-      "radius_m": 2.2,
-      "summary": "首次踏入霜鸦冰堡入口营地后点亮。",
-      "unlock": {
-        "initial": false,
-        "level": 13,
-        "visit": true
-      }
-    },
-    {
-      "display_name": "圣陵入口阵",
-      "id": "waypoint.abyssal_moonwell",
-      "map": "map.abyssal_moonwell_1",
-      "order": 7,
-      "position_xz": [
-        -30.5,
-        0.0
-      ],
-      "radius_m": 2.2,
-      "summary": "首次踏入月蚀圣陵入口营地后点亮。",
-      "unlock": {
-        "initial": false,
-        "level": 16,
-        "visit": true
-      }
-    },
-    {
-      "display_name": "凛风界阵",
-      "id": "waypoint.frostfall_outpost",
-      "map": "map.frostfall_outpost",
-      "order": 8,
-      "position_xz": [
-        -10,
-        4
-      ],
-      "radius_m": 2.2,
-      "summary": "达到 5 级后自动结契，可从任意点亮传送阵跨大陆抵达。",
-      "unlock": {
-        "initial": false,
-        "level": 5,
-        "visit": false
-      }
-    }
-  ],
   "world": {
     "art": "world_map.png",
     "continents": [

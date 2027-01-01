@@ -35,5 +35,5 @@ Godot 采用 +Y 向上，XZ 为水平面，单位为米。角色身高初值 1.5
 
 世界「月陨之境」由 `content/atlas/atlas.json` 统一描述：烬月大陆（open，17 图）、霜陨北境（open，当前 `frostfall_outpost` 哨站样板）、沉星海（locked，仅世界图展示）。大陆在世界画布按归一化 `rect` 摆放，地图在大陆画布以 `rect` 定位并带命名区域；世界层链接标注航路（烬月↔霜陨「界门航路」，烬月→沉星「沉星航路（未启）」）。
 
-- **凛风哨站 `map.frostfall_outpost`**：72×56 m 安全营地（`kind=city`/`category=outpost`，Lv5–12），布局含安全区、可行走院落、阻挡、出生点 [0,8]、同源小地图/样式与场景 GLB；返回月城界门 `portal.outpost_to_city`（位置 [10,12]，Lv5，落点主城 [0,22]）构成第 38 条第一大陆传送边；守界人·芙蕾（治疗）与传送阵 `waypoint.frostfall_outpost`（[-10,4]，Lv5 自动结契）使其成为跨大陆定点传送与城镇绑定目标。
-- **探索表达**：小地图/大地图使用同一布局坐标与 `meters_per_px`，区域由 BOSS 场地/安全区/地标自动生成（带 `forbid` 的 BOSS 场地禁传）；寻路与阻挡复用 0.5 m 导航网格，跨图沿已编译传送门链规划并校验等级门。新地图只需在 `content/maps|combat|growth|npcs|portals` 提供内容、在 atlas 登记层级/区域/传送阵并产出场景/小地图资产，不写逐图代码；详见 [地图设计 10](features/travel/design.md) 与 [实现验收](../reports/MAP_TRAVEL_SYSTEM.md)。
+- **凛风哨站 `map.frostfall_outpost`**：72×56 m 安全营地（`kind=city`/`category=outpost`，Lv5–12），布局含安全区、可行走院落、阻挡、出生点 [0,8]、同源小地图/样式与场景 GLB；返回月城界门 `portal.outpost_to_city`（位置 [10,12]，Lv5，落点主城 [6,8]）构成第 38 条第一大陆传送边；守界人·芙蕾（治疗）使其成为跨大陆直达传送与城镇绑定目标（推荐等级 Lv5 起）。
+- **探索表达**：小地图/大地图使用同一布局坐标与 `meters_per_px`，区域由 BOSS 场地/安全区/地标自动生成（带 `forbid` 的 BOSS 场地禁传）；寻路与阻挡复用 0.5 m 导航网格，跨图沿已编译传送门链规划并校验等级门；大地图选中任意可见地图可直接传送到其安全出生点（当前地图与跨大陆均适用，受等级门、费用、冷却与禁传区约束）。新地图只需在 `content/maps|combat|growth|npcs|portals` 提供内容、在 atlas 登记层级/区域/推荐等级并产出场景/小地图资产，不写逐图代码；详见 [地图设计 10](features/travel/design.md) 与 [实现验收](../reports/MAP_TRAVEL_SYSTEM.md)。

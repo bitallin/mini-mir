@@ -4,7 +4,7 @@ signal closed
 signal sound_requested(clip: String)
 signal navigate_requested(target_map: String, x: float, z: float)
 signal nav_cancel_requested
-signal travel_requested(mode: String, waypoint_id: String)
+signal travel_requested(mode: String, target_map: String)
 
 const UI = preload("res://combat/combat_ui.gd")
 const MAP_DATA = preload("res://map/map_data.gd")
@@ -13,10 +13,10 @@ const MAP_MARKERS = preload("res://map/map_markers.gd")
 const PANEL_DESIGN := Vector2(936, 516)
 const ICON_ROOT := "res://combat/icons/map/"
 const LAYERS := [["map", "地图"], ["continent", "大陆"], ["world", "世界"]]
-const FILTER_KEYS := ["all", "npc", "boss", "portal", "monster", "waypoint", "landmark"]
+const FILTER_KEYS := ["all", "npc", "boss", "portal", "monster", "landmark"]
 const FILTER_LABELS := {
 	"all": "全部", "npc": "NPC", "boss": "首领", "portal": "入口",
-	"monster": "怪物", "waypoint": "传送阵", "landmark": "地标",
+	"monster": "怪物", "landmark": "地标",
 }
 const CONFIRM_MS := 3000
 const TOAST_MS := 2400
@@ -364,7 +364,7 @@ func layout_rects() -> Dictionary:
 		"stop_nav": local.call(830, 6, 40, 35),
 		"town": local.call(716, 466, 66, 40),
 		"random": local.call(786, 466, 66, 40),
-		"waypoint_list": local.call(856, 466, 68, 40),
+		"destinations": local.call(856, 466, 68, 40),
 		"nav_status": local.call(716, 6, 110, 35),
 		"sidebar": local.call(716, 48, 208, 458),
 		"filters_panel": local.call(716, 48, 208, 65),
@@ -388,7 +388,7 @@ func layout_rects() -> Dictionary:
 		result["filters_panel"] = local.call(720, 110, 200, 106)
 		result["town"] = local.call(726, 298, 188, 57)
 		result["random"] = local.call(726, 366, 188, 57)
-		result["waypoint_list"] = local.call(726, 434, 188, 57)
+		result["destinations"] = local.call(726, 434, 188, 57)
 	return result
 
 
@@ -428,11 +428,6 @@ func _currencies() -> Dictionary:
 
 func _gold() -> int:
 	return int(_currencies().get("gold", 0))
-
-
-func _waypoints_unlocked() -> Array:
-	var raw: Variant = state.get("waypoints", [])
-	return raw if raw is Array else []
 
 
 func _travel_cd() -> int:
@@ -723,51 +718,41 @@ func _pin_action(map_id: String, x: float, z: float, label: String, summary: Str
 		enabled, "标记数量已达上限", false, "secondary", "pin:%s:%.1f:%.1f" % [map_id, x, z])
 
 
-func _travel_reason(mode: String, waypoint_id: String, cross: bool) -> String:
+func _travel_reason(mode: String, target_map: String, cross: bool) -> String:
 	if map_data == null:
 		return "travel_unavailable"
 	if not _alive():
 		return "dead"
-	if mode == "waypoint":
-		if waypoint_id.is_empty() or map_data.waypoint(waypoint_id).is_empty():
-			return "unknown_waypoint"
-		if not map_data.waypoint_is_unlocked(waypoint_id, _waypoints_unlocked()):
-			return "waypoint_locked"
-		if not map_data.waypoint_level_ok(waypoint_id, _level()):
+	if mode == "direct":
+		if target_map.is_empty() or not map_data.map_exists(target_map) or map_data.map_is_hidden(target_map):
+			return "unknown_map"
+		if _level() < int(map_data.map_level_range(target_map)[0]):
 			return "level_too_low"
 	var pos := _self_pos()
 	return String(map_data.travel_block_reason(mode, cross, _bag(), _currencies(), _travel_cd(),
 		_in_combat_lock(), _current_map(), pos.x, pos.y))
 
 
-func _travel_action(mode: String, waypoint_id: String, cross: bool, label: String) -> Dictionary:
-	var reason := _travel_reason(mode, waypoint_id, cross)
+func _travel_action(mode: String, target_map: String, cross: bool, label: String) -> Dictionary:
+	var reason := _travel_reason(mode, target_map, cross)
 	var enabled := reason.is_empty()
 	var dis_text := ""
 	if not enabled:
 		match reason:
 			"level_too_low":
-				if mode == "waypoint":
-					var wp: Dictionary = map_data.waypoint(waypoint_id)
-					var unlock: Dictionary = wp.get("unlock", {}) if wp.get("unlock", {}) is Dictionary else {}
-					dis_text = "需要 Lv.%d" % int(unlock.get("level", 1))
-				else:
-					dis_text = UI.denial_text(reason)
-			"waypoint_locked":
-				dis_text = map_data.waypoint_unlock_hint(waypoint_id)
+				dis_text = "需要 Lv.%d" % int(map_data.map_level_range(target_map)[0])
 			"travel_cooldown":
 				dis_text = "%s（%d 秒）" % [UI.denial_text(reason), int(ceil(float(_travel_cd()) * 0.05))]
 			_:
 				dis_text = UI.denial_text(reason)
-	var arm_id := "travel:%s:%s:%s" % [mode, waypoint_id, "cross" if cross else "local"]
-	return _action("travel", label, {"mode": mode, "waypoint_id": waypoint_id}, enabled, dis_text, true, "travel", arm_id)
+	var arm_id := "travel:%s:%s:%s" % [mode, target_map, "cross" if cross else "local"]
+	return _action("travel", label, {"mode": mode, "target_map": target_map}, enabled, dis_text, true, "travel", arm_id)
 
 
-func _map_waypoint_pos(map_id: String) -> Vector2:
+func _map_spawn_pos(map_id: String) -> Vector2:
 	if map_data == null:
 		return Vector2.ZERO
-	var wp: Dictionary = map_data.waypoint_for_map(map_id)
-	var pos: Array = wp.get("position_xz", [0.0, 0.0]) if not wp.is_empty() else map_data.map_spawn(map_id)
+	var pos: Array = map_data.map_spawn(map_id)
 	if pos.size() >= 2:
 		return Vector2(float(pos[0]), float(pos[1]))
 	return Vector2.ZERO
@@ -800,21 +785,6 @@ func _poi_selection(poi: Dictionary, map_id: String) -> Dictionary:
 			lines.append({"text": _coords_text(map_id, x, z), "tint": UI.MUTED})
 			actions.append(_navigate_action(map_id, x, z, "寻路" if is_current else "寻路前往"))
 			actions.append(_pin_action(map_id, x, z, title, summary))
-		"waypoint":
-			var wp_id := String(details.get("waypoint_id", ""))
-			var unlocked: bool = map_data.waypoint_is_unlocked(wp_id, _waypoints_unlocked())
-			var hint: String = map_data.waypoint_unlock_hint(wp_id)
-			subtitle = "地图传送阵"
-			lines.append({"text": "状态：" + ("已点亮" if unlocked else "未点亮 · " + hint), "tint": UI.TEAL if unlocked else UI.WARN})
-			var cross: bool = map_data.map_continent(map_id) != map_data.map_continent(_current_map())
-			var cost: Dictionary = map_data.travel_cost_preview("waypoint", cross, _bag(), _currencies())
-			lines.append({"text": "传送消耗：" + String(cost.get("text", "—")), "tint": UI.GOLD})
-			if cross:
-				lines.append({"text": "跨大陆传送阵", "tint": UI.RARE})
-			lines.append({"text": _coords_text(map_id, x, z), "tint": UI.MUTED})
-			actions.append(_navigate_action(map_id, x, z, "寻路" if is_current else "寻路前往"))
-			actions.append(_travel_action("waypoint", wp_id, cross, "定点传送"))
-			actions.append(_pin_action(map_id, x, z, title, summary))
 		"portal":
 			var target_map := String(details.get("target_map", ""))
 			var target_name := String(details.get("target_name", map_data.map_name(target_map)))
@@ -834,7 +804,7 @@ func _poi_selection(poi: Dictionary, map_id: String) -> Dictionary:
 						"tint": UI.WARN})
 			lines.append({"text": _coords_text(map_id, x, z), "tint": UI.MUTED})
 			if is_current and not target_map.is_empty():
-				var goal := _map_waypoint_pos(target_map)
+				var goal := _map_spawn_pos(target_map)
 				var nav_label := "前往" + target_name
 				var nav_ok := target_map != _current_map()
 				var nav_dis := ""
@@ -940,12 +910,11 @@ func _map_selection(map_id: String) -> Dictionary:
 	if is_current:
 		lines.append({"text": "当前所在区域", "tint": UI.TEAL})
 	lines.append({"text": "大陆：" + map_data.continent_name(map_data.map_continent(map_id)), "tint": UI.MUTED})
-	var wp: Dictionary = map_data.waypoint_for_map(map_id)
-	if not wp.is_empty():
-		var wp_id := String(wp.get("id", ""))
-		var unlocked: bool = map_data.waypoint_is_unlocked(wp_id, _waypoints_unlocked())
-		lines.append({"text": "传送阵：" + ("已点亮" if unlocked else "未点亮 · " + map_data.waypoint_unlock_hint(wp_id)),
-			"tint": UI.TEAL if unlocked else UI.WARN})
+	var cross: bool = map_data.map_continent(map_id) != map_data.map_continent(_current_map())
+	var cost: Dictionary = map_data.travel_cost_preview("direct", cross, _bag(), _currencies())
+	lines.append({"text": "直达消耗：" + String(cost.get("text", "—")), "tint": UI.GOLD})
+	if cross:
+		lines.append({"text": "跨大陆传送", "tint": UI.RARE})
 	if not is_current:
 		var plan: Dictionary = map_data.plan_route(_current_map(), map_id, _level())
 		if bool(plan.get("ok", false)):
@@ -954,18 +923,15 @@ func _map_selection(map_id: String) -> Dictionary:
 			var reason := String(plan.get("reason", "unreachable"))
 			lines.append({"text": "路线：" + ("需提升等级" if reason == "level_too_low" else "无法抵达"), "tint": UI.WARN})
 	actions.append(_action("switch_map", "查看地图", {"map_id": map_id}, true, "", false, "primary", "switch_map:" + map_id))
-	var goal := _map_waypoint_pos(map_id)
+	var goal := _map_spawn_pos(map_id)
 	if is_current:
 		actions.append(_action("navigate", "寻路前往", {"map_id": map_id, "x": goal.x, "z": goal.y}, false,
 			"已在当前地图", false, "secondary", "navigate:" + map_id))
 	else:
 		actions.append(_navigate_action(map_id, goal.x, goal.y, "寻路前往"))
-	if not wp.is_empty():
-		var wp_id := String(wp.get("id", ""))
-		var cross: bool = map_data.map_continent(map_id) != map_data.map_continent(_current_map())
-		actions.append(_travel_action("waypoint", wp_id, cross, "定点传送"))
+	actions.append(_travel_action("direct", map_id, cross, "传送到此处"))
 	return {
-		"kind": "map", "icon": MAP_MARKERS.icon_name("waypoint" if String(meta.get("category", "")) in ["city", "outpost"] else "landmark"),
+		"kind": "map", "icon": MAP_MARKERS.icon_name("landmark"),
 		"tint": map_data.category_color(category),
 		"title": map_data.map_name(map_id),
 		"subtitle": "%s · 推荐等级 Lv.%d-%d" % [map_data.category_label(category), int(level_range[0]), int(level_range[1])],
@@ -1086,20 +1052,21 @@ func _list_entries() -> Array[Dictionary]:
 				"map_id": map_id, "selected": selected_id == "map:" + map_id,
 			})
 		return entries
-	if list_mode == "waypoints":
-		for wp: Dictionary in map_data.waypoints:
-			var wp_id := String(wp.get("id", ""))
-			var wp_map := String(wp.get("map", ""))
-			var unlocked: bool = map_data.waypoint_is_unlocked(wp_id, _waypoints_unlocked())
-			var poi_id := "poi.waypoint." + wp_id.trim_prefix("waypoint.")
-			var pos: Array = wp.get("position_xz", [0.0, 0.0])
-			entries.append({
-				"type": "waypoint_row", "id": poi_id, "label": String(wp.get("display_name", wp_id)),
-				"meta": map_data.map_name(wp_map) if unlocked else "未点亮",
-				"tint": UI.TEAL if unlocked else UI.MUTED,
-				"map_id": wp_map, "x": float(pos[0]), "z": float(pos[1]),
-				"selected": selected_id == poi_id,
-			})
+	if list_mode == "destinations":
+		for cont in map_data.continents_in_order(false):
+			for map_id in map_data.continent_maps(String(cont.get("id", ""))):
+				if map_data.map_is_hidden(map_id):
+					continue
+				var level_range: Array = map_data.map_level_range(map_id)
+				var meta := "Lv.%d-%d" % [int(level_range[0]), int(level_range[1])]
+				if map_id == _current_map():
+					meta = "当前 · " + meta
+				var entry_id: String = "map:" + map_id
+				entries.append({
+					"type": "destination_row", "id": entry_id, "label": map_data.map_name(map_id),
+					"meta": meta, "tint": map_data.category_color(map_data.map_category(map_id)),
+					"map_id": map_id, "selected": selected_id == entry_id,
+				})
 		return entries
 	if selected_map_id.is_empty():
 		return entries
@@ -1180,7 +1147,7 @@ func _select_list_entry(entry: Dictionary, _index: int) -> void:
 			cursor_active = false
 			_ensure_selected_visible()
 			_redraw()
-		"waypoint_row", "poi_row", "quest_row":
+		"poi_row", "quest_row":
 			var map_id := String(entry.get("map_id", selected_map_id))
 			var x := float(entry.get("x", 0.0))
 			var z := float(entry.get("z", 0.0))
@@ -1190,6 +1157,17 @@ func _select_list_entry(entry: Dictionary, _index: int) -> void:
 			cursor_active = false
 			_focus_map_point(map_id, x, z, 1.7)
 			selected_id = target_id
+			_ensure_selected_visible()
+			_redraw()
+		"destination_row":
+			var map_id := String(entry.get("map_id", selected_map_id))
+			layer = "continent"
+			selected_continent_id = map_continent_of(map_id)
+			selected_map_id = map_id
+			selected_id = "map:" + map_id
+			cursor_active = false
+			list_mode = "default"
+			list_page = 0
 			_ensure_selected_visible()
 			_redraw()
 		"map_row":
@@ -1339,9 +1317,9 @@ func _press_toolbar_travel(mode: String) -> void:
 	_redraw()
 
 
-func _toggle_waypoint_list() -> void:
+func _toggle_destination_list() -> void:
 	_armed_action = ""
-	if list_mode == "waypoints":
+	if list_mode == "destinations":
 		list_mode = "default"
 	else:
 		layer = "map"
@@ -1349,7 +1327,7 @@ func _toggle_waypoint_list() -> void:
 		selected_continent_id = map_continent_of(selected_map_id)
 		selected_id = ""
 		cursor_active = false
-		list_mode = "waypoints"
+		list_mode = "destinations"
 		list_page = 0
 	sound_requested.emit("map_tab")
 	_ensure_selected_visible()
@@ -1403,8 +1381,8 @@ func _ui_press(point: Vector2) -> bool:
 	if (rects["random"] as Rect2).has_point(point):
 		_press_toolbar_travel("random")
 		return true
-	if (rects["waypoint_list"] as Rect2).has_point(point):
-		_toggle_waypoint_list()
+	if (rects["destinations"] as Rect2).has_point(point):
+		_toggle_destination_list()
 		return true
 	if layer == "map":
 		for chip: Dictionary in rects["filter_chips"]:
@@ -1483,7 +1461,7 @@ func _execute_action(action: Dictionary) -> void:
 				float(args.get("x", 0.0)), float(args.get("z", 0.0)))
 		"travel":
 			sound_requested.emit("tap")
-			travel_requested.emit(String(args.get("mode", "town")), String(args.get("waypoint_id", "")))
+			travel_requested.emit(String(args.get("mode", "town")), String(args.get("target_map", "")))
 		"pin":
 			_add_pin(String(args.get("map_id", selected_map_id)), float(args.get("x", 0.0)),
 				float(args.get("z", 0.0)), String(args.get("label", "标记")), String(args.get("summary", "")))
@@ -1558,7 +1536,7 @@ func _select_marker(marker_id: String) -> void:
 		return
 	selected_id = marker_id
 	cursor_active = false
-	if list_mode == "waypoints" and not marker_id.begins_with("poi.waypoint."):
+	if list_mode == "destinations":
 		list_mode = "default"
 		list_page = 0
 	_ensure_selected_visible()
@@ -1822,7 +1800,7 @@ func _live_signature() -> String:
 		str(_nav_active()), str(state.get("nav_active", false)), str(_nav_path().get("seq", 0)),
 		str(roundi(self_pos.x * 2.0)), str(roundi(self_pos.y * 2.0)),
 		str(roundi(_self_facing().x * 4.0)), str(roundi(_self_facing().y * 4.0)),
-		str(_level()), str(_waypoints_unlocked().size()), str(_gold()), str(_bag().size()),
+		str(_level()), str(_gold()), str(_bag().size()),
 		str(_alive()), str(state.get("in_combat_lock", false)),
 		str(roundi(monster_sum * 2.0)), str(roundi(remote_sum * 2.0)), str(roundi(quest_sum * 2.0)),
 		str(roundf(float(_zoom.get(layer, 1.0)) * 20.0)), str(_pan.get(layer, Vector2.ZERO)),
@@ -2103,14 +2081,14 @@ func _draw_sidebar_actions(rects: Dictionary, now: int) -> void:
 	if quick:
 		_draw_quick_title(rects)
 	for entry in [["browse", "layer_map", "地点"], ["town", "travel_town", "回城"],
-			["random", "travel_random", "随机"], ["waypoint_list", "waypoint", "传送"]]:
+			["random", "travel_random", "随机"], ["destinations", "layer_continent", "传送"]]:
 		if not quick and entry[0] == "browse":
 			continue
 		var key := String(entry[0])
 		var rect: Rect2 = rects[key]
 		var ready_now := key not in ["town", "random"] or _travel_reason(key, "", false).is_empty()
 		var armed := ready_now and _armed_action == "toolbar_travel:" + key and now <= _armed_until_ms
-		var highlight := armed or (key == "waypoint_list" and list_mode == "waypoints")
+		var highlight := armed or (key == "destinations" and list_mode == "destinations")
 		var edge := UI.GOLD if highlight else (UI.BRASS if ready_now else Color("#544a43"))
 		var label := "确认" if armed else String(entry[2])
 		var tint := UI.GOLD if highlight else (UI.PAPER if ready_now else UI.MUTED)
@@ -2140,8 +2118,8 @@ func _draw_list(rects: Dictionary) -> void:
 		title = "大陆"
 	elif layer == "continent":
 		title = "区域地图"
-	elif list_mode == "waypoints":
-		title = "传送阵"
+	elif list_mode == "destinations":
+		title = "传送目的地"
 	_text(self, 12, panel.position + Vector2(10, 20) * scale, title, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	var max_page := maxi(0, entries.size() - LIST_ROWS)
 	if entries.size() > LIST_ROWS:
@@ -2569,11 +2547,7 @@ func _draw_marker(canvas: CanvasItem, geo: Dictionary, view: Rect2, marker: Dict
 	if kind == "landmark" and zoom < 1.35 and not selected:
 		icon_size = 17.0 * ms
 	var tint := Color.WHITE
-	if kind == "waypoint":
-		var wp_id := String(marker.get("waypoint_id", ""))
-		if not map_data.waypoint_is_unlocked(wp_id, _waypoints_unlocked()):
-			tint = Color(0.62, 0.64, 0.7, 0.72)
-	elif kind == "pin":
+	if kind == "pin":
 		tint = Color(0.85, 0.95, 1.0, 1.0)
 	if selected:
 		canvas.draw_arc(pos, icon_size * 0.72 + 2.0 * ms, 0.0, TAU, 28, UI.alpha(UI.GOLD, 0.55 + 0.35 * pulse),
@@ -2586,7 +2560,7 @@ func _draw_marker(canvas: CanvasItem, geo: Dictionary, view: Rect2, marker: Dict
 	else:
 		_draw_icon(canvas, MAP_MARKERS.icon_name(kind),
 			Rect2(pos - Vector2(icon_size, icon_size) * 0.5, Vector2(icon_size, icon_size)), tint)
-	if not selected and zoom < 2.25 and kind not in ["waypoint", "portal", "boss", "quest", "pin"]:
+	if not selected and zoom < 2.25 and kind not in ["portal", "boss", "quest", "pin"]:
 		return
 	var fitted := _fit_text(String(marker.get("label", "")), 22)
 	if fitted.is_empty():
@@ -2746,7 +2720,7 @@ func _draw_continent_layer(canvas: CanvasItem, rects: Dictionary, view: Rect2, n
 		canvas.draw_circle(center, 16.0 * ms, Color("#0b0c0d"))
 		canvas.draw_circle(center, 14.0 * ms, Color("#1b1716"))
 		canvas.draw_arc(center, 14.0 * ms, 0.0, TAU, 24, UI.GOLD if selected else cat_color, 2.2 * ms, true)
-		var node_icon := "waypoint" if category in ["city", "outpost"] else (
+		var node_icon := "layer_map" if category in ["city", "outpost"] else (
 			"boss" if category == "dungeon" else ("monster" if category == "wild" else "layer_map"))
 		var icon_size := 18.0 * ms
 		_draw_icon(canvas, node_icon, Rect2(center - Vector2(icon_size, icon_size) * 0.5, Vector2(icon_size, icon_size)))
@@ -2756,10 +2730,6 @@ func _draw_continent_layer(canvas: CanvasItem, rects: Dictionary, view: Rect2, n
 		if is_current:
 			canvas.draw_circle(center + Vector2(12, -12) * ms, 4.5 * ms, Color("#0b0c0d"))
 			canvas.draw_circle(center + Vector2(12, -12) * ms, 3.0 * ms, UI.TEAL)
-		var wp: Dictionary = map_data.waypoint_for_map(map_id)
-		if not wp.is_empty() and map_data.waypoint_is_unlocked(String(wp.get("id", "")), _waypoints_unlocked()):
-			canvas.draw_circle(center + Vector2(-12, -12) * ms, 3.4 * ms, Color("#0b0c0d"))
-			canvas.draw_circle(center + Vector2(-12, -12) * ms, 2.2 * ms, UI.GOLD)
 		var level_range: Array = map_data.map_level_range(map_id)
 		var label_y := maxf(center.y + 28.0 * ms, screen_rect.position.y + screen_rect.size.y - 16.0 * ms)
 		if screen_rect.has_point(center):

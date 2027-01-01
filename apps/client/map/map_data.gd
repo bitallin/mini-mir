@@ -24,15 +24,14 @@ const POI_KIND_LABELS := {
 	"monster": "怪物",
 	"boss": "首领",
 	"portal": "入口",
-	"waypoint": "传送阵",
 	"landmark": "地标",
 	"pin": "标记",
 	"player": "自己",
 	"teammate": "同行者",
 	"quest": "任务",
 }
-const POI_KIND_ORDER := ["waypoint", "npc", "portal", "boss", "monster", "landmark"]
-const TRAVEL_MODES := ["waypoint", "town", "random"]
+const POI_KIND_ORDER := ["npc", "portal", "boss", "monster", "landmark"]
+const TRAVEL_MODES := ["direct", "town", "random"]
 const WORLD_ART_SIZE := Vector2(1000, 620)
 const CONTINENT_ART_SIZE := Vector2(840, 630)
 
@@ -42,9 +41,6 @@ var world: Dictionary = {}
 var continents: Array[Dictionary] = []
 var continent_by_id: Dictionary = {}
 var maps_meta: Dictionary = {}
-var waypoints: Array[Dictionary] = []
-var waypoint_by_id: Dictionary = {}
-var waypoint_by_map: Dictionary = {}
 var travel: Dictionary = {}
 var pois_by_map: Dictionary = {}
 var poi_by_id: Dictionary = {}
@@ -78,19 +74,6 @@ func load_bundle(source: Dictionary) -> bool:
 	continents.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a.get("order", 0)) < int(b.get("order", 0)))
 	maps_meta = atlas.get("maps", {}) if atlas.get("maps", {}) is Dictionary else {}
-	waypoints.clear()
-	waypoint_by_id.clear()
-	waypoint_by_map.clear()
-	var raw_waypoints: Variant = atlas.get("waypoints", [])
-	if raw_waypoints is Array:
-		for entry: Variant in raw_waypoints:
-			if entry is Dictionary:
-				var waypoint: Dictionary = (entry as Dictionary).duplicate(true)
-				waypoints.append(waypoint)
-				waypoint_by_id[String(waypoint.get("id", ""))] = waypoint
-				waypoint_by_map[String(waypoint.get("map", ""))] = waypoint
-	waypoints.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a.get("order", 0)) < int(b.get("order", 0)))
 	travel = atlas.get("travel", {}) if atlas.get("travel", {}) is Dictionary else {}
 	map_records = bundle.get("maps", {}) if bundle.get("maps", {}) is Dictionary else {}
 	items.clear()
@@ -214,11 +197,7 @@ func _portal_poi_by_id(portal_id: String) -> Dictionary:
 
 
 func _target_spawn(details: Dictionary) -> Array:
-	# Client navigation targets a map's waypoint (safe ground) or its spawn
-	# anchor instead of guessing a coordinate, keeping the destination safe.
 	var target_map := String(details.get("target_map", ""))
-	if waypoint_by_map.has(target_map):
-		return (waypoint_by_map[target_map] as Dictionary).get("position_xz", [0.0, 0.0])
 	return map_spawn(target_map)
 
 
@@ -413,50 +392,6 @@ func continent_center_uv(continent_id: String) -> Vector2:
 	return Vector2(float(rect[0]) + float(rect[2]) * 0.5, float(rect[1]) + float(rect[3]) * 0.5)
 
 
-func waypoint(waypoint_id: String) -> Dictionary:
-	var entry: Variant = waypoint_by_id.get(waypoint_id, {})
-	return entry if entry is Dictionary else {}
-
-
-func waypoint_for_map(map_id: String) -> Dictionary:
-	var entry: Variant = waypoint_by_map.get(map_id, {})
-	return entry if entry is Dictionary else {}
-
-
-func waypoint_poi(waypoint_id: String) -> Dictionary:
-	var poi: Variant = poi_by_id.get("poi.waypoint." + waypoint_id.trim_prefix("waypoint."), {})
-	return poi if poi is Dictionary else {}
-
-
-func waypoint_unlock_hint(waypoint_id: String) -> String:
-	var wp := waypoint(waypoint_id)
-	var unlock: Dictionary = wp.get("unlock", {}) if wp.get("unlock", {}) is Dictionary else {}
-	var level := int(unlock.get("level", 1))
-	var visit := bool(unlock.get("visit", true))
-	if visit:
-		if level > 1:
-			return "抵达传送阵并达到 Lv.%d 后点亮" % level
-		return "抵达传送阵附近后点亮"
-	if level > 1:
-		return "达到 Lv.%d 后自动结契" % level
-	if bool(unlock.get("initial", false)):
-		return "城镇传送阵初始结契"
-	return "抵达传送阵附近后点亮"
-
-
-func waypoint_is_unlocked(waypoint_id: String, unlocked_ids: Array) -> bool:
-	for entry in unlocked_ids:
-		if String(entry) == waypoint_id:
-			return true
-	return false
-
-
-func waypoint_level_ok(waypoint_id: String, level: int) -> bool:
-	var wp := waypoint(waypoint_id)
-	var unlock: Dictionary = wp.get("unlock", {}) if wp.get("unlock", {}) is Dictionary else {}
-	return level >= int(unlock.get("level", 1))
-
-
 func pois_for_map(map_id: String) -> Array:
 	var raw: Variant = pois_by_map.get(map_id, [])
 	return raw if raw is Array else []
@@ -505,6 +440,9 @@ func region_name(map_id: String, x: float, z: float) -> String:
 
 
 func in_forbid_region(map_id: String, x: float, z: float, mode: String) -> bool:
+	var top_level: Variant = map_meta(map_id).get("forbid", [])
+	if top_level is Array and (top_level as Array).has(mode):
+		return true
 	var regions: Variant = map_meta(map_id).get("regions", [])
 	if not regions is Array:
 		return false
@@ -559,7 +497,7 @@ func bag_stock(bag: Array, item_id: String) -> int:
 
 func travel_gold(mode: String, cross_continent := false) -> int:
 	var rule := travel_rule(mode)
-	if mode == "waypoint" and cross_continent:
+	if mode == "direct" and cross_continent:
 		return int(rule.get("cross_continent_gold", rule.get("gold", 0)))
 	return int(rule.get("gold", 0))
 
@@ -595,7 +533,7 @@ func travel_block_reason(mode: String, cross_continent: bool, bag: Array, curren
 		return "travel_cooldown"
 	if in_combat_lock:
 		return "in_combat"
-	if mode == "waypoint":
+	if mode == "direct":
 		if in_forbid_region(current_map, self_x, self_z, mode):
 			return "no_teleport_zone"
 	elif mode == "town":
@@ -619,7 +557,7 @@ func travel_block_reason(mode: String, cross_continent: bool, bag: Array, curren
 func travel_rule_preview(mode: String, cross_continent: bool) -> String:
 	var rule := travel_rule(mode)
 	var parts: Array[String] = []
-	if mode == "waypoint":
+	if mode == "direct":
 		parts.append("金币 ×%d" % travel_gold(mode, cross_continent))
 	else:
 		var item_id := String(rule.get("item", ""))

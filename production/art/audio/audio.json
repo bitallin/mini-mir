@@ -692,17 +692,6 @@
       "budget": {
         "bytes": 32768
       }
-    },
-    "ui.waypoint_unlock": {
-      "clip": "waypoint_unlock",
-      "path": "production/art/audio/ui_waypoint_unlock.wav",
-      "kind": "ui",
-      "duration_ms": 620,
-      "bytes": 27386,
-      "sha256": "c86b633be941d9a9838aa63bbe41d89ad16b1ae57040de9bc7eeae2d99893590",
-      "budget": {
-        "bytes": 41984
-      }
     }
   }
 }

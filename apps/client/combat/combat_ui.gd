@@ -248,10 +248,8 @@ static func denial_text(reason: String) -> String:
 			return "金币不足"
 		"missing_item":
 			return "缺少传送卷轴"
-		"waypoint_locked":
-			return "传送阵尚未点亮"
-		"unknown_waypoint":
-			return "未知传送阵"
+		"unknown_map":
+			return "未知地图"
 		"unknown_travel_mode":
 			return "未知传送方式"
 		"travel_unavailable":

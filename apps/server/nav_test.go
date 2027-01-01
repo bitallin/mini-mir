@@ -135,7 +135,7 @@ func TestNavigateSameMapPathArrivalAndInterrupts(t *testing.T) {
 	f := h.fighter()
 	goalX, goalZ := -14.0, 14.0
 	if !h.w.combat.nav.canStand(goalX, goalZ, nil) {
-		t.Fatal("city waypoint goal is not walkable")
+		t.Fatal("city plaza goal is not walkable")
 	}
 
 	h.navigate(1, "", goalX, goalZ)
@@ -511,7 +511,7 @@ func TestValidActionAcceptsNavigateAndTravelPayloads(t *testing.T) {
 		{Type: "action", ActionSeq: 3, Action: "nav_cancel"},
 		{Type: "action", ActionSeq: 4, Action: "travel", Mode: str(travelModeTown)},
 		{Type: "action", ActionSeq: 5, Action: "travel", Mode: str(travelModeRandom)},
-		{Type: "action", ActionSeq: 6, Action: "travel", Mode: str(travelModeWaypoint), WaypointID: str("waypoint.embermoon_city")},
+		{Type: "action", ActionSeq: 6, Action: "travel", Mode: str(travelModeDirect), TargetMap: str("map.embermoon_city")},
 	}
 	for index, message := range valid {
 		if !validAction(message) {
@@ -523,16 +523,16 @@ func TestValidActionAcceptsNavigateAndTravelPayloads(t *testing.T) {
 		{Type: "action", ActionSeq: 1, Action: "navigate", X: num(0)},
 		{Type: "action", ActionSeq: 1, Action: "navigate", X: num(2001), Z: num(0)},
 		{Type: "action", ActionSeq: 1, Action: "navigate", X: num(0), Z: num(0), Mode: str(travelModeTown)},
-		{Type: "action", ActionSeq: 1, Action: "navigate", X: num(0), Z: num(0), WaypointID: str("waypoint.embermoon_city")},
 		{Type: "action", ActionSeq: 1, Action: "navigate", X: num(0), Z: num(0), TargetMap: str("")},
 		{Type: "action", ActionSeq: 1, Action: "navigate", X: num(0), Z: num(0), TargetMap: str("map.bad map")},
 		{Type: "action", ActionSeq: 1, Action: "nav_cancel", X: num(0), Z: num(0)},
 		{Type: "action", ActionSeq: 1, Action: "nav_cancel", Held: &held},
 		{Type: "action", ActionSeq: 1, Action: "travel"},
 		{Type: "action", ActionSeq: 1, Action: "travel", Mode: str("fly")},
-		{Type: "action", ActionSeq: 1, Action: "travel", Mode: str(travelModeTown), WaypointID: str("waypoint.embermoon_city")},
-		{Type: "action", ActionSeq: 1, Action: "travel", Mode: str(travelModeWaypoint)},
-		{Type: "action", ActionSeq: 1, Action: "travel", Mode: str(travelModeWaypoint), WaypointID: str("")},
+		{Type: "action", ActionSeq: 1, Action: "travel", Mode: str(travelModeTown), TargetMap: str("map.embermoon_city")},
+		{Type: "action", ActionSeq: 1, Action: "travel", Mode: str(travelModeDirect)},
+		{Type: "action", ActionSeq: 1, Action: "travel", Mode: str(travelModeDirect), TargetMap: str("")},
+		{Type: "action", ActionSeq: 1, Action: "travel", Mode: str(travelModeDirect), TargetMap: str("bad id")},
 		{Type: "action", ActionSeq: 1, Action: "travel", Mode: str(travelModeRandom), X: num(0), Z: num(0)},
 		{Type: "action", ActionSeq: 1, Action: "travel", Mode: str(travelModeRandom), TargetMap: str("map.embermoon_wilds")},
 		{Type: "action", ActionSeq: 1, Action: "target", Target: str(""), X: num(0), Z: num(0)},
@@ -549,7 +549,7 @@ func TestValidActionAcceptsTravelPayloadJSON(t *testing.T) {
 		`{"type":"action","action_seq":1,"action":"navigate","x":-14,"z":14}`,
 		`{"type":"action","action_seq":2,"action":"navigate","target_map":"map.bonecrypt_2","x":0,"z":0}`,
 		`{"type":"action","action_seq":3,"action":"nav_cancel"}`,
-		`{"type":"action","action_seq":4,"action":"travel","mode":"waypoint","waypoint_id":"waypoint.embermoon_city"}`,
+		`{"type":"action","action_seq":4,"action":"travel","mode":"direct","target_map":"map.embermoon_city"}`,
 	} {
 		var message actionMessage
 		if err := decodeStrict([]byte(raw), &message); err != nil {

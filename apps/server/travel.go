@@ -14,23 +14,21 @@ import (
 const (
 	eventNavigate = "navigate"
 	eventTravel   = "travel"
-	eventWaypoint = "waypoint"
 
-	travelModeWaypoint = "waypoint"
-	travelModeTown     = "town"
-	travelModeRandom   = "random"
+	travelModeDirect = "direct"
+	travelModeTown   = "town"
+	travelModeRandom = "random"
 
 	wayfarerKitReturn = 2
 	wayfarerKitRandom = 2
 )
 
 // atlasRules is the server view of the compiled world atlas: map hierarchy,
-// named regions, waypoints and configurable travel rules.
+// named regions and configurable travel rules.
 type atlasRules struct {
-	Continents []atlasContinent           `json:"continents"`
-	Maps       map[string]mapAtlasRules   `json:"maps"`
-	Waypoints  []waypointRules            `json:"waypoints"`
-	Travel     travelRules                `json:"travel"`
+	Continents []atlasContinent         `json:"continents"`
+	Maps       map[string]mapAtlasRules `json:"maps"`
+	Travel     travelRules              `json:"travel"`
 }
 
 type atlasContinent struct {
@@ -40,49 +38,33 @@ type atlasContinent struct {
 }
 
 type mapAtlasRules struct {
-	Continent string        `json:"continent"`
-	Category  string        `json:"category"`
-	Group     string        `json:"group"`
-	Layer     int           `json:"layer"`
-	Layers    int           `json:"layers"`
-	Hidden    bool          `json:"hidden,omitempty"`
-	Forbid    []string      `json:"forbid,omitempty"`
-	Regions   []regionRules `json:"regions"`
+	Continent        string        `json:"continent"`
+	Category         string        `json:"category"`
+	Group            string        `json:"group"`
+	Layer            int           `json:"layer"`
+	Layers           int           `json:"layers"`
+	Hidden           bool          `json:"hidden,omitempty"`
+	Forbid           []string      `json:"forbid,omitempty"`
+	Regions          []regionRules `json:"regions"`
+	RecommendedLevel [2]int        `json:"recommended_level"`
 }
 
 type regionRules struct {
-	ID          string        `json:"id"`
-	DisplayName string        `json:"display_name"`
-	PolygonXZ   [][2]float64  `json:"polygon_xz"`
-	Forbid      []string      `json:"forbid,omitempty"`
-}
-
-type waypointRules struct {
-	ID          string          `json:"id"`
-	Map         string          `json:"map"`
-	DisplayName string          `json:"display_name"`
-	Summary     string          `json:"summary,omitempty"`
-	PositionXZ  [2]float64      `json:"position_xz"`
-	RadiusM     float64         `json:"radius_m"`
-	Unlock      waypointUnlock  `json:"unlock"`
-	Order       int             `json:"order"`
-}
-
-type waypointUnlock struct {
-	Initial bool `json:"initial"`
-	Visit   bool `json:"visit"`
-	Level   int  `json:"level"`
+	ID          string       `json:"id"`
+	DisplayName string       `json:"display_name"`
+	PolygonXZ   [][2]float64 `json:"polygon_xz"`
+	Forbid      []string     `json:"forbid,omitempty"`
 }
 
 type travelRules struct {
-	CombatLockTicks int             `json:"combat_lock_ticks"`
-	Modes           travelModes     `json:"modes"`
+	CombatLockTicks int         `json:"combat_lock_ticks"`
+	Modes           travelModes `json:"modes"`
 }
 
 type travelModes struct {
-	Waypoint travelModeRules `json:"waypoint"`
-	Town     travelModeRules `json:"town"`
-	Random   travelModeRules `json:"random"`
+	Direct travelModeRules `json:"direct"`
+	Town   travelModeRules `json:"town"`
+	Random travelModeRules `json:"random"`
 }
 
 type travelModeRules struct {
@@ -103,7 +85,6 @@ type travelModeRules struct {
 // travelPlan is fully validated before any currency, item or position changes.
 type travelPlan struct {
 	Mode           string
-	WaypointID     string
 	TargetMap      string
 	X, Z           float64
 	GoldCost       int
@@ -116,7 +97,7 @@ type travelPlan struct {
 }
 
 func validTravelModes() map[string]bool {
-	return map[string]bool{travelModeWaypoint: true, travelModeTown: true, travelModeRandom: true}
+	return map[string]bool{travelModeDirect: true, travelModeTown: true, travelModeRandom: true}
 }
 
 func validForbidList(list []string) bool {
@@ -134,8 +115,8 @@ func validateAtlasRules(atlas *atlasRules, layouts map[string]mapLayout, combat 
 	if atlas == nil {
 		return nil
 	}
-	if len(atlas.Continents) == 0 || len(atlas.Maps) == 0 || len(atlas.Waypoints) == 0 {
-		return fmt.Errorf("atlas needs continents, maps and waypoints")
+	if len(atlas.Continents) == 0 || len(atlas.Maps) == 0 {
+		return fmt.Errorf("atlas needs continents and maps")
 	}
 	continents := make(map[string]bool, len(atlas.Continents))
 	for _, continent := range atlas.Continents {
@@ -183,6 +164,10 @@ func validateAtlasRules(atlas *atlasRules, layouts map[string]mapLayout, combat 
 		if meta.Layer < 1 || meta.Layers < 1 || meta.Layer > meta.Layers || meta.Layers > 8 {
 			return fmt.Errorf("atlas map %s has invalid layer metadata", mapID)
 		}
+		if meta.RecommendedLevel[0] < 1 || meta.RecommendedLevel[1] > 50 ||
+			meta.RecommendedLevel[0] > meta.RecommendedLevel[1] {
+			return fmt.Errorf("atlas map %s has an invalid recommended level range", mapID)
+		}
 		if !validForbidList(meta.Forbid) {
 			return fmt.Errorf("atlas map %s has invalid forbid rules", mapID)
 		}
@@ -207,31 +192,10 @@ func validateAtlasRules(atlas *atlasRules, layouts map[string]mapLayout, combat 
 				return fmt.Errorf("atlas region %s has invalid forbid rules", region.ID)
 			}
 		}
-	}
-	waypointIDs := make(map[string]bool, len(atlas.Waypoints))
-	for _, waypoint := range atlas.Waypoints {
-		if waypoint.ID == "" || waypointIDs[waypoint.ID] || !strings.HasPrefix(waypoint.ID, "waypoint.") ||
-			!validActionID(waypoint.ID) {
-			return fmt.Errorf("atlas waypoint %q has an invalid or duplicate id", waypoint.ID)
-		}
-		waypointIDs[waypoint.ID] = true
-		layout, ok := layouts[waypoint.Map]
-		if !ok {
-			return fmt.Errorf("atlas waypoint %s references unknown map %s", waypoint.ID, waypoint.Map)
-		}
-		x, z := waypoint.PositionXZ[0], waypoint.PositionXZ[1]
-		if !finitePoint(x, z) || math.Abs(x) >= layout.Bounds[0]/2 || math.Abs(z) >= layout.Bounds[1]/2 {
-			return fmt.Errorf("atlas waypoint %s is outside map bounds", waypoint.ID)
-		}
-		if waypoint.RadiusM < 1.2 || waypoint.RadiusM > 3.2 {
-			return fmt.Errorf("atlas waypoint %s radius is out of range", waypoint.ID)
-		}
-		if waypoint.Unlock.Level < 1 || waypoint.Unlock.Level > 50 {
-			return fmt.Errorf("atlas waypoint %s unlock level is out of range", waypoint.ID)
-		}
-		if profile := combat[waypoint.Map]; profile != nil && profile.Navigation != nil {
-			if !profile.Navigation.canStand(x, z, nil) || !profile.Navigation.inSafeZone(x, z) {
-				return fmt.Errorf("atlas waypoint %s is not on safe walkable ground", waypoint.ID)
+		if profile := combat[mapID]; profile != nil && profile.Navigation != nil {
+			x, z := layout.Spawn[0], layout.Spawn[1]
+			if !finitePoint(x, z) || !profile.Navigation.canStand(x, z, nil) || !profile.Navigation.inSafeZone(x, z) {
+				return fmt.Errorf("atlas map %s spawn is not on safe walkable ground", mapID)
 			}
 		}
 	}
@@ -240,9 +204,9 @@ func validateAtlasRules(atlas *atlasRules, layouts map[string]mapLayout, combat 
 		return fmt.Errorf("atlas travel combat lock is out of range")
 	}
 	for name, mode := range map[string]travelModeRules{
-		travelModeWaypoint: travel.Modes.Waypoint,
-		travelModeTown:     travel.Modes.Town,
-		travelModeRandom:   travel.Modes.Random,
+		travelModeDirect: travel.Modes.Direct,
+		travelModeTown:   travel.Modes.Town,
+		travelModeRandom: travel.Modes.Random,
 	} {
 		if strings.TrimSpace(mode.DisplayName) == "" || len(mode.DisplayName) > 24 || len(mode.Summary) > 160 {
 			return fmt.Errorf("atlas travel mode %s needs display copy", name)
@@ -261,8 +225,8 @@ func validateAtlasRules(atlas *atlasRules, layouts map[string]mapLayout, combat 
 			return fmt.Errorf("atlas travel mode %s has no cost", name)
 		}
 	}
-	if travel.Modes.Waypoint.CrossContinentGold < travel.Modes.Waypoint.Gold ||
-		travel.Modes.Waypoint.CrossContinentGold > 100000 {
+	if travel.Modes.Direct.CrossContinentGold < travel.Modes.Direct.Gold ||
+		travel.Modes.Direct.CrossContinentGold > 100000 {
 		return fmt.Errorf("atlas cross-continent travel cost is invalid")
 	}
 	random := travel.Modes.Random
@@ -290,18 +254,6 @@ func (w *instance) ensureNavGrid() *navGrid {
 		w.automation.grid = buildNavGrid(w)
 	}
 	return w.automation.grid
-}
-
-func (a *atlasRules) waypoint(id string) (waypointRules, bool) {
-	if a == nil {
-		return waypointRules{}, false
-	}
-	for _, waypoint := range a.Waypoints {
-		if waypoint.ID == id {
-			return waypoint, true
-		}
-	}
-	return waypointRules{}, false
 }
 
 func (a *atlasRules) mapRules(mapID string) (mapAtlasRules, bool) {
@@ -373,7 +325,6 @@ func exportTravelState(progress *progressState, state *playerProgressState) {
 	if progress == nil || state == nil {
 		return
 	}
-	state.Waypoints = sortedWaypointIDs(progress.waypoints)
 	state.TownBind = progress.townBind
 	if progress.travelReadyAt > 0 {
 		state.TravelReadyAtMs = progress.travelReadyAt
@@ -385,44 +336,16 @@ func restoreTravelState(progress *progressState, saved *playerProgressState) err
 	if progress == nil || saved == nil {
 		return nil
 	}
-	if len(saved.Waypoints) > 32 {
-		return fmt.Errorf("saved waypoint list is too long")
-	}
-	waypoints := make(map[string]bool, len(saved.Waypoints))
-	for _, id := range saved.Waypoints {
-		if !validActionID(id) || !strings.HasPrefix(id, "waypoint.") || waypoints[id] {
-			return fmt.Errorf("saved waypoint %q is invalid or duplicated", id)
-		}
-		waypoints[id] = true
-	}
 	if saved.TownBind != "" && (!validActionID(saved.TownBind) || !strings.HasPrefix(saved.TownBind, "map.")) {
 		return fmt.Errorf("saved town bind %q is invalid", saved.TownBind)
 	}
 	if saved.TravelReadyAtMs < 0 || saved.TravelReadyAtMs > 1<<52 {
 		return fmt.Errorf("saved travel cooldown is out of range")
 	}
-	progress.waypoints = waypoints
 	progress.townBind = saved.TownBind
 	progress.travelReadyAt = saved.TravelReadyAtMs
 	progress.travelKitClaimed = saved.TravelKitClaimed
 	return nil
-}
-
-func sortedWaypointIDs(waypoints map[string]bool) []string {
-	if len(waypoints) == 0 {
-		return nil
-	}
-	ids := make([]string, 0, len(waypoints))
-	for id, unlocked := range waypoints {
-		if unlocked {
-			ids = append(ids, id)
-		}
-	}
-	sort.Strings(ids)
-	if len(ids) > 32 {
-		ids = ids[:32]
-	}
-	return ids
 }
 
 func (w *instance) ensureProgress(p *player) *progressState {
@@ -432,31 +355,8 @@ func (w *instance) ensureProgress(p *player) *progressState {
 	return w.growth.ensureProgress(p)
 }
 
-func (w *instance) waypointUnlocked(p *player, id string) bool {
-	if p == nil || p.progress == nil {
-		return false
-	}
-	return p.progress.waypoints[id]
-}
-
-func (w *instance) unlockedWaypoints(p *player) []string {
-	atlas := w.atlasRules()
-	if atlas == nil || p == nil || p.progress == nil {
-		return nil
-	}
-	ids := make([]string, 0, len(p.progress.waypoints))
-	seen := make(map[string]bool)
-	for _, waypoint := range atlas.Waypoints {
-		if p.progress.waypoints[waypoint.ID] && !seen[waypoint.ID] {
-			ids = append(ids, waypoint.ID)
-			seen[waypoint.ID] = true
-		}
-	}
-	return ids
-}
-
-// syncTravelState unlocks eligible waypoints, keeps the town bind current for
-// city/outpost maps and runs once per Tick before checkpoints are scheduled.
+// syncTravelState keeps the town bind current for city/outpost maps and runs
+// once per Tick before checkpoints are scheduled.
 func (w *instance) syncTravelState(now time.Time) {
 	atlas := w.atlasRules()
 	if atlas == nil || w.combat == nil || w.growth == nil || len(w.players) == 0 {
@@ -478,28 +378,6 @@ func (w *instance) syncTravelState(now time.Time) {
 			continue
 		}
 		progress := w.growth.ensureProgress(p)
-		level := progress.level
-		if progress.waypoints == nil {
-			progress.waypoints = make(map[string]bool)
-		}
-		for _, waypoint := range atlas.Waypoints {
-			if progress.waypoints[waypoint.ID] || level < waypoint.Unlock.Level {
-				continue
-			}
-			eligible := waypoint.Unlock.Initial || !waypoint.Unlock.Visit
-			if !eligible && waypoint.Unlock.Visit && waypoint.Map == w.mapID {
-				eligible = math.Hypot(p.X-waypoint.PositionXZ[0], p.Z-waypoint.PositionXZ[1]) <= waypoint.RadiusM+1e-9
-			}
-			if !eligible {
-				continue
-			}
-			progress.waypoints[waypoint.ID] = true
-			f.version++
-			w.combat.emitEvent(combatEvent{
-				Kind: eventWaypoint, Source: p.ID, Waypoint: waypoint.ID, Reason: "unlocked",
-				X: waypoint.PositionXZ[0], Z: waypoint.PositionXZ[1],
-			})
-		}
 		if metaOK && (meta.Category == "city" || meta.Category == "outpost") && progress.townBind != w.mapID {
 			progress.townBind = w.mapID
 			f.version++
@@ -591,7 +469,7 @@ func (w *instance) hostedLayout(mapID string) (mapLayout, bool) {
 // checkTravel validates a travel request end to end. When viaItem is true the
 // caller (inventory item use) has already verified ownership and consumes the
 // item itself, so no gold or scroll cost is added to the plan.
-func (w *instance) checkTravel(p *player, f *fighter, mode, waypointID string, viaItem bool) (travelPlan, string) {
+func (w *instance) checkTravel(p *player, f *fighter, mode, targetMap string, viaItem bool) (travelPlan, string) {
 	var plan travelPlan
 	atlas := w.atlasRules()
 	if w.combat == nil || p == nil || f == nil || atlas == nil || w.growth == nil {
@@ -625,39 +503,34 @@ func (w *instance) checkTravel(p *player, f *fighter, mode, waypointID string, v
 		return plan, "travel_cooldown"
 	}
 	plan.Mode = mode
-	plan.WaypointID = waypointID
 	plan.TargetMap = w.mapID
 	level := progress.level
 	var modeCfg travelModeRules
 	var gold int
 	switch mode {
-	case travelModeWaypoint:
-		modeCfg = atlas.Travel.Modes.Waypoint
-		waypoint, ok := atlas.waypoint(waypointID)
-		if !ok {
-			return plan, "unknown_waypoint"
-		}
+	case travelModeDirect:
+		modeCfg = atlas.Travel.Modes.Direct
 		if modeCfg.ForbidInNoTeleport && w.inNoTeleportZone(p.X, p.Z, mode) {
 			return plan, "no_teleport_zone"
 		}
-		if !progress.waypoints[waypoint.ID] {
-			return plan, "waypoint_locked"
+		targetMeta, ok := atlas.mapRules(targetMap)
+		if !ok || targetMeta.Hidden {
+			return plan, "unknown_map"
 		}
-		if level < waypoint.Unlock.Level {
+		if level < targetMeta.RecommendedLevel[0] {
 			return plan, "level_too_low"
 		}
-		plan.WaypointID = waypoint.ID
-		plan.TargetMap = waypoint.Map
-		plan.X, plan.Z = waypoint.PositionXZ[0], waypoint.PositionXZ[1]
-		currentMeta, _ := atlas.mapRules(w.mapID)
-		targetMeta, ok := atlas.mapRules(waypoint.Map)
+		layout, ok := w.hostedLayout(targetMap)
 		if !ok {
 			return plan, "portal_unavailable"
 		}
+		plan.TargetMap = targetMap
+		plan.X, plan.Z = layout.Spawn[0], layout.Spawn[1]
+		currentMeta, _ := atlas.mapRules(w.mapID)
 		plan.CrossContinent = currentMeta.Continent != targetMeta.Continent
 		gold = modeCfg.Gold
 		if plan.CrossContinent {
-			gold = atlas.Travel.Modes.Waypoint.CrossContinentGold
+			gold = modeCfg.CrossContinentGold
 		}
 	case travelModeTown:
 		modeCfg = atlas.Travel.Modes.Town
@@ -829,8 +702,8 @@ func randomIndex(n int) int {
 	return int(value.Int64())
 }
 
-func (w *instance) applyTravel(p *player, f *fighter, mode, waypointID string) {
-	plan, reason := w.checkTravel(p, f, mode, waypointID, false)
+func (w *instance) applyTravel(p *player, f *fighter, mode, targetMap string) {
+	plan, reason := w.checkTravel(p, f, mode, targetMap, false)
 	if reason != "" {
 		w.combat.emitDenied(p, reason)
 		return
@@ -868,7 +741,7 @@ func (w *instance) executeTravelPlan(p *player, f *fighter, plan travelPlan, via
 	}
 	f.version++
 	event := combatEvent{
-		Kind: eventTravel, Source: p.ID, Reason: plan.Mode, Waypoint: plan.WaypointID,
+		Kind: eventTravel, Source: p.ID, Reason: plan.Mode, TargetMap: plan.TargetMap,
 		X: plan.X, Z: plan.Z, Gold: plan.GoldCost, Item: plan.ItemCost, Count: plan.ItemCount,
 	}
 	if !plan.SameMap {
@@ -885,13 +758,10 @@ func (w *instance) executeTravelPlan(p *player, f *fighter, plan travelPlan, via
 			w.combat.emitDenied(p, code)
 			return
 		}
-		portalLabel := plan.WaypointID
-		if portalLabel == "" {
-			portalLabel = "travel." + plan.Mode
-		}
+		portalLabel := "travel." + plan.Mode
 		p.transferring = &portalTransfer{
 			SettlementID: crand.Text(), PortalID: portalLabel, TargetMapID: plan.TargetMap,
-			X: plan.X, Z: plan.Z, Mode: plan.Mode, WaypointID: plan.WaypointID,
+			X: plan.X, Z: plan.Z, Mode: plan.Mode,
 		}
 		w.combat.emitEvent(event)
 		return
@@ -901,7 +771,7 @@ func (w *instance) executeTravelPlan(p *player, f *fighter, plan travelPlan, via
 	w.pendingAudits = append(w.pendingAudits, settlementAudit{
 		SettlementID: crand.Text(), Kind: "travel", SubjectID: p.ID, TargetID: plan.TargetMap,
 		Detail: map[string]any{
-			"mode": plan.Mode, "waypoint": plan.WaypointID, "map": w.mapID,
+			"mode": plan.Mode, "map": w.mapID,
 			"x": plan.X, "z": plan.Z, "gold": plan.GoldCost, "item": plan.ItemCost,
 			"item_count": plan.ItemCount, "from_map": w.mapID, "tick": w.tick,
 		},
@@ -950,7 +820,6 @@ func (w *instance) serveWayfinder(p *player, f *fighter, npc npcRules) {
 	w.combat.emitEvent(combatEvent{
 		Kind: eventTalk, Source: p.ID, Target: npc.ID, Reason: "wayfarer",
 		Items: []string{"item.return_scroll", "item.return_scroll", "item.random_scroll", "item.random_scroll"},
-		X: p.X, Z: p.Z,
+		X:     p.X, Z: p.Z,
 	})
 }
-

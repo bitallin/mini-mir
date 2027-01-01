@@ -1,10 +1,11 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"os"
-	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -173,16 +174,35 @@ func TestRealAtlasContentLoadsForAllHostedMaps(t *testing.T) {
 	}
 	for _, mapID := range all {
 		layout := configs[mapID].Layout
-		if layout.Atlas == nil || len(layout.Atlas.Waypoints) != 8 {
+		if layout.Atlas == nil {
 			t.Fatalf("%s did not receive the compiled atlas", mapID)
+		}
+		if layout.Atlas.Travel.Modes.Direct.Gold != 20 || layout.Atlas.Travel.Modes.Direct.CrossContinentGold != 45 {
+			t.Fatalf("%s direct travel costs mismatch: %+v", mapID, layout.Atlas.Travel.Modes.Direct)
 		}
 	}
 	atlas := configs["map.embermoon_city"].Layout.Atlas
 	if atlas.Maps["map.frostfall_outpost"].Category != "outpost" ||
 		atlas.Maps["map.embermoon_city"].Category != "city" ||
+		atlas.Maps["map.frostfall_outpost"].RecommendedLevel[0] != 5 ||
 		atlas.Maps["map.crown_sanctum"].Regions[0].Forbid == nil {
 		t.Fatalf("unexpected atlas metadata: %+v", atlas.Maps)
 	}
+	if !forbidCoversAllModes(atlas.Maps["map.crown_sanctum"].Regions[0].Forbid) {
+		t.Fatalf("boss arena forbid rules mismatch: %v", atlas.Maps["map.crown_sanctum"].Regions[0].Forbid)
+	}
+}
+
+func forbidCoversAllModes(list []string) bool {
+	if len(list) != 3 {
+		return false
+	}
+	for _, mode := range []string{travelModeDirect, travelModeTown, travelModeRandom} {
+		if !containsString(list, mode) {
+			return false
+		}
+	}
+	return true
 }
 
 func TestValidateAtlasRulesRejectsBadContent(t *testing.T) {
@@ -198,7 +218,6 @@ func TestValidateAtlasRulesRejectsBadContent(t *testing.T) {
 		for id, meta := range base.Maps {
 			copied.Maps[id] = meta
 		}
-		copied.Waypoints = append([]waypointRules(nil), base.Waypoints...)
 		return &copied
 	}
 	if err := validateAtlasRules(base, layouts, nil); err != nil {
@@ -227,14 +246,10 @@ func TestValidateAtlasRulesRejectsBadContent(t *testing.T) {
 			meta.Regions = regions
 			a.Maps["map.embermoon_city"] = meta
 		},
-		"waypoint off ground": func(a *atlasRules) {
-			a.Waypoints[0].PositionXZ = [2]float64{90, 0}
-		},
-		"waypoint bad level": func(a *atlasRules) {
-			a.Waypoints[0].Unlock.Level = 0
-		},
-		"duplicate waypoint": func(a *atlasRules) {
-			a.Waypoints[1].ID = a.Waypoints[0].ID
+		"bad recommended level": func(a *atlasRules) {
+			meta := a.Maps["map.embermoon_wilds"]
+			meta.RecommendedLevel = [2]int{10, 5}
+			a.Maps["map.embermoon_wilds"] = meta
 		},
 		"travel no cost": func(a *atlasRules) {
 			a.Travel.Modes.Town.Gold = 0
@@ -247,7 +262,7 @@ func TestValidateAtlasRulesRejectsBadContent(t *testing.T) {
 			a.Travel.Modes.Random.AllowCategories = []string{"nowhere"}
 		},
 		"cross continent cheaper": func(a *atlasRules) {
-			a.Travel.Modes.Waypoint.CrossContinentGold = 5
+			a.Travel.Modes.Direct.CrossContinentGold = 5
 		},
 		"forbid mode": func(a *atlasRules) {
 			meta := a.Maps["map.crown_sanctum"]
@@ -266,56 +281,35 @@ func TestValidateAtlasRulesRejectsBadContent(t *testing.T) {
 	}
 }
 
-func TestWaypointUnlockTownBindAndSnapshotFields(t *testing.T) {
+func TestTownBindAndSnapshotWithoutWaypoints(t *testing.T) {
 	configs := travelLoadConfigs(t)
 	city := newTravelHarness(t, configs, "map.embermoon_city")
-	start := len(city.w.combat.events)
 	city.step(2)
 	progress := city.w.growth.ensureProgress(city.player())
-	if !progress.waypoints["waypoint.embermoon_city"] {
-		t.Fatalf("initial city waypoint did not unlock: %v", progress.waypoints)
-	}
 	if progress.townBind != "map.embermoon_city" {
 		t.Fatalf("town bind not recorded: %q", progress.townBind)
-	}
-	unlock, ok := travelEvent(city.w.combat.events[start:], eventWaypoint)
-	if !ok || unlock.Reason != "unlocked" || unlock.Waypoint != "waypoint.embermoon_city" {
-		t.Fatalf("missing waypoint unlock event: %+v", unlock)
 	}
 	snap := city.drainSnapshot()
 	if snap.Combat == nil || len(snap.Combat.Players) != 1 {
 		t.Fatalf("snapshot lacks self combat state: %+v", snap.Combat)
 	}
 	growth := snap.Combat.Players[0].Growth
-	if growth == nil || !slices.Contains(growth.Waypoints, "waypoint.embermoon_city") || growth.TownBind != "map.embermoon_city" {
-		t.Fatalf("snapshot growth lacks waypoint fields: %+v", growth)
+	if growth == nil || growth.TownBind != "map.embermoon_city" {
+		t.Fatalf("snapshot growth lacks town bind: %+v", growth)
+	}
+	encoded, err := json.Marshal(growth)
+	if err != nil {
+		t.Fatalf("marshal growth: %v", err)
+	}
+	if strings.Contains(string(encoded), "waypoint") {
+		t.Fatalf("snapshot growth still exposes waypoint state: %s", encoded)
 	}
 
 	wilds := newTravelHarness(t, configs, "map.embermoon_wilds")
 	wilds.step(2)
 	wildProgress := wilds.w.growth.ensureProgress(wilds.player())
-	if wildProgress.waypoints["waypoint.embermoon_wilds"] {
-		t.Fatal("wilds waypoint unlocked before being visited")
-	}
 	if wildProgress.townBind != "" {
 		t.Fatalf("wild map should not bind town: %q", wildProgress.townBind)
-	}
-	wilds.player().X, wilds.player().Z = -52, 5
-	before := len(wilds.w.combat.events)
-	wilds.step(2)
-	if !wildProgress.waypoints["waypoint.embermoon_wilds"] {
-		t.Fatal("wilds waypoint did not unlock when visited")
-	}
-	ev, ok := travelEvent(wilds.w.combat.events[before:], eventWaypoint)
-	if !ok || ev.Waypoint != "waypoint.embermoon_wilds" {
-		t.Fatalf("missing visit unlock event: %+v", ev)
-	}
-	// Level-gated waypoints unlock automatically once the character qualifies.
-	outpost := newTravelHarness(t, configs, "map.frostfall_outpost")
-	outpost.w.growth.ensureProgress(outpost.player()).level = 5
-	outpost.step(2)
-	if !outpost.w.growth.ensureProgress(outpost.player()).waypoints["waypoint.frostfall_outpost"] {
-		t.Fatal("level-gated outpost waypoint did not unlock at level 5")
 	}
 }
 
@@ -513,7 +507,7 @@ func TestRandomTravelRulesLandingAndScrollItem(t *testing.T) {
 	}
 }
 
-func TestTravelCombatLockAndWaypointGates(t *testing.T) {
+func TestTravelCombatLockAndDirectGates(t *testing.T) {
 	configs := travelLoadConfigs(t)
 	wilds := newTravelHarness(t, configs, "map.embermoon_wilds")
 	wilds.step(2)
@@ -522,24 +516,30 @@ func TestTravelCombatLockAndWaypointGates(t *testing.T) {
 	progress := wilds.w.growth.ensureProgress(p)
 	wilds.giveGold(200)
 
-	// Locked waypoint denies before any cost.
+	// Unknown and hidden maps are rejected before any cost.
 	start := len(wilds.w.combat.events)
-	wilds.w.applyTravel(p, f, travelModeWaypoint, "waypoint.bonecrypt")
-	if reason := lastDeniedReason(wilds.w.combat.events[start:]); reason != "waypoint_locked" {
-		t.Fatalf("expected waypoint_locked, got %q", reason)
+	wilds.w.applyTravel(p, f, travelModeDirect, "map.ghost")
+	if reason := lastDeniedReason(wilds.w.combat.events[start:]); reason != "unknown_map" {
+		t.Fatalf("expected unknown_map, got %q", reason)
 	}
-	// Unknown waypoint.
 	start = len(wilds.w.combat.events)
-	wilds.w.applyTravel(p, f, travelModeWaypoint, "waypoint.ghost")
-	if reason := lastDeniedReason(wilds.w.combat.events[start:]); reason != "unknown_waypoint" {
-		t.Fatalf("expected unknown_waypoint, got %q", reason)
+	wilds.w.applyTravel(p, f, travelModeDirect, "map.phase0_fixture")
+	if reason := lastDeniedReason(wilds.w.combat.events[start:]); reason != "unknown_map" {
+		t.Fatalf("expected hidden map to be unknown_map, got %q", reason)
 	}
-	// Unlock wilds waypoint by visiting it, then combat lock blocks travel.
+	// Destination recommended level gates direct travel.
+	start = len(wilds.w.combat.events)
+	wilds.w.applyTravel(p, f, travelModeDirect, "map.bonecrypt_1")
+	if reason := lastDeniedReason(wilds.w.combat.events[start:]); reason != "level_too_low" {
+		t.Fatalf("expected level_too_low, got %q", reason)
+	}
+	progress.level = 5
+	// Combat lock blocks direct travel.
 	p.X, p.Z = -52, 5
 	wilds.step(1)
 	p.lastCombatAt = wilds.now
 	start = len(wilds.w.combat.events)
-	wilds.w.applyTravel(p, f, travelModeWaypoint, "waypoint.embermoon_city")
+	wilds.w.applyTravel(p, f, travelModeDirect, "map.embermoon_city")
 	if reason := lastDeniedReason(wilds.w.combat.events[start:]); reason != "in_combat" {
 		t.Fatalf("expected in_combat, got %q", reason)
 	}
@@ -547,35 +547,38 @@ func TestTravelCombatLockAndWaypointGates(t *testing.T) {
 	// Cross-map travel needs ticket mode and a hosted target map.
 	wilds.w.hub = nil
 	start = len(wilds.w.combat.events)
-	wilds.w.applyTravel(p, f, travelModeWaypoint, "waypoint.embermoon_city")
+	wilds.w.applyTravel(p, f, travelModeDirect, "map.embermoon_city")
 	if reason := lastDeniedReason(wilds.w.combat.events[start:]); reason != "portal_unavailable" {
 		t.Fatalf("expected portal_unavailable without hub, got %q", reason)
 	}
 	wilds.travelHub("map.embermoon_wilds", "map.embermoon_city")
 	beforeGold := wilds.w.growth.currency(progress, "gold")
 	start = len(wilds.w.combat.events)
-	wilds.w.applyTravel(p, f, travelModeWaypoint, "waypoint.embermoon_city")
-	if p.transferring == nil || p.transferring.TargetMapID != "map.embermoon_city" || p.transferring.Mode != travelModeWaypoint {
-		t.Fatalf("waypoint travel did not start a transfer: %+v", p.transferring)
+	wilds.w.applyTravel(p, f, travelModeDirect, "map.embermoon_city")
+	if p.transferring == nil || p.transferring.TargetMapID != "map.embermoon_city" || p.transferring.Mode != travelModeDirect {
+		t.Fatalf("direct travel did not start a transfer: %+v", p.transferring)
 	}
 	if got := wilds.w.growth.currency(progress, "gold"); got != beforeGold-20 {
-		t.Fatalf("local waypoint cost mismatch: %d -> %d", beforeGold, got)
+		t.Fatalf("local direct cost mismatch: %d -> %d", beforeGold, got)
 	}
-	if ev, ok := travelEvent(wilds.w.combat.events[start:], eventTravel); !ok || ev.Waypoint != "waypoint.embermoon_city" {
-		t.Fatalf("waypoint travel event missing: %+v", ev)
+	if ev, ok := travelEvent(wilds.w.combat.events[start:], eventTravel); !ok || ev.TargetMap != "map.embermoon_city" || ev.Reason != travelModeDirect {
+		t.Fatalf("direct travel event missing: %+v", ev)
 	}
 	// The next checkpoint carries the transfer and its audit row.
 	wilds.w.step(wilds.now.Add(tickPeriod))
 	select {
 	case point := <-wilds.w.writes:
-		if point.transfer == nil || point.transfer.Mode != travelModeWaypoint || point.transfer.WaypointID != "waypoint.embermoon_city" {
+		if point.transfer == nil || point.transfer.Mode != travelModeDirect || point.transfer.PortalID != "travel.direct" {
 			t.Fatalf("checkpoint transfer lacks travel metadata: %+v", point.transfer)
 		}
 		foundAudit := false
 		for _, audit := range point.audits {
 			if audit.Kind == "transfer" && audit.TargetID == "map.embermoon_city" {
-				if audit.Detail["mode"] != travelModeWaypoint || audit.Detail["waypoint"] != "waypoint.embermoon_city" {
+				if audit.Detail["mode"] != travelModeDirect {
 					t.Fatalf("transfer audit lacks travel detail: %+v", audit.Detail)
+				}
+				if _, ok := audit.Detail["waypoint"]; ok {
+					t.Fatalf("transfer audit still carries waypoint: %+v", audit.Detail)
 				}
 				foundAudit = true
 			}
@@ -585,6 +588,39 @@ func TestTravelCombatLockAndWaypointGates(t *testing.T) {
 		}
 	default:
 		t.Fatal("transfer checkpoint was not queued")
+	}
+}
+
+func TestDirectTravelUsesTargetSpawnAndCrossContinentCost(t *testing.T) {
+	configs := travelLoadConfigs(t)
+	wilds := newTravelHarness(t, configs, "map.embermoon_wilds")
+	wilds.step(2)
+	p := wilds.player()
+	f := wilds.fighter()
+	progress := wilds.w.growth.ensureProgress(p)
+	progress.level = 5
+	wilds.giveGold(100)
+	// Same-map direct travel lands on the map spawn.
+	wilds.w.applyTravel(p, f, travelModeDirect, "map.embermoon_wilds")
+	spawn := configs["map.embermoon_wilds"].Layout.Spawn
+	if math.Hypot(p.X-spawn[0], p.Z-spawn[1]) > 0.01 {
+		t.Fatalf("same-map direct travel did not land on spawn: %v,%v", p.X, p.Z)
+	}
+	if got := wilds.w.growth.currency(progress, "gold"); got != 80 {
+		t.Fatalf("same-map direct cost mismatch: %d", got)
+	}
+	if ev, ok := travelEvent(wilds.w.combat.events, eventTravel); !ok || ev.Gold != 20 || ev.TargetMap != "map.embermoon_wilds" {
+		t.Fatalf("same-map direct event mismatch: %+v", ev)
+	}
+	wilds.step(200)
+	// Cross-continent direct travel charges the cross-continent price.
+	wilds.travelHub("map.embermoon_wilds", "map.frostfall_outpost")
+	wilds.w.applyTravel(p, f, travelModeDirect, "map.frostfall_outpost")
+	if p.transferring == nil || p.transferring.TargetMapID != "map.frostfall_outpost" {
+		t.Fatalf("cross-continent direct travel did not start transfer: %+v", p.transferring)
+	}
+	if got := wilds.w.growth.currency(progress, "gold"); got != 35 {
+		t.Fatalf("cross-continent direct cost mismatch: %d", got)
 	}
 }
 
@@ -647,12 +683,11 @@ func TestTravelStatePersistsAndRestoresStrictly(t *testing.T) {
 	city.step(2)
 	p := city.player()
 	progress := city.w.growth.ensureProgress(p)
-	progress.waypoints["waypoint.embermoon_wilds"] = true
 	progress.townBind = "map.frostfall_outpost"
 	progress.travelReadyAt = city.now.UnixMilli() + 12345
 	progress.travelKitClaimed = true
 	saved := city.w.growth.exportProgress(p)
-	if len(saved.Waypoints) != 2 || saved.TownBind != "map.frostfall_outpost" ||
+	if saved.TownBind != "map.frostfall_outpost" ||
 		saved.TravelReadyAtMs != progress.travelReadyAt || !saved.TravelKitClaimed {
 		t.Fatalf("exported travel state mismatch: %+v", saved)
 	}
@@ -662,23 +697,26 @@ func TestTravelStatePersistsAndRestoresStrictly(t *testing.T) {
 		t.Fatalf("restore progress failed: %v", err)
 	}
 	back := restored.w.growth.ensureProgress(target)
-	if !back.waypoints["waypoint.embermoon_city"] || !back.waypoints["waypoint.embermoon_wilds"] ||
-		back.townBind != "map.frostfall_outpost" || back.travelReadyAt != progress.travelReadyAt || !back.travelKitClaimed {
+	if back.townBind != "map.frostfall_outpost" || back.travelReadyAt != progress.travelReadyAt || !back.travelKitClaimed {
 		t.Fatalf("restored travel state mismatch: %+v", back)
 	}
 	bad := []func(*playerProgressState){
-		func(s *playerProgressState) { s.Waypoints = []string{"waypoint.bad id"} },
-		func(s *playerProgressState) { s.Waypoints = []string{"quest.notawaypoint"} },
-		func(s *playerProgressState) { s.Waypoints = []string{"waypoint.same", "waypoint.same"} },
 		func(s *playerProgressState) { s.TownBind = "nowhere" },
 		func(s *playerProgressState) { s.TravelReadyAtMs = -1 },
 	}
 	for index, mutate := range bad {
 		copyState := *saved
-		copyState.Waypoints = append([]string(nil), saved.Waypoints...)
 		mutate(&copyState)
 		if err := restoreTravelState(&progressState{}, &copyState); err == nil {
 			t.Fatalf("invalid saved travel state %d was accepted", index)
 		}
+	}
+	// Legacy saves carrying the removed waypoint list still deserialize safely.
+	var legacy playerProgressState
+	if err := json.Unmarshal([]byte(`{"level":5,"town_bind":"map.embermoon_city","waypoints":["waypoint.embermoon_city"]}`), &legacy); err != nil {
+		t.Fatalf("legacy save failed to deserialize: %v", err)
+	}
+	if legacy.Level != 5 || legacy.TownBind != "map.embermoon_city" {
+		t.Fatalf("legacy save fields mismatch: %+v", legacy)
 	}
 }

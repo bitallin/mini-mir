@@ -2,7 +2,7 @@ import math
 import random
 
 SIZE = 176
-# Rune-bound sanctuary plaza. Every city service (stalls, waypoint, wayfinder)
+# Rune-bound sanctuary plaza. Every city service (stalls, wayfinder)
 # sits inside this circle so the whole safe zone fits in a couple of steps.
 RADIUS = 16.0
 STATION_RING = RADIUS - 4.6
@@ -15,9 +15,8 @@ ROAD_END = 75.0
 MOSAIC_RADIUS = round(RADIUS * 9.145 / 44.41, 3)
 MID_RING_RADIUS = round(RADIUS * 26.8 / 44.41, 3)
 SPAWN = (-2.905, 2.913)
-# Arrival point for town returns; the waypoint disc sits north-west of it.
+# Arrival point for town returns.
 RETURN = (6.0, 8.0)
-WAYPOINT = (-10.5, 10.0)
 WAYFINDER = (-7.0, 10.0)
 WAYFINDER_FACING = (0.5735, -0.8192)
 # River: flat land ends 6.9 m from the waterline on each bank.

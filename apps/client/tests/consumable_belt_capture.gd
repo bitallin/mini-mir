@@ -32,7 +32,6 @@ class CaptureLink extends Node:
 	var events: Array = []
 	var quest: Dictionary = {}
 	var pickup_pending := false
-	var waypoints: Array = []
 	var town_bind := ""
 	var self_nav: Dictionary = {}
 	var nav_goal: Dictionary = {}
@@ -106,7 +105,7 @@ func _growth() -> Dictionary:
 		"quickbar": ["skill.flame_wheel", "", "", ""], "titles": ["title.night_watch"],
 		"title": "title.night_watch", "talents": {}, "talent_points": 2, "talent_points_total": 2,
 		"fashion": {}, "fashion_show": true, "guild": "", "pk_mode": "peace", "pk_value": 0,
-		"artifact": "", "toggles": {}, "body": "male", "waypoints": ["waypoint.embermoon_city"],
+		"artifact": "", "toggles": {}, "body": "male",
 		"town_bind": MAP_ID, "consumable_bar": BAR.duplicate(),
 	}
 
@@ -136,7 +135,6 @@ func _run() -> void:
 	link.player_names[SELF_ID] = "守夜人·洛青"
 	link.positions[SELF_ID] = Vector2(float(spawn[0]) + 2.5, float(spawn[1]) + 1.2)
 	link.combat_players[SELF_ID] = _self_state(0, 92, true)
-	link.waypoints = ["waypoint.embermoon_city"]
 	link.town_bind = MAP_ID
 	var empty_bundle := bundle.duplicate()
 	empty_bundle["maps"] = {}

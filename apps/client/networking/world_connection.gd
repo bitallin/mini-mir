@@ -21,7 +21,7 @@ const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "do
 	"use", "lock", "seen", "split", "sort", "salvage", "expand", "exchange", "enhance", "buff", "heal",
 	"skill_learn", "skill_upgrade", "skill_assign", "skill_toggle", "skill_proc", "stun",
 	"title", "talent", "fashion", "fashion_show", "guild", "pk", "artifact",
-	"navigate", "travel", "waypoint", "consumable_assign", "break", "moonlight", "hunt_target", "ward"]
+	"navigate", "travel", "consumable_assign", "break", "moonlight", "hunt_target", "ward"]
 const CHARACTER_STAT_KEYS := ["max_hp", "max_mp", "attack", "defense", "defense_reduction",
 	"crit_rate", "crit_damage", "attack_speed", "damage_bonus", "break_power",
 	"damage_reduction", "effective_hp", "poise", "life_steal", "mana_regen",
@@ -88,7 +88,6 @@ var quest: Dictionary = {}
 var bulletin: Dictionary = {"announcements": [], "events": []}
 var self_nav: Dictionary = {}
 var self_travel_cd: int = 0
-var waypoints: Array[String] = []
 var town_bind: String = ""
 var nav_path: Dictionary = {}
 var nav_path_seq: int = 0
@@ -429,18 +428,16 @@ func _handle_message(message: Dictionary, now: int) -> void:
 		var target_map: Variant = message.get("map_id", "")
 		var portal: Variant = message.get("portal", "")
 		var transfer_mode: Variant = message.get("mode", "")
-		var transfer_waypoint: Variant = message.get("waypoint", "")
 		if not target_map is String or not portal is String or String(target_map).is_empty() \
 				or String(target_map).length() > 64 or String(portal).length() > 64 \
-				or not transfer_mode is String or String(transfer_mode).length() > 16 \
-				or not transfer_waypoint is String or String(transfer_waypoint).length() > 64:
+				or not transfer_mode is String or String(transfer_mode).length() > 16:
 			_reject("invalid_transfer")
 			return
 		transfer_pending = true
 		transfer_map_id = String(target_map)
 		transfer_notice = {
 			"map_id": String(target_map), "portal": String(portal),
-			"mode": String(transfer_mode), "waypoint": String(transfer_waypoint),
+			"mode": String(transfer_mode),
 		}
 		_pending_portal = ""
 		_pending_duel = ""
@@ -789,21 +786,21 @@ func request_nav_cancel() -> bool:
 	return true
 
 
-func request_travel(mode: String, waypoint_id: String = "") -> bool:
-	if state != State.ONLINE or not (mode in ["waypoint", "town", "random"]):
+func request_travel(mode: String, target_map: String = "") -> bool:
+	if state != State.ONLINE or not (mode in ["direct", "town", "random"]):
 		return false
-	if mode == "waypoint":
-		if waypoint_id.is_empty() or waypoint_id.length() > 64 or not _valid_identifier(waypoint_id):
+	if mode == "direct":
+		if target_map.length() > 64 or not _valid_identifier(target_map) or not target_map.begins_with("map."):
 			return false
-	elif not waypoint_id.is_empty():
+	elif not target_map.is_empty():
 		return false
 	nav_goal = {}
-	pending_travel = {"mode": mode, "waypoint_id": waypoint_id}
+	pending_travel = {"mode": mode, "target_map": target_map}
 	if _pending_nav.size() >= 8:
 		_pending_nav.pop_front()
 	var action := {"action": "travel", "mode": mode}
-	if mode == "waypoint":
-		action["waypoint_id"] = waypoint_id
+	if mode == "direct":
+		action["target_map"] = target_map
 	_pending_nav.append(action)
 	return true
 
@@ -1146,14 +1143,8 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 	self_nav = (raw_self_nav as Dictionary).duplicate(true) if raw_self_nav is Dictionary else {}
 	var raw_self_growth: Variant = self_state.get("growth", {})
 	if raw_self_growth is Dictionary:
-		var raw_waypoints: Variant = (raw_self_growth as Dictionary).get("waypoints", [])
-		waypoints.clear()
-		if raw_waypoints is Array:
-			for value: Variant in raw_waypoints:
-				waypoints.append(String(value))
 		town_bind = String((raw_self_growth as Dictionary).get("town_bind", ""))
 	else:
-		waypoints.clear()
 		town_bind = ""
 	_deadline = now + SNAPSHOT_LIMIT_MS
 	return true
@@ -1514,7 +1505,7 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			"enhance": maxi(0, int(record.get("enhance", 0))),
 			"crit": false, "title": "", "talent": "", "rank": 0, "buff": "",
 			"duration_ticks": 0, "points": 0, "guild": "", "artifact": "", "mode": "",
-			"waypoint": "", "pk_value": 0, "enabled": false,
+			"target_map": "", "pk_value": 0, "enabled": false,
 		}
 		for key in ["item", "drop", "request", "reason", "skill", "quest", "slot"]:
 			if String(parsed[key]).length() > 64:
@@ -1532,7 +1523,7 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 				return -1
 			parsed["auto"] = bool(record.get("auto"))
 		for field_spec: Variant in [["title", 64], ["talent", 64], ["buff", 70], ["guild", 64],
-				["artifact", 64], ["mode", 16], ["waypoint", 64]]:
+				["artifact", 64], ["mode", 16], ["target_map", 64]]:
 			var spec: Array = field_spec
 			var field_name := String(spec[0])
 			if record.has(field_name):
@@ -2050,15 +2041,6 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		if not raw_body is String or not (String(raw_body) in ["male", "female"]):
 			return {}
 		body = String(raw_body)
-	var growth_waypoints: Array = []
-	if growth.has("waypoints"):
-		var parsed_waypoints: Variant = _parse_string_array_strict(growth.get("waypoints"), 32, 64, false)
-		if not parsed_waypoints is Array:
-			return {}
-		for waypoint_id: Variant in parsed_waypoints:
-			if not String(waypoint_id).begins_with("waypoint."):
-				return {}
-			growth_waypoints.append(String(waypoint_id))
 	var town_bind := ""
 	if growth.has("town_bind"):
 		var raw_town_bind: Variant = growth.get("town_bind")
@@ -2132,7 +2114,7 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		"talent_points": talent_points, "talent_points_total": talent_points_total,
 		"fashion": fashion, "fashion_show": fashion_show, "guild": guild,
 		"pk_mode": pk_mode, "pk_value": pk_value, "artifact": artifact, "toggles": toggles,
-		"body": body, "waypoints": growth_waypoints, "town_bind": town_bind,
+		"body": body, "town_bind": town_bind,
 		"consumable_bar": consumable_bar, "hunt": hunt, "auto_salvage": auto_salvage,
 	}
 
@@ -2252,7 +2234,6 @@ func _clear_state() -> void:
 	bulletin = {"announcements": [], "events": []}
 	self_nav = {}
 	self_travel_cd = 0
-	waypoints.clear()
 	town_bind = ""
 	nav_path = {}
 	nav_path_seq = 0

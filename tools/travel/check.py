@@ -9,9 +9,9 @@ Flow:
    to a marker spot, then launch the shipped client (--phase=initial):
    minimap & big map layers/filters/POI details/pins/zoom/pan/coordinate
    keypad, teammate marker, wayfinder one-time travel kit, quartermaster
-   supply kit salvage funding, fixed-point waypoint travel with cost and
+   supply kit salvage funding, direct map travel with cost and
    cooldown denials, cross-map portal auto-navigation with continuation,
-   visit-unlocked wilds waypoint, manual interruption, stop navigation,
+   manual interruption, stop navigation,
    unreachable & level-gate feedback, and captures screenshots plus frame,
    draw-call and memory metrics.
 3. Stop the server gracefully, assert PostgreSQL progress JSONB, settlement
@@ -21,10 +21,10 @@ Flow:
    combat-lock travel denial, random scroll travel from the bag outside the
    safe zone, safe-zone denial, town return via return scroll, multi-hop
    cross-map navigation city -> bonecrypt_1 -> bonecrypt_2, boss-arena
-   no-teleport denial, cross-continent waypoint travel to frostfall outpost,
+   no-teleport denial, cross-continent direct travel to frostfall outpost,
    outpost portal auto-navigation back to the city and a final cross-continent
    travel back to the outpost, plus screenshots and metrics.
-5. Stop the server, assert final persisted state (outpost bind, waypoints,
+5. Stop the server, assert final persisted state (outpost bind,
    gold, scrolls, travel cooldown timestamp, audits), restart and run a
    low-quality pass (--phase=low --quality=low) capturing screenshots.
 """
@@ -74,13 +74,13 @@ MAP_IDS = [
 INITIAL_SHOTS = [
     "00_city_minimap_peer", "01_map_city", "02_map_city_teammate",
     "03_map_city_npc_details", "04_map_continent_embermoon", "05_map_world",
-    "06_map_outpost_preview", "07_map_outpost_waypoint_locked",
+    "06_map_outpost_preview", "07_map_outpost_direct_locked",
     "08_map_keypad_invalid", "09_map_cursor_keypad", "10_map_pin",
     "11_minimap_nav_route", "12_wayfinder_kit_dialogue",
-    "13_map_waypoint_selected", "14_city_waypoint_arrived",
+    "13_map_destination_selected", "14_city_direct_arrived",
     "15_map_cooldown_denial", "16_map_portal_details",
     "17_minimap_crossmap_arrow", "18_map_crossmap_route",
-    "19_wilds_waypoint_unlocked", "20_map_nav_route_stop",
+    "19_wilds_arrived", "20_map_nav_route_stop",
     "21_wilds_unreachable_feedback", "22_map_level_gate_toast",
     "23_wilds_initial_final",
 ]
@@ -91,7 +91,7 @@ RESUME_SHOTS = [
     "26_wilds_random_landed", "27_map_wilds_after_random",
     "28_wilds_random_safe_wait", "29_city_town_return_arrived",
     "30_minimap_multihop_arrow", "31_bonecrypt2_arrived",
-    "32_map_boss_arena_no_teleport", "33_map_outpost_waypoint",
+    "32_map_boss_arena_no_teleport", "33_map_outpost_destination",
     "34_outpost_arrived", "35_map_outpost_current",
     "36_map_outpost_portal_details", "37_city_via_outpost_portal",
     "38_outpost_final",
@@ -370,8 +370,7 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
     fresh = initial.get("fresh", {})
     require(int(fresh.get("level", 0)) == 1 and int(fresh.get("gold", -1)) == 0,
             f"initial fresh state mismatch: {fresh}")
-    require(fresh.get("waypoints") == ["waypoint.embermoon_city"],
-            f"initial waypoints mismatch: {fresh.get('waypoints')}")
+    require("waypoints" not in fresh, f"initial snapshot still exposes waypoints: {fresh}")
     require(fresh.get("town_bind") == "map.embermoon_city", f"initial town bind mismatch: {fresh}")
     require(int(fresh.get("remotes", 0)) >= 1, f"peer remote not visible on initial: {fresh}")
     require(initial.get("teammate_selected") is True, "teammate marker selection evidence missing")
@@ -384,23 +383,25 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
             f"salvage funding mismatch: {salvage}")
     wayfinder_nav = initial.get("wayfinder_nav", {})
     wf_pos = wayfinder_nav.get("pos", [])
-    require(len(wf_pos) == 2 and abs(wf_pos[0]) <= 0.9 and abs(wf_pos[1] - 38.0) <= 0.9,
+    require(len(wf_pos) == 2 and abs(wf_pos[0] + 6.0) <= 0.9 and abs(wf_pos[1] - 8.5) <= 0.9,
             f"wayfinder coordinate navigation evidence mismatch: {wayfinder_nav}")
-    wp_travel = initial.get("waypoint_travel", {})
-    require(wp_travel.get("event", {}).get("reason") == "waypoint"
-            and int(wp_travel.get("event", {}).get("gold", 0)) == 20
-            and wp_travel.get("event", {}).get("waypoint") == "waypoint.embermoon_city",
-            f"waypoint travel event mismatch: {wp_travel}")
-    wp_pos = wp_travel.get("pos", [])
-    require(len(wp_pos) == 2 and abs(wp_pos[0] + 14.0) <= 1.0 and abs(wp_pos[1] - 14.0) <= 1.0,
-            f"waypoint travel position mismatch: {wp_travel}")
-    require(int(wp_travel.get("gold_before", 0)) == 144 and int(wp_travel.get("gold_after", 0)) == 124,
-            f"waypoint travel gold mismatch: {wp_travel}")
-    require(int(wp_travel.get("cooldown_ticks", 0)) > 0, f"waypoint travel cooldown missing: {wp_travel}")
+    direct_travel = initial.get("direct_travel", {})
+    require(direct_travel.get("event", {}).get("reason") == "direct"
+            and int(direct_travel.get("event", {}).get("gold", 0)) == 20
+            and direct_travel.get("event", {}).get("target_map") == "map.embermoon_city"
+            and "waypoint" not in direct_travel.get("event", {}),
+            f"direct travel event mismatch: {direct_travel}")
+    travel_pos = direct_travel.get("pos", [])
+    require(len(travel_pos) == 2 and abs(travel_pos[0] + 2.905) <= 1.0 and abs(travel_pos[1] - 2.913) <= 1.0,
+            f"direct travel position mismatch: {direct_travel}")
+    require(int(direct_travel.get("gold_before", 0)) == 144 and int(direct_travel.get("gold_after", 0)) == 124,
+            f"direct travel gold mismatch: {direct_travel}")
+    require(int(direct_travel.get("cooldown_ticks", 0)) > 0, f"direct travel cooldown missing: {direct_travel}")
     denials = initial.get("denials", {})
     require("无法使用" in str(denials.get("city_random_toast", "")) or "此处无法" in str(denials.get("city_random_toast", "")),
             f"city random travel toast mismatch: {denials.get('city_random_toast')}")
-    require(bool(denials.get("locked_waypoint_toast")), "locked waypoint toast missing")
+    require(bool(denials.get("locked_destination_toast")), "locked destination toast missing")
+    require(bool(denials.get("locked_outpost_toast")), "locked outpost destination toast missing")
     require("冷却" in str(denials.get("cooldown_toast", ""))
             and denials.get("cooldown_event", {}).get("reason") == "travel_cooldown",
             f"cooldown denial evidence mismatch: {denials}")
@@ -418,18 +419,16 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
             and hops[0].get("portal") == "portal.city_to_wild",
             f"cross-map route evidence mismatch: {nav_path}")
     require(cross.get("started", {}).get("reason") == "started"
-            and cross.get("arrived", {}).get("reason") == "arrived"
-            and cross.get("waypoint_event", {}).get("waypoint") == "waypoint.embermoon_wilds"
-            and cross.get("waypoint_event", {}).get("reason") == "unlocked",
+            and cross.get("arrived", {}).get("reason") == "arrived",
             f"cross-map navigation events mismatch: {cross}")
     require(cross.get("map_id") == "map.embermoon_wilds"
-            and cross.get("waypoints") == ["waypoint.embermoon_city", "waypoint.embermoon_wilds"]
+            and "waypoints" not in cross
             and cross.get("town_bind") == "map.embermoon_city"
             and int(cross.get("gold", 0)) == 124
             and int(cross.get("return_scrolls", 0)) == 2 and int(cross.get("random_scrolls", 0)) == 2,
             f"cross-map arrival state mismatch: {cross}")
     wild_pos = cross.get("pos", [])
-    require(len(wild_pos) == 2 and abs(wild_pos[0] + 52.0) <= 1.0 and abs(wild_pos[1] - 5.0) <= 1.0,
+    require(len(wild_pos) == 2 and abs(wild_pos[0] + 57.0) <= 1.0 and abs(wild_pos[1]) <= 1.0,
             f"cross-map arrival position mismatch: {wild_pos}")
     manual = initial.get("manual_interrupt", {})
     require(manual.get("event", {}).get("reason") == "manual" and manual.get("cleared") is True
@@ -441,7 +440,7 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
             f"stop navigation evidence mismatch: {stop_nav}")
     audio = initial.get("audio", {})
     for clip in ["map_open", "map_close", "map_tab", "map_pin", "nav_start", "nav_arrive", "nav_cancel",
-                 "travel_cast", "travel_arrive", "waypoint_unlock"]:
+                 "travel_cast", "travel_arrive"]:
         require(audio.get(clip) is True, f"initial audio clip missing: {clip} {audio}")
     frames = initial.get("frames", {})
     require(int(frames.get("count", 0)) > 0 and int(frames.get("peak_draw_calls", 0)) > 0,
@@ -449,7 +448,7 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
     renderer = initial_result.get("renderer", {})
     require(renderer.get("method") == "gl_compatibility", f"unexpected renderer: {renderer}")
     final_pos = initial.get("final_pos", [])
-    require(len(final_pos) == 2 and abs(final_pos[0] + 52.0) <= 1.2 and abs(final_pos[1] - 5.0) <= 1.2,
+    require(len(final_pos) == 2 and abs(final_pos[0] + 57.0) <= 1.2 and abs(final_pos[1]) <= 1.2,
             f"initial final position mismatch: {final_pos}")
     print(f"[travel] initial phase PASS ({time.monotonic() - t0:.1f}s, "
           f"p95 {frames.get('p95_ms')}ms, peak {frames.get('peak_draw_calls')} draw calls)", flush=True)
@@ -468,12 +467,11 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
     character_id = row["character_id"]
     progress = row["progress"]
     require(row["map_id"] == "map.embermoon_wilds", f"persisted map mismatch: {row['map_id']}")
-    require(abs(float(row["x"]) + 52.0) <= 1.5 and abs(float(row["z"]) - 5.0) <= 1.5,
+    require(abs(float(row["x"]) + 57.0) <= 1.5 and abs(float(row["z"])) <= 1.5,
             f"persisted wilds position mismatch: {row['x']},{row['z']}")
     require(int(progress.get("level", 0)) == 1 and int(progress.get("xp", -1)) == 0,
             f"persisted level/xp mismatch: {progress.get('level')} {progress.get('xp')}")
-    require(progress.get("waypoints") == ["waypoint.embermoon_city", "waypoint.embermoon_wilds"],
-            f"persisted waypoints mismatch: {progress.get('waypoints')}")
+    require("waypoints" not in progress, f"persisted progress still contains waypoints: {progress.get('waypoints')}")
     require(progress.get("town_bind") == "map.embermoon_city",
             f"persisted town bind mismatch: {progress.get('town_bind')}")
     require(progress.get("travel_kit_claimed") is True, "travel_kit_claimed not persisted")
@@ -490,12 +488,13 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
     ))
     travel_audits = [item for item in audits if item["kind"] == "travel"]
     transfer_audits = [item for item in audits if item["kind"] == "transfer"]
-    require(any(item["detail"].get("mode") == "waypoint"
-                and item["detail"].get("waypoint") == "waypoint.embermoon_city"
+    require(any(item["detail"].get("mode") == "direct"
+                and item["target_id"] == "map.embermoon_city"
                 and int(item["detail"].get("gold", 0)) == 20
                 and item["detail"].get("from_map") == "map.embermoon_city"
+                and "waypoint" not in item["detail"]
                 for item in travel_audits),
-            f"waypoint travel audit missing: {travel_audits}")
+            f"direct travel audit missing: {travel_audits}")
     require(any(item["detail"].get("portal") == "portal.city_to_wild"
                 and item["target_id"] == "map.embermoon_wilds" for item in transfer_audits),
             f"city_to_wild transfer audit missing: {transfer_audits}")
@@ -536,11 +535,9 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
             and int(restored.get("return_scrolls", 0)) == 2 and int(restored.get("random_scrolls", 0)) == 2,
             f"resume restored state mismatch: {restored}")
     rpos = restored.get("pos", [])
-    require(len(rpos) == 2 and abs(rpos[0] + 52.0) <= 2.0 and abs(rpos[1] - 5.0) <= 2.0,
+    require(len(rpos) == 2 and abs(rpos[0] + 57.0) <= 2.0 and abs(rpos[1]) <= 2.0,
             f"resume restored position mismatch: {rpos}")
-    require(set(restored.get("waypoints", [])) == {
-        "waypoint.embermoon_city", "waypoint.embermoon_wilds", "waypoint.frostfall_outpost"},
-        f"resume waypoints mismatch: {restored.get('waypoints')}")
+    require("waypoints" not in restored, f"resume snapshot still exposes waypoints: {restored}")
     combat = resume.get("combat_lock", {})
     require(combat.get("hurt_received") is True and "战斗" in str(combat.get("panel_toast", ""))
             and combat.get("server_denial", {}).get("reason") == "in_combat"
@@ -559,7 +556,7 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
             f"safe-zone denial evidence mismatch: {safe}")
     town = resume.get("town_return", {})
     tpos = town.get("pos", [])
-    require(len(tpos) == 2 and abs(tpos[0]) <= 1.1 and abs(tpos[1] - 16.0) <= 1.1
+    require(len(tpos) == 2 and abs(tpos[0] + 2.905) <= 1.1 and abs(tpos[1] - 2.913) <= 1.1
             and int(town.get("return_scrolls", -1)) == 1 and int(town.get("gold", 0)) == 124,
             f"town return evidence mismatch: {town}")
     require(any("抵达" in text or "传送" in text for text in town.get("banners", [])),
@@ -580,29 +577,26 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
     require("跨大陆" in str(outpost.get("lines", ""))
             and int(outpost.get("gold_before", 0)) == 124 and int(outpost.get("gold_after", 0)) == 79
             and outpost.get("town_bind") == "map.frostfall_outpost",
-            f"outpost waypoint evidence mismatch: {outpost}")
+            f"outpost direct travel evidence mismatch: {outpost}")
     require(any("抵达" in text or "传送" in text for text in outpost.get("banners", [])),
             f"outpost arrival banner missing: {outpost.get('banners')}")
     portal_return = resume.get("outpost_portal_return", {})
     ppos = portal_return.get("pos", [])
     require(portal_return.get("started", {}).get("reason") == "started"
             and portal_return.get("arrived", {}).get("reason") == "arrived"
-            and len(ppos) == 2 and abs(ppos[0] + 14.0) <= 1.2 and abs(ppos[1] - 14.0) <= 1.2,
+            and len(ppos) == 2 and abs(ppos[0] + 2.905) <= 1.2 and abs(ppos[1] - 2.913) <= 1.2,
             f"outpost portal return evidence mismatch: {portal_return}")
     final = resume.get("final", {})
     fpos = final.get("pos", [])
     require(final.get("map_id") == "map.frostfall_outpost"
-            and len(fpos) == 2 and abs(fpos[0] + 10.0) <= 1.2 and abs(fpos[1] - 4.0) <= 1.2
+            and len(fpos) == 2 and abs(fpos[0]) <= 1.2 and abs(fpos[1] - 8.0) <= 1.2
             and int(final.get("gold", 0)) == 34 and final.get("town_bind") == "map.frostfall_outpost"
             and int(final.get("travel_cd", 0)) > 0
             and int(final.get("return_scrolls", -1)) == 1 and int(final.get("random_scrolls", -1)) == 1,
             f"resume final state mismatch: {final}")
-    require(set(final.get("waypoints", [])) == {
-        "waypoint.embermoon_city", "waypoint.embermoon_wilds", "waypoint.frostfall_outpost",
-        "waypoint.bonecrypt"},
-        f"resume final waypoints mismatch: {final.get('waypoints')}")
+    require("waypoints" not in final, f"resume final still exposes waypoints: {final}")
     raudio = resume.get("audio", {})
-    for clip in ["map_open", "map_close", "map_tab", "travel_cast", "travel_arrive", "waypoint_unlock",
+    for clip in ["map_open", "map_close", "map_tab", "travel_cast", "travel_arrive",
                  "nav_start", "nav_arrive"]:
         require(raudio.get(clip) is True, f"resume audio clip missing: {clip} {raudio}")
     rframes = resume.get("frames", {})
@@ -622,16 +616,14 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
     require(row2 is not None, "character row missing after resume shutdown")
     progress2 = row2["progress"]
     require(row2["map_id"] == "map.frostfall_outpost"
-            and abs(float(row2["x"]) + 10.0) <= 1.5 and abs(float(row2["z"]) - 4.0) <= 1.5,
+            and abs(float(row2["x"])) <= 1.5 and abs(float(row2["z"]) - 8.0) <= 1.5,
             f"persisted final position/map mismatch: {row2['map_id']} {row2['x']},{row2['z']}")
     require(int(progress2.get("level", 0)) == 26 and int(progress2.get("xp", -1)) == 0,
             f"persisted final level mismatch: {progress2.get('level')} {progress2.get('xp')}")
     require(progress2.get("town_bind") == "map.frostfall_outpost",
             f"persisted outpost town bind mismatch: {progress2.get('town_bind')}")
-    require(set(progress2.get("waypoints", [])) == {
-        "waypoint.embermoon_city", "waypoint.embermoon_wilds", "waypoint.frostfall_outpost",
-        "waypoint.bonecrypt"},
-        f"persisted final waypoints mismatch: {progress2.get('waypoints')}")
+    require("waypoints" not in progress2,
+            f"persisted final progress still contains waypoints: {progress2.get('waypoints')}")
     require(int(progress2.get("currencies", {}).get("gold", 0)) == 34,
             f"persisted final gold mismatch: {progress2.get('currencies')}")
     require(bag_stock(progress2, "item.return_scroll") == 1
@@ -650,8 +642,9 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
                 for item in travel_audits2), f"random travel audit missing: {travel_audits2}")
     require(any(item["detail"].get("mode") == "town" and item["target_id"] == "map.embermoon_city"
                 for item in transfer_audits2), f"town return transfer audit missing: {transfer_audits2}")
-    require(any(item["detail"].get("mode") == "waypoint" and item["target_id"] == "map.frostfall_outpost"
-                for item in transfer_audits2), f"outpost waypoint transfer audit missing: {transfer_audits2}")
+    require(any(item["detail"].get("mode") == "direct" and item["target_id"] == "map.frostfall_outpost"
+                and "waypoint" not in item["detail"]
+                for item in transfer_audits2), f"outpost direct transfer audit missing: {transfer_audits2}")
     require(any(item["detail"].get("portal") == "portal.outpost_to_city" for item in transfer_audits2),
             f"outpost portal transfer audit missing: {transfer_audits2}")
     require(any(item["detail"].get("portal") == "portal.city_to_wild" for item in transfer_audits2),
@@ -710,7 +703,7 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
             "fresh": fresh,
             "kit": kit,
             "salvage": salvage,
-            "waypoint_travel": wp_travel,
+            "direct_travel": direct_travel,
             "denials": denials,
             "cross_map": cross,
             "manual_interrupt": manual,
@@ -747,7 +740,7 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
                 "map_id": row["map_id"], "x": row["x"], "z": row["z"],
                 "level": progress.get("level"), "xp": progress.get("xp"),
                 "gold": progress.get("currencies", {}).get("gold"),
-                "waypoints": progress.get("waypoints"), "town_bind": progress.get("town_bind"),
+                "town_bind": progress.get("town_bind"),
                 "travel_kit_claimed": progress.get("travel_kit_claimed"),
                 "travel_ready_at_ms": progress.get("travel_ready_at_ms"),
                 "audits": audits,
@@ -756,7 +749,7 @@ async def scenario(args, server: ServerProcess, container: str, output: Path) ->
                 "map_id": row2["map_id"], "x": row2["x"], "z": row2["z"],
                 "level": progress2.get("level"), "xp": progress2.get("xp"),
                 "gold": progress2.get("currencies", {}).get("gold"),
-                "waypoints": progress2.get("waypoints"), "town_bind": progress2.get("town_bind"),
+                "town_bind": progress2.get("town_bind"),
                 "travel_kit_claimed": progress2.get("travel_kit_claimed"),
                 "travel_ready_at_ms": progress2.get("travel_ready_at_ms"),
                 "audits": audits2,

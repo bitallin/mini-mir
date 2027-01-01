@@ -920,9 +920,6 @@ func (w *instance) scheduleCheckpoints(now time.Time, flush bool) {
 			if transfer.Mode != "" {
 				detail["mode"] = transfer.Mode
 			}
-			if transfer.WaypointID != "" {
-				detail["waypoint"] = transfer.WaypointID
-			}
 			point.audits = append(point.audits, settlementAudit{
 				SettlementID: transfer.SettlementID, Kind: "transfer", SubjectID: p.ID,
 				TargetID: transfer.TargetMapID, Detail: detail,
@@ -1062,9 +1059,6 @@ func (w *instance) completeTransfer(token string, p *player, transfer *portalTra
 		notice := map[string]any{"type": "transfer", "map_id": transfer.TargetMapID, "portal": transfer.PortalID}
 		if transfer.Mode != "" {
 			notice["mode"] = transfer.Mode
-		}
-		if transfer.WaypointID != "" {
-			notice["waypoint"] = transfer.WaypointID
 		}
 		select {
 		case conn.notice <- notice:

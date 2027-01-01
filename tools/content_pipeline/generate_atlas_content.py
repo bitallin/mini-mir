@@ -2,9 +2,9 @@
 """Deterministically derive the world atlas and travel source content.
 
 Reads the authored map/portal sources and writes content/atlas/atlas.json with
-world/continent placement, per-map hierarchy metadata, named regions, waypoint
-locations and configurable travel rules. Stable IDs come from the existing map
-and portal IDs so new maps only need an entry in MAP_HINTS below.
+world/continent placement, per-map hierarchy metadata, named regions and
+configurable travel rules. Stable IDs come from the existing map and portal IDs
+so new maps only need an entry in MAP_HINTS below.
 """
 
 import argparse
@@ -20,7 +20,6 @@ import build_maps
 
 ATLAS_PATH = Path("content/atlas/atlas.json")
 MAP_SOURCE = Path("content/maps")
-PORTAL_SOURCE = Path("content/portals")
 
 WORLD = {
     "id": "world.moonfall",
@@ -72,7 +71,7 @@ CONTINENT_BY_MAP = {
 # Rect placements (normalized on the continent art), summaries and level bands.
 MAP_HINTS = {
     "map.embermoon_city": {"rect": [0.64, 0.36, 0.20, 0.20], "category": "city", "levels": [1, 1],
-                            "summary": "烬月大陆最后的月泉城邦，安全区与传送阵枢纽。"},
+                            "summary": "烬月大陆最后的月泉城邦，安全区与商旅枢纽。"},
     "map.embermoon_wilds": {"rect": [0.32, 0.34, 0.28, 0.28], "category": "wild", "levels": [1, 16],
                              "summary": "灰烬旷野与五尊游荡领主，通往五座秘境的岔路。", "safe_name": "边关营地"},
     "map.bonecrypt_1": {"rect": [0.06, 0.08, 0.20, 0.20], "category": "dungeon", "levels": [3, 5],
@@ -127,40 +126,12 @@ MAP_HINTS = {
 
 SAFE_REGION_NAMES = {"city": "月泉广场", "outpost": "哨站营地", "wild": "边关营地", "dungeon": "入口营地"}
 
-# Waypoints: stable ID, map, preferred location, unlock condition and display copy.
-WAYPOINTS = [
-    {"id": "waypoint.embermoon_city", "map": "map.embermoon_city", "position_xz": [-10.5, 10],
-     "display_name": "月泉传送阵", "summary": "余烬月城的古月脉传送阵，已与旅者结契。",
-     "unlock": {"initial": True, "visit": True, "level": 1}},
-    {"id": "waypoint.embermoon_wilds", "map": "map.embermoon_wilds", "position_xz": [-52, 5],
-     "display_name": "边关传送阵", "summary": "踏入边关营地后点亮，可直返各层入口阵。",
-     "unlock": {"initial": False, "visit": True, "level": 1}},
-    {"id": "waypoint.bonecrypt", "map": "map.bonecrypt_1", "position_xz": None,
-     "display_name": "军陵入口阵", "summary": "首次踏入守夜军陵入口营地后点亮。",
-     "unlock": {"initial": False, "visit": True, "level": 3}},
-    {"id": "waypoint.drowned_mire", "map": "map.drowned_mire_1", "position_xz": None,
-     "display_name": "深渊入口阵", "summary": "首次踏入蚀骨深渊入口营地后点亮。",
-     "unlock": {"initial": False, "visit": True, "level": 6}},
-    {"id": "waypoint.cinder_forge", "map": "map.cinder_forge_1", "position_xz": None,
-     "display_name": "深坑入口阵", "summary": "首次踏入熔脊深坑（矿轨环坑）入口营地后点亮。",
-     "unlock": {"initial": False, "visit": True, "level": 10}},
-    {"id": "waypoint.frostcrow_keep", "map": "map.frostcrow_keep_1", "position_xz": None,
-     "display_name": "冰堡入口阵", "summary": "首次踏入霜鸦冰堡入口营地后点亮。",
-     "unlock": {"initial": False, "visit": True, "level": 13}},
-    {"id": "waypoint.abyssal_moonwell", "map": "map.abyssal_moonwell_1", "position_xz": None,
-     "display_name": "圣陵入口阵", "summary": "首次踏入月蚀圣陵入口营地后点亮。",
-     "unlock": {"initial": False, "visit": True, "level": 16}},
-    {"id": "waypoint.frostfall_outpost", "map": "map.frostfall_outpost", "position_xz": [-10, 4],
-     "display_name": "凛风界阵", "summary": "达到 5 级后自动结契，可从任意点亮传送阵跨大陆抵达。",
-     "unlock": {"initial": False, "visit": False, "level": 5}},
-]
-
 TRAVEL = {
     "combat_lock_ticks": 100,
     "modes": {
-        "waypoint": {
-            "display_name": "定点传送", "summary": "传送到已点亮的地图传送阵；跨大陆需额外金币。",
-            "icon": "travel_waypoint", "gold": 20, "cross_continent_gold": 45, "item": "", "item_count": 0,
+        "direct": {
+            "display_name": "地图直达", "summary": "直接传送到目标地图的安全落点；跨大陆需额外金币。",
+            "icon": "layer_continent", "gold": 20, "cross_continent_gold": 45, "item": "", "item_count": 0,
             "cooldown_ticks": 200, "forbid_in_no_teleport": True,
         },
         "town": {
@@ -178,7 +149,7 @@ TRAVEL = {
 }
 
 SKIPPED_LANDMARK_KINDS = {"signpost", "banner", "hearth", "anvil", "bone_pile", "tent"}
-FORBID_ARENA = ["town", "random", "waypoint"]
+FORBID_ARENA = ["town", "random", "direct"]
 
 
 def circle_polygon(cx, cz, radius, bounds, points=10):
@@ -265,45 +236,6 @@ def build_regions(map_id, slug, layout, bounds, category, hint, short_name):
     return regions
 
 
-def waypoint_valid(record, portals, x, z, avoid):
-    layout = record["layout"]
-    radius = layout.get("character_radius_m", 0.4)
-    if not build_maps.in_bounds(record, x, z, -0.5):
-        return False
-    if not build_maps.point_in_polygon(x, z, layout["safe_zone"]["polygon_xz"]):
-        return False
-    if not build_maps.walkable_contains(layout, x, z, 0.05):
-        return False
-    for blocker in layout["blockers"]:
-        if build_maps.blocker_distance(x, z, blocker) <= radius + 0.5:
-            return False
-    for other in avoid:
-        if math.hypot(x - other[0], z - other[1]) < 2.0:
-            return False
-    for portal in portals:
-        if math.hypot(x - portal["position_xz"][0], z - portal["position_xz"][1]) < portal["radius_m"] + 1.5:
-            return False
-    return True
-
-
-def choose_waypoint_position(record, portals, preferred):
-    layout = record["layout"]
-    spawn = record["spawn_xz_m"]
-    avoid = [spawn] + [portal["position_xz"] for portal in portals]
-    candidates = []
-    if preferred is not None:
-        candidates.append(tuple(preferred))
-    for distance in (3.5, 4.5, 5.5, 6.5):
-        for step in range(16):
-            angle = math.tau * step / 16
-            candidates.append((round(spawn[0] + math.cos(angle) * distance, 2),
-                               round(spawn[1] + math.sin(angle) * distance, 2)))
-    for x, z in candidates:
-        if waypoint_valid(record, portals, x, z, avoid):
-            return [x, z]
-    raise ValueError(f"no valid waypoint position for {record['id']}")
-
-
 def build_atlas(repo_root=ROOT):
     repo_root = Path(repo_root)
     maps = {}
@@ -311,32 +243,12 @@ def build_atlas(repo_root=ROOT):
     for path in sorted((repo_root / MAP_SOURCE).glob("*.json")):
         record = build_maps.read_json(path)
         records[record["id"]] = record
-    portals_by_map = {}
-    for path in sorted((repo_root / PORTAL_SOURCE).glob("*.json")):
-        portal = build_maps.read_json(path)
-        portals_by_map.setdefault(portal["map"], []).append(portal)
     missing = sorted(set(records) - set(MAP_HINTS))
     if missing:
         raise ValueError(f"atlas MAP_HINTS lacks map(s): {', '.join(missing)}")
     for map_id in sorted(records):
         maps[map_id] = map_hierarchy(map_id, records[map_id])
-    waypoints = []
-    for order, spec in enumerate(WAYPOINTS, start=1):
-        record = records.get(spec["map"])
-        if record is None or "layout" not in record:
-            raise ValueError(f"waypoint {spec['id']} references missing layout map {spec['map']}")
-        portals = portals_by_map.get(spec["map"], [])
-        position = spec["position_xz"]
-        if position is None or not waypoint_valid(record, portals, position[0], position[1],
-                                                   [record["spawn_xz_m"]] +
-                                                   [portal["position_xz"] for portal in portals]):
-            position = choose_waypoint_position(record, portals, position)
-        waypoints.append({
-            "id": spec["id"], "map": spec["map"], "display_name": spec["display_name"],
-            "summary": spec["summary"], "position_xz": [round(position[0], 2), round(position[1], 2)],
-            "radius_m": 2.2, "unlock": dict(spec["unlock"]), "order": order,
-        })
-    return {"schema_version": 1, "world": WORLD, "maps": maps, "waypoints": waypoints, "travel": TRAVEL}
+    return {"schema_version": 1, "world": WORLD, "maps": maps, "travel": TRAVEL}
 
 
 def write_atlas(repo_root=ROOT, output=None):
@@ -354,7 +266,7 @@ def main():
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
     data = write_atlas(args.repo_root, args.output)
-    print(json.dumps({"maps": len(data["maps"]), "waypoints": len(data["waypoints"])}, sort_keys=True))
+    print(json.dumps({"maps": len(data["maps"])}, sort_keys=True))
 
 
 if __name__ == "__main__":

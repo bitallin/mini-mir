@@ -23,9 +23,9 @@ BLUE = "#8fc6e8"
 STEEL = "#9aa3ad"
 
 ICON_NAMES = (
-    "npc", "monster", "boss", "portal", "waypoint", "landmark", "quest", "player", "pin",
+    "npc", "monster", "boss", "portal", "landmark", "quest", "player", "pin",
     "locate", "zoom_in", "zoom_out", "layer_map", "layer_continent", "layer_world",
-    "travel_town", "travel_random", "travel_waypoint", "nav_route", "nav_stop",
+    "travel_town", "travel_random", "nav_route", "nav_stop",
     "close", "lock", "filter", "compass", "chest",
 )
 
@@ -121,19 +121,6 @@ def icon_svg(name):
             _circle(64, 70, 10, TEAL, INK, 3),
             _line(28, 104, 100, 104, GOLD_LIGHT, 5),
         ]
-    elif name == "waypoint":
-        accent = TEAL
-        shape = "round"
-        body = [
-            _circle(64, 64, 30, "none", TEAL, 5),
-            _circle(64, 64, 17, "none", GOLD_LIGHT, 4),
-            _path("M64,40 L78,64 L64,88 L50,64 Z", GOLD_LIGHT, INK, 3),
-            _circle(64, 64, 6, TEAL, INK, 2),
-            _line(64, 14, 64, 24, GOLD, 4),
-            _line(64, 104, 64, 114, GOLD, 4),
-            _line(14, 64, 24, 64, GOLD, 4),
-            _line(104, 64, 114, 64, GOLD, 4),
-        ]
     elif name == "landmark":
         body = [
             _poly([(64, 24), (86, 56), (78, 100), (50, 100), (42, 56)], STEEL, INK, 4),
@@ -226,15 +213,6 @@ def icon_svg(name):
             _poly([(92, 40), (104, 48), (90, 56)], GOLD_LIGHT, INK, 3),
             _poly([(36, 64), (24, 72), (38, 80)], GOLD_LIGHT, INK, 3),
             _circle(64, 64, 8, GOLD_LIGHT, INK, 3),
-        ]
-    elif name == "travel_waypoint":
-        accent = TEAL
-        body = [
-            _circle(56, 64, 24, "none", TEAL, 5),
-            _circle(56, 64, 12, "none", GOLD_LIGHT, 4),
-            _path("M80,64 L104,64", "none", GOLD_LIGHT, 6),
-            _poly([(98, 52), (114, 64), (98, 76)], GOLD_LIGHT, INK, 3),
-            _circle(56, 64, 4, GOLD_LIGHT, INK, 2),
         ]
     elif name == "nav_route":
         accent = TEAL

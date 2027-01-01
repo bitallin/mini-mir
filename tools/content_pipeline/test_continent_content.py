@@ -206,8 +206,8 @@ class ContinentContentTests(unittest.TestCase):
         self.assertGreater(len(land), 500)
         for blocker in land:
             self.assertGreater(math.hypot(*blocker["center_xz"]) - blocker["radius_m"], plan.RADIUS)
-        # Spawn, return point, waypoint and every NPC fit inside the sanctuary.
-        for point in (plan.SPAWN, plan.RETURN, plan.WAYPOINT, plan.WAYFINDER,
+        # Spawn, return point and every NPC fit inside the sanctuary.
+        for point in (plan.SPAWN, plan.RETURN, plan.WAYFINDER,
                       *[plan.station(name)["position_xz"] for name in plan.STATIONS]):
             self.assertTrue(inside_polygon(point, layout["safe_zone"]["polygon_xz"]), point)
             self.assertLess(math.hypot(*point), plan.RADIUS)

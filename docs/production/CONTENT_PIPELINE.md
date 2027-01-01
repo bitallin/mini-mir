@@ -107,11 +107,11 @@ Schema 版本描述结构兼容性，内容指纹描述同结构中具体内容�
 
 ## 地图、导航与传送内容（2026-12-25）
 
-- **atlas 源与派生**：`content/atlas/atlas.json`（`shared/schemas/atlas.schema.json` 校验）保存世界/大陆/地图层级/区域禁传区/传送阵/旅行模式；可手工维护或运行 `python tools/content_pipeline/generate_atlas_content.py` 从 `content/maps`、`content/portals`、战斗/成长源与 `MAP_HINTS`/`WAYPOINTS`/`TRAVEL` 确定性派生。区域由 BOSS 场地（默认 `forbid=["town","random","waypoint"]`）、安全区与地标圆形区自动生成。
-- **编译校验**：`build_maps.py --atlas content/atlas` 校验 Schema、atlas 地图集合与已编译地图一致、同 group 层数一致且从 1 连续、rect 与 region 多边形在地图内、传送阵位于安全区可行走地面且不压阻挡/传送门/NPC/出生点 1.5 m、卷轴物品存在于成长表、模式成本/冷却/跨大陆金币/随机类别与距离范围；输出客户端公开（`atlas.world/maps/waypoints/travel/pois`）与服务端规则（`atlas.continents/maps/waypoints/travel`）双视图并纳入内容指纹。POI 由 NPC、传送门（含目标图/等级门）、传送阵、战斗槽（BOSS 游荡点/怪物名单）、地标生成，地标副标题由 `LANDMARK_KIND_LABELS` 编译为中文。
-- **美术/音频生成**：`tools/content_pipeline/atlas_art.py` 确定性生成 4 张大陆/世界 PNG 到 `apps/client/generated/atlas_art/`（1,614,024 B）；`atlas_icons.py` 确定性生成 27 个地图 SVG（`apps/client/combat/icons/map/`，32,652 B）与回城/随机卷轴图标；`production/art/audio/build_sound.py` + `audio.json` 新增 10 条 UI 音效（119,068 B）并由 `sync_runtime.py` 同步运行时清单（59 条）。
-- **新图接入**：`content/maps|combat|growth/npcs/portals` + `content/atlas` 登记（或 `MAP_HINTS`/`WAYPOINTS`）+ `production/art/maps/<slug>.json` 后运行 `make content`/`make client-import`；无需逐图代码。完整步骤见 [地图设计第 10 节](../design/features/travel/design.md)。
-- **测试与入口**：`test_atlas_content.py` 7 项（双视图白名单/确定性/引用/区域/传送阵/规则负例、POI 与中文副标题、图标/底图确定性）纳入 `make content-test`（69 项）；`make travel-check` 聚合 atlas 测试、Go 寻路/传送规则测试与 `map_smoke.gd`；`make travel-e2e` 运行真实 PostgreSQL 16 + Go 18 图 + 双 Godot 端到端（当前内容版本 `c1c1f2a265e13f197748917bde3f17cdc0054f71ff20914ba16cc994293d8d1a`）。
+- **atlas 源与派生**：`content/atlas/atlas.json`（`shared/schemas/atlas.schema.json` 校验）保存世界/大陆/地图层级/区域禁传区/推荐等级与旅行模式；可手工维护或运行 `python tools/content_pipeline/generate_atlas_content.py` 从 `content/maps`、`content/portals`、战斗/成长源与 `MAP_HINTS`/`TRAVEL` 确定性派生。区域由 BOSS 场地（默认 `forbid=["direct","town","random"]`）、安全区与地标圆形区自动生成。
+- **编译校验**：`build_maps.py --atlas content/atlas` 校验 Schema、atlas 地图集合与已编译地图一致、同 group 层数一致且从 1 连续、rect 与 region 多边形在地图内、推荐等级范围与出生点位于安全可行走地面、卷轴物品存在于成长表、模式成本/冷却/跨大陆金币/随机类别与距离范围；输出客户端公开（`atlas.world/maps/travel/pois`）与服务端规则（`atlas.continents/maps/travel`）双视图并纳入内容指纹。POI 由 NPC、传送门（含目标图/等级门）、战斗槽（BOSS 游荡点/怪物名单）、地标生成，地标副标题由 `LANDMARK_KIND_LABELS` 编译为中文。
+- **美术/音频生成**：`tools/content_pipeline/atlas_art.py` 确定性生成 4 张大陆/世界 PNG 到 `apps/client/generated/atlas_art/`（1,614,024 B）；`atlas_icons.py` 确定性生成 25 个地图 SVG（`apps/client/combat/icons/map/`）与回城/随机卷轴图标；`production/art/audio/build_sound.py` + `audio.json` 生成 9 条地图/旅行 UI 音效并由 `sync_runtime.py` 同步运行时清单。
+- **新图接入**：`content/maps|combat|growth/npcs/portals` + `content/atlas` 登记（或 `MAP_HINTS`）+ `production/art/maps/<slug>.json` 后运行 `make content`/`make client-import`；无需逐图代码。完整步骤见 [地图设计第 10 节](../design/features/travel/design.md)。
+- **测试与入口**：`test_atlas_content.py` 7 项（双视图白名单/确定性/引用/区域/规则负例、POI 与中文副标题、图标/底图确定性）纳入 `make content-test`（74 项）；`make travel-check` 聚合 atlas 测试、Go 寻路/传送规则测试与 `map_smoke.gd`；`make travel-e2e` 运行真实 PostgreSQL 16 + Go 18 图 + 双 Godot 端到端（当前内容版本 `f513783e5f87b64ecfab89f7284a0736f5a7c4fde1e8954b0feb53864cfab668`）。
 
 ## 战士统一攻击动作（2026-12-27）
 

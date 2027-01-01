@@ -267,7 +267,6 @@ type playerProgressState struct {
 	PKValue          int               `json:"pk_value,omitempty"`
 	Artifact         string            `json:"artifact,omitempty"`
 	Toggles          map[string]bool   `json:"toggles,omitempty"`
-	Waypoints        []string          `json:"waypoints,omitempty"`
 	TownBind         string            `json:"town_bind,omitempty"`
 	TravelReadyAtMs  int64             `json:"travel_ready_at_ms,omitempty"`
 	TravelKitClaimed bool              `json:"travel_kit_claimed,omitempty"`
@@ -334,7 +333,6 @@ type playerGrowthState struct {
 	Artifact          string                    `json:"artifact,omitempty"`
 	Toggles           map[string]bool           `json:"toggles,omitempty"`
 	Body              string                    `json:"body,omitempty"`
-	Waypoints         []string                  `json:"waypoints,omitempty"`
 	TownBind          string                    `json:"town_bind,omitempty"`
 	ConsumableBar     []string                  `json:"consumable_bar,omitempty"`
 	Hunt              *huntView                 `json:"hunt,omitempty"`
@@ -409,7 +407,6 @@ type progressState struct {
 	pkValue              int
 	artifact             string
 	toggles              map[string]bool
-	waypoints            map[string]bool
 	townBind             string
 	travelReadyAt        int64
 	travelKitClaimed     bool
@@ -954,7 +951,6 @@ func (g *growth) playerSnapshot(p *player) *playerGrowthState {
 		state.Artifact = progress.artifact
 		state.Toggles = copyBoolMap(progress.toggles)
 	}
-	state.Waypoints = sortedWaypointIDs(progress.waypoints)
 	state.TownBind = progress.townBind
 	state.ConsumableBar = g.consumableBarFor(progress)
 	state.Hunt = g.huntViewFor(progress)

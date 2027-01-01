@@ -294,7 +294,6 @@ type actionMessage struct {
 	Slots          []string `json:"slots,omitempty"`
 	Mode           *string  `json:"mode,omitempty"`
 	TargetMap      *string  `json:"target_map,omitempty"`
-	WaypointID     *string  `json:"waypoint_id,omitempty"`
 	X              *float64 `json:"x,omitempty"`
 	Z              *float64 `json:"z,omitempty"`
 }
@@ -628,9 +627,6 @@ func (h *worldEndpoint) readInputs(conn *websocket.Conn, p *peer, token string) 
 			if request.TargetMap != nil {
 				input.TargetMap = *request.TargetMap
 			}
-			if request.WaypointID != nil {
-				input.WaypointID = *request.WaypointID
-			}
 			if request.X != nil {
 				input.NavX = *request.X
 			}
@@ -666,7 +662,7 @@ func validAction(a actionMessage) bool {
 	if !validLegacyActionFields(a) {
 		return false
 	}
-	navFieldsClear := a.Mode == nil && a.TargetMap == nil && a.WaypointID == nil && a.X == nil && a.Z == nil
+	navFieldsClear := a.Mode == nil && a.TargetMap == nil && a.X == nil && a.Z == nil
 	if a.Action != "navigate" && a.Action != "travel" && !navFieldsClear {
 		return false
 	}
@@ -685,7 +681,7 @@ func validAction(a actionMessage) bool {
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
 			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.TitleID == nil && a.TalentID == nil &&
 			a.GuildID == nil && a.ArtifactID == nil && a.Enabled == nil && a.Slot == nil && a.Count == nil &&
-			a.Locked == nil && a.IncludePerfect == nil && noItems && a.Mode == nil && a.WaypointID == nil &&
+			a.Locked == nil && a.IncludePerfect == nil && noItems && a.Mode == nil &&
 			a.X != nil && a.Z != nil && validCoord(*a.X) && validCoord(*a.Z) &&
 			(a.TargetMap == nil || validActionID(*a.TargetMap))
 	case "nav_cancel":
@@ -697,18 +693,17 @@ func validAction(a actionMessage) bool {
 		if a.Held != nil || a.Target != nil || a.ItemID != nil || a.DropID != nil || a.RequestID != nil ||
 			a.SkillID != nil || a.NPCID != nil || a.PortalID != nil || a.TitleID != nil || a.TalentID != nil ||
 			a.GuildID != nil || a.ArtifactID != nil || a.Enabled != nil || a.Slot != nil || a.Count != nil ||
-			a.Locked != nil || a.IncludePerfect != nil || !noItems || a.X != nil || a.Z != nil ||
-			a.TargetMap != nil || a.Mode == nil {
+			a.Locked != nil || a.IncludePerfect != nil || !noItems || a.X != nil || a.Z != nil || a.Mode == nil {
 			return false
 		}
 		mode := *a.Mode
-		if mode != travelModeWaypoint && mode != travelModeTown && mode != travelModeRandom {
+		if mode != travelModeDirect && mode != travelModeTown && mode != travelModeRandom {
 			return false
 		}
-		if mode == travelModeWaypoint {
-			return a.WaypointID != nil && validActionID(*a.WaypointID)
+		if mode == travelModeDirect {
+			return a.TargetMap != nil && validActionID(*a.TargetMap)
 		}
-		return a.WaypointID == nil
+		return a.TargetMap == nil
 	case "learn_skill", "upgrade_skill":
 		return onlyBase(true, false, false, false) && a.SkillID != nil && validActionID(*a.SkillID)
 	case "assign_skill":

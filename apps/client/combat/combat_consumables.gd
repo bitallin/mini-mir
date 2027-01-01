@@ -487,8 +487,6 @@ func _describe_use(use: Dictionary) -> String:
 		return "传送回最近驻留的城镇"
 	if travel == "random":
 		return "随机传送到本图的安全落点"
-	if travel == "waypoint":
-		return "传送到已点亮的传送阵"
 	if not travel.is_empty():
 		return "使用后触发传送"
 	var heal_hp := int(use.get("heal_hp", 0))

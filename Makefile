@@ -336,7 +336,7 @@ character-check:
 	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test ./... -run 'TestCharacter' -count=1
 
 # Map, navigation and travel system: minimap, atlas big map, auto-pathing,
-# waypoints, town return, random scrolls, cross-map/cross-continent travel and
+# direct map travel, town return, random scrolls, cross-map/cross-continent travel and
 # real Go + PostgreSQL + Godot end-to-end acceptance.
 TRAVEL_ARGS ?=
 travel-e2e: client-import server-build
@@ -347,7 +347,7 @@ travel-e2e: client-import server-build
 
 travel-check:
 	"$(PYTHON_BIN)" -m unittest discover -s tools/content_pipeline -p 'test_atlas_content.py'
-	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test ./... -run 'TestTravel|TestNavigate|TestCrossMap|TestWaypoint|TestRandom|TestWayfinder|TestValidAction|TestValidateAtlas|TestRealAtlas' -count=1
+	cd apps/server && GOTOOLCHAIN=go1.27.5 "$(GO_BIN)" test ./... -run 'TestTravel|TestTownBind|TestNavigate|TestCrossMap|TestRandom|TestWayfinder|TestValidAction|TestValidateAtlas|TestRealAtlas' -count=1
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/map_smoke.gd
 
 

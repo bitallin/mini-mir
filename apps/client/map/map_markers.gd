@@ -12,7 +12,6 @@ const ICON_NAMES := {
 	"monster": "monster",
 	"boss": "boss",
 	"portal": "portal",
-	"waypoint": "waypoint",
 	"landmark": "landmark",
 	"quest": "quest",
 	"pin": "pin",
@@ -24,7 +23,6 @@ const KIND_COLORS := {
 	"monster": Color("#f06a55"),
 	"boss": Color("#e0443e"),
 	"portal": Color("#8ee6d1"),
-	"waypoint": Color("#7fd4b4"),
 	"landmark": Color("#c8b79b"),
 	"quest": Color("#ffd36e"),
 	"pin": Color("#82cdff"),
@@ -32,10 +30,10 @@ const KIND_COLORS := {
 	"teammate": Color("#82cdff"),
 	"cursor": Color("#fff1d6"),
 }
-const FILTER_ORDER := ["npc", "boss", "monster", "portal", "waypoint", "landmark"]
+const FILTER_ORDER := ["npc", "boss", "monster", "portal", "landmark"]
 const FILTER_LABELS := {
 	"npc": "NPC", "boss": "首领", "monster": "怪物",
-	"portal": "入口", "waypoint": "传送阵", "landmark": "地标",
+	"portal": "入口", "landmark": "地标",
 }
 
 
@@ -74,9 +72,7 @@ static func poi_to_marker(poi: Dictionary) -> Dictionary:
 		"details": details,
 		"poi_id": String(poi.get("id", "")),
 	}
-	if String(marker["kind"]) == "waypoint":
-		marker["waypoint_id"] = String(details.get("waypoint_id", ""))
-	elif String(marker["kind"]) == "portal":
+	if String(marker["kind"]) == "portal":
 		marker["portal_id"] = String(details.get("portal_id", ""))
 	return marker
 

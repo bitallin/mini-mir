@@ -43,7 +43,6 @@ RUNTIME_AUDIO = (
     "ui.map_pin",
     "ui.travel_cast",
     "ui.travel_arrive",
-    "ui.waypoint_unlock",
     "ui.nav_start",
     "ui.nav_arrive",
     "ui.nav_cancel",

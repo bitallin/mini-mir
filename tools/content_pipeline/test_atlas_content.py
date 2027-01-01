@@ -89,8 +89,9 @@ class AtlasContentTests(unittest.TestCase):
         generated = generate_atlas_content.build_atlas(self.repo)
         tracked = json.loads((self.repo / "content/atlas/atlas.json").read_text(encoding="utf-8"))
         self.assertEqual(generated, tracked)
-        self.assertEqual(len(generated["waypoints"]), 8)
-        self.assertEqual(tracked["travel"]["modes"]["waypoint"]["gold"], 20)
+        self.assertNotIn("waypoints", generated)
+        self.assertEqual(tracked["travel"]["modes"]["direct"]["gold"], 20)
+        self.assertEqual(tracked["travel"]["modes"]["direct"]["cross_continent_gold"], 45)
         self.assertEqual(tracked["world"]["continents"][2]["status"], "locked")
 
     def test_atlas_compiles_to_client_and_server_views(self):
@@ -120,14 +121,15 @@ class AtlasContentTests(unittest.TestCase):
         bosses = [poi for poi in wilds_pois if poi["kind"] == "boss"]
         self.assertEqual(len(bosses), 5)
         self.assertTrue(all(poi["details"]["monster"].startswith("monster.") for poi in bosses))
-        self.assertTrue(any(poi["kind"] == "waypoint" for poi in wilds_pois))
-        self.assertIn("waypoint.frostfall_outpost", {item["id"] for item in atlas["waypoints"]})
+        self.assertFalse(any(poi["kind"] == "waypoint" for pois in atlas["pois"].values() for poi in pois))
+        self.assertNotIn("waypoints", atlas)
         self.assertEqual(server_atlas["maps"]["map.embermoon_city"]["category"], "city")
         self.assertEqual(server_atlas["maps"]["map.frostfall_outpost"]["category"], "outpost")
+        self.assertEqual(server_atlas["maps"]["map.frostfall_outpost"]["recommended_level"], [5, 12])
         self.assertNotIn("short_name", server_atlas["maps"]["map.embermoon_city"])
         self.assertNotIn("pois", server_atlas)
         boss_arena = server_atlas["maps"]["map.crown_sanctum"]["regions"][0]
-        self.assertEqual(sorted(boss_arena["forbid"]), ["random", "town", "waypoint"])
+        self.assertEqual(sorted(boss_arena["forbid"]), ["direct", "random", "town"])
         # Legacy bundles without an atlas stay valid for isolated unit tests.
         legacy_client, legacy_server = self.compile(atlas=False)
         self.assertNotIn("atlas", legacy_client)
@@ -136,12 +138,12 @@ class AtlasContentTests(unittest.TestCase):
     def test_atlas_changes_content_version(self):
         baseline, _ = self.compile()
         atlas = self._atlas()
-        atlas["waypoints"][0]["display_name"] = "月泉古阵"
+        atlas["travel"]["modes"]["direct"]["display_name"] = "星界直达"
         self._write_atlas(atlas)
         changed, changed_server = self.compile()
         self.assertNotEqual(baseline["content_version"], changed["content_version"])
-        self.assertEqual(changed["atlas"]["waypoints"][0]["display_name"], "月泉古阵")
-        self.assertEqual(changed_server["atlas"]["waypoints"][0]["display_name"], "月泉古阵")
+        self.assertEqual(changed["atlas"]["travel"]["modes"]["direct"]["display_name"], "星界直达")
+        self.assertEqual(changed_server["atlas"]["travel"]["modes"]["direct"]["display_name"], "星界直达")
 
     def test_invalid_atlas_content_is_rejected(self):
         original = self._atlas()
@@ -158,12 +160,13 @@ class AtlasContentTests(unittest.TestCase):
             "unknown map": lambda a: a["maps"].__setitem__("map.ghost", a["maps"]["map.embermoon_city"]),
             "bad category": lambda a: a["maps"]["map.embermoon_wilds"].__setitem__("category", "city"),
             "unknown continent": lambda a: a["maps"]["map.embermoon_city"].__setitem__("continent", "continent.nowhere"),
-            "waypoint off walkable": lambda a: a["waypoints"][0].__setitem__("position_xz", [60, 0]),
-            "waypoint outside safe zone": lambda a: a["waypoints"][0].__setitem__("position_xz", [0, 45]),
-            "waypoint on portal": lambda a: a["waypoints"][0].__setitem__("position_xz", [-48.9334, 2.5546]),
-            "waypoint on spawn": lambda a: a["waypoints"][0].__setitem__("position_xz", [-2.905, 2.913]),
+            "reversed recommended level": lambda a: a["maps"]["map.embermoon_wilds"].__setitem__(
+                "recommended_level", [10, 5]),
+            "direct no cost": lambda a: a["travel"]["modes"]["direct"].__setitem__("gold", 0),
+            "direct declares item count without item": lambda a: a["travel"]["modes"]["direct"].__setitem__(
+                "item_count", 1),
             "unknown travel item": lambda a: a["travel"]["modes"]["town"].__setitem__("item", "item.missing_scroll"),
-            "random cheaper than waypoint": lambda a: a["travel"]["modes"]["random"].__setitem__("gold", 0) or
+            "random no cost": lambda a: a["travel"]["modes"]["random"].__setitem__("gold", 0) or
                 a["travel"]["modes"]["random"].__setitem__("item", ""),
             "duplicate region": lambda a: a["maps"]["map.embermoon_wilds"]["regions"].append(
                 json.loads(json.dumps(a["maps"]["map.embermoon_city"]["regions"][0]))),
@@ -176,7 +179,7 @@ class AtlasContentTests(unittest.TestCase):
                 mutate(caller)
         # Cross-continent travel cannot be cheaper than local travel.
         atlas = json.loads(json.dumps(original))
-        atlas["travel"]["modes"]["waypoint"]["cross_continent_gold"] = 5
+        atlas["travel"]["modes"]["direct"]["cross_continent_gold"] = 5
         self._write_atlas(atlas)
         with self.assertRaises(ValueError):
             self.compile()
@@ -205,11 +208,13 @@ class AtlasContentTests(unittest.TestCase):
     def test_map_and_scroll_icons_are_complete_and_tracked(self):
         icons = atlas_icons.all_icons()
         self.assertEqual(icons, atlas_icons.all_icons())
-        for name in ("npc", "boss", "waypoint", "portal", "quest", "travel_town", "travel_random",
-                     "travel_waypoint", "nav_route", "layer_world", "scroll_return"):
+        for name in ("npc", "boss", "portal", "quest", "travel_town", "travel_random",
+                     "nav_route", "layer_world", "scroll_return"):
             self.assertIn(name + ".svg", icons)
             self.assertTrue(icons[name + ".svg"].startswith("<svg"))
             self.assertIn("</svg>", icons[name + ".svg"])
+        self.assertNotIn("waypoint.svg", icons)
+        self.assertNotIn("travel_waypoint.svg", icons)
         self.assertNotEqual(icons["scroll_return.svg"], icons["scroll_random.svg"])
         for name, content in icons.items():
             self.assertEqual((self.repo / "apps/client/combat/icons/map" / name).read_text(encoding="utf-8"), content)

@@ -80,7 +80,6 @@ var _npc_nodes: Dictionary = {}
 var _portal_defs: Dictionary = {}
 var _portal_nodes: Dictionary = {}
 var _portal_rings: Array[Dictionary] = []
-var _waypoint_nodes: Array[Dictionary] = []
 var map_data: RefCounted
 var _last_combat_ms := -100000
 var style: Dictionary = {}
@@ -212,7 +211,6 @@ func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary
 		var sanctuary := preload("res://combat/evernight.gd").new()
 		add_child(sanctuary)
 		sanctuary.setup(self, low)
-	_spawn_waypoint_nodes()
 	_build_audio_and_hud()
 	connection.snapshot_received.connect(_on_snapshot)
 	connection.bulletin_received.connect(_on_bulletin)
@@ -769,72 +767,6 @@ func _spawn_portal_nodes() -> void:
 		_portal_nodes[id] = root
 
 
-func _spawn_waypoint_nodes() -> void:
-	for entry in _waypoint_nodes:
-		var existing: Node3D = entry.get("node")
-		if existing != null and is_instance_valid(existing):
-			existing.queue_free()
-	_waypoint_nodes.clear()
-	if map_data == null or not map_data.available():
-		return
-	for wp: Dictionary in map_data.waypoints:
-		if String(wp.get("map", "")) != map_id:
-			continue
-		var pos: Array = wp.get("position_xz", [0.0, 0.0])
-		var radius := clampf(float(wp.get("radius_m", 2.0)), 1.2, 3.2)
-		var root := Node3D.new()
-		root.name = "Waypoint_" + String(wp.get("id", ""))
-		root.position = Vector3(float(pos[0]), 0.0, float(pos[1]))
-		add_child(root)
-		var quad := QuadMesh.new()
-		quad.size = Vector2(2.0, 2.0)
-		var mats: Array = []
-		for layer in 2:
-			var material := ShaderMaterial.new()
-			material.shader = RING_SHADER
-			material.set_shader_parameter("tint", Color("#7fd4b4") if layer == 0 else Color("#f3e3bd"))
-			material.set_shader_parameter("radius", 0.86 if layer == 0 else 0.58)
-			material.set_shader_parameter("width", 0.026 if layer == 0 else 0.014)
-			material.set_shader_parameter("pulse", 0.0)
-			material.set_shader_parameter("fill", 0.10 if layer == 0 else 0.03)
-			material.set_shader_parameter("opacity", 0.75 if layer == 0 else 0.58)
-			var ring := MeshInstance3D.new()
-			ring.mesh = quad
-			ring.material_override = material
-			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			ring.position = Vector3(0.0, 0.07 + layer * 0.004, 0.0)
-			ring.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
-			var ring_scale := radius / 0.86 * (0.96 if layer == 0 else 0.68)
-			ring.scale = Vector3(ring_scale, ring_scale, ring_scale)
-			root.add_child(ring)
-			mats.append(material)
-		_waypoint_nodes.append({
-			"node": root, "mats": mats, "waypoint_id": String(wp.get("id", "")),
-			"phase": float(_waypoint_nodes.size()) * 0.37,
-		})
-
-
-func _animate_waypoints() -> void:
-	var unlocked_ids: Array = []
-	if connection != null:
-		var raw: Variant = connection.get("waypoints")
-		if raw is Array:
-			unlocked_ids = raw
-	for entry in _waypoint_nodes:
-		var wp_id := String(entry.get("waypoint_id", ""))
-		var unlocked := unlocked_ids.has(wp_id)
-		var phase := float(entry.get("phase", 0.0))
-		var mats: Array = entry.get("mats", [])
-		for index in mats.size():
-			var material: ShaderMaterial = mats[index]
-			var tint := (Color("#7fd4b4") if index == 0 else Color("#f3e3bd")) if unlocked else (
-				Color("#7a7468") if index == 0 else Color("#a39a88"))
-			material.set_shader_parameter("tint", tint)
-			material.set_shader_parameter("pulse", fmod(_elapsed * (0.42 if unlocked else 0.16) + phase, 1.0))
-			material.set_shader_parameter("opacity",
-				(0.74 if unlocked else 0.4) + (0.16 if unlocked else 0.06) * sin(_elapsed * (2.6 if unlocked else 1.2) + phase))
-
-
 func _animate_portals() -> void:
 	for entry in _portal_rings:
 		var material: ShaderMaterial = entry["mat"]
@@ -1205,10 +1137,10 @@ func _on_nav_cancel_requested() -> void:
 		connection.request_nav_cancel()
 
 
-func _on_travel_requested(mode: String, waypoint_id: String) -> void:
+func _on_travel_requested(mode: String, target_map: String) -> void:
 	if not online or connection == null:
 		return
-	if not connection.request_travel(mode, waypoint_id):
+	if not connection.request_travel(mode, target_map):
 		_character_notice("传送请求无效", Color("#ffb45c"))
 
 
@@ -1219,7 +1151,6 @@ func _handle_transfer_arrival() -> void:
 		return
 	var notice: Dictionary = connection.take_transfer_notice()
 	var mode := String(notice.get("mode", ""))
-	var waypoint_id := String(notice.get("waypoint", ""))
 	if not notice.is_empty():
 		connection.clear_pending_travel()
 	elif connection.has_method("take_pending_travel"):
@@ -1227,16 +1158,11 @@ func _handle_transfer_arrival() -> void:
 		# back to the locally requested travel mode for cost feedback.
 		var pending: Dictionary = connection.take_pending_travel()
 		mode = String(pending.get("mode", ""))
-		waypoint_id = String(pending.get("waypoint_id", ""))
 	var place := map_id
 	if map_data != null and map_data.available():
 		place = map_data.map_name(map_id)
-	if mode == "waypoint" or mode == "town":
-		var detail := "定点传送" if mode == "waypoint" else "回城"
-		if mode == "waypoint" and map_data != null and map_data.available():
-			var waypoint: Dictionary = map_data.waypoint(waypoint_id)
-			if not waypoint.is_empty() and not String(waypoint.get("display_name", "")).is_empty():
-				detail += " · " + String(waypoint.get("display_name", ""))
+	if mode == "direct" or mode == "town":
+		var detail := "地图传送" if mode == "direct" else "回城"
 		hud.add_banner("传送 · " + detail, Color("#8ee6d1"), 1.9)
 		audio.play("travel_cast", -2.0)
 	hud.add_banner("抵达 · " + place, Color("#8ee6d1"), 1.8)
@@ -2564,7 +2490,7 @@ func _handle_events() -> void:
 					if connection != null and reason in [
 							"travel_cooldown", "in_combat", "travel_cost", "missing_item",
 							"forbid_safe_zone", "no_teleport_zone", "mode_forbidden", "no_landing",
-							"waypoint_locked", "unknown_waypoint", "unknown_travel_mode", "travel_unavailable"]:
+							"unknown_map", "unknown_travel_mode", "travel_unavailable"]:
 						connection.clear_pending_travel()
 					if connection != null and connection.self_nav.is_empty() and reason in [
 							"unreachable", "level_too_low", "portal_unavailable", "travel_unavailable",
@@ -2815,8 +2741,6 @@ func _handle_events() -> void:
 				_on_navigate_event(source, String(event.get("reason", "")), point)
 			"travel":
 				_on_travel_event(event, source, point)
-			"waypoint":
-				_on_waypoint_event(source, String(event.get("waypoint", "")), point)
 			"artifact":
 				if source == self_id:
 					var artifact_reason := String(event.get("reason", ""))
@@ -2886,11 +2810,10 @@ func _on_travel_event(event: Dictionary, source: String, point: Vector3) -> void
 		connection.clear_nav_goal()
 		connection.clear_nav_path()
 	var mode := String(event.get("reason", ""))
-	if connection != null and mode in ["waypoint", "town", "random"]:
+	if connection != null and mode in ["direct", "town", "random"]:
 		var same_map := mode == "random"
-		if mode == "waypoint" and map_data != null and map_data.available():
-			var wp: Dictionary = map_data.waypoint(String(event.get("waypoint", "")))
-			same_map = wp.is_empty() or String(wp.get("map", "")) == map_id
+		if mode == "direct":
+			same_map = String(event.get("target_map", "")) == map_id
 		elif mode == "town":
 			same_map = _town_bind_safe() == map_id
 		if same_map:
@@ -2901,8 +2824,8 @@ func _on_travel_event(event: Dictionary, source: String, point: Vector3) -> void
 	var label := "回城"
 	if mode == "random":
 		label = "随机传送"
-	elif mode == "waypoint":
-		label = "定点传送"
+	elif mode == "direct":
+		label = "地图传送"
 	var detail := label
 	if not item_id.is_empty():
 		var item_name: String = map_data.item_name(item_id) if map_data != null and map_data.available() else item_id
@@ -2916,26 +2839,6 @@ func _on_travel_event(event: Dictionary, source: String, point: Vector3) -> void
 	audio.play("travel_cast", -1.0)
 	_spawn_ring(point, Color("#7fd4b4"), 0.8, 3.4, 0.6, true, 0.12)
 	_spawn_sparks(point + Vector3.UP * 0.6)
-
-
-func _on_waypoint_event(source: String, waypoint_id: String, point: Vector3) -> void:
-	if source != self_id:
-		return
-	var waypoint_name := "传送阵"
-	var waypoint_map := ""
-	if map_data != null and map_data.available():
-		var waypoint: Dictionary = map_data.waypoint(waypoint_id)
-		if not waypoint.is_empty():
-			waypoint_name = String(waypoint.get("display_name", waypoint_name))
-			waypoint_map = String(waypoint.get("map", ""))
-	hud.add_banner("传送阵点亮 · " + waypoint_name, Color("#f3cd7c"), 2.2)
-	var self_display := _actor_world(self_id)
-	if self_display != Vector3.INF:
-		hud.add_float(self_display + Vector3.UP * 2.45, "传送阵点亮", Color("#f3cd7c"), true)
-	audio.play("waypoint_unlock", -1.0)
-	if waypoint_map.is_empty() or waypoint_map == map_id:
-		_spawn_ring(point, Color("#f3cd7c"), 0.8, 4.0, 0.75, true, 0.14)
-		_spawn_sparks(point + Vector3.UP * 0.6)
 
 
 func _compute_quest_targets() -> Array[Dictionary]:
@@ -3156,12 +3059,12 @@ func _on_talk_event(npc_id: String, quest_id: String, reason: String, item_id: S
 				audio.play("cancel", -4.0)
 			"wayfarer":
 				hud.show_dialogue(service_heading,
-					"行路辛苦。收下这份行囊：回城卷轴与随机传送卷轴各两张。点开右上角舆图即可寻路、定点传送或查看传送阵；带着卷轴时传送会优先消耗卷轴。")
+					"行路辛苦。收下这份行囊：回城卷轴与随机传送卷轴各两张。点开右上角舆图即可寻路或直接传送前往各张地图；带着卷轴时回城与随机传送会优先消耗卷轴。")
 				hud.add_banner("引路人赠礼 · 传送卷轴", Color("#f3cd7c"), 2.0)
 				hud.add_float(self_display + Vector3.UP * 2.25, "获得 · 传送卷轴 ×4", Color("#8ee6d1"), true)
 				audio.play("pickup", -3.0)
 			"wayfarer_done":
-				hud.show_dialogue(service_heading, "传送阵已与你结契。前路迢迢，愿月脉照你往返。")
+				hud.show_dialogue(service_heading, "舆图已记下你的足迹。前路迢迢，愿月脉照你往返。")
 				audio.play("tap", -4.0)
 		return
 	var definition := _quest_definition(quest_id)
@@ -4257,7 +4160,6 @@ func _process(delta: float) -> void:
 		motion_delta = delta * 0.05
 	_animate_entities(motion_delta)
 	_animate_portals()
-	_animate_waypoints()
 	_animate_fx(motion_delta)
 	_animate_feel_fx(delta, motion_delta)
 	_update_camera(delta)
@@ -4785,7 +4687,6 @@ func _update_hud(_delta: float) -> void:
 	var self_growth_raw: Variant = self_state.get("growth", {})
 	var self_growth_map: Dictionary = self_growth_raw if self_growth_raw is Dictionary else {}
 	var bag_raw: Variant = self_growth_map.get("bag", [])
-	var waypoints_raw: Variant = self_growth_map.get("waypoints", [])
 	var currencies_raw: Variant = self_growth_map.get("currencies", {})
 	var nav_active := false
 	var nav_info: Dictionary = {}
@@ -4810,7 +4711,6 @@ func _update_hud(_delta: float) -> void:
 		"x": self_xz.x, "z": self_xz.y, "facing": facing,
 		"alive": bool(self_state.get("alive", true)) if not self_state.is_empty() else false,
 		"level": int(self_growth_map.get("level", 1)),
-		"waypoints": waypoints_raw if waypoints_raw is Array else [],
 		"town_bind": String(self_growth_map.get("town_bind", "")),
 		"travel_cd": int(self_state.get("travel_cd", 0)),
 		"in_combat_lock": combat_lock_ms > 0 and (Time.get_ticks_msec() - _last_combat_ms) < combat_lock_ms,
