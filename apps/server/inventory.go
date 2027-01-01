@@ -228,6 +228,14 @@ func validateInventoryRules(profile *growthProfile) error {
 					bonus.EffectParams["refund_percent"] < 1 || bonus.EffectParams["refund_percent"] > 100 {
 					return fmt.Errorf("growth profile %s set %s has invalid moon_resonance", profile.ID, setID)
 				}
+			case "crit_pursuit":
+				// The mechanic may share a threshold with ordinary stat bonuses.
+				if len(bonus.EffectParams) != 3 ||
+					bonus.EffectParams["crits"] < 2 || bonus.EffectParams["crits"] > 10 ||
+					bonus.EffectParams["window_ticks"] < 10 || bonus.EffectParams["window_ticks"] > 400 ||
+					bonus.EffectParams["percent"] < 10 || bonus.EffectParams["percent"] > 300 {
+					return fmt.Errorf("growth profile %s set %s has invalid crit_pursuit", profile.ID, setID)
+				}
 			default:
 				return fmt.Errorf("growth profile %s set %s has unknown effect %s", profile.ID, setID, bonus.Effect)
 			}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"math/rand"
 	"testing"
 	"time"
@@ -15,6 +16,11 @@ func testAffixGrowthCurves() map[string][]int {
 }
 
 func newGearHarness(t *testing.T, mutate func(profile *growthProfile, rules *characterRules)) *combatHarness {
+	t.Helper()
+	return newGearHarnessSpawns(t, mutate, []spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
+}
+
+func newGearHarnessSpawns(t *testing.T, mutate func(profile *growthProfile, rules *characterRules), spawns []spawnDef) *combatHarness {
 	t.Helper()
 	profile := equipmentGrowthProfile()
 	profile.AffixGrowth = testAffixGrowthCurves()
@@ -31,7 +37,7 @@ func newGearHarness(t *testing.T, mutate func(profile *growthProfile, rules *cha
 	if err := validateGrowthProfile(profile); err != nil {
 		t.Fatal(err)
 	}
-	layout := testCombatLayout([]spawnDef{{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0}})
+	layout := testCombatLayout(spawns)
 	layout.Combat.Skills = map[string]skillRules{"skill.flame_wheel": testFlameWheelRules()}
 	layout.Growth = profile
 	layout.Character = rules
@@ -437,6 +443,153 @@ func TestEquipmentSetThresholdsAndEmberEcho(t *testing.T) {
 	bursts := eventsOfKind(h2.snap(tokenB).Combat.Events, eventMoonlight)
 	if len(bursts) != 1 || bursts[0].Amount != 80 {
 		t.Fatalf("moonlight burst event mismatch: %+v", bursts)
+	}
+}
+
+func TestCritPursuitSetEffect(t *testing.T) {
+	profile := equipmentGrowthProfile()
+	profile.AffixGrowth = testAffixGrowthCurves()
+	items := setGearItems(profile, "set.redwake", "red", "common",
+		"armor", "helmet", "boots", "belt", "ring", "medal", "necklace", "bracelet")
+	profile.Sets = map[string]setRules{
+		"set.redwake": {DisplayName: "赤潮", Bonuses: []setBonusRule{
+			{Pieces: 2, Bonuses: map[string]int{"max_hp": 90}},
+			{Pieces: 4, Bonuses: map[string]int{"crit_damage": 8, "attack_speed": 6}},
+			{Pieces: 6, Effect: "crit_pursuit", EffectParams: map[string]int{"crits": 2, "window_ticks": 30, "percent": 150}},
+			{Pieces: 8, Bonuses: map[string]int{"fire_damage": 12}},
+		}},
+	}
+	for name, rule := range map[string]setBonusRule{
+		"crits below two": {Pieces: 6, Effect: "crit_pursuit", EffectParams: map[string]int{"crits": 1, "window_ticks": 30, "percent": 150}},
+		"percent over cap": {Pieces: 6, Effect: "crit_pursuit", EffectParams: map[string]int{"crits": 2, "window_ticks": 30, "percent": 301}},
+		"missing window": {Pieces: 6, Effect: "crit_pursuit", EffectParams: map[string]int{"crits": 2, "percent": 150}},
+	} {
+		bad := equipmentGrowthProfile()
+		setGearItems(bad, "set.redwake", "red", "common", "armor", "helmet", "boots", "belt", "ring", "medal")
+		bad.Sets = map[string]setRules{"set.redwake": {DisplayName: "赤潮", Bonuses: []setBonusRule{rule}}}
+		if err := validateGrowthProfile(bad); err == nil {
+			t.Fatalf("invalid crit_pursuit accepted: %s", name)
+		}
+	}
+
+	h := newGearHarnessSpawns(t, func(p *growthProfile, _ *characterRules) {
+		p.Sets = profile.Sets
+		for _, id := range items {
+			p.Items[id] = profile.Items[id]
+		}
+	}, []spawnDef{
+		{ID: "actor.dummy", Monster: "monster.dummy", X: 8, Z: 0},
+		{ID: "actor.other", Monster: "monster.dummy", X: 8, Z: 1.5},
+		{ID: "actor.far", Monster: "monster.dummy", X: 8, Z: 19},
+	})
+	token, _, _ := h.join()
+	h.place(token, 6.4, 0)
+	p := h.world.players[token]
+	f := p.fighter
+	m := monsterByID(t, h, "actor.dummy")
+	near := monsterByID(t, h, "actor.other")
+	far := monsterByID(t, h, "actor.far")
+	m.hp = 1_000_000
+	g := h.world.growth
+	equip := func(list []string) {
+		for _, itemID := range list {
+			slot := profile.Items[itemID].Slot
+			key := slot
+			if slot == "ring" {
+				key = "ring_1"
+			}
+			equipGearInstance(t, h, p, "set.redwake."+slot, itemID, key)
+		}
+	}
+	equip(items[:5])
+	if _, ok := g.activeSetEffect(p.progress, setEffectCritPursuit); ok {
+		t.Fatal("crit_pursuit active before 6 pieces")
+	}
+	equip(items[5:6])
+	if params, ok := g.activeSetEffect(p.progress, setEffectCritPursuit); !ok ||
+		params["crits"] != 2 || params["window_ticks"] != 30 || params["percent"] != 150 {
+		t.Fatalf("6-piece crit_pursuit mismatch: %+v ok=%v", params, ok)
+	}
+	stats := g.calculateStats(p)
+	if stats.value("crit_rate") != 0 || stats.value("damage_bonus") != 0 {
+		t.Fatalf("unexpected offense stats: crit=%d bonus=%d", stats.value("crit_rate"), stats.value("damage_bonus"))
+	}
+	pursuit := max(1, int(math.Round(float64(stats.Attack)*150/100)))
+	hit := func(damage int, crit bool) int {
+		m.poise = -1_000_000
+		before := m.hp
+		h.world.combat.applyMonsterDamageEvent(h.world, p, f, m, damage, crit, eventHit, "", "")
+		return before - m.hp
+	}
+	if got := hit(100, false); got != 100 {
+		t.Fatalf("plain hit delta = %d", got)
+	}
+	if got := hit(100, true); got != 100 {
+		t.Fatalf("first crit triggered pursuit: delta=%d", got)
+	}
+	if got := hit(100, false); got != 100 || f.critStreak != 0 {
+		t.Fatalf("non-crit must reset the streak: delta=%d streak=%d", got, f.critStreak)
+	}
+	if got := hit(100, true); got != 100 {
+		t.Fatalf("crit delta=%d", got)
+	}
+	if got := hit(100, true); got != 100+pursuit {
+		t.Fatalf("second consecutive crit delta=%d, want %d", got, 100+pursuit)
+	}
+	if f.critStreak != 0 {
+		t.Fatal("streak not consumed by pursuit")
+	}
+	// A gap longer than window_ticks restarts the streak.
+	hit(100, true)
+	h.world.combat.tick += 31
+	if got := hit(100, true); got != 100 {
+		t.Fatalf("crit outside window triggered pursuit: delta=%d", got)
+	}
+	if got := hit(100, true); got != 100+pursuit {
+		t.Fatalf("consecutive crit after window delta=%d, want %d", got, 100+pursuit)
+	}
+	// Lethal crits still feed the streak. When the armed strike has no living
+	// original target it redirects to the nearest living enemy in target range.
+	near.hp, near.state, far.hp, far.state = 500_000, combatStateIdle, 500_000, combatStateIdle
+	hitOn := func(target *combatMonster, damage int, crit bool) int {
+		target.poise = -1_000_000
+		before := target.hp
+		h.world.combat.applyMonsterDamageEvent(h.world, p, f, target, damage, crit, eventHit, "", "")
+		return before - target.hp
+	}
+	if got := hitOn(near, 100, true); got != 100 || f.critStreak != 1 {
+		t.Fatalf("arming crit delta=%d streak=%d", got, f.critStreak)
+	}
+	m.hp, m.state = 50, combatStateIdle
+	nearBefore := near.hp
+	if got := hitOn(m, 100, true); got != 50 || m.hp != 0 || m.state != combatStateDead {
+		t.Fatalf("lethal crit delta=%d hp=%d state=%q", got, m.hp, m.state)
+	}
+	if got := nearBefore - near.hp; got != pursuit || f.critStreak != 0 {
+		t.Fatalf("redirect pursuit delta=%d, want %d, streak=%d", got, pursuit, f.critStreak)
+	}
+	if far.hp != 500_000 {
+		t.Fatalf("far monster hit: %d", far.hp)
+	}
+	// A lethal chain with no living enemy in range is consumed without a strike.
+	if got := hitOn(near, 100, true); got != 100 || f.critStreak != 1 {
+		t.Fatalf("arming crit delta=%d streak=%d", got, f.critStreak)
+	}
+	near.hp = 50
+	if got := hitOn(near, 100, true); got != 50 || near.hp != 0 || f.critStreak != 0 {
+		t.Fatalf("lethal chain delta=%d hp=%d streak=%d", got, near.hp, f.critStreak)
+	}
+	if got := hitOn(far, 100, true); got != 100 || f.critStreak != 1 {
+		t.Fatalf("chain leaked into out-of-range target: delta=%d streak=%d", got, f.critStreak)
+	}
+	// Without six pieces the effect is off: no streak is kept and no pursuit fires.
+	unequipGearInstance(p, "medal")
+	hitOn(far, 100, true)
+	if f.critStreak != 0 {
+		t.Fatal("streak kept while effect inactive")
+	}
+	if got := hitOn(far, 100, true); got != 100 {
+		t.Fatalf("inactive crit_pursuit triggered: delta=%d", got)
 	}
 }
 

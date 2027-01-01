@@ -50,3 +50,18 @@ class EndgameTests(unittest.TestCase):
         events[-1]["Fights"][0]["Seed"] = 3
         with self.assertRaises(ValueError):
             endgame.cumulative(events, opts)
+
+    def test_gap_gate_uses_cumulative_milestones(self):
+        families = {"set."+f["id"]: dict(n=1, dps=100.0, wins=1, gains=0) for f in self.base["Families"]}
+        row = dict(profile="auto", seed=1, family="set.redwake", milestones={},
+                   bosses={c["Boss"]: dict(kills=1) for c in self.spec["Contracts"]})
+        summary = dict(n=1, gains=0, cumulativeGains=0, longest=dict(p50=20.0, p90=20.0),
+                       cumulativeGap=dict(p50=7.0, p90=7.5), tail=dict(p50=0.0, p90=0.0),
+                       exchanges=0, effectiveExchanges=0, windows=[], families=families,
+                       milestones={k: dict(n=0, p50=None, p90=None) for k in ("t9", "t10", "perfect")})
+        arms = {"natural": dict(rows=[], summary={}), "protected": dict(rows=[row], summary=summary)}
+        checks = endgame.acceptance(arms, self.spec)
+        gap = next(c for c in checks if "空窗" in c["label"])
+        self.assertEqual(gap["label"], "20–60 小时最长累计提升空窗 P90（小时）")
+        self.assertEqual(gap["value"], 7.5)
+        self.assertTrue(gap["passed"])

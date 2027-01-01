@@ -484,7 +484,8 @@
                 "effect": {
                   "enum": [
                     "ember_echo",
-                    "moon_resonance"
+                    "moon_resonance",
+                    "crit_pursuit"
                   ]
                 },
                 "effect_params": {
@@ -501,6 +502,21 @@
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 100
+                    },
+                    "crits": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 10
+                    },
+                    "window_ticks": {
+                      "type": "integer",
+                      "minimum": 10,
+                      "maximum": 400
+                    },
+                    "percent": {
+                      "type": "integer",
+                      "minimum": 10,
+                      "maximum": 300
                     }
                   }
                 }

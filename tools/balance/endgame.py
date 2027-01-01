@@ -215,6 +215,32 @@ def summarize(rows, spec):
     return result
 
 
+def acceptance(arms, spec):
+    checks = []
+    def gate(label, value, low=None, high=None):
+        checks.append(dict(label=label, value=value, low=low, high=high,
+                           passed=value is not None and (low is None or value >= low) and (high is None or value <= high)))
+    goals = spec["Gates"]
+    s = arms["protected"]["summary"]
+    b = {(r["profile"], r["seed"], r["family"]): r for r in arms["protected"]["rows"]}
+    for k, hour, threshold, label in (("t9", 35, "MinT9By35", "35 小时 T9 九件率"),
+                                     ("t10", 55, "MinT10By55", "55 小时 T10 九件率"),
+                                     ("perfect", 60, "MinPerfectBy60", "60 小时极境三件率")):
+        gate(label+"（%）", 100*sum(r["milestones"].get(k, 999) <= hour for r in b.values())/len(b), goals[threshold])
+    # One late-game swap usually adds less than the 5% gate on its own, so the
+    # acceptance gap measures accumulated gains against the last milestone.
+    gate("20–60 小时最长累计提升空窗 P90（小时）", s["cumulativeGap"]["p90"], high=goals["MaxGapHours"])
+    dps = [f["dps"] for f in s["families"].values()]
+    gate("流派首领 DPS 中位数极差 / 最低值（%）",
+         100*(max(dps)/min(dps)-1) if min(dps)>0 and len(dps)==len(spec["Paths"]) else None,
+         high=goals["MaxDpsSpread"])
+    gate("未击杀全部五位首领的人数", sum(any(not c["kills"] for c in r["bosses"].values()) for r in b.values()), high=0)
+    baseline = run.read(HERE/"gates.json")
+    gate("每种策略种子数", min(sum(r["profile"] == p for r in b.values()) for p in players.NAMES), baseline["minSeeds"])
+    gate("每种遭遇配对数", spec["Trials"], baseline["minTrials"])
+    return checks
+
+
 def report(raw, spec):
     options = dict(run.read(HERE/"economy.json"), Trials=spec["Trials"])
     arms = {}
@@ -236,26 +262,7 @@ def report(raw, spec):
             raise ValueError("Unpaired cap times")
         pairs.append(dict(profile=k[0], seed=k[1], family=k[2], gains=y["gains"]-x["gains"],
                           gap=y["longest"]-x["longest"], rescued="t10" in y["milestones"] and "t10" not in x["milestones"]))
-    checks = []
-    def gate(label, value, low=None, high=None):
-        checks.append(dict(label=label, value=value, low=low, high=high,
-                           passed=value is not None and (low is None or value >= low) and (high is None or value <= high)))
-    goals = spec["Gates"]
-    s = arms["protected"]["summary"]
-    for k, hour, threshold, label in (("t9", 35, "MinT9By35", "35 小时 T9 九件率"),
-                                     ("t10", 55, "MinT10By55", "55 小时 T10 九件率"),
-                                     ("perfect", 60, "MinPerfectBy60", "60 小时极境三件率")):
-        gate(label+"（%）", 100*sum(r["milestones"].get(k, 999) <= hour for r in b.values())/len(b), goals[threshold])
-    gate("20–60 小时最长空窗 P90（小时）", s["longest"]["p90"], high=goals["MaxGapHours"])
-    dps = [f["dps"] for f in s["families"].values()]
-    gate("流派首领 DPS 中位数极差 / 最低值（%）",
-         100*(max(dps)/min(dps)-1) if min(dps)>0 and len(dps)==len(spec["Paths"]) else None,
-         high=goals["MaxDpsSpread"])
-    gate("未击杀全部五位首领的人数", sum(any(not c["kills"] for c in r["bosses"].values()) for r in b.values()), high=0)
-    baseline = run.read(HERE/"gates.json")
-    gate("每种策略种子数", min(sum(r["profile"] == p for r in b.values()) for p in players.NAMES), baseline["minSeeds"])
-    gate("每种遭遇配对数", spec["Trials"], baseline["minTrials"])
-    return dict(arms=arms, pairs=pairs, checks=checks, design=spec)
+    return dict(arms=arms, pairs=pairs, checks=acceptance(arms, spec), design=spec)
 
 
 def publish(out, data):
@@ -277,13 +284,13 @@ def publish(out, data):
         s = group["summary"]
         rows.append([name,s["n"],s["gains"],s["longest"]["p50"],s["longest"]["p90"],s["exchanges"],
                      s["effectiveExchanges"],*[f'{v["n"]}/{s["n"]} · {fmt(v["p50"])}' for v in s["milestones"].values()]])
-    html = table("组别 人数 有效提升 空窗P50 空窗P90 兑换 兑换有效 T9九件 T10九件 极境三件", rows)
-    html += "<h2>小幅换装累积后多久能看出差别</h2><p>以第 20 小时的装备为起点，沿用同一批怪群和首领战种子。累计达标才更新比较起点。此项独立展示，验收仍使用单次有效换装。</p>"
+    html = table("组别 人数 单次有效提升 单次空窗P50 单次空窗P90 兑换 兑换后单次有效 T9九件 T10九件 极境三件", rows)
+    html += "<h2>累计提升里程碑与空窗验收</h2><p>以第 20 小时后的首次换装前状态为起点，沿用同一批怪群和首领战种子；相对上一个里程碑达到同样的实战判定（5% 提速或 5 点余血，双遭遇不漏胜）才记为累计达标并更新起点。最长累计提升空窗 P90 为空窗验收口径；极境阶段单件换装增量常低于单次门槛，单次有效提升与单次空窗保留作诊断。</p>"
     html += table("组别 累计达标次数 累计空窗P50 累计空窗P90",
                   [[name, g["summary"]["cumulativeGains"], g["summary"]["cumulativeGap"]["p50"],
                     g["summary"]["cumulativeGap"]["p90"]] for name,g in groups])
-    html += "<h2>每十小时的成长</h2><p>装备数量取区间结束时的人均值。T9 和 T10 均包含更高档装备。</p>"
-    html += table("组别 开局小时 T9及以上 T10及以上 极境 人均有效提升 零提升人数",
+    html += "<h2>每十小时的成长</h2><p>装备数量取区间结束时的人均值。T9 和 T10 均包含更高档装备。有效提升按单次口径统计。</p>"
+    html += table("组别 开局小时 T9及以上 T10及以上 极境 人均单次有效提升 单次零提升人数",
                   [[n,f'{w["end"]-10}–{w["end"]}',w["t9"],w["t10"],w["perfect"],w["effective"],w["zero"]]
                    for n, g in groups for w in g["summary"]["windows"]])
     html += "<h2>逐次换装时间线</h2><p>每格十小时。金色长线代表有效提升，灰色短线代表其他换装。圆点代表兑换。悬停可查看装备与词缀。</p>"
@@ -314,14 +321,14 @@ def publish(out, data):
             rows.append([name,labels[c["Map"]],labels[c["Boss"]],*[stats[k] for k in
                          ("attempts","kills","trophies","salvaged","natural","exchanges","effective")]])
     html += table("组别 地图 首领 挑战 击杀 原专属 回收 自然穿戴 兑换穿戴 实战有效",rows)
-    html += "<h2>角色对照与回收账本</h2><p>变化为开放兑换减纯掉落。空窗变化为负表示缩短。收支仅统计满级后的契约活动。</p>"
+    html += "<h2>角色对照与回收账本</h2><p>变化为开放兑换减纯掉落，单次空窗变化为负表示缩短。收支仅统计满级后的契约活动。</p>"
     paid = {(r["profile"],r["seed"]):r for r in groups[1][1]["rows"]}
     rows = []
     for p in data["pairs"]:
         r = paid[p["profile"],p["seed"]]
         rows.append([players.NAMES[p["profile"]],p["seed"],labels[p["family"]],r["start"],p["gains"],p["gap"],r["longest"],r["cumulativeGap"],
                      r["recovered"]["gold"],r["spent"].get("gold",0),r["recovered"]["moon"],r["spent"].get("moon",0)])
-    html += table("策略 种子 流派 满级小时 提升次数变化 空窗变化 单次空窗 累计空窗 回收金币 支出金币 回收月华 支出月华",rows)
+    html += table("策略 种子 流派 满级小时 提升次数变化 单次空窗变化 单次空窗 累计空窗（验收） 回收金币 支出金币 回收月华 支出月华",rows)
     html += "<h2>开放兑换组验收</h2>"+table("指标 实测 下限 上限 结果",[[c["label"],c["value"],c["low"],c["high"],
                             "通过" if c["passed"] else "未通过"] for c in data["checks"]])
     template = (HERE/"endgame.html").read_text(encoding="utf-8")

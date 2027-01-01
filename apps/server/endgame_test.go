@@ -125,6 +125,9 @@ func (in *huntInput) run(t *testing.T, home mapLayout, sample vpOutcome, profile
 	p.fighter = nil
 	f := w.combat.ensureFighter(p)
 	pr := p.progress
+	// Replaced pieces stay in the bag for the whole 60-hour hunt. Use the
+	// largest bag the profile allows so a long run cannot fail on a full bag.
+	pr.bagCapacity = g.maxCapacity()
 	out := huntResult{Profile: sample.Profile, Family: sample.Family, Seed: sample.Seed, Protected: protected, Start: cp.Seconds, End: float64(rules.Hours * 3600), StartGold: g.currency(pr, "gold"), StartMoon: g.currency(pr, "moon_essence")}
 	parts := in.Targets[sample.Family]
 	lab := labInput{Seconds: rules.TrialSeconds, Prices: in.Prices}

@@ -1,5 +1,7 @@
 package main
 
+import "math"
+
 // gear_effects.go owns the 传世 (unique equipment) rule effects and the two
 // named set mechanisms (余烬回响 / 月相共鸣). Each effect is evaluated from the
 // authoritative equipped state, never stored on the item instance, so swapping
@@ -9,6 +11,8 @@ package main
 const (
 	setEffectEmberEcho     = "ember_echo"
 	setEffectMoonResonance = "moon_resonance"
+	setEffectCritPursuit   = "crit_pursuit"
+	reasonCritPursuit      = "crit_pursuit"
 
 	uniqueMoonHaste  = "effect.moon_haste"
 	uniqueStillNight = "effect.still_night"
@@ -36,6 +40,66 @@ func (c *combat) hasUniqueEffect(p *player, effectID string) bool {
 		return false
 	}
 	return c.growth.hasEquippedEffect(c.growth.ensureProgress(p), effectID)
+}
+
+// resolveCritPursuit implements the 赤潮 follow-up mechanic: consecutive
+// critical hits within window_ticks arm a strike for percent of attack. A
+// lethal crit still counts toward the streak; when the armed strike has no
+// living original target it redirects to the nearest living enemy in target
+// range. The follow-up goes through the normal hit pipeline but never extends
+// or breaks the streak itself.
+func (c *combat) resolveCritPursuit(w *instance, p *player, f *fighter, m *combatMonster, crit bool, reason string) {
+	if c == nil || p == nil || f == nil || m == nil || reason == reasonCritPursuit {
+		return
+	}
+	params, active := c.setEffectParams(p, setEffectCritPursuit)
+	if !active {
+		f.critStreak = 0
+		return
+	}
+	if !crit {
+		f.critStreak = 0
+		return
+	}
+	if f.critStreak > 0 && c.tick-f.critStreakTick > uint64(params["window_ticks"]) {
+		f.critStreak = 0
+	}
+	f.critStreak++
+	f.critStreakTick = c.tick
+	if f.critStreak < params["crits"] {
+		return
+	}
+	f.critStreak = 0
+	target := m
+	if target.hp <= 0 || target.state == combatStateDead {
+		target = c.pursuitTarget(p)
+	}
+	if target == nil {
+		return
+	}
+	base := max(1, int(math.Round(float64(c.growth.attack(p))*float64(params["percent"])/100.0)))
+	final, crit := c.outgoingMonsterDamage(p, f, base, "")
+	c.applyMonsterDamageEvent(w, p, f, target, final, crit, eventHit, "", reasonCritPursuit)
+}
+
+// pursuitTarget picks the living monster nearest to the player within target
+// select range, breaking ties by id.
+func (c *combat) pursuitTarget(p *player) *combatMonster {
+	var best *combatMonster
+	bestDist := math.Inf(1)
+	for _, m := range c.monsters {
+		if m == nil || m.hp <= 0 || m.state == combatStateDead {
+			continue
+		}
+		dist := math.Hypot(p.X-m.x, p.Z-m.z)
+		if dist > c.rules.TargetSelectRangeM+1e-9 {
+			continue
+		}
+		if dist < bestDist-1e-9 || (math.Abs(dist-bestDist) <= 1e-9 && (best == nil || m.id < best.id)) {
+			best, bestDist = m, dist
+		}
+	}
+	return best
 }
 
 // monsterHasDebuff reports whether any active buff on a monster is a debuff

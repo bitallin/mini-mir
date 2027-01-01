@@ -10,7 +10,7 @@
   "Families": [
     {"id":"redwake","name":"赤潮","monster":"monster.star_acolyte","attack":1.15,"health":0.75,
      "affixes":["precise","deadly","authority","ember","swift","lightfoot","tempered"],
-     "bonuses":[{"pieces":2,"bonuses":{"crit_rate":5}},{"pieces":4,"bonuses":{"crit_damage":18,"attack_speed":6}},{"pieces":8,"bonuses":{"damage_bonus":9,"fire_damage":12}}]},
+     "bonuses":[{"pieces":2,"bonuses":{"crit_rate":2}},{"pieces":4,"bonuses":{"crit_damage":8,"attack_speed":6}},{"pieces":8,"bonuses":{"fire_damage":12}}]},
     {"id":"nightguard","name":"长夜守誓","monster":"monster.void_crawler","attack":1.02,"health":1.45,
      "affixes":["leech","resolve","ironwall","vital","stalwart","bulwark","swift"],
      "bonuses":[{"pieces":2,"bonuses":{"max_hp":90}},{"pieces":4,"bonuses":{"life_steal":3,"poise":10,"attack_speed":10}},{"pieces":8,"bonuses":{"damage_reduction":8,"attack":34}}]},

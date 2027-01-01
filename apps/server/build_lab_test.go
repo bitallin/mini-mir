@@ -29,6 +29,7 @@ type labInput struct {
 	Stages         []labStage
 	Prices         map[string]float64
 	Rolls, Seconds int
+	Trace          bool `json:",omitempty"`
 }
 type labResult struct {
 	Healed, Incoming         int
@@ -38,6 +39,10 @@ type labResult struct {
 	EHP                      int
 	Applied                  map[string]int `json:",omitempty"`
 	Sets                     map[string]int `json:",omitempty"`
+	Casts                    map[string]int `json:",omitempty"`
+	Swings, Moonlights       int            `json:",omitempty"`
+	Hits, Crits              int            `json:",omitempty"`
+	Pursuits, PursuitDamage  int            `json:",omitempty"`
 }
 type labPair struct {
 	Profile, Encounter string
@@ -169,6 +174,31 @@ func (in *labInput) duel(t *testing.T, arena vpMap, cp labCheckpoint, profile vp
 		now = now.Add(tickPeriod)
 		w.stepGameplay(now)
 		for _, e := range c.events {
+			if in.Trace && e.Source == p.ID {
+				switch e.Kind {
+				case eventSkillSwing:
+					if res.Casts == nil {
+						res.Casts = map[string]int{}
+					}
+					res.Casts[e.Skill]++
+				case eventSwing:
+					res.Swings++
+				case eventMoonlight:
+					res.Moonlights++
+				case eventHit:
+					if e.Target != p.ID {
+						if e.Reason == reasonCritPursuit {
+							res.Pursuits++
+							res.PursuitDamage += e.Amount
+						} else {
+							res.Hits++
+							if e.Crit {
+								res.Crits++
+							}
+						}
+					}
+				}
+			}
 			if e.Target != p.ID {
 				continue
 			}

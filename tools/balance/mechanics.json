@@ -1,0 +1,16 @@
+{
+  "Family": "set.redwake",
+  "Effect": {"pieces": 8, "effect": "crit_pursuit", "effect_params": {"crits": 2, "window_ticks": 60, "percent": 120}},
+  "Trials": 5,
+  "Seconds": 90,
+  "Encounters": [
+    {"Name": "强化怪群", "Map": "map.abyssal_moonwell_4", "Monsters": [
+      {"Monster": "monster.star_acolyte", "HP": 18000, "Damage": 680},
+      {"Monster": "monster.void_crawler", "HP": 18000, "Damage": 680},
+      {"Monster": "monster.moon_priest", "HP": 18000, "Damage": 680}]},
+    {"Name": "契约月主", "Map": "map.abyssal_moonwell_4", "Monsters": [
+      {"Monster": "monster.abyss_moonlord", "HP": 92000, "Damage": 1280}]},
+    {"Name": "高压月主", "Map": "map.abyssal_moonwell_4", "Monsters": [
+      {"Monster": "monster.abyss_moonlord", "HP": 200000, "Damage": 9000}]}
+  ]
+}

@@ -11,6 +11,9 @@ import players
 import run
 
 HERE = players.HERE
+# Seconds are float divisions, so an exact-threshold gain (23.00s -> 21.85s is
+# precisely 5%) can evaluate a hair below the integer threshold.
+EPSILON = 1e-9
 
 
 def prepare(world, cfg, lab, options):
@@ -42,8 +45,8 @@ def judge(fights, options):
             gains.append(mode)
         elif net < 0:
             losses.append(mode)
-        elif len(wins) > len(pairs)//2 and (speed >= options["MinTimeGainPercent"]
-                                           or hp >= options["MinHealthGainPoints"]):
+        elif len(wins) > len(pairs)//2 and (speed >= options["MinTimeGainPercent"] - EPSILON
+                                           or hp >= options["MinHealthGainPoints"] - EPSILON):
             gains.append(mode)
     return dict(effective=bool(gains and not losses), gains=gains, losses=losses, details=details,
                 budget=comparison["budget"])

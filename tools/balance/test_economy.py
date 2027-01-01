@@ -23,6 +23,23 @@ class EconomyTests(unittest.TestCase):
         fights[3].update(Before=dead, After=win)
         self.assertTrue(economy.judge(fights, options)["effective"])
 
+    def test_threshold_counts_exact_boundary(self):
+        options = run.read(players.HERE/"economy.json")
+        win = dict(Name="", End="clear", Seconds=23.0, HP=100, EHP=100, Healed=0,
+                   Incoming=0, DPS=50, Budget=10)
+        fights = [dict(Encounter=mode, Before=win, After=win)
+                  for mode in ("pack", "boss") for _ in range(3)]
+        # 23.00s -> 21.85s is exactly 5%, yet float division lands just below 5.
+        self.assertLess(100*(1-21.85/23.0), 5)
+        for i in (0, 1, 3, 4):
+            fights[i]["After"] = dict(win, Seconds=21.85)
+        result = economy.judge(fights, options)
+        self.assertTrue(result["effective"])
+        self.assertEqual(result["gains"], ["pack", "boss"])
+        for i in range(6):
+            fights[i]["After"] = dict(win, Seconds=21.9)
+        self.assertFalse(economy.judge(fights, options)["effective"])
+
     def test_dry_spell_includes_censored_tail(self):
         self.assertEqual(economy.gaps(10, 100, [20, 40], 15),
                          dict(longest=60, start=40, finish=100, dry=50, first=10, tail=60))

@@ -373,6 +373,8 @@ type fighter struct {
 	pkDecay        int
 	moonlight      int
 	moonlightIdle  int
+	critStreak     int
+	critStreakTick uint64
 	poise          int
 	poiseIdle      int
 	poiseImmune    int
@@ -1654,6 +1656,9 @@ func (c *combat) applyMonsterDamageEvent(w *instance, p *player, f *fighter, m *
 	}
 	if m.hp == 0 {
 		c.monsterKilled(w, p, f, m, rules)
+		if c.characterActive() && f != nil && f.alive {
+			c.resolveCritPursuit(w, p, f, m, crit, reason)
+		}
 		return true
 	}
 	if c.characterActive() && f != nil && f.alive {
@@ -1662,6 +1667,9 @@ func (c *combat) applyMonsterDamageEvent(w *instance, p *player, f *fighter, m *
 	if m.state == combatStateIdle || m.state == combatStateReturn {
 		m.state = combatStateChase
 		m.target = p.ID
+	}
+	if c.characterActive() && f != nil && f.alive {
+		c.resolveCritPursuit(w, p, f, m, crit, reason)
 	}
 	return false
 }

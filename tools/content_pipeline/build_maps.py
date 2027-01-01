@@ -1062,6 +1062,12 @@ def validate_inventory_rules(path, record, items, base_capacity):
                 raise ValueError(f"{path}: set {set_id} ember_echo needs moonlight_gain_percent")
             if bonus.get("effect") == "moon_resonance" and bonus.get("effect_params", {}).get("refund_percent", 0) <= 0:
                 raise ValueError(f"{path}: set {set_id} moon_resonance needs refund_percent")
+            if bonus.get("effect") == "crit_pursuit":
+                params = bonus.get("effect_params", {})
+                if (set(params) != {"crits", "window_ticks", "percent"}
+                        or not 2 <= params["crits"] <= 10 or not 10 <= params["window_ticks"] <= 400
+                        or not 10 <= params["percent"] <= 300):
+                    raise ValueError(f"{path}: set {set_id} crit_pursuit needs crits, window_ticks and percent")
     return rules
 
 

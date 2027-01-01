@@ -507,3 +507,7 @@ balance-legacy:
 .PHONY: balance-endgame
 balance-endgame:
 	"$(PYTHON_BIN)" tools/balance/endgame.py --go "$(GO_BIN)" --out "$(OUT)/balance/endgame" $(ENDGAME_ARGS)
+
+.PHONY: balance-mechanic
+balance-mechanic:
+	"$(PYTHON_BIN)" tools/balance/mechanics.py --go "$(GO_BIN)" $(MECHANIC_ARGS)
