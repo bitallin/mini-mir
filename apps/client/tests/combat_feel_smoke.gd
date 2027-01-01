@@ -266,6 +266,9 @@ func _check_audio() -> void:
 	_require(audio.play_at("warrior_half_moon", Vector3(-4.0, 0.0, 1.5), -1.0), "spatial skill failed")
 	_require("hit" in audio.history and "warrior_half_moon" in audio.history,
 		"spatial play did not record shared audio history")
+	for cue: String in ["relic", "boss_intro", "boss_enrage", "boss_death"]:
+		_require(AUDIO.KEY_CUES.has(cue), "key cue was not protected from music duck reset: " + cue)
+		_require(AUDIO.CLIPS.has(cue), "boss feedback clip is missing: " + cue)
 	var spatial: Variant = audio.get("_spatial")
 	if spatial is Array and (spatial as Array).size() > 0:
 		var first := (spatial as Array)[0] as AudioStreamPlayer3D

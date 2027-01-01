@@ -1397,9 +1397,14 @@ def main():
     bones = SKELETON_BUILDERS[archetype](spec)
     if len(bones) > spec["budget"]["bones"]:
         raise ValueError(f"skeleton has {len(bones)} bones, budget is {spec['budget']['bones']}")
-    armature = kit.create_armature("Armature", bones)
     out = CreatureBuilder(spec)
-    MESH_BUILDERS[archetype](spec, out)
+    boss = spec.get("purpose") == "first_continent_dungeon_boss"
+    if boss:
+        import embermoon_bosses
+        bones = embermoon_bosses.sculpt(slug, spec, out, bones)
+    else:
+        MESH_BUILDERS[archetype](spec, out)
+    armature = kit.create_armature("Armature", bones)
     builder = out.builder
     if not builder.vertices:
         raise ValueError("creature builder produced no geometry")
@@ -1425,6 +1430,8 @@ def main():
         raise ValueError(f"creature height {height:.3f} m is not close to the authored {spec['geometry']['height_m']} m")
 
     action_tracks = TRACK_BUILDERS[archetype](spec)
+    if boss:
+        embermoon_bosses.choreograph(slug, armature, action_tracks)
     created_actions = []
     for action_name in sorted(ACTIONS):
         tracks = action_tracks.get(action_name, {})

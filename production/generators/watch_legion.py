@@ -6,6 +6,9 @@ from itertools import groupby
 import embermoon_landmarks as kit
 import map_scene as mesh
 
+SCREEN_RIGHT = (math.cos(math.radians(35.0)), -math.sin(math.radians(35.0)))
+SCREEN_UP = (-math.sin(math.radians(35.0)), -math.cos(math.radians(35.0)))
+
 
 def floor_mesh(builder, layout):
     # Rasterise the union once, so overlapping rooms never create interior walls or z-fighting.
@@ -29,11 +32,19 @@ def floor_mesh(builder, layout):
         for _, group in groupby(enumerate(sorted(steps)), lambda item: item[1] - 2 * item[0]):
             run = [n for _, n in group]
             wall(builder, dx, dz, axis, run[0], run[-1] + 2, lights)
+    return vertices, lights
+
+
+def paint_floor(builder, layout, vertices, lights):
     # Bake lantern falloff rather than instantiating dozens of dynamic lights on phones.
     builder.ground_colors = []
     for x, _, z in vertices:
-        distance_sq = min((x - u) ** 2 + (z - v) ** 2 for u, v in lights)
-        warmth = math.exp(-distance_sq / 9)
+        warmth = max(
+            strength * math.exp(-((x - u) ** 2 + (z - v) ** 2) / 9)
+            for u, v, strength in ((light[0], light[1], light[2] if len(light) > 2 else 1.0)
+                                   for light in lights)
+        )
+        warmth = min(1.25, warmth)
         road = min(mesh.polyline_distance(x, z, r["points_xz"]) for r in layout["roads"])
         paving = min(1, 0.59 + road * 0.082 + 0.09 * math.sin(x * 0.48 + z * 0.71))
         builder.ground_colors.append((1, warmth, paving, 1))
@@ -96,8 +107,123 @@ def seal(b, x, z, radius, rays=False):
                      (0.12, 0.018, size), a)
 
 
+def arena_anchor(cx, cz, screen_right, screen_up):
+    """Anchor set dressing in camera space so the fixed gameplay lens can read it."""
+    return (cx + SCREEN_RIGHT[0] * screen_right + SCREEN_UP[0] * screen_up,
+            cz + SCREEN_RIGHT[1] * screen_right + SCREEN_UP[1] * screen_up)
+
+
+def reliquary_spire(b, x, z, lights, scale=1.0):
+    """A gold-caged saint's reliquary with a floating ivory crescent."""
+    yaw = math.radians(35.0)
+    for y, r, h, mat in ((0.12, 1.42, 0.24, "DarkStone"), (0.34, 1.18, 0.20, "Stone"),
+                         (0.55, 0.98, 0.22, "StoneLight")):
+        mesh.add_loft(b, mat, [(x, (y - h * 0.5) * scale, z, r * scale, r * scale),
+                               (x, (y + h * 0.5) * scale, z, r * scale, r * scale)], 8, math.pi / 8)
+    kit.add_band(b, "Brass", x, z, 1.08 * scale, 0.31 * scale, 0.06 * scale, 0.11 * scale, 8, math.pi / 8)
+    mesh.add_box(b, "DeepStone", (x, 1.75 * scale, z), (2.25 * scale, 2.2 * scale, 0.34 * scale), yaw=yaw)
+    mesh.add_box(b, "Cloth", (x + 0.16 * scale, 1.72 * scale, z + 0.12 * scale),
+                 (1.10 * scale, 1.52 * scale, 0.05 * scale), yaw=yaw)
+    for side in (-1, 1):
+        ox = SCREEN_RIGHT[0] * side * 1.08 * scale
+        oz = SCREEN_RIGHT[1] * side * 1.08 * scale
+        mesh.add_loft(b, "StoneLight", [(x + ox, 0.52 * scale, z + oz, 0.25 * scale, 0.25 * scale),
+                                        (x + ox, 3.55 * scale, z + oz, 0.19 * scale, 0.19 * scale)],
+                      8, 0.39)
+        kit.add_band(b, "Brass", x + ox, z + oz, 0.24 * scale, 1.10 * scale, 0.045 * scale, 0.9 * scale, 8, 0.39)
+        kit.add_band(b, "Brass", x + ox, z + oz, 0.23 * scale, 3.40 * scale, 0.055 * scale, 0.15 * scale, 8, 0.39)
+        kit.add_flame_cluster(b, x + ox, 3.66 * scale, z + oz, 0.95 * scale)
+    apex = kit.add_pointed_arch(b, "DarkStone", "Brass", x, 2.75 * scale, z + 0.14 * scale,
+                                1.18 * scale, 1.38 * scale, 0.36 * scale, 0.68 * scale,
+                                yaw=yaw, gem="Flame")
+    kit.add_crescent(b, "Brass", (apex[0], apex[1] + 1.05 * scale, apex[2]),
+                     1.15 * scale, yaw, thickness=0.11 * scale, depth=0.15 * scale,
+                     span=3.35, segments=18, taper=0.86)
+    mesh.add_octahedron(b, "BoneLight", (apex[0], apex[1] + 1.08 * scale, apex[2] + 0.03 * scale),
+                        0.25 * scale, 0.45 * scale)
+    mesh.add_octahedron(b, "Rune", (apex[0], apex[1] + 1.08 * scale, apex[2] + 0.3 * scale),
+                        0.11 * scale, 0.2 * scale)
+    lights.append((x, z, 1.25))
+
+
+def ossuary_candelabra(b, x, z, lights, scale=1.0):
+    """Low skeletal lamp bank that stays below the HUD's upper-left task panel."""
+    mesh.add_loft(b, "Stone", [(x, 0.0, z, 0.72 * scale, 0.62 * scale),
+                               (x, 0.23 * scale, z, 0.54 * scale, 0.46 * scale)], 8, math.pi / 8)
+    mesh.add_loft(b, "DarkStone", [(x, 0.22 * scale, z, 0.22 * scale, 0.22 * scale),
+                                   (x, 2.15 * scale, z, 0.13 * scale, 0.13 * scale)], 8, 0.39)
+    kit.add_band(b, "Brass", x, z, 0.18 * scale, 0.38 * scale, 0.04 * scale, 1.45 * scale, 8, 0.39)
+    for index, side in enumerate((-1, 0, 1)):
+        reach = side * 0.84 * scale
+        h = (2.58 if index != 1 else 2.86) * scale
+        px = x + SCREEN_RIGHT[0] * reach
+        pz = z + SCREEN_RIGHT[1] * reach
+        if side:
+            mesh.add_taper(b, "Bone", [(x, 1.78 * scale, z),
+                                       (x + SCREEN_RIGHT[0] * reach * 0.55, 2.34 * scale, z + SCREEN_RIGHT[1] * reach * 0.55),
+                                       (px, h - 0.25 * scale, pz)], [0.12 * scale, 0.095 * scale, 0.055 * scale], 6)
+        mesh.add_loft(b, "Brass", [(px, h - 0.33 * scale, pz, 0.12 * scale, 0.12 * scale),
+                                   (px, h - 0.20 * scale, pz, 0.25 * scale, 0.25 * scale),
+                                   (px, h - 0.10 * scale, pz, 0.21 * scale, 0.21 * scale)], 8, 0.39)
+        kit.add_flame_cluster(b, px, h - 0.10 * scale, pz, 1.05 * scale)
+    for side in (-1, 1):
+        a = side * 0.65
+        mesh.add_taper(b, "Bone", [(x + math.cos(a) * 0.4 * scale, 0.1 * scale, z + math.sin(a) * 0.4 * scale),
+                                   (x + math.cos(a) * 0.82 * scale, 0.8 * scale, z + math.sin(a) * 0.82 * scale),
+                                   (x + math.cos(a) * 0.62 * scale, 1.42 * scale, z + math.sin(a) * 0.62 * scale)],
+                       [0.13 * scale, 0.10 * scale, 0.035 * scale], 6)
+    lights.append((x, z, 1.45))
+
+
+def dress_boss_arena(b, cx, cz, lights):
+    # A bespoke sanctuary dial replaces the empty sea of flagstones around Morgen.
+    for radius, width, mat, y in ((10.45, 0.20, "Brass", 0.028), (9.78, 0.085, "Brass", 0.03),
+                                  (7.65, 0.065, "Rune", 0.032)):
+        kit.add_flat_ring(b, mat, cx, cz, radius - width, radius, y, 64)
+    for index in range(12):
+        angle = math.tau * index / 12 + math.pi / 12
+        px = cx + math.cos(angle) * 9.12
+        pz = cz + math.sin(angle) * 9.12
+        mesh.add_box(b, "StoneLight", (px, 0.042, pz), (0.42, 0.045, 1.08), -angle)
+        mesh.add_box(b, "Brass", (px, 0.056, pz), (0.13, 0.028, 0.74), -angle)
+        mesh.add_octahedron(b, "Cloth", (px, 0.15, pz), 0.19, 0.12)
+    # Right-hand hero prop and low left-hand candle bank remain outside every boss nova.
+    rx, rz = arena_anchor(cx, cz, 7.15, -0.15)
+    reliquary_spire(b, rx, rz, lights, scale=0.93)
+    lx, lz = arena_anchor(cx, cz, -6.2, -2.15)
+    ossuary_candelabra(b, lx, lz, lights, scale=0.86)
+    # Low candle and bone caches articulate the rim without creating tall visual blockers.
+    for right, up, kind in ((-5.4, 4.25, "candle"), (5.3, 4.05, "candle"),
+                            (-8.6, 1.35, "bones"), (8.55, -1.45, "bones")):
+        px, pz = arena_anchor(cx, cz, right, up)
+        if kind == "candle":
+            for index in range(4):
+                ox = (index - 1.5) * 0.27
+                h = 0.7 + (index % 2) * 0.35
+                cxp = px + ox
+                mesh.add_loft(b, "Bone", [(cxp, 0.02, pz, 0.075, 0.075),
+                                          (cxp, h * 0.7, pz, 0.055, 0.055)], 6, index * 0.4)
+                kit.add_flame_cluster(b, cxp, h, pz, 0.44)
+            lights.append((px, pz, 0.7))
+        else:
+            for index in range(5):
+                angle = index * 1.17
+                mesh.add_taper(b, "Bone", [(px + math.cos(angle) * 0.28, 0.08, pz + math.sin(angle) * 0.28),
+                                           (px + math.cos(angle) * 0.95, 0.22 + 0.1 * (index % 2),
+                                            pz + math.sin(angle) * 0.95)],
+                               [0.12, 0.035], 5)
+            mesh.add_octahedron(b, "BoneLight", (px, 0.46, pz), 0.30, 0.48)
+            mesh.add_box(b, "Brass", (px, 0.16, pz), (0.62, 0.16, 0.46), yaw=0.2)
+    # Four subdued grave lamps mark the outer compass points and warm the rim in the shader.
+    for angle in (0.2, 1.72, 3.34, 4.86):
+        px, pz = cx + math.cos(angle) * 10.05, cz + math.sin(angle) * 10.05
+        mesh.add_loft(b, "DarkStone", [(px, 0.0, pz, 0.28, 0.28), (px, 0.64, pz, 0.16, 0.16)], 8, 0.39)
+        kit.add_flame_cluster(b, px, 0.70, pz, 0.72)
+        lights.append((px, pz, 0.55))
+
+
 def build(builder, layout, style, rng):
-    floor_mesh(builder, layout)
+    floor_vertices, lights = floor_mesh(builder, layout)
     floor = int(style["id"].rsplit("_", 1)[1])
     seal(builder, -12, 0, 7)
     seal(builder, -33, 0, 4)
@@ -107,6 +233,7 @@ def build(builder, layout, style, rng):
                      (0.44, 0.025, 0.44), math.pi / 4)
     if floor == 4:
         seal(builder, 24, 0, 16, True)
+        dress_boss_arena(builder, 24, 0, lights)
     if floor == 1:
         for x, z in [(32, 0), (-10, 36), (56, -36)]:
             seal(builder, x, z, 5)
@@ -170,4 +297,5 @@ def build(builder, layout, style, rng):
                                  thickness=size * 0.085, depth=0.38, span=3.9, segments=22, taper=0.94)
                 for sign in (-1, 1):
                     kit.add_lantern_pillar(builder, x + sign * size * 0.38, z, size * 0.54)
+    paint_floor(builder, layout, floor_vertices, lights)
     return builder

@@ -8,6 +8,7 @@ const AFTERIMAGE_SHADER = preload("res://combat/combat_afterimage.gdshader")
 const BLADE_TRAIL = preload("res://combat/combat_blade_trail.gd")
 const ATTACK_CATALOG = preload("res://combat/combat_attack_catalog.gd")
 const ATTACK_CYCLE = preload("res://combat/combat_attack_cycle.gd")
+const BOSS_PRESENTATION = preload("res://combat/boss_presentation.gd")
 const LOCOMOTION := ["idle", "combat_idle", "move", "run"]
 const VISUAL_FLIP := Basis(Vector3(0.0, 1.0, 0.0), PI)
 
@@ -76,6 +77,23 @@ var _frozen := false
 var _freeze_state := ""
 var _freeze_prev_speed := 1.0
 var _deferred_freeze_s := 0.0
+var _boss_template := ""
+var _boss_low_quality := false
+var _boss_vfx_enabled := true
+var _boss_rite
+var _boss_materials: Array[Material] = []
+var _boss_rest_position := Vector3.ZERO
+var _boss_rest_rotation := Vector3.ZERO
+var _boss_rest_scale := Vector3.ONE
+var _boss_phase := ""
+var _boss_phase_elapsed := 0.0
+var _boss_phase_duration := 0.0
+var _boss_clock := 0.0
+var _boss_enraged := false
+var _boss_dead_ritual := false
+var _boss_fury := 0.0
+var _boss_dissolve := 0.0
+var _boss_impact := 0.0
 
 
 func _collect_lod_nodes(root: Node) -> void:
@@ -578,6 +596,19 @@ func _split_mesh_half(source: Mesh, side: float) -> ArrayMesh:
 	return out if out.get_surface_count() > 0 else null
 
 
+const REGALIA := preload("res://combat/boss_regalia.gdshader")
+const BOSS_EDGE := {
+	"MorgenArmor": Color("b7f4de"), "MireMatriarchHide": Color("d5fa9a"),
+	"ForgeTyrantIron": Color("ffc091"), "FrostDuchessRobe": Color("afedff"),
+	"MoonlordPlate": Color("f9baff"),
+}
+const BOSS_LIGHT := {
+	"MorgenCloth": Color("30fdd8"), "MireMatriarchCrown": Color("ff2685"),
+	"ForgeTyrantMagma": Color("ff510d"), "FrostDuchessPlate": Color("30beff"),
+	"MoonlordVoid": Color("b34aff"),
+}
+
+
 static func prepare_asset_materials(node: Node, cache: Dictionary, low: bool) -> void:
 	for child in node.find_children("*", "MeshInstance3D", true, false):
 		var instance := child as MeshInstance3D
@@ -596,8 +627,236 @@ static func prepare_asset_materials(node: Node, cache: Dictionary, low: bool) ->
 			var painted := imported.duplicate() as StandardMaterial3D
 			painted.vertex_color_use_as_albedo = true
 			painted.cull_mode = BaseMaterial3D.CULL_BACK
+			if BOSS_LIGHT.has(key):
+				painted.emission_enabled = true
+				painted.emission = BOSS_LIGHT[key]
+				painted.albedo_color = BOSS_LIGHT[key]
+				painted.emission_energy_multiplier = 1.65
+			elif BOSS_EDGE.has(key):
+				var regalia := ShaderMaterial.new()
+				regalia.shader = REGALIA
+				regalia.set_shader_parameter("grain", imported.albedo_texture)
+				regalia.set_shader_parameter("edge", BOSS_EDGE[key])
+				regalia.set_shader_parameter("metal", 0.05 if key == "MireMatriarchHide" else 0.4)
+				cache[key] = regalia
+				instance.set_surface_override_material(slot, regalia)
+				continue
 			cache[key] = painted
 			instance.set_surface_override_material(slot, painted)
+
+
+func configure_boss(template_id: String, low_quality: bool) -> void:
+	if model == null or not BOSS_PRESENTATION.FIGHTS.has(template_id):
+		return
+	_boss_template = template_id
+	_boss_low_quality = low_quality
+	_boss_vfx_enabled = true
+	_boss_rest_position = model.position
+	_boss_rest_rotation = model.rotation
+	_boss_rest_scale = model.scale
+	_boss_phase = ""
+	_boss_phase_elapsed = 0.0
+	_boss_phase_duration = 0.0
+	_boss_clock = 0.0
+	_boss_enraged = false
+	_boss_dead_ritual = false
+	_boss_fury = 0.0
+	_boss_dissolve = 0.0
+	_boss_impact = 0.0
+	_boss_materials.clear()
+	# prepare_asset_materials() intentionally shares cached materials across actors.
+	# Bosses need per-instance copies so one enraged or dissolving actor cannot
+	# mutate another player's view of the same creature.
+	var copies: Dictionary = {}
+	for child in model.find_children("*", "MeshInstance3D", true, false):
+		var instance := child as MeshInstance3D
+		if instance == null or instance.mesh == null:
+			continue
+		for slot in instance.mesh.get_surface_count():
+			var imported := instance.mesh.surface_get_material(slot) as StandardMaterial3D
+			if imported == null:
+				continue
+			var key := imported.resource_name
+			if not BOSS_EDGE.has(key) and not BOSS_LIGHT.has(key):
+				continue
+			var current: Material = instance.get_surface_override_material(slot)
+			if current == null:
+				current = imported
+			if not copies.has(current):
+				var copy := current.duplicate() as Material
+				if copy == null:
+					continue
+				copy.resource_name = key
+				if copy is ShaderMaterial:
+					var regalia := copy as ShaderMaterial
+					regalia.set_shader_parameter("fury", 0.0)
+					regalia.set_shader_parameter("dissolve", 0.0)
+				elif copy is StandardMaterial3D:
+					var light := copy as StandardMaterial3D
+					light.set_meta("boss_base_color", light.albedo_color)
+					light.set_meta("boss_base_emission", light.emission_energy_multiplier)
+				copies[current] = copy
+				_boss_materials.append(copy)
+			instance.set_surface_override_material(slot, copies[current])
+	_ensure_boss_rite()
+	_apply_boss_materials()
+
+
+func _ensure_boss_rite() -> void:
+	if not _boss_vfx_enabled or _boss_template.is_empty():
+		return
+	if _boss_rite != null and is_instance_valid(_boss_rite):
+		return
+	_boss_rite = BOSS_PRESENTATION.new()
+	_boss_rite.name = "BossPresentation"
+	add_child(_boss_rite)
+	_boss_rite.attach(self, _boss_template, _boss_low_quality)
+
+
+func _stop_boss_rite() -> void:
+	if _boss_rite != null and is_instance_valid(_boss_rite):
+		_boss_rite.stop()
+	_boss_rite = null
+
+
+func start_boss_intro(seconds := 1.65) -> void:
+	if _boss_template.is_empty() or dead:
+		return
+	_boss_phase = "intro"
+	_boss_phase_elapsed = 0.0
+	_boss_phase_duration = maxf(0.4, seconds)
+	_boss_enraged = false
+	_boss_dead_ritual = false
+	_boss_fury = 0.0
+	_boss_dissolve = 0.0
+	_boss_impact = 0.0
+	_ensure_boss_rite()
+	if _boss_rite != null and is_instance_valid(_boss_rite):
+		_boss_rite.start_intro(_boss_phase_duration)
+	_apply_boss_materials()
+
+
+# `animate` is true only when a live client witnesses the threshold crossing.
+# Initial/reconnected snapshots restore the persistent phase without replaying
+# the full transformation over authoritative telegraphs.
+func set_boss_enraged(value: bool, animate := true) -> void:
+	if _boss_template.is_empty() or dead:
+		return
+	if value == _boss_enraged and not animate:
+		return
+	_boss_enraged = value
+	if value:
+		if animate:
+			_boss_fury = 0.0
+			_boss_phase = "enrage"
+			_boss_phase_elapsed = 0.0
+			_boss_phase_duration = 1.28
+			_boss_impact = 1.0
+			_ensure_boss_rite()
+			if _boss_rite != null and is_instance_valid(_boss_rite):
+				_boss_rite.start_enrage(_boss_phase_duration)
+		else:
+			_boss_fury = 1.0
+			if _boss_phase != "death" and _boss_phase != "dead":
+				_boss_phase = ""
+			_ensure_boss_rite()
+			if _boss_rite != null and is_instance_valid(_boss_rite):
+				_boss_rite.restore_enraged()
+	else:
+		if _boss_phase == "enrage":
+			_boss_phase = ""
+		if _boss_rite != null and is_instance_valid(_boss_rite) and String(_boss_rite.phase_mode) in ["enrage", "enraged"]:
+			_stop_boss_rite()
+	_apply_boss_materials()
+
+
+func start_boss_death(seconds := 2.4) -> void:
+	if _boss_template.is_empty():
+		return
+	_boss_phase = "death"
+	_boss_phase_elapsed = 0.0
+	_boss_phase_duration = maxf(1.0, seconds)
+	_boss_dead_ritual = true
+	_boss_enraged = false
+	_boss_impact = 0.82
+	_ensure_boss_rite()
+	if _boss_rite != null and is_instance_valid(_boss_rite):
+		_boss_rite.start_death(minf(2.25, _boss_phase_duration))
+	_apply_boss_materials()
+
+
+func set_boss_vfx_enabled(enabled: bool) -> void:
+	if _boss_template.is_empty() or enabled == _boss_vfx_enabled:
+		return
+	_boss_vfx_enabled = enabled
+	if not enabled:
+		_stop_boss_rite()
+		return
+	_ensure_boss_rite()
+	if not dead or _boss_dead_ritual:
+		match _boss_phase:
+			"intro":
+				if _boss_rite != null and is_instance_valid(_boss_rite):
+					_boss_rite.start_intro(maxf(0.15, _boss_phase_duration - _boss_phase_elapsed))
+			"enrage":
+				if _boss_rite != null and is_instance_valid(_boss_rite):
+					_boss_rite.start_enrage(maxf(0.15, _boss_phase_duration - _boss_phase_elapsed))
+			"death":
+				if _boss_rite != null and is_instance_valid(_boss_rite):
+					_boss_rite.start_death(maxf(0.2, _boss_phase_duration - _boss_phase_elapsed))
+			_:
+				if _boss_enraged and _boss_rite != null and is_instance_valid(_boss_rite):
+					_boss_rite.restore_enraged()
+
+
+func _reset_boss_phase() -> void:
+	if _boss_template.is_empty():
+		return
+	_boss_phase = ""
+	_boss_phase_elapsed = 0.0
+	_boss_phase_duration = 0.0
+	_boss_enraged = false
+	_boss_dead_ritual = false
+	_boss_fury = 0.0
+	_boss_dissolve = 0.0
+	_boss_impact = 0.0
+	if model != null:
+		model.position = _boss_rest_position
+		model.rotation = _boss_rest_rotation
+		model.scale = _boss_rest_scale
+	_stop_boss_rite()
+	_apply_boss_materials()
+	if _boss_vfx_enabled:
+		_ensure_boss_rite()
+
+
+func clear_boss_presentation() -> void:
+	_stop_boss_rite()
+	_boss_materials.clear()
+	_boss_template = ""
+	_boss_phase = ""
+	_boss_enraged = false
+	_boss_dead_ritual = false
+	_boss_fury = 0.0
+	_boss_dissolve = 0.0
+
+
+func _apply_boss_materials() -> void:
+	for material in _boss_materials:
+		if material == null:
+			continue
+		if material is ShaderMaterial:
+			var regalia := material as ShaderMaterial
+			regalia.set_shader_parameter("fury", _boss_fury)
+			regalia.set_shader_parameter("dissolve", _boss_dissolve)
+		elif material is StandardMaterial3D:
+			var light := material as StandardMaterial3D
+			var base: Color = light.get_meta("boss_base_color", light.albedo_color)
+			var base_energy := float(light.get_meta("boss_base_emission", light.emission_energy_multiplier))
+			var fade := 1.0 - smoothstep(0.18, 0.96, _boss_dissolve)
+			light.albedo_color = Color(base.r, base.g, base.b, base.a * fade)
+			light.emission_energy_multiplier = base_energy * (1.0 + 0.42 * _boss_fury) * (0.18 + 0.82 * fade)
+			light.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if _boss_dissolve <= 0.001 else BaseMaterial3D.TRANSPARENCY_ALPHA
 
 
 static func add_contact_shadow(parent: Node3D, center: Vector3, footprint: Vector2, material: Material) -> void:
@@ -925,6 +1184,8 @@ func play_death() -> void:
 		_start_state("death", 1.0, true)
 		current_action = "death"
 		current_speed = 1.0
+	if not _boss_template.is_empty():
+		start_boss_death()
 
 
 func revive() -> void:
@@ -939,7 +1200,9 @@ func revive() -> void:
 	if attack_active:
 		cancel_attack("revive")
 	_release_freeze()
-	if model != null:
+	if not _boss_template.is_empty():
+		_reset_boss_phase()
+	elif model != null:
 		model.rotation = Vector3.ZERO
 		model.position = Vector3.ZERO
 	play_loop("idle")
@@ -993,7 +1256,34 @@ func _advance(delta: float) -> void:
 			anim_tree.advance(delta)
 		if blade_trail != null:
 			blade_trail.advance_trail(delta)
+	_advance_boss(delta)
 	_advance_motion(delta)
+
+
+func _advance_boss(delta: float) -> void:
+	if _boss_template.is_empty():
+		return
+	_boss_clock += delta
+	if _boss_phase in ["intro", "enrage", "death"]:
+		_boss_phase_elapsed += delta
+		if _boss_phase_elapsed >= _boss_phase_duration:
+			if _boss_phase == "death":
+				_boss_phase = "dead"
+				_boss_phase_elapsed = _boss_phase_duration
+			elif _boss_phase == "enrage":
+				_boss_phase = ""
+			else:
+				_boss_phase = ""
+	if _boss_impact > 0.0:
+		_boss_impact = maxf(0.0, _boss_impact - delta * 3.6)
+	var fury_target := 1.0 if _boss_enraged and not _boss_dead_ritual else 0.0
+	_boss_fury = move_toward(_boss_fury, fury_target, delta * 2.8)
+	if _boss_dead_ritual:
+		var t := clampf(_boss_phase_elapsed / maxf(0.1, _boss_phase_duration), 0.0, 1.0)
+		_boss_dissolve = smoothstep(0.26, 1.0, t)
+	elif _boss_dissolve > 0.0:
+		_boss_dissolve = move_toward(_boss_dissolve, 0.0, delta * 4.0)
+	_apply_boss_materials()
 
 
 func _advance_motion(delta: float) -> void:
@@ -1018,17 +1308,62 @@ func _advance_motion(delta: float) -> void:
 			lunge_duration = 0.0
 			lunge_progress = 0.0
 			lunge_peak_s = -1.0
-	if not had_recoil and lunge_duration <= 0.0:
-		if recoil <= 0.001 and model != null and (absf(model.rotation.x) > 0.0001 or absf(model.position.z) > 0.0001):
-			model.rotation.x = 0.0
-			model.position.z = 0.0
+	if model == null:
 		return
-	if model != null:
-		var blend := 1.0 - exp(-delta * 18.0)
-		var target_rot := -0.10 * recoil + 0.16 * lunge_progress
-		var target_z := 0.055 * recoil - lunge_distance * lunge_progress
+	var target_rot := -0.10 * recoil + 0.16 * lunge_progress
+	var target_z := 0.055 * recoil - lunge_distance * lunge_progress
+	var blend := 1.0 - exp(-delta * 18.0)
+	if _boss_template.is_empty():
+		if not had_recoil and lunge_duration <= 0.0:
+			if recoil <= 0.001 and (absf(model.rotation.x) > 0.0001 or absf(model.position.z) > 0.0001):
+				model.rotation.x = 0.0
+				model.position.z = 0.0
+			return
 		model.rotation.x = lerpf(model.rotation.x, target_rot, blend)
 		model.position.z = lerpf(model.position.z, target_z, blend)
 		if recoil <= 0.001 and lunge_duration <= 0.0:
 			model.rotation.x = 0.0
 			model.position.z = 0.0
+		return
+	# Boss posing lives on the imported model root so CombatStage can keep
+	# owning actor.scale for rare/elite/boss crowd readability.
+	var rot := _boss_rest_rotation
+	var pos := _boss_rest_position
+	var scale_value := _boss_rest_scale
+	rot.x += target_rot
+	pos.z += target_z
+	var p := clampf(_boss_phase_elapsed / maxf(0.05, _boss_phase_duration), 0.0, 1.0)
+	match _boss_phase:
+		"intro":
+			var settle := 1.0 - pow(1.0 - p, 3.0)
+			var swell := sin(p * PI)
+			pos.y -= 0.16 * (1.0 - settle)
+			rot.x += -0.22 * (1.0 - settle) - 0.045 * swell
+			rot.y += 0.09 * sin(p * TAU) * (1.0 - p)
+			var intro_scale := lerpf(0.88, 1.0, settle)
+			scale_value *= Vector3(intro_scale, lerpf(0.78, 1.0, settle), intro_scale)
+		"enrage":
+			var pulse := sin(pow(p, 0.62) * PI)
+			var shudder := (1.0 - p) * (0.7 + 0.3 * sin(_boss_phase_elapsed * 38.0))
+			pos.y += 0.085 * pulse
+			rot.x += -0.13 * sin(p * PI)
+			rot.y += 0.07 * sin(p * TAU)
+			rot.z += sin(_boss_phase_elapsed * 51.0) * 0.04 * shudder + 0.035 * _boss_impact
+			scale_value *= Vector3.ONE * (1.0 + 0.075 * pulse)
+		"death", "dead":
+			var collapse := smoothstep(0.08, 0.86, p)
+			var tremor := (1.0 - p) * 0.032
+			pos.y -= 0.1 * collapse
+			rot.x += -0.16 * sin(p * PI) + 0.16 * collapse
+			rot.y += 0.055 * sin(p * PI)
+			rot.z += 0.085 * collapse + sin(_boss_phase_elapsed * 44.0) * tremor
+			scale_value *= Vector3(1.0 - 0.055 * collapse, 1.0 - 0.115 * collapse, 1.0 - 0.055 * collapse)
+		_:
+			if _boss_enraged:
+				var breathe := sin(_boss_clock * 5.2)
+				pos.y += 0.012 * breathe
+				rot.x += -0.018 + 0.012 * breathe
+				scale_value *= Vector3.ONE * (1.0 + 0.012 * breathe)
+	model.position = pos
+	model.rotation = rot
+	model.scale = scale_value

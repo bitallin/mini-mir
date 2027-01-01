@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_check_warrior_protocol()
 	_check_swing_window_protocol()
 	_check_consumable_protocol()
+	_check_embermoon_protocol()
 	if errors.is_empty():
 		print("PASS world connection validation")
 		quit(0)
@@ -970,3 +971,195 @@ func _check_consumable_protocol() -> void:
 		if bool(bad_link.call("_accept_snapshot", bad_packet, 0)):
 			_fail("malformed consumable_bar accepted: " + String(entry[0]))
 		bad_link.free()
+
+
+func _embermoon_hunt() -> Dictionary:
+	var step := {
+		"id": "item.redwake_belt", "name": "赤潮腰带", "rank": "base", "rank_label": "初铸",
+		"slot": "belt", "slot_label": "腰带", "level_req": 18,
+		"marks_need": 3, "marks_have": 1, "kills_left": 2, "gold": 120, "moon": 12, "chance": 0,
+		"owned": false, "equipped": false, "locked": false, "unlocked": true,
+		"can_exchange": false, "drop_eligible": false, "current": true,
+	}
+	return {
+		"target": "item.redwake_belt", "auto": false,
+		"name": "赤潮腰带", "set_id": "set.redwake", "set_name": "赤潮",
+		"boss": "monster.mire_matriarch", "boss_name": "腐潮主母",
+		"map": "map.drowned_mire_4", "location": "沉没祭坛", "source": "",
+		"seal": "seal.redwake", "seal_name": "赤潮印记", "marks": 1, "need": 3, "kills_left": 2,
+		"rank": "base", "rank_label": "初铸", "slot": "belt", "slot_label": "腰带", "level_req": 18,
+		"unlocked": true, "complete": false, "can_exchange": false,
+		"drop_eligible": false, "direct_drop": false,
+		"next": "item.redwake_belt_t9", "next_name": "赤潮腰带·蚀刻",
+		"prerequisite": "", "prerequisite_name": "", "chain": [step],
+	}
+
+
+func _embermoon_snapshot(tick: int) -> Dictionary:
+	var packet := _snapshot(tick)
+	var player: Dictionary = packet["combat"]["players"][0]
+	player["crit_streak"] = 10
+	player["crit_streak_max"] = 10
+	player["retort_stacks"] = 10
+	player["retort_stacks_max"] = 10
+	player["tide_ticks"] = 400
+	player["tide_ticks_max"] = 400
+	player["tide_haste"] = 300
+	player["vow_ward"] = 100000
+	player["vow_ward_max"] = 100000
+	player["growth"]["hunt"] = _embermoon_hunt()
+	packet["combat"]["monsters"] = [
+		{"id": "monster.boss_a", "template": "monster.forge_tyrant", "x": 2.0, "z": 2.0,
+			"hp": 700, "max_hp": 1000, "state": "windup", "enraged": true},
+		{"id": "monster.boss_b", "template": "monster.forge_tyrant", "x": 3.0, "z": 2.0,
+			"hp": 1000, "max_hp": 1000, "state": "chase", "enraged": false},
+		{"id": "monster.boss_c", "template": "monster.mire_matriarch", "x": 4.0, "z": 2.0,
+			"hp": 1000, "max_hp": 1000, "state": "idle"},
+	]
+	packet["combat"]["events"] = [
+		{"seq": 1, "tick": 1, "kind": "hunt_target", "source": "1",
+			"target": "item.redwake_belt", "reason": "selected", "x": 1.0, "z": 2.0},
+		{"seq": 2, "tick": 1, "kind": "ward", "source": "1",
+			"target": "monster.boss_a", "amount": 37, "reason": "absorbed", "x": 1.0, "z": 2.0},
+	]
+	return packet
+
+
+func _check_embermoon_protocol() -> void:
+	var link = _new_link()
+	if not bool(link.call("_accept_snapshot", _embermoon_snapshot(1), 0)):
+		_fail("valid embermoon hunt snapshot was rejected")
+		link.free()
+		return
+	var growth: Dictionary = link.combat_players["1"]["growth"]
+	var hunt: Dictionary = growth.get("hunt", {})
+	if String(hunt.get("target", "")) != "item.redwake_belt" \
+			or bool(hunt.get("auto", true)) or int(hunt.get("marks", 0)) != 1 \
+			or int(hunt.get("need", 0)) != 3 or int(hunt.get("kills_left", 0)) != 2 \
+			or String(hunt.get("next", "")) != "item.redwake_belt_t9" \
+			or (hunt.get("chain", []) as Array).size() != 1:
+		_fail("growth.hunt fields were not parsed: %s" % str(hunt))
+	elif String((hunt["chain"][0] as Dictionary).get("id", "")) != "item.redwake_belt" \
+			or not bool((hunt["chain"][0] as Dictionary).get("current", false)):
+		_fail("growth.hunt chain was not parsed: %s" % str(hunt.get("chain", [])))
+	var player: Dictionary = link.combat_players["1"]
+	if int(player.get("crit_streak", 0)) != 10 or int(player.get("retort_stacks", 0)) != 10 \
+			or int(player.get("tide_ticks", 0)) != 400 or int(player.get("tide_haste", 0)) != 300 \
+			or int(player.get("vow_ward", 0)) != 100000:
+		_fail("school transient boundary values were not preserved: %s" % str(player))
+	if not bool((link.monsters["monster.boss_a"] as Dictionary).get("enraged", false)) \
+			or bool((link.monsters["monster.boss_b"] as Dictionary).get("enraged", true)) \
+			or bool((link.monsters["monster.boss_c"] as Dictionary).get("enraged", true)):
+		_fail("monster enraged flags were not parsed with false default: %s" % str(link.monsters))
+	if link.events.size() != 2 \
+			or String((link.events[0] as Dictionary).get("kind", "")) != "hunt_target" \
+			or String((link.events[0] as Dictionary).get("target", "")) != "item.redwake_belt" \
+			or String((link.events[0] as Dictionary).get("reason", "")) != "selected" \
+			or String((link.events[1] as Dictionary).get("kind", "")) != "ward" \
+			or int((link.events[1] as Dictionary).get("amount", 0)) != 37 \
+			or String((link.events[1] as Dictionary).get("reason", "")) != "absorbed":
+		_fail("hunt_target/ward events were not parsed: %s" % str(link.events))
+	link.free()
+
+	var hunt_bad_cases: Array[Dictionary] = []
+	var add_hunt_case := func(label: String, mutate: Callable) -> void:
+		var packet := _embermoon_snapshot(2)
+		var value: Dictionary = packet["combat"]["players"][0]["growth"]["hunt"]
+		mutate.call(value)
+		hunt_bad_cases.append({"label": label, "packet": packet})
+	add_hunt_case.call("missing target", func(h: Dictionary) -> void: h.erase("target"))
+	add_hunt_case.call("missing name", func(h: Dictionary) -> void: h.erase("name"))
+	add_hunt_case.call("invalid target identifier", func(h: Dictionary) -> void: h["target"] = "bad target")
+	add_hunt_case.call("invalid next identifier", func(h: Dictionary) -> void: h["next"] = "bad next")
+	add_hunt_case.call("invalid prerequisite identifier", func(h: Dictionary) -> void: h["prerequisite"] = "bad pre")
+	add_hunt_case.call("empty chain", func(h: Dictionary) -> void: h["chain"] = [])
+	add_hunt_case.call("duplicate chain node", func(h: Dictionary) -> void:
+		var chain: Array = h["chain"]
+		chain.append((chain[0] as Dictionary).duplicate(true)))
+	add_hunt_case.call("overlong chain", func(h: Dictionary) -> void:
+		var template: Dictionary = (h["chain"] as Array)[0]
+		var chain: Array = []
+		for index in 9:
+			var step: Dictionary = template.duplicate(true)
+			step["id"] = "item.chain_%d" % index
+			step["current"] = index == 0
+			chain.append(step)
+		h["chain"] = chain)
+	add_hunt_case.call("negative marks", func(h: Dictionary) -> void: h["marks"] = -1)
+	add_hunt_case.call("zero need", func(h: Dictionary) -> void: h["need"] = 0)
+	add_hunt_case.call("zero level requirement", func(h: Dictionary) -> void: h["level_req"] = 0)
+	add_hunt_case.call("non-bool auto", func(h: Dictionary) -> void: h["auto"] = "false")
+	add_hunt_case.call("non-bool direct_drop", func(h: Dictionary) -> void: h["direct_drop"] = 0)
+	var reject_link = _new_link()
+	if not bool(reject_link.call("_accept_snapshot", _embermoon_snapshot(1), 0)):
+		_fail("baseline embermoon snapshot rejected before care cases")
+		reject_link.free()
+		return
+	for entry in hunt_bad_cases:
+		if bool(reject_link.call("_accept_snapshot", entry["packet"], 0)):
+			_fail("malformed growth.hunt snapshot accepted: " + String(entry["label"]))
+		elif reject_link.server_tick != 1 \
+				or String((reject_link.combat_players["1"]["growth"]["hunt"] as Dictionary).get("target", "")) != "item.redwake_belt":
+			_fail("malformed growth.hunt snapshot mutated state: " + String(entry["label"]))
+
+	var transient_bad_cases: Array[Dictionary] = []
+	for spec in [
+		["crit_streak", "crit_streak_max", 10],
+		["retort_stacks", "retort_stacks_max", 10],
+		["tide_ticks", "tide_ticks_max", 400],
+		["vow_ward", "vow_ward_max", 100000],
+	]:
+		var key := String(spec[0])
+		var max_key := String(spec[1])
+		var limit := int(spec[2])
+		for kind in ["negative", "over maximum", "string", "current above maximum"]:
+			var packet := _embermoon_snapshot(2)
+			var record: Dictionary = packet["combat"]["players"][0]
+			match kind:
+				"negative":
+					record[key] = -1
+				"over maximum":
+					record[key] = limit + 1
+				"string":
+					record[key] = "1"
+				"current above maximum":
+					record[key] = 5
+					record[max_key] = 4
+			transient_bad_cases.append({"label": "%s %s" % [key, kind], "packet": packet})
+	for kind in ["negative", "over maximum", "string"]:
+		var packet := _embermoon_snapshot(2)
+		var record: Dictionary = packet["combat"]["players"][0]
+		match kind:
+			"negative":
+				record["tide_haste"] = -1
+			"over maximum":
+				record["tide_haste"] = 301
+			"string":
+				record["tide_haste"] = "60"
+		transient_bad_cases.append({"label": "tide_haste " + kind, "packet": packet})
+	for entry in transient_bad_cases:
+		if bool(reject_link.call("_accept_snapshot", entry["packet"], 0)):
+			_fail("malformed school transient accepted: " + String(entry["label"]))
+		elif reject_link.server_tick != 1 \
+				or int((reject_link.combat_players["1"] as Dictionary).get("crit_streak", -1)) != 10:
+			_fail("malformed school transient mutated state: " + String(entry["label"]))
+
+	for bad_value in ["true", 1, null]:
+		var packet := _embermoon_snapshot(2)
+		packet["combat"]["monsters"][0]["enraged"] = bad_value
+		if bool(reject_link.call("_accept_snapshot", packet, 0)):
+			_fail("non-boolean monster enraged accepted: %s" % str(bad_value))
+		elif reject_link.server_tick != 1:
+			_fail("non-boolean monster enraged mutated state: %s" % str(bad_value))
+	reject_link.free()
+
+	var action_link = _new_link()
+	action_link.call("_set_state", WorldConnection.State.ONLINE)
+	if not bool(action_link.request_hunt_target("item.redwake_belt_t9")):
+		_fail("valid hunt_target request was rejected locally")
+	if not bool(action_link.request_hunt_target("")):
+		_fail("empty hunt_target request (restore auto) was rejected locally")
+	if bool(action_link.request_hunt_target("bad target")) \
+			or bool(action_link.request_hunt_target("h".repeat(65))):
+		_fail("invalid hunt_target request was accepted locally")
+	action_link.free()

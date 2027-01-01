@@ -31,7 +31,7 @@ var _ticket_character_id := ""
 func _ready() -> void:
 	touch_move.safe_area_changed.connect(_layout_status)
 	change_server.visible = OS.has_feature("mobile")
-	change_server.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://bootstrap/mobile_entry.tscn"))
+	change_server.pressed.connect(_return_to_server)
 	_layout_status(touch_move.safe_area)
 	connection.state_changed.connect(_update_status)
 	connection.snapshot_received.connect(_sync_players)
@@ -62,8 +62,10 @@ func _ready() -> void:
 			change_server.visible = true
 		connection.ticket_required.connect(_on_ticket_required)
 		connection.start_with_ticket(_account_client.ws_base_url(), version)
+		change_server.text = "返回角色"
 	else:
 		connection.start(url, version)
+		change_server.text = "更换线路"
 
 
 func _process(delta: float) -> void:

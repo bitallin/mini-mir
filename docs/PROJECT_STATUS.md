@@ -1,6 +1,57 @@
 # 项目当前状态
 
-## 2027-01-01 · 第一大陆装备与成长数值实验室
+## 2027-01-02 · 首次真实试玩联机阻塞修复：猎约快照补齐展示字段
+
+真实账号进入 26 级角色时客户端报 `invalid_baseline`。根因是内容管线只给客户端兑换表补了 `location` / `source`，服务端兑换定义仍用原始 `recipes`，`huntView` 的 `omitempty` 字段序列化后缺少 `location`，客户端 `_accept_hunt()` 校验失败并拒绝整帧快照。
+
+- **修复。** [build_maps.py](../tools/content_pipeline/build_maps.py) 让服务端 `exchanges` 复用补全展示字段的 `public_recipes`；[embermoon.go](../apps/server/embermoon.go) 的 `validateExchanges()` 新增 `location` 非空约束，避免内容回退；[online_world.gd](../apps/client/world/online_world.gd) 在账号模式下把错误页按钮改为「返回角色」并回到 `realm_entry.tscn`，非账号模式仍为「更换线路」。
+- **验证。** 内容管线 74 项测试通过；重新编译内容 `c19aef69…` 并重建服务端，`/healthz` 与 `/api/v1/realms` 正常；Go 全量测试通过；客户端 `--import` 后 `world_connection_smoke`、`combat_hud_smoke`、`embermoon_smoke`、`combat_onboarding_smoke`、`embermoon_rite_smoke`、`combat_feel_smoke`、`realm_entry_smoke` 通过；另用真实账号会话经 `AccountClient` 取票连接本机服务端，26 级角色「阿三」进入 ONLINE，`growth.hunt.location` 为「守夜军陵 · 主教寝陵」且与 `apps/client/generated/maps.json` 一致。
+- **尚未验证。** 需真人试玩确认实际进入、战斗与界面体验；移动端真机仍未验证。
+
+## 2027-01-01 · 19 级后成长闭环、三流派差异与新手战斗引导
+
+本轮针对第一大陆中后期的四处体验断点完成收口。19 级后的猎约从静态图鉴变为可追踪的下一步目标，三流派 8 件套机制的状态、战斗反馈与自动策略打通，首领循环产出把印记兑换、印记保底与独立直掉区分清楚，新手战斗引导以非阻塞的 10 步卡片接入真实战斗与怪物生态。
+
+- **19 级后成长闭环。** [embermoon.go](../apps/server/embermoon.go) 的 `autoHuntTarget` 依据等级、已拥有与已穿戴装备推荐下一件猎约目标。18 级从第一件初铸开始，随等级解锁后续初铸部位，26 级在初铸齐全后继续推荐蚀刻、星铸与极境升阶。新增 `action:"hunt_target"` 协议与 `hunt_target` 事件，玩家可在「烬月 · 猎铸」锁定当前目标或恢复自动追踪，HUD 追踪栏常驻显示当前目标、印记进度与下一步。锁定目标随存档保存与恢复，非法保存目标会使恢复失败且不污染现有状态。追踪只参与 `rewardHunt` 已有候选的选择，不复制额外掉落实例，追踪尚未获得的初铸或未穿戴前一阶装备不会凭空增加直掉机会。
+- **三流派状态条、反馈与自动策略。** [gear.json](../content/growth/embermoon/gear.json) 的三套 8 件套机制在权威战斗中生效并由 HUD 显示实时状态。赤潮 `crit_pursuit` 在 3 秒内累计 2 次暴击后触发一次 120% 攻击追击，致死暴击仍计入连段，原目标死亡时转火目标范围内最近的存活敌人，HUD 显示连击层数与「追击已就绪」，自动战斗在已积累暴击连段时优先使用快捷栏中的武器附魔或 150% 以上伤害技能。长夜守誓 `night_retort` 每承受 3 次受击反击 120% 攻击并回复 2% 最大生命，溢出治疗转为上限为 2% 最大生命的守誓护盾，护盾可吸收伤害，吸收当次仍计为一次受击，完全吸收也会触发反击与回生，HUD 显示层数与护盾储量，自动战斗在生命不高于 55% 且快捷栏有守夜壁垒时优先开盾。潮汐咏者 `tide_surge` 在月辉解放后返还 30% 已消耗月辉并开启 4 秒潮涌，期间冷却恢复速度提高 60%，HUD 显示剩余时间、加速比例与待机提示，自动战斗在潮涌期间优先选择最短冷却的可用技能，生命不高于 50% 且快捷栏有守夜壁垒时优先保命。失去 8 件套效果时脱装立即清空对应连段、层数与护盾，死亡与重生同样清空三类瞬态，重新穿戴从零开始。[combat_stage.gd](../apps/client/combat/combat_stage.gd) 为赤潮追击、守誓反击、守誓回生、溢出护盾与护盾吸收补齐独立浮字、色调、后坐与音效，联机协议严格校验三类瞬态字段与 `ward` 事件。
+- **首领循环产出与提示。** 每座秘境首领击杀后，符合条件的贡献者各获得 1 枚对应印记并各自进行独立掉落判定。初铸由首领普通掉落产出，印记用于兑换保底，初铸不进入独立直掉池。已穿戴前一阶装备且达到等级后，该升阶进入独立直掉候选，概率与印记及普通掉落互不替代。追踪锁定会在这些已符合条件的升阶候选中指定本次判定目标，不会要求服务端额外追加判定。HUD 追踪栏区分「距印记兑换 X 次 · 普通掉落初铸」「距印记保底 X 次·首领直掉已开启」与「距印记保底 X 次」，铸炉页说明直掉是独立概率判定、并非必出，本阶完成后直接提示下一阶名称。
+- **非阻塞新手战斗引导。** [combat_onboarding.gd](../apps/client/combat/combat_onboarding.gd) 提供 10 步引导，依次覆盖移动接敌、普攻与目标切换、识别预警并闪避、使用药剂、拾取并穿戴、打出破势、学习并装配技能、月辉解放、辨认守卫/猎手/施法者/队长四种生态职责、首领协作与狂怒。第 1 步同时要求移动与接敌，原地拖动摇杆不再跳过锁定目标。第 3 步要求先收到预警再成功闪避，第 5 步要求拾取并穿戴，第 7 步要求学习并装配，生态职责需四种全部收集，最后一步可由 `enrage` 事件或权威 `enraged` 快照完成。引导卡位于安全区内，开启背包、地图、对话或精简界面时自动隐藏，不接管摇杆、普攻、技能或药剂输入，点击「收起」后停止收集进度。进度按角色 ID 隔离并保存至 `user://combat_onboarding.cfg`，重连与重建 HUD 可恢复，设置页「新手战斗引导」可重新开始。
+- **联机链路修复。** [world_connection.gd](../apps/client/networking/world_connection.gd) 对怪物快照的 `enraged` 做严格布尔校验，字段缺省为 `false`，非法类型拒绝整帧。实际联机快照现在能驱动首领二阶段变身、材质蓄热与持久狂暴地纹，不再依赖演示测试手工注入。客户端同时补齐 `growth.hunt`、`hunt_target`、`ward` 与三流派瞬态字段的边界校验和本地请求校验。
+- **验证结果。** 服务端在 `apps/server` 执行 `go test -count=1 ./...` 与 `go vet ./...` 通过，本轮触及的 Go 文件通过 `gofmt` 检查。新增覆盖包括猎约推荐、目标锁定与恢复、非法目标拒绝、存档往返、追踪不增加掉落实例，以及长夜守誓护盾生成、吸收、溢出上限、满吸收仍计受击、脱装、死亡与重生清理。客户端执行 `godot --headless --path apps/client --import` 后，`world_connection_smoke`、`embermoon_smoke`、`embermoon_rite_smoke`、`combat_feel_smoke`、`combat_onboarding_smoke` 与 `combat_hud_smoke` 全部通过。`combat_hud_smoke` 在 960×540 无刘海、左刘海、右刘海以及 1170×540、1200×540 五种布局下通过，覆盖猎约文案与裁切、三流派状态条、引导步骤与重启、收起前后 HUD 控件可操作、引导卡片不覆盖基础 HUD 与流派状态条。
+- **尚未验证。** 未在 Android 或 iOS 真机验证触控手感，未测量移动端帧时间、发热与内存，未在真实移动网络执行完整多人联机流程，也未完成人工美术、音效与引导体验评审。猎约推荐与三流派改动的自动化用例已通过，它们对 19 级后平台感与长期产出节奏的实际改善仍需真人试玩和更长周期的数据确认。
+
+## 2027-01-01 · 五首领仪式演出与五座秘境美术重制
+
+五座秘境的最终首领场景已由 Blender 重新建模并接入客户端导入与地图运行时包。`bonecrypt_4` 为 29,976 三角面，`drowned_mire_4` 为 31,720，`cinder_forge_4` 为 54,932，`frostcrow_keep_3` 为 22,596，`abyssal_moonwell_4` 为 48,628。骨墓加入圣物塔、骨烛台与双环圣所，沉沼加入巨肋拱门、圣所环与雾池水晶，熔炉加入活塞、巨齿轮、锁链与炉栅，霜鸦堡改为独立教堂冰堡，月井加入日月仪、轨道环与月相方尖碑。`watch_legion.py` 修复地面加权光照上限，`frostcrow_keep.py` 把祭坛纹章与彩窗移到朝向镜头的一侧，`combat_stage.gd` 按秘境地势压暗地面并收敛霜鸦堡的雪、冰、水晶调色，实机中不再出现黑块祭坛或大面积过曝。
+
+- **首领仪式演出。** [boss_presentation.gd](../apps/client/combat/boss_presentation.gd) 为莫尔根主教、沼泽母后、卡戎·熔炉暴君、伊瑟琳·霜鸦公爵、厄里倪斯·深渊月主分别提供登场题字、专属法阵、幻影冠冕、材质蓄热、二阶段变身、持久狂暴地纹与独有死亡溶解题字。[boss_spell.gd](../apps/client/combat/boss_spell.gd) 按十字、毒池、八向星爆、双翼与月蚀五种范围生成蓄力与释放形态，并在破势时立即取消。演出节点只叠加在服务端权威快照之上，不接管命中、霸体或输入锁。重连或迟到的二阶段快照恢复持久地纹与高温材质，不重播变身。月井目标条在狂暴时切换暗红底与独立「狂怒」徽章，长首领名在 960×540 下完整显示。
+- **稀有遗物连爆。** 同一次首领击杀可连续触发多件四级或极境遗物，每件都保留地面光柱、晶片环、遗物法阵与独立 `relic` 音效。首件首领专属打开 128 像素高的完整揭示卡，后续同首领极境遗物继续追加可读横幅与拾取条，不会被第一张卡吞掉。[combat_hud.gd](../apps/client/combat/combat_hud.gd) 重排来源、唯一效果与底部留白，五件首领专属补齐月徽、泪坠、月戒、护腕、战刃原创 SVG 图标，由 `tools/content_pipeline/item_icons.py` 生成并接入运行时。
+- **原创首领音效。** `production/art/audio/build_sound.py` 新增三条无外部采样的 22,050 Hz 单声道 16-bit 程序化音效。`sfx.boss_intro` 为 1,550 ms、68,398 B，使用铁钟与上行五度。`sfx.boss_enrage` 为 1,360 ms、60,020 B，使用次低频冲击、失真脉冲与约 0.55 秒的裂石瞬态。`sfx.boss_death` 为 2,450 ms、108,088 B，使用下行小调、碎裂与高频余振。三条音效写入 [audio.json](../production/art/audio/audio.json)，经 [sync_runtime.py](../tools/content_pipeline/sync_runtime.py) 同步为 53 条运行时音频。[combat_audio.gd](../apps/client/combat/combat_audio.gd) 增加独立声部、音量校准与关键 cue 保护，[combat_stage.gd](../apps/client/combat/combat_stage.gd) 在登场、狂暴与死亡分别播放 `boss_intro`、`boss_enrage`、`boss_death`，死亡继续走 3D 空间音频。
+- **实机验收。** Windows 11、Godot 4.7.2 GL Compatibility、RTX 4070 SUPER、960×540 下完成标准与低画质全量截图。每张地图输出登场、变身、持久狂暴、权威预警、技能释放、死亡与连爆遗物共 7 张，月井额外输出稀有、精英、队长编队。结果均为 `pass`，死亡溶解值约 0.50–0.52，掉落等级为 `[4, 4, 4]`，每次显示 3 个遗物地面仪式、1 张专属揭示卡与至少 3 次 `relic` 音效。证据位于 `build/embermoon-visual-audit/final/standard/<slug>/` 与 `build/embermoon-visual-audit/final/low/<slug>/`，拼图为 `build/embermoon-visual-audit/final-standard-{warning,enrage,death,loot}-sheet.jpg` 与 `final-low-{warning,enrage,death,loot}-sheet.jpg`。接入新音效后再次运行 `map.cinder_forge_4` 标准画质预览，回执位于 `build/embermoon-visual-audit/audio-check/cinder_forge_4/result.json`。
+- **回归结果。** Go `test ./...`、`vet ./...` 与 `test -race ./...` 通过。Godot 的 `embermoon_smoke`、`assets_smoke`、`combat_feel_smoke`、`combat_hud_smoke`、`embermoon_rite_smoke`、`map_smoke`、`maps_smoke` 全部通过。Python 内容管线 74 项、音频账本 7 项、Blender 资产管线 37 项全部通过。`embermoon_rite_smoke` 覆盖重连恢复、死亡去重、连爆仪式与 VFX 关闭回退，`embermoon_encounter_preview` 覆盖五首领完整演出与新增音频 cue 断言。
+- **尚未验证。** 当前实机证据来自 Windows 桌面兼容渲染器，未在 Android 真机验证，也未做移动端帧时间与 Overdraw 性能分析。未重新执行依赖完整服务端与数据库的真实多人联机全流程。三条新音效已完成波形、峰值、账本哈希与触发链验证，但尚未进行人工听感终审。
+
+## 2027-01-01 · 烬月野外与五座秘境战斗
+
+[怪物分工与刷新](../content/combat/embermoon/ecology.json)用于烬月野外和五座秘境，灰烬古道与烬冠圣所保持原节奏。守卫蓄力时正面减伤 30%，队长为 3.5 米内的猎手与施法者提供 20% 减伤，失衡可解除保护。猎手分侧逼近，施法者锁定地面。符合条件的非首领每次刷新有 8% 成为精英、2% 成为稀有怪，生命分别为 1.5 和 2 倍，攻击为 1.2 和 1.35 倍。精英有 35% 额外按本怪掉落表抽取一件，稀有怪额外优先抽本层套装，否则抽本怪表内最高阶装备。额外掉落沿用个人归属保护期。
+
+- 莫尔根主教受附近守卫保护，直线冲击在狂暴后转十字。沼泽母后锁定落点，狂暴后留出安全环，爆发造成实际伤害后按次回复 2% 最大生命。
+- 熔炉暴君由十字转八向，爆发落空后可触发失衡。霜鸦公爵双翼爆发后缩短一半收招，狂暴后接直线打击。深渊月主外环与中心爆发交替，目标躲过大招可获得双倍闪避月辉。
+- 服务端 [ecology.go](../apps/server/ecology.go) 负责攻击判定，Godot [地面预警](../apps/client/combat/combat_telegraph_ring.gdshader) 对应八种覆盖范围。套装、首领专属与极境有分级光柱及原创晶鸣音效。场景与首领图标已在同日后续完成重制，见顶部记录。
+- [五位首领](../production/generators/embermoon_bosses.py)使用独立造型、双材质与专属攻击，攻击第 18/24 帧对齐剩余预警结束。[技能特效](../apps/client/combat/boss_spell.gd)随预警蓄力，进入收招时释放，破势时取消。
+- 编译内容后运行 Go `TestEmbermoon` 系列。Godot 渲染预览使用 `--fixed-fps 60 --script res://tests/embermoon_encounter_preview.gd -- --map=map.cinder_forge_4 --shots-dir=<绝对路径>`，支持五张首领地图，追加 `--record-boss` 可导出每场 49 帧。预览使用固定快照，未验证手机帧率、多人实战难度或长期产出。离线数值实验仍使用原基线。
+
+## 2027-01-01 · 烬月猎铸已接入本地正式内容
+
+背包左上角「猎铸」可查看三流派、套装效果、掉落位置与印记成本。正式数据在 [gear.json](../content/growth/embermoon/gear.json)，由内容管线编入客户端和服务端。全地图共享物品定义与印记余额，指定秘境发放掉落。沿用现有经验、T1～T5 和强化配置。
+
+- 月蚀圣陵四层依次掉落腰带与项链、靴与头盔、腕戒与衣服、勋章与武器。星蚀信徒掉赤潮，虚空爬行者掉长夜守誓，月井祭司掉潮汐咏者。18～26 级初铸，2/4/8 件激活效果。套装与满级专属的戒指、手镯仅能占用主槽。
+- 五位首领普通掉落表各转出 12 个百分点给「残响」装备。参与击杀、存活且在协作范围内的玩家各获 1 枚对应印记。26 级起另有 2% 专属掉落机会，并从已穿戴的对应可升阶部位中随机选一件判定高阶掉落。个人掉落沿用现有归属保护期。
+- 初铸、蚀刻、星铸、极境、专属分别消耗 3/32/54/45/64 枚对应印记及金币、月华。升阶原位替换未锁定的已穿装备，保留强化，蚀刻与星铸重抽词缀，极境保留词缀类型并提升至上限。印记按首领共享，掉落不会清零印记。
+- 长夜反击回血调整为 2%，折苇心坠独立为半血以下减伤 8%。潮涌保留 60% 冷却加速，自动战斗在潮涌期间半血及以下优先使用快捷栏中可用的守夜壁垒。旧满级快照的高压月主对照中，45% 加速仅胜 43/60，恢复 60% 后胜 45/60。尚未验证正式经济下的完整 60 小时成长节奏、真机触控及多人长期刷取。
+- 回归入口为编译内容后的 Go `TestEmbermoon` 系列和 Godot `res://tests/embermoon_smoke.gd`。以下离线实验记录保留当时的参数和结果，不能当作正式版本验收。
+
+## 2027-01-01 · 第一大陆装备与成长数值实验室（接入前）
 
 已提交数值专项第 1–6 阶段的模拟工具和候选配置。这里的阶段编号仅用于数值专项，与研发路线图中的工程阶段分开。正式装备表、兑换协议和存档未变更。先读[数值实验室交接与后续建议](../tools/balance/README.md#接手第一大陆装备实验)，再从仓库根目录运行 `make balance-endgame`。首次运行会生成满级快照，无需从其他机器复制 `build/`。
 

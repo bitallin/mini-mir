@@ -1,0 +1,46 @@
+{
+  "elite_percent": 8,
+  "rare_percent": 2,
+  "roles": {
+    "guard": [
+      "monster.bone_guard",
+      "monster.iron_golem",
+      "monster.ice_guard",
+      "monster.barkkin"
+    ],
+    "hunter": [
+      "monster.ash_hound",
+      "monster.crypt_spider",
+      "monster.mire_toad",
+      "monster.magma_imp",
+      "monster.frost_raven",
+      "monster.void_crawler"
+    ],
+    "caster": [
+      "monster.mire_vine",
+      "monster.star_acolyte"
+    ],
+    "captain": [
+      "monster.bone_captain",
+      "monster.mire_priest",
+      "monster.forge_overseer",
+      "monster.frost_centurion",
+      "monster.moon_priest"
+    ],
+    "procession": [
+      "monster.bishop_morgen"
+    ],
+    "miasma": [
+      "monster.mire_matriarch"
+    ],
+    "foundry": [
+      "monster.forge_tyrant"
+    ],
+    "ravens": [
+      "monster.frost_duchess"
+    ],
+    "eclipse": [
+      "monster.abyss_moonlord"
+    ]
+  }
+}

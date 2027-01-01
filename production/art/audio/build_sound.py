@@ -125,6 +125,69 @@ def _loot(t, duration, rng):
     return _envelope(t, duration, 0.01, 0.25) * (total * 0.55 + shimmer)
 
 
+def _relic(t, duration, rng):
+    # A low metal impact, resonating crystal and scattered fragments.
+    # Inharmonic partials leave space for the warning cue and speech.
+    strike = math.sin(TAU * (168 - 185 * t) * t) * math.exp(-18 * t)
+    crack = rng.uniform(-1, 1) * math.exp(-66 * t)
+    glass = sum(gain * math.sin(TAU * hz * t) * math.exp(-decay * t)
+                for hz, gain, decay in ((747, .31, 4), (1159, .25, 3.7), (1881, .15, 5), (3437, .09, 7)))
+    flecks = 0.0
+    for delay, hz in ((.054, 2647), (.108, 1981), (.177, 3281), (.307, 2399)):
+        age = t - delay
+        if age > 0:
+            flecks += math.sin(TAU * hz * age) * math.exp(-19 * age) * min(1, age * 800)
+    return _envelope(t, duration, .002, .18) * (.63 * strike + .35 * crack + glass + .22 * flecks)
+
+
+def _boss_intro(t, duration, rng):
+    # A distant iron bell, followed by a rising funerary fifth and a breath of
+    # cold air. The long release sits under the title banner without masking
+    # the first authoritative windup cue.
+    bell = sum(gain * math.sin(TAU * hz * t) * math.exp(-decay * t)
+               for hz, gain, decay in ((73.4, .54, 1.7), (110.0, .28, 2.2),
+                                       (146.8, .22, 2.8), (220.0, .10, 4.3)))
+    answer = 0.0
+    for delay, hz, level in ((.20, 293.7, .24), (.28, 440.0, .16)):
+        age = t - delay
+        if age > 0:
+            answer += math.sin(TAU * hz * age) * math.exp(-2.4 * age) * level
+    sweep = math.sin(TAU * (146.8 + 28.0 * t) * t) * math.exp(-2.1 * t) * .18
+    air = rng.uniform(-1, 1) * math.sin(math.pi * min(1, t / duration)) ** 2 * .22
+    return _envelope(t, duration, .025, .32) * (bell + answer + sweep + air)
+
+
+def _boss_enrage(t, duration, rng):
+    # Phase-two rupture: sub impact, swelling dissonant pulse and one sharp
+    # stone crack at the visual beat near 0.55 s.
+    progress = t / duration
+    sub = math.sin(TAU * (62.0 - 24.0 * progress) * t) * math.exp(-2.0 * t)
+    growl = (math.sin(TAU * 96.0 * t + 2.8 * math.sin(TAU * 13.0 * t))
+             * (.54 + .46 * math.sin(TAU * 13.0 * t)) * math.exp(-.85 * t))
+    rise = math.sin(TAU * (146.0 + 112.0 * progress + 68.0 * progress * progress) * t)
+    rise *= math.sin(math.pi * min(1.0, progress * 1.12)) ** .7 * .28
+    crack_window = math.exp(-((t - .55) / .028) ** 2)
+    crack = rng.uniform(-1, 1) * crack_window * .52
+    return _envelope(t, duration, .006, .20) * (sub * .82 + growl * .50 + rise + crack)
+
+
+def _boss_death(t, duration, rng):
+    # The signature collapses from a falling minor drone into a long shatter
+    # and a fading high resonance, matching the 2.4 s dissolve ritual.
+    progress = t / duration
+    collapse = math.sin(TAU * (132.0 - 88.0 * progress) * t) * math.exp(-1.35 * t)
+    hollow = math.sin(TAU * (66.0 - 20.0 * progress) * t) * math.exp(-.72 * t) * .52
+    shatter = rng.uniform(-1, 1) * math.exp(-2.8 * max(0.0, t - .04)) * .34
+    fragments = 0.0
+    for delay, hz, decay in ((.12, 1046.5, 3.0), (.27, 784.0, 2.5),
+                             (.49, 1318.5, 3.7), (.82, 1975.5, 4.8)):
+        age = t - delay
+        if age > 0:
+            fragments += math.sin(TAU * hz * age) * math.exp(-decay * age) * .13
+    tail = math.sin(TAU * 110.0 * t) * math.exp(-.92 * t) * .22
+    return _envelope(t, duration, .012, .58) * (collapse * .68 + hollow + shatter + fragments + tail)
+
+
 def _pickup(t, duration, rng):
     frequency = 660.0 if t < 0.085 else 880.0
     local = t if t < 0.085 else t - 0.085
@@ -724,6 +787,7 @@ CLIPS = {
         "heal": (0.32, _heal),
         "levelup": (0.55, _levelup),
         "loot": (0.62, _loot),
+        "relic": (0.96, _relic),
         "pickup": (0.22, _pickup),
         "clear": (0.65, _clear),
         "skill_warrior": (0.58, _skill_warrior),
@@ -744,6 +808,9 @@ CLIPS = {
         "warrior_iron_vow": (0.50, _warrior_iron_vow),
         "boss_meteor": (0.50, _boss_meteor),
         "boss_ring": (0.52, _boss_ring),
+        "boss_intro": (1.55, _boss_intro),
+        "boss_enrage": (1.36, _boss_enrage),
+        "boss_death": (2.45, _boss_death),
         "step_grass_1": (0.13, _step_grass(1.0)),
         "step_grass_2": (0.13, _step_grass(0.86)),
         "step_stone_1": (0.11, _step_stone(96.0)),

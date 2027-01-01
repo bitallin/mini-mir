@@ -233,6 +233,7 @@ func (c *combat) applyTargetBuffToMonster(w *instance, p *player, m *combatMonst
 	if buff.Control == buffControlStun {
 		m.warning = 0
 		m.warningTotal = 0
+		m.pattern, m.offset = "", 0
 		m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 		m.recover = max(m.recover, buff.DurationTicks)
 		m.state = combatStateRecover
@@ -331,7 +332,7 @@ func (c *combat) resolveSkillSwing(w *instance, p *player, f *fighter, skill cha
 		if primaryMonster == nil {
 			primaryMonster = m
 		}
-		base := applySkillModifiers(damage, skill, dist, m.hp, c.profile.Monsters[m.template].Stats.MaxHP)
+		base := applySkillModifiers(damage, skill, dist, m.hp, m.maxHealth(c.profile.Monsters[m.template]))
 		final, crit := c.outgoingMonsterDamage(p, f, base, skill.ID)
 		c.applyMonsterDamageEvent(w, p, f, m, final, crit, eventHit, skill.ID, "")
 		if m.hp > 0 {
@@ -424,7 +425,7 @@ func (c *combat) resolveDashSwing(w *instance, p *player, f *fighter, skill char
 		if primaryMonster == nil {
 			primaryMonster = m
 		}
-		base := applySkillModifiers(damage, skill, dist, m.hp, c.profile.Monsters[m.template].Stats.MaxHP)
+		base := applySkillModifiers(damage, skill, dist, m.hp, m.maxHealth(c.profile.Monsters[m.template]))
 		final, crit := c.outgoingMonsterDamage(p, f, base, skill.ID)
 		c.applyMonsterDamageEvent(w, p, f, m, final, crit, eventHit, skill.ID, "")
 		if m.hp > 0 {

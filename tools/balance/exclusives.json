@@ -21,7 +21,7 @@
      "Affixes": ["affix.butcher", "affix.breaker", "affix.deadly"], "Effect": "effect.dawn_sigil"},
     {"Key": "fen", "Name": "折苇心坠", "Boss": "monster.mire_matriarch", "Slot": "necklace",
      "Asset": "asset.gear_ash_amulet", "Base": [150, 24, 220],
-     "Affixes": ["affix.keen", "affix.deadly", "affix.precise"], "Effect": "effect.frost_vow"},
+     "Affixes": ["affix.keen", "affix.deadly", "affix.precise"], "Effect": "effect.reed_heart"},
     {"Key": "crucible", "Name": "炉心战戒", "Boss": "monster.forge_tyrant", "Slot": "ring",
      "Asset": "asset.gear_moon_ring", "Base": [110, 24, 190],
      "Affixes": ["affix.butcher", "affix.deadly", "affix.breaker"], "Effect": "effect.vigil_seal"},

@@ -269,32 +269,32 @@ type move struct {
 }
 
 type actionMessage struct {
-	Type      string  `json:"type"`
-	ActionSeq uint64  `json:"action_seq"`
-	Action    string  `json:"action"`
-	Held      *bool   `json:"held,omitempty"`
-	Target    *string `json:"target,omitempty"`
-	ItemID    *string `json:"item_id,omitempty"`
-	DropID    *string `json:"drop_id,omitempty"`
-	RequestID *string `json:"request_id,omitempty"`
-	SkillID   *string `json:"skill_id,omitempty"`
-	NPCID     *string `json:"npc_id,omitempty"`
-	PortalID  *string `json:"portal_id,omitempty"`
-	TitleID   *string `json:"title_id,omitempty"`
-	TalentID  *string `json:"talent_id,omitempty"`
-	GuildID   *string `json:"guild_id,omitempty"`
-	ArtifactID *string `json:"artifact_id,omitempty"`
-	Enabled   *bool   `json:"enabled,omitempty"`
-	Slot      *string `json:"slot,omitempty"`
-	Count     *int    `json:"count,omitempty"`
-	Locked    *bool   `json:"locked,omitempty"`
+	Type           string   `json:"type"`
+	ActionSeq      uint64   `json:"action_seq"`
+	Action         string   `json:"action"`
+	Held           *bool    `json:"held,omitempty"`
+	Target         *string  `json:"target,omitempty"`
+	ItemID         *string  `json:"item_id,omitempty"`
+	DropID         *string  `json:"drop_id,omitempty"`
+	RequestID      *string  `json:"request_id,omitempty"`
+	SkillID        *string  `json:"skill_id,omitempty"`
+	NPCID          *string  `json:"npc_id,omitempty"`
+	PortalID       *string  `json:"portal_id,omitempty"`
+	TitleID        *string  `json:"title_id,omitempty"`
+	TalentID       *string  `json:"talent_id,omitempty"`
+	GuildID        *string  `json:"guild_id,omitempty"`
+	ArtifactID     *string  `json:"artifact_id,omitempty"`
+	Enabled        *bool    `json:"enabled,omitempty"`
+	Slot           *string  `json:"slot,omitempty"`
+	Count          *int     `json:"count,omitempty"`
+	Locked         *bool    `json:"locked,omitempty"`
 	IncludePerfect *bool    `json:"include_perfect,omitempty"`
-	Items     []string `json:"items,omitempty"`
-	Mode      *string  `json:"mode,omitempty"`
-	TargetMap *string  `json:"target_map,omitempty"`
-	WaypointID *string `json:"waypoint_id,omitempty"`
-	X         *float64 `json:"x,omitempty"`
-	Z         *float64 `json:"z,omitempty"`
+	Items          []string `json:"items,omitempty"`
+	Mode           *string  `json:"mode,omitempty"`
+	TargetMap      *string  `json:"target_map,omitempty"`
+	WaypointID     *string  `json:"waypoint_id,omitempty"`
+	X              *float64 `json:"x,omitempty"`
+	Z              *float64 `json:"z,omitempty"`
 }
 
 type joinResult struct {
@@ -716,6 +716,11 @@ func validAction(a actionMessage) bool {
 			a.Count == nil && a.Locked == nil && a.IncludePerfect == nil && noItems &&
 			a.TalentID == nil && a.GuildID == nil && a.ArtifactID == nil &&
 			a.TitleID != nil && validActionID(*a.TitleID)
+	case "hunt_target":
+		return a.Held == nil && a.Target != nil && (*a.Target == "" || validActionID(*a.Target)) &&
+			a.ItemID == nil && a.DropID == nil && a.RequestID == nil && a.SkillID == nil && a.NPCID == nil &&
+			a.PortalID == nil && a.Enabled == nil && a.Slot == nil && a.Count == nil && a.Locked == nil &&
+			a.IncludePerfect == nil && noItems && navFieldsClear && noCharacterFields
 	case "learn_talent":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID == nil &&
 			a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil && a.Slot == nil &&
@@ -834,7 +839,7 @@ func validAction(a actionMessage) bool {
 			validActionID(*a.RequestID) && a.Slot == nil && a.SkillID == nil && a.NPCID == nil &&
 			a.PortalID == nil && a.Enabled == nil && a.Count == nil && a.Locked == nil &&
 			a.IncludePerfect == nil && noItems
-	case "enhance":
+	case "enhance", eventExchange:
 		return a.Held == nil && a.Target == nil && a.ItemID != nil && validActionID(*a.ItemID) &&
 			a.RequestID != nil && validActionID(*a.RequestID) && a.Locked == nil && a.DropID == nil &&
 			a.Slot == nil && a.SkillID == nil && a.NPCID == nil && a.PortalID == nil && a.Enabled == nil &&
@@ -846,8 +851,8 @@ func validAction(a actionMessage) bool {
 
 // Old actions must remain closed over the additive character action fields.
 func validLegacyActionFields(a actionMessage) bool {
-	for _, action := range []string{"attack", "target", "equip", "unequip", "discard", "pickup", "skill",
-		"interact", "portal", "duel", "auto", "lock", "seen", "use", "split", "sort", "salvage", "expand", "enhance"} {
+	for _, action := range []string{"attack", "target", "hunt_target", "equip", "unequip", "discard", "pickup", "skill",
+		"interact", "portal", "duel", "auto", "lock", "seen", "use", "split", "sort", "salvage", "expand", "enhance", eventExchange} {
 		if a.Action == action {
 			return a.TitleID == nil && a.TalentID == nil && a.GuildID == nil && a.ArtifactID == nil
 		}

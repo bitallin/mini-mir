@@ -124,6 +124,7 @@ client-check: client-import
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/combat_feel_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/attack_cycle_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/combat_hud_smoke.gd
+	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/embermoon_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/camera_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/map_smoke.gd
 	$(GODOT_CHECK) --headless --path "$(CLIENT)" --script res://tests/assets_smoke.gd

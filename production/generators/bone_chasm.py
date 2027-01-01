@@ -13,6 +13,8 @@ import map_scene as mesh
 
 CELL = 2
 ABYSS_Y = -7.6
+SCREEN_RIGHT = (math.cos(math.radians(35.0)), -math.sin(math.radians(35.0)))
+SCREEN_UP = (-math.sin(math.radians(35.0)), -math.cos(math.radians(35.0)))
 
 
 def rect_bounds(area):
@@ -616,6 +618,106 @@ def dress_rifts(b, cells, bounds, rng, landmarks):
                 reserved.append((cx, cz))
 
 
+def arena_anchor(cx, cz, screen_right, screen_up):
+    return (cx + SCREEN_RIGHT[0] * screen_right + SCREEN_UP[0] * screen_up,
+            cz + SCREEN_RIGHT[1] * screen_right + SCREEN_UP[1] * screen_up)
+
+
+def add_rib_arch(b, x, z, rng, lights, height=4.6, span=1.9, rib_count=4, crystal=True):
+    """A rib-cage reliquary arch whose plane faces the fixed gameplay camera."""
+    for rib in range(rib_count):
+        depth = (rib - (rib_count - 1) * 0.5) * 0.46
+        ox = math.sin(math.radians(35.0)) * depth
+        oz = math.cos(math.radians(35.0)) * depth
+        points = []
+        radii = []
+        segments = 11
+        for index in range(segments + 1):
+            angle = math.pi * index / segments
+            px = x + ox + SCREEN_RIGHT[0] * math.cos(angle) * span * (1.0 + 0.035 * rib)
+            pz = z + oz + SCREEN_RIGHT[1] * math.cos(angle) * span * (1.0 + 0.035 * rib)
+            py = 0.18 + math.sin(angle) ** 0.82 * height * (1.0 - abs(rib - 1.5) * 0.045)
+            points.append((px, py, pz))
+            radii.append(0.13 + 0.12 * math.sin(angle) + 0.025 * (index % 2))
+        mesh.add_taper(b, "BoneLight" if rib in (1, 2) else "Bone", points, radii, 6)
+    for side in (-1, 1):
+        px = x + SCREEN_RIGHT[0] * span * side
+        pz = z + SCREEN_RIGHT[1] * span * side
+        mesh.add_loft(b, "DarkStone", [(px, 0.0, pz, 0.62, 0.62), (px, 0.35, pz, 0.48, 0.48),
+                                       (px, 0.78, pz, 0.30, 0.30)], 8, 0.39)
+        kit.add_band(b, "Brass", px, pz, 0.43, 0.42, 0.055, 0.13, 8, 0.39)
+    # Crown vertebra with a suspended teal heart; its radial glow is baked into the plateau.
+    mesh.add_loft(b, "Bone", [(x, height - 0.14, z, 0.48, 0.44),
+                              (x, height + 0.28, z, 0.34, 0.31),
+                              (x, height + 0.64, z, 0.12, 0.12)], 7, 0.45)
+    if crystal:
+        add_crystal_cluster(b, x, 0.08, z, 2.3, rng, material="Crystal", glowing="Star")
+        mesh.add_octahedron(b, "Rune", (x, height - 0.25, z + 0.25), 0.22, 0.46)
+    lights.append((x, z, 1.35))
+
+
+def add_ossuary_pillar(b, x, z, rng, lights, height=3.4):
+    """A low fossil shrine that frames the left side without crowding the HUD."""
+    mesh.add_loft(b, "Stone", [(x, 0.0, z, 0.88, 0.78), (x, 0.24, z, 0.68, 0.62),
+                               (x, 0.48, z, 0.50, 0.46)], 8, 0.39)
+    kit.add_band(b, "Brass", x, z, 0.66, 0.20, 0.065, 0.14, 8, 0.39)
+    for side in (-1, 1):
+        px = x + SCREEN_RIGHT[0] * side * 0.48
+        pz = z + SCREEN_RIGHT[1] * side * 0.48
+        mesh.add_taper(b, "Bone", [
+            (px, 0.30, pz),
+            (px + SCREEN_RIGHT[0] * side * 0.34, height * 0.52, pz + SCREEN_RIGHT[1] * side * 0.34),
+            (px + SCREEN_RIGHT[0] * side * 0.18, height, pz + SCREEN_RIGHT[1] * side * 0.18),
+        ], [0.21, 0.17, 0.045], 7)
+    add_vertebra(b, x, 0.7, z, 0.46, rng)
+    add_vertebra(b, x + 0.05, 1.32, z, 0.36, rng)
+    mesh.add_loft(b, "BoneLight", [(x, 1.56, z, 0.25, 0.24), (x + 0.06, 2.01, z, 0.17, 0.17),
+                                   (x + 0.10, 2.38, z, 0.08, 0.08)], 7, 0.45)
+    mesh.add_octahedron(b, "Star", (x + 0.10, 2.48, z), 0.20, 0.42)
+    add_crystal_cluster(b, x - 0.25, 0.06, z + 0.35, 1.55, rng, material="Crystal", glowing="Star")
+    lights.append((x, z, 1.15))
+
+
+def dress_sanctum_arena(b, cx, cz, rng, lights):
+    # Teal rune tide outside the brass seal; the floor pattern stays quieter than boss telegraphs.
+    for radius, width, mat, y in ((10.55, 0.17, "Brass", 0.028), (9.82, 0.075, "Star", 0.031),
+                                  (7.42, 0.085, "Rune", 0.033)):
+        kit.add_flat_ring(b, mat, cx, cz, radius - width, radius, y, 64)
+    for index in range(12):
+        angle = math.tau * index / 12 + math.pi / 12
+        px = cx + math.cos(angle) * 8.84
+        pz = cz + math.sin(angle) * 8.84
+        tangent = (math.cos(angle + math.pi * 0.5), math.sin(angle + math.pi * 0.5))
+        mesh.add_taper(b, "BoneDark", [
+            (px - tangent[0] * 0.56, 0.044, pz - tangent[1] * 0.56),
+            (px, 0.052, pz),
+            (px + tangent[0] * 0.56, 0.044, pz + tangent[1] * 0.56),
+        ], [0.035, 0.11, 0.035], 5)
+        mesh.add_octahedron(b, "Rune", (px, 0.11, pz), 0.09, 0.15)
+    # The right-hand rib reliquary is the arena's primary silhouette; the left fossil bank balances it.
+    rx, rz = arena_anchor(cx, cz, 7.15, -0.2)
+    add_rib_arch(b, rx, rz, rng, lights, height=4.45, span=1.82, rib_count=4)
+    lx, lz = arena_anchor(cx, cz, -6.2, -2.15)
+    add_ossuary_pillar(b, lx, lz, rng, lights, height=3.35)
+    # Shallow tide pools and crystal growths sit on the plateau rim, never inside its combat disc.
+    for right, up, pool_radius, with_crystal in (
+            (-5.35, 4.15, 1.55, True), (5.25, 4.0, 1.4, True),
+            (-8.55, 1.15, 1.25, False), (8.5, -1.35, 1.35, False)):
+        px, pz = arena_anchor(cx, cz, right, up)
+        add_mist_patch(b, px, pz, pool_radius, rng, 0.046)
+        if with_crystal:
+            add_crystal_cluster(b, px, 0.07, pz, 1.8, rng, material="Crystal", glowing="Star")
+        lights.append((px, pz, 0.8))
+    for angle in (0.16, 1.78, 3.35, 4.82):
+        px, pz = cx + math.cos(angle) * 10.15, cz + math.sin(angle) * 10.15
+        add_vertebra(b, px, 0.32, pz, 0.42, rng)
+        mesh.add_taper(b, "Bone", [(px, 0.14, pz),
+                                   (px + math.cos(angle) * 0.55, 0.82, pz + math.sin(angle) * 0.55),
+                                   (px + math.cos(angle) * 0.36, 1.48, pz + math.sin(angle) * 0.36)],
+                       [0.18, 0.13, 0.035], 6)
+        lights.append((px, pz, 0.55))
+
+
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
@@ -658,6 +760,7 @@ def build(builder, layout, style, rng):
             add_tusk(builder, 10 + side * 1.2, 25.5, ABYSS_Y + 0.2, math.pi * 0.5 * side, 9.0, 2.6, 0.66, rng)
         add_tusk(builder, 60.5, -19.0, ABYSS_Y + 0.2, math.pi, 8.6, 2.4, 0.62, rng)
         add_tusk(builder, 60.5, 19.0, ABYSS_Y + 0.2, math.pi, 8.2, 2.4, 0.6, rng)
+        dress_sanctum_arena(builder, 30, 0, rng, lights)
 
     for landmark in landmarks:
         kind = landmark["kind"]

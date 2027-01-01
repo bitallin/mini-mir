@@ -75,6 +75,17 @@ const GOODS := {
 	"emberforged_helm": 41,
 	"embersignet_ring": 36
 }
+const HUNT_TABS := ["赤潮", "长夜守誓", "潮汐咏者", "首领专属"]
+const HUNT_SETS := ["set.redwake", "set.nightguard", "set.tidecall", ""]
+const HUNT_RANKS := ["base", "t9", "t10", "perfect"]
+const HUNT_LABELS := ["初铸", "蚀刻", "星铸", "极境"]
+var hunting := false
+var hunt_details := false
+var hunt_tab := 0
+var hunt_rank := 0
+var hunt_piece := 0
+var hunt_confirm := ""
+var hunt_until := 0
 var section := "bag"
 var expanded := false
 var return_page := ""
@@ -92,6 +103,9 @@ func _init() -> void:
 
 
 func reset(target: String) -> void:
+	hunting = false
+	hunt_details = false
+	hunt_confirm = ""
 	return_page = ""
 	section = "basic" if target == "status" else target
 	expanded = false
@@ -225,6 +239,9 @@ func rule(b, y: float) -> void:
 func paint(b, r: Dictionary) -> void:
 	UI.plate(b, r.panel, INK, LINE, 18, 1)
 	UI.plate(b, r.panel.grow(-3 * s), Color.TRANSPARENT, Color("#897451"), 16, 1, false)
+	if hunting:
+		paint_hunt(b)
+		return
 	var title := "背包" if section == "bag" else "角色"
 	if not return_page.is_empty():
 		title = "‹ 角色"
@@ -249,7 +266,8 @@ func paint(b, r: Dictionary) -> void:
 			true
 		)
 	if not (expanded or b.salvage_mode or b.split_mode):
-		b.draw_texture_rect_region(TRIM, box(4, 4, 81, 43), Rect2(1, 1, 120, 63))
+		if section != "bag" or b.exchanges.is_empty():
+			b.draw_texture_rect_region(TRIM, box(4, 4, 81, 43), Rect2(1, 1, 120, 63))
 		if section != "bag":
 			b.draw_texture_rect_region(TRIM, box(5, 507, 54, 23), Rect2(129, 26, 69, 30))
 	b.draw_texture_rect_region(TRIM, box(395, 5, 44, 43), Rect2(147, 81, 67, 64))
@@ -507,6 +525,8 @@ func option(options: Array, key: String) -> String:
 
 
 func paint_bag(b, r: Dictionary) -> void:
+	if not b.exchanges.is_empty() and not (expanded or b.salvage_mode or b.split_mode):
+		button(b, box(12, 6, 88, 36), "猎铸", 1, 16)
 	for i in 5:
 		var tab: Rect2 = r.tabs[i]
 		var active: bool = b.KIND_TABS[i][0] == b.filter_kind
@@ -643,6 +663,13 @@ func tap(b, point: Vector2, r: Dictionary) -> bool:
 	var cp = b._character_panel
 	if not r.panel.has_point(point):
 		return true
+	if hunting:
+		hunt_tap(b, point)
+		return true
+	if section == "bag" and not b.exchanges.is_empty() and not (expanded or b.salvage_mode or b.split_mode) and box(12, 6, 88, 36).has_point(point):
+		hunting = true
+		hunt_confirm = ""
+		return true
 	if r.close.has_point(point):
 		return false
 	if section == "bag":
@@ -760,3 +787,193 @@ func tap(b, point: Vector2, r: Dictionary) -> bool:
 				cp.main_tab = "stats"
 				b._layout_preview()
 	return true
+
+
+func hunt_choices(b) -> Array[String]:
+	var result: Array[String] = []
+	var rank: String = "exclusive" if hunt_tab == 3 else HUNT_RANKS[hunt_rank]
+	for id: String in b.exchanges:
+		if b.exchanges[id].rank == rank and b.items[id].get("set_id", "") == HUNT_SETS[hunt_tab]:
+			result.append(id)
+	result.sort_custom(func(a: String, other: String) -> bool:
+		if hunt_tab == 3:
+			return b.exchanges[a].map < b.exchanges[other].map
+		return b.items[a].level_req < b.items[other].level_req)
+	return result
+
+
+func hunt_cell(index: int) -> Rect2:
+	return box(15 + (index % 3) * 140, 151 + floori(index / 3.0) * 42, 134, 38)
+
+
+func hunt_track_button() -> Rect2:
+	return box(300, 365, 129, 30)
+
+
+func hunt_track_label(b, id: String) -> String:
+	var hunt: Dictionary = b._growth().get("hunt", {}) if b._growth().get("hunt") is Dictionary else {}
+	if hunt.is_empty():
+		return "追踪此目标"
+	var current := String(hunt.get("target", ""))
+	var automatic := bool(hunt.get("auto", true))
+	if current == id:
+		return "锁定此目标" if automatic else "恢复自动追踪"
+	return "追踪此目标"
+
+
+func hunt_route_text(hunt: Dictionary) -> String:
+	var labels: Array[String] = []
+	var chain: Variant = hunt.get("chain", [])
+	if chain is Array:
+		for step: Variant in chain:
+			if step is Dictionary:
+				labels.append(String((step as Dictionary).get("rank_label", "")))
+	return " → ".join(labels)
+
+
+func hunt_block(b, id: String) -> String:
+	var r: Dictionary = b.exchanges[id]
+	if not b.alive:
+		return "倒地时无法铸造"
+	if b._growth().get("level", 1) < b.items[id].level_req:
+		return "需要等级 %d" % b.items[id].level_req
+	if r.previous != "":
+		var old: Dictionary = b._equipped_entry(r.slot)
+		if old.get("item", "") != r.previous:
+			return "需先穿戴 · " + String(b.items[r.previous].display_name)
+		if old.get("locked", false):
+			return "请先解锁当前装备"
+	elif b._bag().size() >= b.capacity:
+		return "背包已满"
+	if b._currency(r.seal) < r.marks:
+		return "还需 %d 枚印记" % (r.marks - b._currency(r.seal))
+	if b._currency("gold") < r.gold or b._currency("moon_essence") < r.moon:
+		return "金币或月华不足"
+	return ""
+
+
+func paint_hunt(b) -> void:
+	button(b, box(12, 6, 88, 36), "‹ 背包", 0, 15)
+	label(b, box(108, 4, 228, 40), "烬月 · 猎铸", 22, UI.GOLD)
+	if hunt_tab != 3:
+		button(b, box(344, 6, 88, 36), "选部位" if hunt_details else "套装效果", 0, 14)
+	for i in 4:
+		button(b, box(15 + i * 105, 52, 99, 40), HUNT_TABS[i], 2 if i == hunt_tab else 0, 16)
+		if hunt_tab != 3:
+			button(b, box(15 + i * 105, 100, 99, 38), HUNT_LABELS[i], 1 if i == hunt_rank else 0, 15)
+	if hunt_tab == 3:
+		label(b, box(15, 98, 414, 44), "满级后击杀首领额外掉落 · 固定词缀 · 仅限主槽", 15, UI.GOLD)
+	var choices := hunt_choices(b)
+	if hunt_details and hunt_tab != 3:
+		var family: String = HUNT_SETS[hunt_tab]
+		var lines: PackedStringArray = b._set_bonus_summary(family, 8).split(" / ")
+		for i in lines.size():
+			label(b, box(18, 149 + i * 40, 408, 38), lines[i], 16, UI.GOLD if i == 2 else WHITE)
+	else:
+		paint_hunt_cells(b, choices)
+	if choices.is_empty():
+		return
+	var id := choices[hunt_piece]
+	var r: Dictionary = b.exchanges[id]
+	var gear: Dictionary = b.items[id]
+	rule(b, 279)
+	item(b, box(23, 285, 50, 50), {"item": id})
+	label(b, box(79, 283, 346, 30), "%s   T%d · Lv.%d" % [gear.display_name, gear.tier, gear.level_req], 19, UI.GOLD)
+	label(b, box(79, 313, 346, 24), "攻击 +%d     防御 +%d     生命 +%d" % [gear.attack_bonus, gear.defense_bonus, gear.max_hp_bonus], 15)
+	var hint := ""
+	match r.rank:
+		"exclusive": hint = gear.unique_effect.description
+		"base":
+			hint = String(r.source) + "掉落"
+		"perfect": hint = "原位升阶 · 保留强化，原词缀提升至上限"
+		_: hint = "原位升阶 · 保留强化，重新随机词缀"
+	label(b, box(15, 338, 414, 26), hint, 15)
+	var hunt: Dictionary = b._growth().get("hunt", {}) if b._growth().get("hunt") is Dictionary else {}
+	var tracked := String(hunt.get("target", "")) == id
+	if tracked:
+		if r.rank == "base":
+			hint = "当前猎约 · 印记可兑换保底；初铸仅由普通掉落产出"
+		elif bool(hunt.get("direct_drop", false)):
+			hint = "当前猎约 · 已开启本升阶独立直掉判定（非必出）"
+		else:
+			hint = "当前猎约 · 完成前置后开启本升阶独立直掉（非必出）"
+		label(b, box(15, 338, 414, 26), hint, 15, UI.GOLD)
+	label(b, box(15, 368, 278, 28), "%s · %s" % [r.location, r.name], 15, UI.GOLD)
+	button(b, hunt_track_button(), hunt_track_label(b, id), 1 if tracked else 0, 13)
+	var track := box(26, 400, 392, 4)
+	b.draw_rect(track, LINE)
+	track.size.x *= minf(1.0, float(b._currency(r.seal)) / r.marks)
+	b.draw_rect(track, UI.GOLD)
+	label(b, box(15, 413, 414, 28), "金币 %d / %d     月华 %d / %d" % [b._currency("gold"), r.gold, b._currency("moon_essence"), r.moon], 15)
+	var blocked := hunt_block(b, id)
+	var armed := hunt_confirm == id and Time.get_ticks_msec() < hunt_until
+	var action := "确认消耗并铸造" if armed else "铸造 · " + String(gear.display_name)
+	button(b, box(36, 450, 372, 47), action if blocked.is_empty() else blocked, 1 if blocked.is_empty() else 0, 17)
+	var footer_note := "参与击杀并存活在首领附近，每次获得一枚对应印记"
+	if tracked:
+		var route := hunt_route_text(hunt)
+		var kills := int(hunt.get("kills_left", maxi(0, r.marks - b._currency(r.seal))))
+		if bool(hunt.get("complete", false)):
+			var next_name := String(hunt.get("next_name", ""))
+			footer_note = ("本阶已成 · " + route) if next_name.is_empty() \
+				else ("本阶已成 · 下一步：" + next_name)
+		else:
+			footer_note = "%s · 距印记兑换 %d 次" % [route, kills]
+	label(b, box(14, 498, 416, 28), footer_note, 13)
+
+
+func paint_hunt_cells(b, choices: Array[String]) -> void:
+	var hunt: Dictionary = b._growth().get("hunt", {}) if b._growth().get("hunt") is Dictionary else {}
+	var tracked := String(hunt.get("target", ""))
+	for i in choices.size():
+		var gear: Dictionary = b.items[choices[i]]
+		var title: String = gear.display_name if hunt_tab == 3 else b._slot_label(b.exchanges[choices[i]].slot)
+		button(b, hunt_cell(i), title, 2 if hunt_piece == i else (1 if choices[i] == tracked else 0), 15)
+
+
+func hunt_tap(b, point: Vector2) -> void:
+	if box(0, 0, 108, 49).has_point(point):
+		hunt_details = false
+		hunting = false
+		return
+	if hunt_tab != 3 and box(344, 6, 88, 36).has_point(point):
+		hunt_details = not hunt_details
+		hunt_confirm = ""
+		return
+	var choices := hunt_choices(b)
+	if not choices.is_empty() and hunt_track_button().has_point(point):
+		var id := choices[hunt_piece]
+		if b.alive:
+			var hunt: Dictionary = b._growth().get("hunt", {}) if b._growth().get("hunt") is Dictionary else {}
+			var current := String(hunt.get("target", ""))
+			var automatic := bool(hunt.get("auto", true))
+			b.hunt_target_requested.emit("" if current == id and not automatic else id)
+		hunt_confirm = ""
+		return
+	if box(36, 450, 372, 47).has_point(point) and not choices.is_empty():
+		var id := choices[hunt_piece]
+		if not hunt_block(b, id).is_empty():
+			return
+		if hunt_confirm == id and Time.get_ticks_msec() < hunt_until:
+			hunt_confirm = ""
+			b.exchange_requested.emit(id)
+		else:
+			hunt_confirm = id
+			hunt_until = Time.get_ticks_msec() + 5000
+		return
+	hunt_confirm = ""
+	for i in 4:
+		if box(15 + i * 105, 52, 99, 40).has_point(point):
+			hunt_details = false
+			hunt_tab = i
+			hunt_piece = 0
+			return
+		if hunt_tab != 3 and box(15 + i * 105, 100, 99, 38).has_point(point):
+			hunt_rank = i
+			return
+	if hunt_details:
+		return
+	for i in choices.size():
+		if hunt_cell(i).has_point(point):
+			hunt_piece = i
+			return

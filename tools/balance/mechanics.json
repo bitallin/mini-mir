@@ -17,7 +17,7 @@
                 "effect_params": {"crits": 2, "window_ticks": 60, "percent": 120}}},
     {"Name": "长夜守誓 · 承伤反击", "Family": "set.nightguard",
      "Effect": {"pieces": 8, "effect": "night_retort",
-                "effect_params": {"hits": 3, "percent": 120, "heal_percent": 5}}},
+                "effect_params": {"hits": 3, "percent": 120, "heal_percent": 2}}},
     {"Name": "潮汐咏者 · 潮涌", "Family": "set.tidecall",
      "Effect": {"pieces": 8, "effect": "tide_surge", "replaces": "moon_resonance",
                 "effect_params": {"window_ticks": 80, "haste_percent": 60, "refund_percent": 30}}}

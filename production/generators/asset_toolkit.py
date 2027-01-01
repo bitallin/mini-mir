@@ -374,6 +374,9 @@ def create_action(armature_obj, name, tracks):
             if "rotation_euler" in pose:
                 pose_bone.rotation_quaternion = Euler(pose["rotation_euler"], "XYZ").to_quaternion()
                 pose_bone.keyframe_insert(data_path="rotation_quaternion", frame=frame, group=bone_name)
+            if "scale" in pose:
+                pose_bone.scale = pose["scale"]
+                pose_bone.keyframe_insert(data_path="scale", frame=frame, group=bone_name)
             if "location" in pose:
                 pose_bone.location = pose["location"]
                 pose_bone.keyframe_insert(data_path="location", frame=frame, group=bone_name)

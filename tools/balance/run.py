@@ -76,13 +76,13 @@ def compile_input(cfg, *, world=False):
     maps = records("maps")
     skills = compiler.load_skill_content(SCHEMA, CONTENT / "skills")
     combat_view, combat, monsters = compiler.load_combat_content(
-        SCHEMA, CONTENT / "monsters", CONTENT / "combat", None, None, maps, skills, check_assets=False)
+        SCHEMA, CONTENT / "monsters", CONTENT / "combat", None, None, maps, skills, check_assets=False, include_embermoon=False)
     for monster in monsters.values():
         stats = monster["stats"]
         stats["max_hp"] = max(1, round(stats["max_hp"] * cfg["monster_hp_multiplier"]))
     growth_view, profiles = compiler.load_growth_content(
         SCHEMA, CONTENT / "items", CONTENT / "growth", None, None, maps, combat,
-        monsters, CONTENT / "affixes", check_assets=False)
+        monsters, CONTENT / "affixes", check_assets=False, include_embermoon=False)
     _, character = compiler.load_character_content(
         SCHEMA, CONTENT / "character", skills,
         records("quests"))

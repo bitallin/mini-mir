@@ -1,5 +1,7 @@
 extends Control
 
+const LOOT_COLORS := [Color("#cec7b7"), Color("#67c7ff"), Color("#d999ff"), Color("#68ffe0"), Color("#ffd377")]
+
 signal change_server_requested
 signal target_requested(target_id: String)
 signal pickup_requested(drop_id: String)
@@ -13,6 +15,8 @@ signal split_requested(item_id: String, count: int)
 signal sort_requested
 signal salvage_requested(item_ids: Array, include_perfect: bool)
 signal expand_requested
+signal exchange_requested(item_id: String)
+signal hunt_target_requested(target_id: String)
 signal enhance_requested(item_id: String)
 signal seen_requested(item_id: String)
 signal skill_requested(skill_id: String)
@@ -47,6 +51,7 @@ const MAP_MARKERS = preload("res://map/map_markers.gd")
 const MAP_PANEL = preload("res://combat/map_panel.gd")
 const ATLAS_PAINTER = preload("res://combat/combat_hud_painter.gd")
 const CONSUMABLES = preload("res://combat/combat_consumables.gd")
+const ONBOARDING = preload("res://combat/combat_onboarding.gd")
 
 static var _atlas_building := false
 
@@ -179,6 +184,7 @@ var drop_views: Array[Dictionary] = []
 var floaters: Array[Dictionary] = []
 
 var growth_items: Dictionary = {}
+var _icons_by_asset: Dictionary = {}
 var pickup_range_m := 1.8
 var bag_capacity := 6
 var self_growth: Dictionary = {}
@@ -209,6 +215,15 @@ var self_moonlight_max := 0
 var self_poise := 0
 var self_poise_max := 0
 var self_break_stun := 0
+var self_crit_streak := 0
+var self_crit_streak_max := 0
+var self_retort_stacks := 0
+var self_retort_stacks_max := 0
+var self_tide_ticks := 0
+var self_tide_ticks_max := 0
+var self_tide_haste := 0
+var self_vow_ward := 0
+var self_vow_ward_max := 0
 var self_skill_cds: Dictionary = {}
 var self_toggles: Dictionary = {}
 var self_buffs: Array = []
@@ -258,6 +273,8 @@ var _stick_vector := Vector2.ZERO
 var _fonts: Dictionary = {}
 var _styles: Dictionary = {}
 var _banners: Array[Dictionary] = []
+var _relic_reveals: Array[Dictionary] = []
+var _onboarding = ONBOARDING.new()
 var _quest_collapsed := false
 var _text_queue: Array = []
 var _vignette: ColorRect
@@ -384,6 +401,8 @@ func _build_bag() -> void:
 	_bag.sort_requested.connect(func() -> void: sort_requested.emit())
 	_bag.salvage_requested.connect(func(item_ids: Array, include_perfect: bool) -> void: salvage_requested.emit(item_ids, include_perfect))
 	_bag.expand_requested.connect(func() -> void: expand_requested.emit())
+	_bag.exchange_requested.connect(func(item_id: String) -> void: exchange_requested.emit(item_id))
+	_bag.hunt_target_requested.connect(func(target_id: String) -> void: hunt_target_requested.emit(target_id))
 	_bag.enhance_requested.connect(func(item_id: String) -> void: enhance_requested.emit(item_id))
 	_bag.seen_requested.connect(func(item_id: String) -> void: seen_requested.emit(item_id))
 	_bag.learn_skill_requested.connect(func(skill_id: String) -> void: learn_skill_requested.emit(skill_id))
@@ -490,6 +509,11 @@ func configure(layout_data: Dictionary, map_label: String, texture: Texture2D, v
 
 func configure_growth(growth_def: Dictionary) -> void:
 	growth_items = growth_def.get("items", {}) if growth_def.get("items") is Dictionary else {}
+	_icons_by_asset.clear()
+	for key: String in growth_items:
+		var asset := String(growth_items[key].get("asset", ""))
+		if not asset.is_empty() and not _icons_by_asset.has(asset) and UI.item_texture(key) != null:
+			_icons_by_asset[asset] = key
 	_rebuild_target_drops()
 	pickup_range_m = float(growth_def.get("pickup_range_m", 1.8))
 	bag_capacity = clampi(int(growth_def.get("bag_capacity", 200)), 1, 400)
@@ -502,6 +526,7 @@ func configure_growth(growth_def: Dictionary) -> void:
 			"bag_expand": growth_def.get("bag_expand", {}),
 			"salvage": growth_def.get("salvage", {}),
 			"enhance": growth_def.get("enhance", {}),
+			"exchanges": growth_def.get("exchanges", {}),
 			"sets": growth_def.get("sets", {}),
 		}
 		_bag.configure(growth_items, bag_capacity,
@@ -805,6 +830,15 @@ func set_online(value: bool, text := "") -> void:
 		self_poise = 0
 		self_poise_max = 0
 		self_break_stun = 0
+		self_crit_streak = 0
+		self_crit_streak_max = 0
+		self_retort_stacks = 0
+		self_retort_stacks_max = 0
+		self_tide_ticks = 0
+		self_tide_ticks_max = 0
+		self_tide_haste = 0
+		self_vow_ward = 0
+		self_vow_ward_max = 0
 		self_skill_cds = {}
 		self_toggles = {}
 		self_buffs = []
@@ -819,6 +853,7 @@ func set_online(value: bool, text := "") -> void:
 		duel_opponent_id = ""
 		duel_invite_from = ""
 		duel_invite_name = ""
+		_relic_reveals.clear()
 		close_dialogue()
 	queue_redraw()
 
@@ -836,6 +871,15 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 		self_growth = {}
 		has_growth = false
 		duel_opponent_id = ""
+		self_crit_streak = 0
+		self_crit_streak_max = 0
+		self_retort_stacks = 0
+		self_retort_stacks_max = 0
+		self_tide_ticks = 0
+		self_tide_ticks_max = 0
+		self_tide_haste = 0
+		self_vow_ward = 0
+		self_vow_ward_max = 0
 		if _bag != null:
 			_bag.close_panel(false)
 			_bag.call("reset_upgrade_tracking")
@@ -846,6 +890,8 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 		return
 	has_self = true
 	self_id = String(state.get("id", self_id))
+	if _onboarding != null:
+		_onboarding.configure(self_id)
 	self_hp = int(state.get("hp", 0))
 	self_max_hp = maxi(1, int(state.get("max_hp", 1)))
 	var was_alive := self_alive
@@ -866,6 +912,15 @@ func set_self_state(state: Dictionary, max_swing: int, max_respawn: int,
 	self_poise = maxi(0, int(state.get("poise", 0)))
 	self_poise_max = maxi(0, int(state.get("poise_max", 0)))
 	self_break_stun = maxi(0, int(state.get("break_stun", 0)))
+	self_crit_streak = maxi(0, int(state.get("crit_streak", 0)))
+	self_crit_streak_max = maxi(0, int(state.get("crit_streak_max", 0)))
+	self_retort_stacks = maxi(0, int(state.get("retort_stacks", 0)))
+	self_retort_stacks_max = maxi(0, int(state.get("retort_stacks_max", 0)))
+	self_tide_ticks = maxi(0, int(state.get("tide_ticks", 0)))
+	self_tide_ticks_max = maxi(0, int(state.get("tide_ticks_max", 0)))
+	self_tide_haste = maxi(0, int(state.get("tide_haste", 0)))
+	self_vow_ward = maxi(0, int(state.get("vow_ward", 0)))
+	self_vow_ward_max = maxi(0, int(state.get("vow_ward_max", 0)))
 	self_skill_cds = state.get("skill_cds", {}) if state.get("skill_cds") is Dictionary else {}
 	self_buffs = state.get("buffs", []) if state.get("buffs") is Array else []
 	self_artifact_cd = maxi(0, int(state.get("artifact_cd", 0)))
@@ -937,6 +992,154 @@ func _apply_growth(state: Dictionary) -> void:
 	self_pk_mode = String(self_growth.get("pk_mode", "peace"))
 	var raw_toggles: Variant = self_growth.get("toggles", {})
 	self_toggles = raw_toggles if raw_toggles is Dictionary else {}
+
+
+func observe_onboarding_event(event: Dictionary) -> void:
+	if _onboarding == null or not _onboarding.active():
+		return
+	var before_step: int = _onboarding.step_index
+	var before_dismissed: bool = _onboarding.dismissed
+	var before_completed: bool = _onboarding.completed
+	_onboarding.observe(event, _onboarding_context())
+	if before_step != _onboarding.step_index or before_dismissed != _onboarding.dismissed \
+			or before_completed != _onboarding.completed:
+		queue_redraw()
+
+
+func observe_onboarding_context() -> void:
+	if _onboarding == null or not _onboarding.active():
+		return
+	var before_step: int = _onboarding.step_index
+	var before_completed: bool = _onboarding.completed
+	_onboarding.observe_context(_onboarding_context())
+	if before_step != _onboarding.step_index or before_completed != _onboarding.completed:
+		queue_redraw()
+
+
+func restart_onboarding() -> void:
+	if _onboarding == null:
+		return
+	_onboarding.restart()
+	queue_redraw()
+
+
+func onboarding_card_rect(rects: Dictionary = {}) -> Rect2:
+	var resolved := rects if not rects.is_empty() else layout_rects()
+	var safe: Rect2 = resolved["safe"]
+	var width := minf(264.0, maxf(218.0, safe.size.x * 0.28))
+	return Rect2(safe.position + Vector2(0.0, 206.0), Vector2(width, 86.0))
+
+
+func onboarding_dismiss_rect(rects: Dictionary = {}) -> Rect2:
+	var card := onboarding_card_rect(rects)
+	return Rect2(card.end.x - 43.0, card.position.y + 4.0, 36.0, 19.0)
+
+
+func _onboarding_visible() -> bool:
+	return online and has_self and self_alive and _onboarding != null and _onboarding.active() \
+		and not compact_active() and not input_blocked() and not dialogue_visible
+
+
+func _onboarding_context() -> Dictionary:
+	var roles: Array[String] = []
+	var seen_roles: Dictionary = {}
+	var boss_enraged := bool(target_view.get("enraged", false))
+	var views: Array[Dictionary] = monster_views.duplicate()
+	if not target_view.is_empty():
+		views.append(target_view)
+	for view in views:
+		var role := String(view.get("role", ""))
+		if not role.is_empty() and not seen_roles.has(role):
+			seen_roles[role] = true
+			roles.append(role)
+		if bool(view.get("enraged", false)):
+			boss_enraged = true
+	var raw_skills: Variant = self_growth.get("skills", {})
+	var raw_quickbar: Variant = self_growth.get("quickbar", [])
+	return {
+		"self_id": self_id,
+		"moving": move_vector().length_squared() > 0.01,
+		"selected_target": target_id,
+		"engaged": not target_id.is_empty() or not target_view.is_empty(),
+		"skills": raw_skills if raw_skills is Dictionary else {},
+		"quickbar": raw_quickbar if raw_quickbar is Array else [],
+		"seen_roles": roles,
+		"boss_enraged": boss_enraged,
+	}
+
+
+func school_status_entries() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	if self_crit_streak_max > 0:
+		var crit_ready := self_crit_streak >= maxi(1, self_crit_streak_max - 1)
+		entries.append({
+			"id": "redwake",
+			"title": "赤潮连击",
+			"text": "%d/%d%s" % [self_crit_streak, self_crit_streak_max,
+				" · 追击已就绪" if crit_ready else ""],
+			"ratio": clampf(float(self_crit_streak) / float(maxi(1, self_crit_streak_max)), 0.0, 1.0),
+			"tint": Color("#ff8a66") if crit_ready else Color("#e66e54"),
+		})
+	if self_retort_stacks_max > 0:
+		entries.append({
+			"id": "nightguard",
+			"title": "长夜守誓",
+			"text": "层数 %d/%d · 护盾 %d/%d" % [
+				self_retort_stacks, self_retort_stacks_max, self_vow_ward, self_vow_ward_max],
+			"ratio": clampf(float(self_retort_stacks) / float(maxi(1, self_retort_stacks_max)), 0.0, 1.0),
+			"tint": Color("#91cfea"),
+		})
+	if self_tide_ticks_max > 0:
+		var active := self_tide_ticks > 0
+		entries.append({
+			"id": "tidecall",
+			"title": "潮汐咏者" if not active else "潮汐涌起",
+			"text": ("%.1fs · 冷却加速 +%d%%" % [float(self_tide_ticks) * 0.05, self_tide_haste])
+				if active else "月辉解放后开启潮涌",
+			"ratio": clampf(float(self_tide_ticks) / float(maxi(1, self_tide_ticks_max)), 0.0, 1.0),
+			"tint": Color("#7ce3dc"),
+		})
+	return entries
+
+
+func _school_state_rects(rects: Dictionary) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if compact_active() or not has_self or (self_crit_streak_max <= 0
+			and self_retort_stacks_max <= 0 and self_tide_ticks_max <= 0):
+		return out
+	var entries := school_status_entries()
+	if entries.is_empty():
+		return out
+	var safe: Rect2 = rects["safe"]
+	var target: Rect2 = rects["target"]
+	var width := 252.0
+	var y := target.end.y + 22.0
+	var x := safe.get_center().x - width * 0.5
+	for index in entries.size():
+		out.append(Rect2(x, y + float(index) * 26.0, width, 23.0))
+	return out
+
+
+func _draw_school_state(rects: Dictionary) -> void:
+	var entries := school_status_entries()
+	var boxes := _school_state_rects(rects)
+	for index in mini(entries.size(), boxes.size()):
+		var entry: Dictionary = entries[index]
+		var rect: Rect2 = boxes[index]
+		var tint: Color = entry.get("tint", GOLD)
+		_plate(rect, Color("#0b1118eb"), _src_color(tint, 0.58), 7, 1, false)
+		draw_rect(Rect2(rect.position + Vector2(1.5, 5.0), Vector2(2.5, rect.size.y - 10.0)),
+			_src_color(tint, 0.88))
+		_text(10, Vector2(rect.position.x + 11.0, rect.position.y + 14.5),
+			String(entry.get("title", "")), tint, HORIZONTAL_ALIGNMENT_LEFT, 72.0, true, 2)
+		_text(9, Vector2(rect.position.x + 83.0, rect.position.y + 14.5),
+			String(entry.get("text", "")), PAPER, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 91.0, false, 1)
+		var bar := Rect2(rect.position.x + 10.0, rect.end.y - 3.5, rect.size.x - 20.0, 1.5)
+		draw_rect(bar, Color("#24303a"))
+		var ratio := clampf(float(entry.get("ratio", 0.0)), 0.0, 1.0)
+		if ratio > 0.0:
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)),
+				_src_color(tint, 0.9))
 
 
 func set_drops(views: Array[Dictionary]) -> void:
@@ -1110,9 +1313,20 @@ func add_banner(text: String, tint := GOLD, duration := 1.6) -> void:
 		_banners.pop_front()
 
 
+func show_relic_reveal(data: Dictionary, duration := 3.35) -> void:
+	var entry := data.duplicate(true)
+	entry["age"] = 0.0
+	entry["duration"] = maxf(1.0, duration)
+	_relic_reveals.append(entry)
+	if _relic_reveals.size() > 3:
+		_relic_reveals.pop_front()
+	queue_redraw()
+
+
 func clear_transients() -> void:
 	floaters.clear()
 	_banners.clear()
+	_relic_reveals.clear()
 	hurt = 0.0
 
 
@@ -1626,6 +1840,12 @@ func _process(delta: float) -> void:
 		if float(entry["age"]) < float(entry["duration"]):
 			kept_banners.append(entry)
 	_banners = kept_banners
+	var kept_relics: Array[Dictionary] = []
+	for entry in _relic_reveals:
+		entry["age"] = float(entry["age"]) + delta
+		if float(entry["age"]) < float(entry["duration"]):
+			kept_relics.append(entry)
+	_relic_reveals = kept_relics
 	if not event_views.is_empty():
 		var remaining_events: Array[Dictionary] = []
 		for entry in event_views:
@@ -2067,6 +2287,11 @@ func _pointer_press(point: Vector2, index: int, is_touch: bool) -> bool:
 			_update_stick(point)
 			return true
 		_bag.handle_tap(point)
+		return true
+	if _onboarding_visible() and onboarding_dismiss_rect(layout_rects()).has_point(point):
+		_onboarding.dismiss()
+		_play_ui("cancel")
+		queue_redraw()
 		return true
 	if _consumables != null and _consumables.visible \
 			and bool(_consumables.call("handle_press", point, index, is_touch)):
@@ -2625,6 +2850,8 @@ func _draw() -> void:
 		_flush_text()
 	_draw_header(rects)
 	_flush_text()
+	_draw_school_state(rects)
+	_flush_text()
 	var compact := compact_active()
 	if not compact:
 		_draw_quest_tracker(rects["quest"], area)
@@ -2648,6 +2875,8 @@ func _draw() -> void:
 	if online and has_self and not event_views.is_empty():
 		_draw_event_chip(rects["event"])
 	_flush_text()
+	_draw_onboarding(rects)
+	_flush_text()
 	if not compact:
 		_draw_footer_chat(rects["chat"], area)
 		_draw_network(rects["network"], area)
@@ -2657,6 +2886,9 @@ func _draw() -> void:
 		_flush_text()
 	_draw_banners(area)
 	_flush_text()
+	if not _relic_reveals.is_empty():
+		_draw_relic_reveal(area)
+		_flush_text()
 	if dialogue_visible:
 		_draw_dialogue(rects["dialogue"], area)
 		_flush_text()
@@ -2691,7 +2923,12 @@ func _body_anchor(view: Dictionary, area: Rect2, gap: float) -> Vector2:
 
 
 func _draw_world_badges(area: Rect2) -> void:
-	for candidate in _layout_world_labels(area):
+	var labels := _layout_world_labels(area)
+	# Draw behind every health bar, telegraph countdown and pickup target.
+	for candidate in labels:
+		if candidate.kind == "drop":
+			_draw_loot_beacon(candidate.view, candidate.origin)
+	for candidate in labels:
 		_draw_world_label(candidate)
 
 
@@ -2782,7 +3019,7 @@ func _layout_world_labels(area: Rect2) -> Array[Dictionary]:
 		var warning := int(view.get("warning", 0))
 		var boss := bool(view.get("boss", false))
 		var injured := int(view.get("hp", 0)) < int(view.get("max_hp", 1))
-		var full := warning > 0 or focused or boss
+		var full := warning > 0 or focused or boss or not String(view.get("rank", "")).is_empty()
 		var tier := "full" if full else ("bar" if injured else "name_small")
 		var priority := 54 if injured else 38
 		if full:
@@ -2809,6 +3046,8 @@ func _layout_world_labels(area: Rect2) -> Array[Dictionary]:
 		var icon_top := extent.y - DROP_ICON_SIZE
 		var base := Rect2(anchor - Vector2(extent.x * 0.5, icon_top + DROP_ICON_SIZE * 0.5), extent)
 		var priority := 95 if bool(view.get("in_range", false)) else 68
+		if view.get("owned_by_self", true):
+			priority = maxi(priority, 97 if int(view.get("grade", 0)) >= 3 else 68)
 		candidates.append({
 			"kind": "drop", "view": view, "origin": anchor,
 			"rect": base,
@@ -2854,6 +3093,10 @@ func _hud_obstacle_rects() -> Array[Rect2]:
 		out.append(rects["interact"])
 	if not _upgrade_prompt().is_empty():
 		out.append(_upgrade_card_rect(rects))
+	if not compact_active():
+		out.append_array(_school_state_rects(rects))
+	if _onboarding_visible():
+		out.append(onboarding_card_rect(rects))
 	if compact:
 		out.append(compact_toggle_rect())
 	return out
@@ -3021,14 +3264,22 @@ func _draw_monster_label(view: Dictionary, point: Vector2, tier: String, focused
 		draw_rect(Rect2(small_bar.position, Vector2(small_bar.size.x * ratio, small_bar.size.y)), _src_color(RED, 0.9))
 		_draw_poise_bar(view, Rect2(point + Vector2(-20, 6), Vector2(40, 2)), 1.0)
 		return
-	_text(11, point + Vector2(-38, 0), String(view.get("name", "")),
-		WARN if warning > 0 else (GOLD if focused else Color("#d99a5c")),
-		HORIZONTAL_ALIGNMENT_CENTER, 76.0, true, 3)
+	var rank := String(view.get("rank", ""))
+	var tint := GOLD if focused else Color("#d99a5c")
+	if rank != "":
+		tint = Color("#ffe187") if rank == "rare" else Color("#d198ff")
+	var enraged := bool(view.get("enraged", false))
+	if enraged:
+		tint = RED_LIGHT
+	_text(11, point + Vector2(-54, 0), String(view.get("name", "")),
+		WARN if warning > 0 else tint, HORIZONTAL_ALIGNMENT_CENTER, 108.0, true, 3)
 	var bar := Rect2(point + Vector2(-28, 5), Vector2(56, 5))
 	var ratio := clampf(float(view.get("hp", 0)) / maxf(1.0, float(view.get("max_hp", 1))), 0.0, 1.0)
 	draw_rect(bar.grow(1.5), Color("#0b0d0ff2"))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)),
-		RED_LIGHT if focused else (Color("#e07b4a") if boss else RED))
+		RED_LIGHT if focused or enraged else (Color("#e07b4a") if boss else RED))
+	if enraged and boss:
+		_rect_frame(bar.grow(2.6), _src_color(GOLD, 0.72 + 0.2 * sin(Time.get_ticks_msec() * 0.006)), 1.0)
 	_draw_poise_bar(view, Rect2(point + Vector2(-28, 11.5), Vector2(56, 2.5)), 1.6)
 	if warning > 0:
 		var total := maxi(1, int(view.get("telegraph_ticks", 1)))
@@ -3068,16 +3319,69 @@ func _drop_extent(label: String) -> Vector2:
 		text_height + DROP_ICON_SIZE - DROP_TEXT_OVERLAP)
 
 
+func _draw_loot_beacon(view: Dictionary, anchor: Vector2) -> void:
+	var grade := clampi(int(view.get("grade", 0)), 0, 4)
+	if grade < 2 or not view.get("owned_by_self", true) or not view.get("beam", false):
+		return
+	var tint: Color = LOOT_COLORS[grade]
+	var clock := Time.get_ticks_msec() * 0.001 + anchor.x * 0.003
+	var height := 14.0 + grade * 19.0 + sin(clock * 3.0) * 3.0
+	var top := anchor - Vector2(0, height)
+	for width: float in [8.0, 1.8]:
+		var side := Vector2(width, 0)
+		var base := Color(tint, 0.32 if width > 2.0 else 0.94)
+		var clear := Color(tint, 0.0)
+		draw_polygon(PackedVector2Array([anchor - side, anchor + side, top + side * 1.6, top - side * 1.6]),
+			PackedColorArray([base, base, clear, clear]))
+	if grade >= 3:
+		for i in 3:
+			var phase := fposmod(clock * 0.68 + i * 0.33, 1.0)
+			var pos := anchor.lerp(top, phase) + Vector2(6.0 * sin(phase * TAU + i * 2.0), 0.0)
+			var star := Color(tint, sin(phase * PI))
+			draw_line(pos - Vector2(0, 3), pos + Vector2(0, 3), star, 1.3)
+			draw_line(pos - Vector2(1.8, 0), pos + Vector2(1.8, 0), star, 1.0)
+	if grade == 4:
+		# Relic drops get a crown of slow rays and a double ground halo. The
+		# effect stays anchored to the actual server drop point and never
+		# expands the pickup interaction area.
+		var pulse := 0.5 + 0.5 * sin(clock * 3.6)
+		draw_arc(anchor, 19.0 + pulse * 2.5, 0.0, TAU, 28, _src_color(tint, 0.62), 1.4, true)
+		draw_arc(anchor, 31.0 + pulse * 4.0, -0.6, 2.2, 22, _src_color(GOLD, 0.72), 1.2, true)
+		draw_arc(anchor, 31.0 + pulse * 4.0, 2.55, 5.3, 22, _src_color(GOLD, 0.72), 1.2, true)
+		for i in 10:
+			var angle := clock * 0.22 + float(i) * TAU / 10.0
+			var dir := Vector2(cos(angle), sin(angle))
+			var inner := anchor + dir * (17.0 + float(i % 3) * 2.0)
+			var outer := anchor + dir * (34.0 + float(i % 4) * 5.0 + pulse * 4.0)
+			draw_line(inner, outer, _src_color(tint if i % 2 == 0 else GOLD, 0.38 + 0.25 * pulse), 1.1, true)
+		var crown := top + Vector2(0.0, -8.0 + pulse * 2.0)
+		var glint := _src_color(Color("#fff5d6"), 0.92)
+		draw_colored_polygon(PackedVector2Array([
+			crown + Vector2(0, -6.0 - pulse * 2.0), crown + Vector2(4.2, 0),
+			crown + Vector2(0, 6.0 + pulse * 2.0), crown + Vector2(-4.2, 0),
+		]), glint)
+		draw_line(crown + Vector2(-11.0, 0), crown + Vector2(11.0, 0), _src_color(GOLD, 0.68), 1.1, true)
+
+
 func _draw_drop_label(view: Dictionary, rect: Rect2, label: String) -> void:
 	var rarity := String(view.get("rarity", "common"))
 	var tint := UI.rarity_color(rarity) if rarity != "common" else PAPER
+	var grade := clampi(int(view.get("grade", 0)), 0, 4)
+	if grade >= 3:
+		tint = LOOT_COLORS[grade]
 	if not bool(view.get("owned_by_self", true)):
 		tint = MUTED
 	var pos := rect.position.round()
 	var extent := _drop_extent(label)
 	var icon := Rect2(pos + Vector2((extent.x - DROP_ICON_SIZE) * 0.5, extent.y - DROP_ICON_SIZE),
 		Vector2.ONE * DROP_ICON_SIZE)
-	if not UI.item_icon(self, String(view.get("item", "")), icon):
+	if grade >= 3:
+		UI.plate(self, rect.grow(2), Color("#0e1019d8"), Color(tint, 0.68), 4, 1, false)
+	if grade == 4:
+		_rect_frame(rect.grow(4.5), _src_color(GOLD, 0.82), 1.0)
+	var item_id := String(view.get("item", ""))
+	var asset := String(growth_items.get(item_id, {}).get("asset", ""))
+	if not UI.item_icon(self, item_id, icon) and not UI.item_icon(self, _icons_by_asset.get(asset, item_id), icon):
 		UI.glyph(self, "bag", icon, tint)
 	# The name rests on the icon's top edge, overlapping it slightly to stay compact.
 	_text(DROP_FONT_SIZE, Vector2(pos.x, pos.y + _drop_font().get_ascent(DROP_FONT_SIZE)),
@@ -3591,6 +3895,40 @@ func _draw_upgrade_prompt(rects: Dictionary) -> void:
 		HORIZONTAL_ALIGNMENT_CENTER, close_rect.size.x, true)
 
 
+func _draw_onboarding(rects: Dictionary) -> void:
+	if not _onboarding_visible():
+		return
+	var step: Dictionary = _onboarding.current_step()
+	if step.is_empty():
+		return
+	var card := onboarding_card_rect(rects)
+	_plate(card.grow(3.0), Color(0.015, 0.022, 0.028, 0.42), Color.TRANSPARENT, 10, 0, true)
+	_plate(card, Color("#0b131be8"), _src_color(Color("#8f7750"), 0.78), 8, 1, true)
+	_rect_frame(card.grow(-3.0), _src_color(TEAL, 0.14), 1.0)
+	draw_rect(Rect2(card.position + Vector2(1.5, 7.0), Vector2(3.0, card.size.y - 14.0)),
+		_src_color(GOLD, 0.86))
+	draw_colored_polygon(PackedVector2Array([
+		card.position + Vector2(13, 13), card.position + Vector2(17, 9),
+		card.position + Vector2(21, 13), card.position + Vector2(17, 17),
+	]), GOLD)
+	_text(10, card.position + Vector2(26, 16),
+		"战斗引导  %s" % _onboarding.progress_label(), GOLD,
+		HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 78.0, true, 2)
+	var dismiss := onboarding_dismiss_rect(rects)
+	_plate(dismiss, Color("#17222b"), _src_color(BRASS, 0.72), 5, 1, false)
+	_text(9, Vector2(dismiss.position.x, dismiss.position.y + 13.0), "收起", ASH,
+		HORIZONTAL_ALIGNMENT_CENTER, dismiss.size.x, true, 2)
+	draw_line(card.position + Vector2(10, 24), card.position + Vector2(card.size.x - 10, 24),
+		_src_color(BRASS, 0.42), 1.0)
+	_text(12, card.position + Vector2(11, 41), String(step.get("title", "")), PAPER,
+		HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 22.0, true, 2)
+	var lines := _wrap_dialogue(String(step.get("text", "")), _fonts[500], 9,
+		card.size.x - 24.0, 2)
+	for index in lines.size():
+		_text(9, card.position + Vector2(12, 57 + index * 13), lines[index], ASH,
+			HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 24.0, false, 2)
+
+
 func _draw_actions(rects: Dictionary) -> void:
 	var attack_center: Vector2 = rects["attack_center"]
 	var auto_center: Vector2 = (rects["auto"] as Rect2).get_center()
@@ -3927,6 +4265,113 @@ static func _stack_floater(point: Vector2, font_size: int, placed: Array[Rect2],
 		else:
 			point = up
 	return point
+
+
+func _relic_reveal_rect(area: Rect2) -> Rect2:
+	var safe := _safe_area().grow(-SAFE_MARGIN)
+	var width := minf(404.0, maxf(280.0, safe.size.x - 24.0))
+	var height := 128.0
+	var banner_rects := _banner_rects(area)
+	var y := area.position.y + 118.0
+	if not banner_rects.is_empty():
+		y = (banner_rects[banner_rects.size() - 1] as Rect2).end.y + 8.0
+	y = clampf(y, safe.position.y + 76.0, safe.end.y - height - 48.0)
+	return Rect2(safe.get_center().x - width * 0.5, y, width, height)
+
+
+func _draw_relic_reveal(area: Rect2) -> void:
+	if _relic_reveals.is_empty():
+		return
+	var entry: Dictionary = _relic_reveals[0]
+	var duration := maxf(1.0, float(entry.get("duration", 3.35)))
+	var progress := clampf(float(entry.get("age", 0.0)) / duration, 0.0, 1.0)
+	var intro := smoothstep(0.0, 0.11, progress)
+	var alpha := smoothstep(0.0, 0.07, progress) * (1.0 - smoothstep(0.84, 1.0, progress))
+	if alpha <= 0.002:
+		return
+	var tint: Color = entry.get("tint", GOLD)
+	var hot: Color = entry.get("hot", Color("#fff3cf"))
+	var rest := _relic_reveal_rect(area)
+	var slide := (1.0 - pow(1.0 - intro, 3.0)) * 18.0
+	var card := Rect2(rest.position.x + slide, rest.position.y, rest.size.x, rest.size.y)
+	_plate(card.grow(5.0), Color(0.01, 0.015, 0.02, 0.58 * alpha), Color.TRANSPARENT, 13, 0, true)
+	_plate(card, Color(0.035, 0.044, 0.055, 0.96 * alpha), _src_color(GOLD, 0.94 * alpha), 10, 1, true)
+	_rect_frame(card.grow(-4.0), _src_color(tint, 0.42 * alpha), 1.0)
+	_rect_frame(card.grow(-7.0), _src_color(hot, 0.12 * alpha), 1.0)
+	draw_rect(Rect2(card.position + Vector2(1.5, 13.0), Vector2(3.0, card.size.y - 26.0)),
+		_src_color(tint, 0.9 * alpha))
+	draw_rect(Rect2(card.position + Vector2(card.size.x - 4.5, 13.0), Vector2(3.0, card.size.y - 26.0)),
+		_src_color(tint, 0.9 * alpha))
+	# Cut-corner ornaments keep the card readable over snow, forge glow and dark crypt floors.
+	for corner in 4:
+		var right := corner % 2 == 1
+		var bottom := corner >= 2
+		var origin := Vector2(card.end.x if right else card.position.x,
+			card.end.y if bottom else card.position.y)
+		var sx := -1.0 if right else 1.0
+		var sy := -1.0 if bottom else 1.0
+		draw_line(origin + Vector2(sx * 3.0, sy * 12.0), origin + Vector2(sx * 12.0, sy * 3.0),
+			_src_color(GOLD, 0.9 * alpha), 1.4, true)
+		draw_line(origin + Vector2(sx * 12.0, sy * 3.0), origin + Vector2(sx * 23.0, sy * 3.0),
+			_src_color(hot, 0.55 * alpha), 1.1, true)
+	var icon_rect := Rect2(card.position + Vector2(17.0, 17.0), Vector2(76.0, 76.0))
+	var icon_center := icon_rect.get_center()
+	var pulse := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.006)
+	draw_circle(icon_center, 41.0 + pulse * 2.0, _src_color(tint, 0.055 * alpha))
+	draw_arc(icon_center, 39.0 + pulse * 2.0, -1.1, 2.1, 24, _src_color(tint, 0.56 * alpha), 1.4, true)
+	draw_arc(icon_center, 39.0 + pulse * 2.0, 2.25, 5.3, 24, _src_color(GOLD, 0.48 * alpha), 1.0, true)
+	for i in 8:
+		var angle := float(i) * TAU / 8.0 + float(Time.get_ticks_msec()) * 0.00018
+		var dir := Vector2(cos(angle), sin(angle))
+		draw_line(icon_center + dir * 42.0, icon_center + dir * (46.0 + pulse * 3.0),
+			_src_color(hot if i % 2 == 0 else tint, 0.44 * alpha), 1.2, true)
+	_plate(icon_rect, Color(tint.r, tint.g, tint.b, 0.15 * alpha), _src_color(hot, 0.84 * alpha), 8, 1, false)
+	var icon_inner := icon_rect.grow(-7.0)
+	var item_id := String(entry.get("item_id", ""))
+	if not UI.item_icon(self, item_id, icon_inner):
+		UI.glyph(self, "sword", icon_inner, hot)
+	var text_x := card.position.x + 108.0
+	var text_w := card.size.x - 124.0
+	var rank_text := "%s  ·  第一大陆遗物  ·  T%d" % [
+		String(entry.get("quality", "首领专属")), int(entry.get("tier", 0))]
+	_text(9, Vector2(text_x, card.position.y + 19.0), rank_text, _src_color(tint, alpha),
+		HORIZONTAL_ALIGNMENT_LEFT, text_w, true)
+	_text(20, Vector2(text_x, card.position.y + 43.0), String(entry.get("name", "稀有装备")),
+		_src_color(hot, alpha), HORIZONTAL_ALIGNMENT_LEFT, text_w, true, 3)
+	var source := "%s · %s" % [String(entry.get("boss_name", "余烬月首领")),
+		String(entry.get("epithet", "秘境守望者"))]
+	_text(9, Vector2(text_x, card.position.y + 59.0), _upgrade_fit(source, 46),
+		_src_color(ASH, 0.92 * alpha), HORIZONTAL_ALIGNMENT_LEFT, text_w, false, 2)
+	draw_line(Vector2(text_x, card.position.y + 68.0),
+		Vector2(card.end.x - 16.0, card.position.y + 68.0), _src_color(tint, 0.32 * alpha), 1.0)
+	var effect_name := String(entry.get("effect_name", "极境铭刻"))
+	_text(10, Vector2(text_x, card.position.y + 84.0), "◆ " + effect_name,
+		_src_color(tint, alpha), HORIZONTAL_ALIGNMENT_LEFT, text_w, true, 2)
+	var effect_text := String(entry.get("effect_description", "首领专属的唯一力量。"))
+	_text(9, Vector2(text_x, card.position.y + 99.0), _upgrade_fit(effect_text, 38),
+		_src_color(PAPER, 0.94 * alpha), HORIZONTAL_ALIGNMENT_LEFT, text_w, false, 2)
+	_text(8, Vector2(text_x, card.position.y + 117.0), "首领陨落遗物 · 掉落归属与拾取规则保持不变",
+		_src_color(MUTED, 0.9 * alpha), HORIZONTAL_ALIGNMENT_LEFT, text_w, false, 1)
+	# One reading sweep and a restrained opening glint. Reduced-flash mode keeps
+	# only the stable frame and text.
+	if not reduce_flash:
+		var sweep := smoothstep(0.03, 0.1, progress) * (1.0 - smoothstep(0.24, 0.34, progress))
+		if sweep > 0.001:
+			var scan_t := clampf((progress - 0.03) / 0.31, 0.0, 1.0)
+			var scan_x := lerpf(card.position.x - 24.0, card.end.x + 24.0, scan_t)
+			var beam := PackedVector2Array([
+				Vector2(scan_x - 24.0, card.position.y + 2.0), Vector2(scan_x, card.position.y + 2.0),
+				Vector2(scan_x + 24.0, card.end.y - 2.0), Vector2(scan_x, card.end.y - 2.0),
+			])
+			draw_polygon(beam, PackedColorArray([
+				Color(hot, 0.0), Color(hot, 0.085 * sweep * alpha),
+				Color(hot, 0.035 * sweep * alpha), Color(hot, 0.0),
+			]))
+			draw_line(Vector2(scan_x, card.position.y + 5.0), Vector2(scan_x, card.end.y - 5.0),
+				_src_color(hot, 0.56 * sweep * alpha), 1.2, true)
+		var flash := (1.0 - smoothstep(0.0, 0.16, progress)) * alpha
+		if flash > 0.001:
+			_rect_frame(card.grow(3.0 + 5.0 * (1.0 - flash)), _src_color(hot, 0.62 * flash), 1.5)
 
 
 func _draw_banners(area: Rect2) -> void:

@@ -639,7 +639,7 @@ def load_skill_content(schema_dir, skill_dir):
     return skills
 
 
-def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_dir, maps, skills=None, *, check_assets=True):
+def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_dir, maps, skills=None, *, check_assets=True, include_embermoon=True):
     if monster_dir is None or combat_dir is None:
         raise ValueError("combat and monster sources must be provided together")
     skill_records = skills or {}
@@ -688,6 +688,21 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
 
     client_profiles = {}
     server_profiles = {}
+    ecology = {}
+    pack = Path(combat_dir) / "embermoon" / "ecology.json"
+    if include_embermoon and pack.exists():
+        rules = read_json(pack)
+        elite, rare = rules["elite_percent"], rules["rare_percent"]
+        if not (type(elite) is int and type(rare) is int and 0 < rare < elite and rare + elite <= 100):
+            raise ValueError("Invalid Embermoon spawn probabilities")
+        for role, ids in rules["roles"].items():
+            boss = role in ("procession", "miasma", "foundry", "ravens", "eclipse")
+            if not boss and role not in ("guard", "hunter", "caster", "captain"):
+                raise ValueError(f"Invalid Embermoon role {role}")
+            for mid in ids:
+                if mid in ecology or mid not in monsters or ("boss" in monsters[mid]) != boss:
+                    raise ValueError(f"Invalid ecology monster {mid}")
+                ecology[mid] = dict(role=role) if boss else dict(role=role, elite=elite, rare=rare)
     for path in sorted(Path(combat_dir).glob("*.json")):
         record = read_json(path)
         try:
@@ -832,6 +847,8 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                 monster_id: {
                     "display_name": monsters[monster_id]["display_name"],
                     "asset": monsters[monster_id]["asset"],
+                    **({"ecology": {"role": ecology[monster_id]["role"]}}
+                       if monster_id in ecology and map_id not in ("map.nightfall_ashroad", "map.crown_sanctum") else {}),
                     **({"boss": True} if "boss" in monsters[monster_id] else {}),
                     "telegraph": {
                         "ticks": monsters[monster_id]["timings"]["telegraph_ticks"],
@@ -871,6 +888,7 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
                 monster_id: {
                     "display_name": monsters[monster_id]["display_name"],
                     "stats": monsters[monster_id]["stats"],
+                    **({"ecology": ecology[monster_id]} if monster_id in ecology and map_id not in ("map.nightfall_ashroad", "map.crown_sanctum") else {}),
                     "timings": monsters[monster_id]["timings"],
                     **({"boss": monsters[monster_id]["boss"]} if "boss" in monsters[monster_id] else {}),
                     **({"on_hit_buff": monsters[monster_id]["on_hit_buff"]}
@@ -961,7 +979,7 @@ EQUIPMENT_ONLY_FIELDS = (
 )
 INVENTORY_RULE_KEYS = ("currencies", "bag_expand", "salvage", "enhance", "affix_growth", "sets")
 KNOWN_UNIQUE_EFFECTS = {
-    "effect.moon_haste", "effect.still_night", "effect.frost_vow",
+    "effect.reed_heart", "effect.moon_haste", "effect.still_night", "effect.frost_vow",
     "effect.vigil_seal", "effect.dawn_sigil", "effect.moon_stride",
 }
 
@@ -1083,8 +1101,34 @@ def validate_inventory_rules(path, record, items, base_capacity):
     return rules
 
 
+def embermoon_recipes(pack, items, combat):
+    recipes = {}
+    for boss, rule in pack["bosses"].items():
+        if not combat[rule["map"]]["monsters"][boss].get("boss"):
+            raise ValueError(f"Invalid hunt target {boss}")
+
+        def offer(item, rank, slot="", previous=""):
+            cost = pack["prices"][rank]
+            if (item in recipes or item not in items or
+                    any(type(cost[k]) is not int or cost[k] <= 0 for k in ("gold", "moon", "marks"))
+                    or not 0 <= cost["chance"] <= 100):
+                raise ValueError(f"Invalid exchange {item}")
+            recipes[item] = dict(cost, boss=boss, seal=rule["seal"], name=rule["name"],
+                                 map=rule["map"], slot=slot, previous=previous, rank=rank)
+
+        offer(rule["exclusive"], "exclusive")
+        for family in pack["sets"]:
+            for slot in rule["slots"]:
+                base = "item." + family.removeprefix("set.") + "_" + slot.removesuffix("_1")
+                previous = ""
+                for rank, suffix in (("base", ""), ("t9", "_t9"), ("t10", "_t10"), ("perfect", "_t10_perfect")):
+                    offer(base + suffix, rank, slot, previous)
+                    previous = base + suffix
+    return recipes
+
+
 def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, maps, combat_server,
-                        monsters, affix_dir=None, *, check_assets=True):
+                        monsters, affix_dir=None, *, check_assets=True, include_embermoon=True):
     if item_dir is None or growth_dir is None:
         raise ValueError("item and growth sources must be provided together")
     if not combat_server:
@@ -1095,9 +1139,14 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
     Draft202012Validator.check_schema(growth_schema.schema)
     affixes = load_affix_content(schema_dir, affix_dir)
 
+    # Share item identities across maps for transfers. Only the named maps award hunt loot.
+    pack_path = Path(growth_dir) / "embermoon" / "gear.json"
+    pack = read_json(pack_path) if include_embermoon and pack_path.exists() else {}
     items = {}
-    for path in sorted(Path(item_dir).glob("*.json")):
-        record = read_json(path)
+    sources = [(p, read_json(p)) for p in sorted(Path(item_dir).glob("*.json"))]
+    sources.extend((pack_path.with_name(item["id"].removeprefix("item.") + ".json"), item)
+                   for item in pack.get("items", []))
+    for path, record in sources:
         try:
             item_schema.validate(record)
         except ValidationError as exc:
@@ -1183,8 +1232,29 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
 
     client_profiles = {}
     server_profiles = {}
+    recipes = embermoon_recipes(pack, items, combat_server) if pack else {}
+    public_recipes = {key: dict(rule, location=maps[rule["map"]]["display_name"])
+                      for key, rule in recipes.items()}
+    for map_id, rewards in pack.get("drops", {}).items():
+        for monster, changes in rewards.items():
+            for key, weight in changes.items():
+                if weight and key in public_recipes:
+                    public_recipes[key]["source"] = (maps[map_id]["display_name"] + " · "
+                                                      + monsters[monster]["display_name"])
+    for key, rule in public_recipes.items():
+        if rule["rank"] == "base" and "source" not in rule:
+            raise ValueError(f"Missing natural drop for {key}")
     for path in sorted(Path(growth_dir).glob("*.json")):
         record = read_json(path)
+        if pack:
+            record["sets"].update(pack["sets"])
+            for boss in pack["bosses"].values():
+                record["currencies"].append(dict(id=boss["seal"], display_name=boss["name"] + "印记", icon="coin_moon"))
+            for mid, changes in pack["drops"].get(record["map"], {}).items():
+                reward = record["monsters"][mid]
+                weights = {d["item"]: d["weight"] for d in reward["drops"]}
+                weights.update(changes)
+                reward["drops"] = [dict(item=i, weight=w) for i, w in weights.items() if w]
         try:
             growth_schema.validate(record)
         except ValidationError as exc:
@@ -1339,6 +1409,11 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
             "affix_growth": {curve: list(values) for curve, values in rules["affix_growth"].items()},
             "sets": dict(rules["sets"]),
         }
+        if recipes:
+            client_profiles[map_id]["exchanges"] = public_recipes
+            # The server embeds the public display names in hunt snapshots so the
+            # client contract can validate and show where each target comes from.
+            server_profiles[map_id]["exchanges"] = public_recipes
     if not server_profiles:
         raise ValueError(f"{growth_dir}: no growth profiles")
     return client_profiles, server_profiles

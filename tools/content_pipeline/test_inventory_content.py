@@ -33,7 +33,8 @@ class InventoryContentTests(unittest.TestCase):
             if "travel" not in record.get("use", {})
         }
         expected_icons = item_icons.all_icons(inventory)
-        self.assertEqual(len(expected_icons), len(inventory) + len(item_icons.UI_ICONS))
+        self.assertEqual(len(expected_icons), len(inventory) + len(item_icons.UI_ICONS)
+                         + len(item_icons.EXTRA_ITEM_ICONS))
         icon_dir = REPO / "apps/client/combat/icons/items"
         for name, svg in expected_icons.items():
             path = icon_dir / name

@@ -33,6 +33,39 @@
       },
       "loop": true
     },
+    "sfx.boss_death": {
+      "clip": "boss_death",
+      "path": "production/art/audio/sfx_boss_death.wav",
+      "kind": "sfx",
+      "duration_ms": 2450,
+      "bytes": 108088,
+      "sha256": "5b851fc1bc33b83a6f17e81b4889d71925bf5c4feee4cb1abcaa34743b765e7e",
+      "budget": {
+        "bytes": 131072
+      }
+    },
+    "sfx.boss_enrage": {
+      "clip": "boss_enrage",
+      "path": "production/art/audio/sfx_boss_enrage.wav",
+      "kind": "sfx",
+      "duration_ms": 1360,
+      "bytes": 60020,
+      "sha256": "fb1fd5d31218f78926846c8904472c3dd0877ec7bd8f4810cab3c2263650e951",
+      "budget": {
+        "bytes": 65536
+      }
+    },
+    "sfx.boss_intro": {
+      "clip": "boss_intro",
+      "path": "production/art/audio/sfx_boss_intro.wav",
+      "kind": "sfx",
+      "duration_ms": 1550,
+      "bytes": 68398,
+      "sha256": "1fb20e095747530a73037d383da7070613ced6185100befd3c14aaa3ed8f841c",
+      "budget": {
+        "bytes": 73728
+      }
+    },
     "sfx.boss_meteor": {
       "clip": "boss_meteor",
       "path": "production/art/audio/sfx_boss_meteor.wav",
@@ -185,6 +218,17 @@
       "sha256": "d11d86fb43cdaf7f0735c7d15a68676944104019206a20d7aca80a36434cb081",
       "budget": {
         "bytes": 32768
+      }
+    },
+    "sfx.relic": {
+      "clip": "relic",
+      "path": "production/art/audio/sfx_relic.wav",
+      "kind": "sfx",
+      "duration_ms": 960,
+      "bytes": 42380,
+      "sha256": "9d2f53f0e34082318c6dc9eed5a4aaef47a1f9e2db4c811080565cff44d3da04",
+      "budget": {
+        "bytes": 49152
       }
     },
     "sfx.skill_mage": {

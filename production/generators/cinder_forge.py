@@ -21,6 +21,8 @@ RAIL_OFFSET = 0.17
 # Floor decks sit at y = 0; these are the molten depths beneath them.
 FLOOR_LAVA_Y = {1: -6.4, 2: -1.35, 3: -5.8, 4: -4.8}
 FLOOR_SKIRT_Y = {1: -6.2, 2: -2.0, 3: -5.4, 4: -4.65}
+SCREEN_RIGHT = (math.cos(math.radians(35.0)), -math.sin(math.radians(35.0)))
+SCREEN_UP = (-math.sin(math.radians(35.0)), -math.cos(math.radians(35.0)))
 
 
 # ---------------------------------------------------------------------------
@@ -1993,6 +1995,7 @@ def build_floor4(builder, layout, areas, rng, lights, info):
     add_tick_ring(builder, 18, -43, 8.5, 9.1, 24, 0.08, y=0.036)
     build_forge_emblem(builder, 18, 2, 12.0)
     dress_nave_inlays(builder, 18, 2, 30.0)
+    dress_forge_arena(builder, 18, 2, rng, lights)
     for block in layout["blockers"]:
         if "nave_column" in block["id"]:
             build_forge_column(builder, block, rng, lights, grand=True)
@@ -2004,6 +2007,86 @@ def build_floor4(builder, layout, areas, rng, lights, info):
             build_tyrant_anvil(builder, x, z, landmark["radius_m"], landmark["height_m"], rng, lights, approach)
         elif kind == "forge_shrine":
             build_forge_shrine(builder, landmark, rng, lights)
+
+
+def arena_anchor(cx, cz, screen_right, screen_up):
+    return (cx + SCREEN_RIGHT[0] * screen_right + SCREEN_UP[0] * screen_up,
+            cz + SCREEN_RIGHT[1] * screen_right + SCREEN_UP[1] * screen_up)
+
+
+def build_piston_brazier(builder, x, z, rng, lights, height=3.25):
+    """A compact furnace piston that reads in the left foreground below the task HUD."""
+    mesh.add_loft(builder, "DarkStone", [(x, 0.0, z, 0.78, 0.72), (x, 0.24, z, 0.70, 0.66),
+                                         (x, 0.46, z, 0.50, 0.46)], 8, math.pi / 8)
+    kit.add_band(builder, "Brass", x, z, 0.56, 0.36, 0.065, 0.14, 8, math.pi / 8)
+    mesh.add_loft(builder, "Stone", [(x, 0.42, z, 0.34, 0.34), (x, height * 0.72, z, 0.23, 0.23)], 8, math.pi / 8)
+    for index in range(3):
+        y = 0.86 + index * 0.52
+        kit.add_band(builder, "Brass" if index != 1 else "Ember", x, z,
+                     0.29 + 0.025 * index, y, 0.055, 0.13, 8, math.pi / 8)
+    for side in (-1, 1):
+        ox = SCREEN_RIGHT[0] * side * 0.52
+        oz = SCREEN_RIGHT[1] * side * 0.52
+        mesh.add_loft(builder, "DarkStone", [(x + ox, 0.2, z + oz, 0.17, 0.17),
+                                             (x + ox, height * 0.72, z + oz, 0.13, 0.13)], 8, 0.39)
+        mesh.add_taper(builder, "Brass", [(x + ox, height * 0.71, z + oz),
+                                          (x + ox + SCREEN_RIGHT[0] * side * 0.16, height * 0.92,
+                                           z + oz + SCREEN_RIGHT[1] * side * 0.16),
+                                          (x + ox + SCREEN_RIGHT[0] * side * 0.36, height,
+                                           z + oz + SCREEN_RIGHT[1] * side * 0.36)], [0.12, 0.09, 0.06], 6)
+    mesh.add_loft(builder, "Brass", [(x, height * 0.70, z, 0.24, 0.24), (x, height * 0.82, z, 0.48, 0.48),
+                                     (x, height * 0.91, z, 0.58, 0.58), (x, height * 0.96, z, 0.45, 0.45)],
+                  8, math.pi / 8)
+    mesh.add_loft(builder, "Ember", [(x, height * 0.92, z, 0.39, 0.39), (x, height * 0.98, z, 0.30, 0.30)],
+                  8, 0.0)
+    kit.add_flame_cluster(builder, x, height * 0.96, z, 1.38)
+    lights.append((x, z, 1.35))
+
+
+def build_rim_vent(builder, x, z, index):
+    """Low slag grille around the arena rim; no tall obstruction over movement lanes."""
+    angle = -0.55 + index * math.pi * 0.5
+    mesh.add_loft(builder, "DarkStone", [(x, 0.0, z, 0.58, 0.52), (x, 0.20, z, 0.52, 0.46),
+                                         (x, 0.34, z, 0.42, 0.36)], 8, 0.39)
+    kit.add_band(builder, "Brass", x, z, 0.44, 0.23, 0.055, 0.12, 8, 0.39)
+    for offset in (-0.22, 0.0, 0.22):
+        ox = SCREEN_RIGHT[0] * offset
+        oz = SCREEN_RIGHT[1] * offset
+        mesh.add_box(builder, "Brass", (x + ox, 0.37, z + oz), (0.075, 0.055, 0.62), yaw=angle)
+    mesh.add_box(builder, "Ember", (x, 0.35, z), (0.62, 0.03, 0.14), yaw=angle)
+    kit.add_flame_cluster(builder, x, 0.38, z, 0.48)
+
+
+def dress_forge_arena(builder, cx, cz, rng, lights):
+    # The giant gear inlay is retained; two crisp outer rings turn it into a tyrant's engine dial.
+    add_ring_line(builder, cx, cz, 10.72, 0.16, y=0.038)
+    add_ring_line(builder, cx, cz, 10.12, 0.065, "Ember", y=0.041)
+    add_tick_ring(builder, cx, cz, 10.80, 11.32, 24, 0.09, y=0.044)
+    for index in range(16):
+        angle = math.tau * index / 16 + math.pi / 16
+        px, pz = cx + math.cos(angle) * 9.54, cz + math.sin(angle) * 9.54
+        mesh.add_octahedron(builder, "Brass" if index % 4 else "Ember", (px, 0.10, pz), 0.10, 0.10)
+        if index % 4 == 0:
+            lights.append((px, pz, 0.42))
+    # A colossal, partly buried cogwheel and chain form the right-hand furnace cathedral silhouette.
+    gx, gz = arena_anchor(cx, cz, 6.48, -0.38)
+    add_cogwheel(builder, (gx, 2.12, gz), SCREEN_RIGHT, 2.02, thickness=0.42, teeth=18,
+                 rim="DarkStone", tooth="Brass", spoke="StoneLight", spokes=8, segments=26, hub="Brass")
+    mesh.add_loft(builder, "DeepStone", [(gx, 0.0, gz, 1.28, 1.08), (gx, 0.28, gz, 1.08, 0.92),
+                                         (gx, 0.52, gz, 0.70, 0.62)], 10, 0.31)
+    kit.add_band(builder, "Brass", gx, gz, 0.82, 0.34, 0.075, 0.14, 10, 0.31)
+    add_chain(builder, gx, 7.15, gz, 4.28, material="Brass", link=0.30, width=0.095)
+    add_chain(builder, gx - 0.58 * SCREEN_RIGHT[0], 6.65, gz - 0.58 * SCREEN_RIGHT[1], 4.12,
+              material="DarkStone", link=0.33, width=0.11)
+    lights.append((gx - 0.4, gz, 0.95))
+    # Left foreground piston warms the open half of the arena while respecting the HUD safe area.
+    px, pz = arena_anchor(cx, cz, -5.72, -2.45)
+    build_piston_brazier(builder, px, pz, rng, lights, height=3.12)
+    for index in range(4):
+        angle = math.tau * index / 4 + 0.62
+        vx, vz = cx + math.cos(angle) * 10.04, cz + math.sin(angle) * 10.04
+        build_rim_vent(builder, vx, vz, index)
+        lights.append((vx, vz, 0.58))
 
 
 # ---------------------------------------------------------------------------

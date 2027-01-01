@@ -1,0 +1,386 @@
+{
+  "sets": {
+    "set.redwake": {
+      "display_name": "赤潮",
+      "bonuses": [
+        {
+          "pieces": 2,
+          "bonuses": {
+            "crit_rate": 2
+          }
+        },
+        {
+          "pieces": 4,
+          "bonuses": {
+            "crit_damage": 8,
+            "attack_speed": 6
+          }
+        },
+        {
+          "pieces": 8,
+          "bonuses": {
+            "fire_damage": 12
+          },
+          "effect": "crit_pursuit",
+          "effect_params": {
+            "crits": 2,
+            "window_ticks": 60,
+            "percent": 120
+          }
+        }
+      ]
+    },
+    "set.nightguard": {
+      "display_name": "长夜守誓",
+      "bonuses": [
+        {
+          "pieces": 2,
+          "bonuses": {
+            "max_hp": 90
+          }
+        },
+        {
+          "pieces": 4,
+          "bonuses": {
+            "life_steal": 3,
+            "poise": 10,
+            "attack_speed": 10
+          }
+        },
+        {
+          "pieces": 8,
+          "bonuses": {
+            "damage_reduction": 8,
+            "attack": 34
+          },
+          "effect": "night_retort",
+          "effect_params": {
+            "hits": 3,
+            "percent": 120,
+            "heal_percent": 2
+          }
+        }
+      ]
+    },
+    "set.tidecall": {
+      "display_name": "潮汐咏者",
+      "bonuses": [
+        {
+          "pieces": 2,
+          "bonuses": {
+            "cooldown_reduction": 5
+          }
+        },
+        {
+          "pieces": 4,
+          "bonuses": {
+            "moonlight_gain": 20,
+            "moonlight_power": 18
+          }
+        },
+        {
+          "pieces": 8,
+          "effect": "tide_surge",
+          "effect_params": {
+            "window_ticks": 80,
+            "haste_percent": 60,
+            "refund_percent": 30
+          }
+        }
+      ]
+    }
+  },
+  "bosses": {
+    "monster.bishop_morgen": {
+      "map": "map.bonecrypt_4",
+      "seal": "seal_marrow",
+      "name": "莫尔根主教",
+      "slots": [
+        "belt",
+        "medal"
+      ],
+      "exclusive": "item.exclusive_marrow"
+    },
+    "monster.mire_matriarch": {
+      "map": "map.drowned_mire_4",
+      "seal": "seal_fen",
+      "name": "沼泽母后",
+      "slots": [
+        "necklace",
+        "boots"
+      ],
+      "exclusive": "item.exclusive_fen"
+    },
+    "monster.forge_tyrant": {
+      "map": "map.cinder_forge_4",
+      "seal": "seal_crucible",
+      "name": "卡戎·熔炉暴君",
+      "slots": [
+        "ring_1",
+        "helmet"
+      ],
+      "exclusive": "item.exclusive_crucible"
+    },
+    "monster.frost_duchess": {
+      "map": "map.frostcrow_keep_3",
+      "seal": "seal_rime",
+      "name": "伊瑟琳·霜鸦公爵",
+      "slots": [
+        "armor",
+        "bracelet_1"
+      ],
+      "exclusive": "item.exclusive_rime"
+    },
+    "monster.abyss_moonlord": {
+      "map": "map.abyssal_moonwell_4",
+      "seal": "seal_umbra",
+      "name": "厄里倪斯·深渊月主",
+      "slots": [
+        "weapon"
+      ],
+      "exclusive": "item.exclusive_umbra"
+    }
+  },
+  "drops": {
+    "map.abyssal_moonwell_1": {
+      "monster.star_acolyte": {
+        "item.redwake_belt": 1,
+        "item.redwake_necklace": 1
+      },
+      "monster.void_crawler": {
+        "item.nightguard_belt": 1,
+        "item.nightguard_necklace": 1
+      },
+      "monster.moon_priest": {
+        "item.tidecall_belt": 1,
+        "item.tidecall_necklace": 1
+      }
+    },
+    "map.abyssal_moonwell_2": {
+      "monster.star_acolyte": {
+        "item.redwake_boots": 1,
+        "item.redwake_helmet": 1
+      },
+      "monster.void_crawler": {
+        "item.nightguard_boots": 1,
+        "item.nightguard_helmet": 1
+      },
+      "monster.moon_priest": {
+        "item.tidecall_boots": 1,
+        "item.tidecall_helmet": 1
+      }
+    },
+    "map.abyssal_moonwell_3": {
+      "monster.star_acolyte": {
+        "item.redwake_bracelet": 1,
+        "item.redwake_ring": 1,
+        "item.redwake_armor": 1,
+        "item.embertear_pendant": 0
+      },
+      "monster.void_crawler": {
+        "item.nightguard_bracelet": 1,
+        "item.nightguard_ring": 1,
+        "item.nightguard_armor": 1
+      },
+      "monster.moon_priest": {
+        "item.tidecall_bracelet": 1,
+        "item.tidecall_ring": 1,
+        "item.tidecall_armor": 1
+      }
+    },
+    "map.abyssal_moonwell_4": {
+      "monster.star_acolyte": {
+        "item.redwake_medal": 1,
+        "item.redwake_weapon": 1
+      },
+      "monster.void_crawler": {
+        "item.nightguard_medal": 1,
+        "item.nightguard_weapon": 1
+      },
+      "monster.moon_priest": {
+        "item.tidecall_medal": 1,
+        "item.tidecall_weapon": 1
+      },
+      "monster.abyss_moonlord": {
+        "item.erinys_moonblade": 84,
+        "item.relic_umbra": 12
+      }
+    },
+    "map.bonecrypt_4": {
+      "monster.bishop_morgen": {
+        "item.morgen_moonscythe": 84,
+        "item.relic_marrow": 12
+      }
+    },
+    "map.drowned_mire_4": {
+      "monster.mire_matriarch": {
+        "item.serla_tidescepter": 84,
+        "item.relic_fen": 12
+      }
+    },
+    "map.cinder_forge_4": {
+      "monster.forge_tyrant": {
+        "item.karon_forgehammer": 84,
+        "item.relic_crucible": 12
+      }
+    },
+    "map.frostcrow_keep_3": {
+      "monster.frost_duchess": {
+        "item.yselin_frostscythe": 84,
+        "item.relic_rime": 12
+      }
+    }
+  },
+  "prices": {
+    "base": {
+        "gold": 420,
+        "moon": 18,
+        "marks": 3,
+        "chance": 0
+    },
+    "t9": {
+        "gold": 3200,
+        "moon": 36,
+        "marks": 32,
+        "chance": 3
+    },
+    "t10": {
+        "gold": 6400,
+        "moon": 72,
+        "marks": 54,
+        "chance": 2
+    },
+    "perfect": {
+        "gold": 9000,
+        "moon": 100,
+        "marks": 45,
+        "chance": 12
+    },
+    "exclusive": {
+        "gold": 9000,
+        "moon": 100,
+        "marks": 64,
+        "chance": 2
+    }
+},
+  "items": [
+    {"schema_version": 1, "id": "item.redwake_belt", "display_name": "赤潮束带", "kind": "equipment", "asset": "asset.gear_ash_belt", "slot": "belt", "tier": 6, "rarity": "rare", "level_req": 18, "attack_bonus": 18, "defense_bonus": 12, "max_hp_bonus": 45, "starter": false, "affix_pool": ["affix.lightfoot", "affix.tempered", "affix.vital"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_necklace", "display_name": "赤潮坠饰", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 6, "rarity": "epic", "level_req": 19, "attack_bonus": 39, "defense_bonus": 8, "max_hp_bonus": 34, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.ember", "affix.swift"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_boots", "display_name": "赤潮战靴", "kind": "equipment", "asset": "asset.gear_moon_boots", "slot": "boots", "tier": 6, "rarity": "rare", "level_req": 20, "attack_bonus": 32, "defense_bonus": 15, "max_hp_bonus": 60, "starter": false, "affix_pool": ["affix.lightfoot", "affix.vital", "affix.bulwark"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_helmet", "display_name": "赤潮面甲", "kind": "equipment", "asset": "asset.gear_moon_helm", "slot": "helmet", "tier": 6, "rarity": "epic", "level_req": 21, "attack_bonus": 34, "defense_bonus": 20, "max_hp_bonus": 71, "starter": false, "affix_pool": ["affix.tempered", "affix.vital", "affix.bulwark"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_bracelet", "display_name": "赤潮护腕", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 7, "rarity": "rare", "level_req": 22, "attack_bonus": 32, "defense_bonus": 12, "max_hp_bonus": 45, "starter": false, "affix_pool": ["affix.precise", "affix.swift", "affix.keen"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_ring", "display_name": "赤潮指环", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 7, "rarity": "epic", "level_req": 23, "attack_bonus": 41, "defense_bonus": 8, "max_hp_bonus": 38, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.authority", "affix.ember"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_armor", "display_name": "赤潮重铠", "kind": "equipment", "asset": "asset.gear_moon_plate", "slot": "armor", "tier": 7, "rarity": "epic", "level_req": 24, "attack_bonus": 51, "defense_bonus": 30, "max_hp_bonus": 120, "starter": false, "affix_pool": ["affix.tempered", "affix.vital", "affix.bulwark"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_medal", "display_name": "赤潮战徽", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "tier": 8, "rarity": "epic", "level_req": 25, "attack_bonus": 68, "defense_bonus": 12, "max_hp_bonus": 68, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.authority", "affix.ember"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_weapon", "display_name": "赤潮战刃", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "tier": 8, "rarity": "epic", "level_req": 26, "attack_bonus": 199, "defense_bonus": 10, "max_hp_bonus": 38, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.authority", "affix.ember"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.nightguard_belt", "display_name": "长夜守誓束带", "kind": "equipment", "asset": "asset.gear_ash_belt", "slot": "belt", "tier": 6, "rarity": "rare", "level_req": 18, "attack_bonus": 16, "defense_bonus": 12, "max_hp_bonus": 87, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_necklace", "display_name": "长夜守誓坠饰", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 6, "rarity": "epic", "level_req": 19, "attack_bonus": 35, "defense_bonus": 8, "max_hp_bonus": 65, "starter": false, "affix_pool": ["affix.vital", "affix.swift", "affix.keen"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_boots", "display_name": "长夜守誓战靴", "kind": "equipment", "asset": "asset.gear_moon_boots", "slot": "boots", "tier": 6, "rarity": "rare", "level_req": 20, "attack_bonus": 29, "defense_bonus": 15, "max_hp_bonus": 116, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_helmet", "display_name": "长夜守誓面甲", "kind": "equipment", "asset": "asset.gear_moon_helm", "slot": "helmet", "tier": 6, "rarity": "epic", "level_req": 21, "attack_bonus": 31, "defense_bonus": 20, "max_hp_bonus": 138, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_bracelet", "display_name": "长夜守誓护腕", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 7, "rarity": "rare", "level_req": 22, "attack_bonus": 29, "defense_bonus": 12, "max_hp_bonus": 87, "starter": false, "affix_pool": ["affix.leech", "affix.resolve", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_ring", "display_name": "长夜守誓指环", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 7, "rarity": "epic", "level_req": 23, "attack_bonus": 37, "defense_bonus": 8, "max_hp_bonus": 72, "starter": false, "affix_pool": ["affix.leech", "affix.vital", "affix.stalwart", "affix.swift"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_armor", "display_name": "长夜守誓重铠", "kind": "equipment", "asset": "asset.gear_moon_plate", "slot": "armor", "tier": 7, "rarity": "epic", "level_req": 24, "attack_bonus": 45, "defense_bonus": 30, "max_hp_bonus": 232, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_medal", "display_name": "长夜守誓战徽", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "tier": 8, "rarity": "epic", "level_req": 25, "attack_bonus": 60, "defense_bonus": 12, "max_hp_bonus": 130, "starter": false, "affix_pool": ["affix.leech", "affix.ironwall", "affix.vital"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_weapon", "display_name": "长夜守誓战刃", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "tier": 8, "rarity": "epic", "level_req": 26, "attack_bonus": 176, "defense_bonus": 10, "max_hp_bonus": 72, "starter": false, "affix_pool": ["affix.leech", "affix.swift", "affix.keen"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.tidecall_belt", "display_name": "潮汐咏者束带", "kind": "equipment", "asset": "asset.gear_ash_belt", "slot": "belt", "tier": 6, "rarity": "rare", "level_req": 18, "attack_bonus": 16, "defense_bonus": 12, "max_hp_bonus": 60, "starter": false, "affix_pool": ["affix.lightfoot", "affix.vital", "affix.bulwark"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_necklace", "display_name": "潮汐咏者坠饰", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 6, "rarity": "epic", "level_req": 19, "attack_bonus": 34, "defense_bonus": 8, "max_hp_bonus": 45, "starter": false, "affix_pool": ["affix.focus", "affix.moondraw", "affix.flow", "affix.moonwell"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_boots", "display_name": "潮汐咏者战靴", "kind": "equipment", "asset": "asset.gear_moon_boots", "slot": "boots", "tier": 6, "rarity": "rare", "level_req": 20, "attack_bonus": 28, "defense_bonus": 15, "max_hp_bonus": 80, "starter": false, "affix_pool": ["affix.lightfoot", "affix.vital", "affix.bulwark"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_helmet", "display_name": "潮汐咏者面甲", "kind": "equipment", "asset": "asset.gear_moon_helm", "slot": "helmet", "tier": 6, "rarity": "epic", "level_req": 21, "attack_bonus": 30, "defense_bonus": 20, "max_hp_bonus": 95, "starter": false, "affix_pool": ["affix.vital", "affix.bulwark", "affix.resolve"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_bracelet", "display_name": "潮汐咏者护腕", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 7, "rarity": "rare", "level_req": 22, "attack_bonus": 28, "defense_bonus": 12, "max_hp_bonus": 60, "starter": false, "affix_pool": ["affix.focus", "affix.moondraw", "affix.moonwrath", "affix.flow"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_ring", "display_name": "潮汐咏者指环", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 7, "rarity": "epic", "level_req": 23, "attack_bonus": 36, "defense_bonus": 8, "max_hp_bonus": 50, "starter": false, "affix_pool": ["affix.focus", "affix.moondraw", "affix.moonwrath", "affix.flow"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_armor", "display_name": "潮汐咏者重铠", "kind": "equipment", "asset": "asset.gear_moon_plate", "slot": "armor", "tier": 7, "rarity": "epic", "level_req": 24, "attack_bonus": 44, "defense_bonus": 30, "max_hp_bonus": 160, "starter": false, "affix_pool": ["affix.vital", "affix.bulwark", "affix.resolve"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_medal", "display_name": "潮汐咏者战徽", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "tier": 8, "rarity": "epic", "level_req": 25, "attack_bonus": 59, "defense_bonus": 12, "max_hp_bonus": 90, "starter": false, "affix_pool": ["affix.focus", "affix.moonwrath", "affix.flow", "affix.moonwell"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_weapon", "display_name": "潮汐咏者战刃", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "tier": 8, "rarity": "epic", "level_req": 26, "attack_bonus": 173, "defense_bonus": 10, "max_hp_bonus": 50, "starter": false, "affix_pool": ["affix.moondraw", "affix.moonwrath", "affix.swift"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.relic_marrow", "display_name": "残响·蚀骨执印", "kind": "equipment", "asset": "asset.gear_ember_medal", "slot": "medal", "tier": 2, "rarity": "epic", "level_req": 6, "attack_bonus": 9, "defense_bonus": 4, "max_hp_bonus": 20, "starter": false, "affix_pool": ["affix.focus", "affix.precise", "affix.leech"]},
+    {"schema_version": 1, "id": "item.relic_fen", "display_name": "残响·折苇心坠", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 3, "rarity": "epic", "level_req": 10, "attack_bonus": 13, "defense_bonus": 5, "max_hp_bonus": 25, "starter": false, "affix_pool": ["affix.swift", "affix.focus", "affix.deadly"]},
+    {"schema_version": 1, "id": "item.relic_crucible", "display_name": "残响·炉心战戒", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 4, "rarity": "epic", "level_req": 14, "attack_bonus": 18, "defense_bonus": 6, "max_hp_bonus": 30, "starter": false, "affix_pool": ["affix.ember", "affix.authority", "affix.precise"]},
+    {"schema_version": 1, "id": "item.relic_rime", "display_name": "残响·永冻护手", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 5, "rarity": "epic", "level_req": 18, "attack_bonus": 22, "defense_bonus": 10, "max_hp_bonus": 35, "starter": false, "affix_pool": ["affix.leech", "affix.swift", "affix.breaker"]},
+    {"schema_version": 1, "id": "item.relic_umbra", "display_name": "残响·坠月裂锋", "kind": "equipment", "asset": "asset.erinys_moonblade", "slot": "weapon", "tier": 8, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 8, "max_hp_bonus": 30, "starter": false, "affix_pool": ["affix.deadly", "affix.authority", "affix.swift", "affix.moonwrath"]},
+    {"schema_version": 1, "id": "item.redwake_weapon_t9", "display_name": "蚀刻赤潮战刃", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 184, "defense_bonus": 18, "max_hp_bonus": 98, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.authority", "affix.ember"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_weapon_t10", "display_name": "星铸赤潮战刃", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 26, "max_hp_bonus": 158, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.authority", "affix.ember"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_weapon_t10_perfect", "display_name": "极境赤潮战刃", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 26, "max_hp_bonus": 258, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.authority", "affix.ember"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_ring_t9", "display_name": "蚀刻赤潮指环", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 71, "defense_bonus": 16, "max_hp_bonus": 98, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.authority", "affix.ember"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_ring_t10", "display_name": "星铸赤潮指环", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 117, "defense_bonus": 24, "max_hp_bonus": 158, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.authority", "affix.ember"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_ring_t10_perfect", "display_name": "极境赤潮指环", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 197, "defense_bonus": 24, "max_hp_bonus": 258, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.authority", "affix.ember"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_medal_t9", "display_name": "蚀刻赤潮战徽", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 98, "defense_bonus": 20, "max_hp_bonus": 128, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.authority", "affix.ember"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_medal_t10", "display_name": "星铸赤潮战徽", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 144, "defense_bonus": 28, "max_hp_bonus": 188, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.authority", "affix.ember"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_medal_t10_perfect", "display_name": "极境赤潮战徽", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 28, "max_hp_bonus": 288, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.authority", "affix.ember"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_belt_t9", "display_name": "蚀刻赤潮束带", "kind": "equipment", "asset": "asset.gear_ash_belt", "slot": "belt", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 48, "defense_bonus": 20, "max_hp_bonus": 105, "starter": false, "affix_pool": ["affix.lightfoot", "affix.tempered", "affix.vital"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_belt_t10", "display_name": "星铸赤潮束带", "kind": "equipment", "asset": "asset.gear_ash_belt", "slot": "belt", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 94, "defense_bonus": 28, "max_hp_bonus": 165, "starter": false, "affix_pool": ["affix.lightfoot", "affix.tempered", "affix.vital"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_belt_t10_perfect", "display_name": "极境赤潮束带", "kind": "equipment", "asset": "asset.gear_ash_belt", "slot": "belt", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 174, "defense_bonus": 28, "max_hp_bonus": 265, "starter": false, "affix_pool": ["affix.lightfoot", "affix.tempered", "affix.vital"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_necklace_t9", "display_name": "蚀刻赤潮坠饰", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 69, "defense_bonus": 16, "max_hp_bonus": 94, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.ember", "affix.swift"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_necklace_t10", "display_name": "星铸赤潮坠饰", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 115, "defense_bonus": 24, "max_hp_bonus": 154, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.ember", "affix.swift"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_necklace_t10_perfect", "display_name": "极境赤潮坠饰", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 195, "defense_bonus": 24, "max_hp_bonus": 254, "starter": false, "affix_pool": ["affix.precise", "affix.deadly", "affix.ember", "affix.swift"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_boots_t9", "display_name": "蚀刻赤潮战靴", "kind": "equipment", "asset": "asset.gear_moon_boots", "slot": "boots", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 62, "defense_bonus": 23, "max_hp_bonus": 120, "starter": false, "affix_pool": ["affix.lightfoot", "affix.vital", "affix.bulwark"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_boots_t10", "display_name": "星铸赤潮战靴", "kind": "equipment", "asset": "asset.gear_moon_boots", "slot": "boots", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 108, "defense_bonus": 31, "max_hp_bonus": 180, "starter": false, "affix_pool": ["affix.lightfoot", "affix.vital", "affix.bulwark"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_boots_t10_perfect", "display_name": "极境赤潮战靴", "kind": "equipment", "asset": "asset.gear_moon_boots", "slot": "boots", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 188, "defense_bonus": 31, "max_hp_bonus": 280, "starter": false, "affix_pool": ["affix.lightfoot", "affix.vital", "affix.bulwark"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_helmet_t9", "display_name": "蚀刻赤潮面甲", "kind": "equipment", "asset": "asset.gear_moon_helm", "slot": "helmet", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 64, "defense_bonus": 28, "max_hp_bonus": 131, "starter": false, "affix_pool": ["affix.tempered", "affix.vital", "affix.bulwark"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_helmet_t10", "display_name": "星铸赤潮面甲", "kind": "equipment", "asset": "asset.gear_moon_helm", "slot": "helmet", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 110, "defense_bonus": 36, "max_hp_bonus": 191, "starter": false, "affix_pool": ["affix.tempered", "affix.vital", "affix.bulwark"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_helmet_t10_perfect", "display_name": "极境赤潮面甲", "kind": "equipment", "asset": "asset.gear_moon_helm", "slot": "helmet", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 190, "defense_bonus": 36, "max_hp_bonus": 291, "starter": false, "affix_pool": ["affix.tempered", "affix.vital", "affix.bulwark"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_bracelet_t9", "display_name": "蚀刻赤潮护腕", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 62, "defense_bonus": 20, "max_hp_bonus": 105, "starter": false, "affix_pool": ["affix.precise", "affix.swift", "affix.keen"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_bracelet_t10", "display_name": "星铸赤潮护腕", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 108, "defense_bonus": 28, "max_hp_bonus": 165, "starter": false, "affix_pool": ["affix.precise", "affix.swift", "affix.keen"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_bracelet_t10_perfect", "display_name": "极境赤潮护腕", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 188, "defense_bonus": 28, "max_hp_bonus": 265, "starter": false, "affix_pool": ["affix.precise", "affix.swift", "affix.keen"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_armor_t9", "display_name": "蚀刻赤潮重铠", "kind": "equipment", "asset": "asset.gear_moon_plate", "slot": "armor", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 81, "defense_bonus": 38, "max_hp_bonus": 180, "starter": false, "affix_pool": ["affix.tempered", "affix.vital", "affix.bulwark"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_armor_t10", "display_name": "星铸赤潮重铠", "kind": "equipment", "asset": "asset.gear_moon_plate", "slot": "armor", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 127, "defense_bonus": 46, "max_hp_bonus": 240, "starter": false, "affix_pool": ["affix.tempered", "affix.vital", "affix.bulwark"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.redwake_armor_t10_perfect", "display_name": "极境赤潮重铠", "kind": "equipment", "asset": "asset.gear_moon_plate", "slot": "armor", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 46, "max_hp_bonus": 340, "starter": false, "affix_pool": ["affix.tempered", "affix.vital", "affix.bulwark"], "set_id": "set.redwake"},
+    {"schema_version": 1, "id": "item.nightguard_armor_t9", "display_name": "蚀刻长夜守誓重铠", "kind": "equipment", "asset": "asset.gear_moon_plate", "slot": "armor", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 97, "defense_bonus": 38, "max_hp_bonus": 332, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_armor_t10", "display_name": "星铸长夜守誓重铠", "kind": "equipment", "asset": "asset.gear_moon_plate", "slot": "armor", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 143, "defense_bonus": 46, "max_hp_bonus": 392, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_armor_t10_perfect", "display_name": "极境长夜守誓重铠", "kind": "equipment", "asset": "asset.gear_moon_plate", "slot": "armor", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 46, "max_hp_bonus": 492, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_weapon_t9", "display_name": "蚀刻长夜守誓战刃", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 184, "defense_bonus": 18, "max_hp_bonus": 172, "starter": false, "affix_pool": ["affix.leech", "affix.swift", "affix.keen"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_weapon_t10", "display_name": "星铸长夜守誓战刃", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 26, "max_hp_bonus": 232, "starter": false, "affix_pool": ["affix.leech", "affix.swift", "affix.keen"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_weapon_t10_perfect", "display_name": "极境长夜守誓战刃", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 26, "max_hp_bonus": 332, "starter": false, "affix_pool": ["affix.leech", "affix.swift", "affix.keen"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_helmet_t9", "display_name": "蚀刻长夜守誓面甲", "kind": "equipment", "asset": "asset.gear_moon_helm", "slot": "helmet", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 83, "defense_bonus": 28, "max_hp_bonus": 238, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_helmet_t10", "display_name": "星铸长夜守誓面甲", "kind": "equipment", "asset": "asset.gear_moon_helm", "slot": "helmet", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 129, "defense_bonus": 36, "max_hp_bonus": 298, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_helmet_t10_perfect", "display_name": "极境长夜守誓面甲", "kind": "equipment", "asset": "asset.gear_moon_helm", "slot": "helmet", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 36, "max_hp_bonus": 398, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_belt_t9", "display_name": "蚀刻长夜守誓束带", "kind": "equipment", "asset": "asset.gear_ash_belt", "slot": "belt", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 68, "defense_bonus": 20, "max_hp_bonus": 187, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_belt_t10", "display_name": "星铸长夜守誓束带", "kind": "equipment", "asset": "asset.gear_ash_belt", "slot": "belt", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 114, "defense_bonus": 28, "max_hp_bonus": 247, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_belt_t10_perfect", "display_name": "极境长夜守誓束带", "kind": "equipment", "asset": "asset.gear_ash_belt", "slot": "belt", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 194, "defense_bonus": 28, "max_hp_bonus": 347, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_necklace_t9", "display_name": "蚀刻长夜守誓坠饰", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 87, "defense_bonus": 16, "max_hp_bonus": 165, "starter": false, "affix_pool": ["affix.vital", "affix.swift", "affix.keen"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_necklace_t10", "display_name": "星铸长夜守誓坠饰", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 133, "defense_bonus": 24, "max_hp_bonus": 225, "starter": false, "affix_pool": ["affix.vital", "affix.swift", "affix.keen"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_necklace_t10_perfect", "display_name": "极境长夜守誓坠饰", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 24, "max_hp_bonus": 325, "starter": false, "affix_pool": ["affix.vital", "affix.swift", "affix.keen"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_boots_t9", "display_name": "蚀刻长夜守誓战靴", "kind": "equipment", "asset": "asset.gear_moon_boots", "slot": "boots", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 81, "defense_bonus": 23, "max_hp_bonus": 216, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_boots_t10", "display_name": "星铸长夜守誓战靴", "kind": "equipment", "asset": "asset.gear_moon_boots", "slot": "boots", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 127, "defense_bonus": 31, "max_hp_bonus": 276, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_boots_t10_perfect", "display_name": "极境长夜守誓战靴", "kind": "equipment", "asset": "asset.gear_moon_boots", "slot": "boots", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 31, "max_hp_bonus": 376, "starter": false, "affix_pool": ["affix.resolve", "affix.ironwall", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_bracelet_t9", "display_name": "蚀刻长夜守誓护腕", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 81, "defense_bonus": 20, "max_hp_bonus": 187, "starter": false, "affix_pool": ["affix.leech", "affix.resolve", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_bracelet_t10", "display_name": "星铸长夜守誓护腕", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 127, "defense_bonus": 28, "max_hp_bonus": 247, "starter": false, "affix_pool": ["affix.leech", "affix.resolve", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_bracelet_t10_perfect", "display_name": "极境长夜守誓护腕", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 28, "max_hp_bonus": 347, "starter": false, "affix_pool": ["affix.leech", "affix.resolve", "affix.vital", "affix.stalwart"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_ring_t9", "display_name": "蚀刻长夜守誓指环", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 89, "defense_bonus": 16, "max_hp_bonus": 172, "starter": false, "affix_pool": ["affix.leech", "affix.vital", "affix.stalwart", "affix.swift"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_ring_t10", "display_name": "星铸长夜守誓指环", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 135, "defense_bonus": 24, "max_hp_bonus": 232, "starter": false, "affix_pool": ["affix.leech", "affix.vital", "affix.stalwart", "affix.swift"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_ring_t10_perfect", "display_name": "极境长夜守誓指环", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 24, "max_hp_bonus": 332, "starter": false, "affix_pool": ["affix.leech", "affix.vital", "affix.stalwart", "affix.swift"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_medal_t9", "display_name": "蚀刻长夜守誓战徽", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 112, "defense_bonus": 20, "max_hp_bonus": 230, "starter": false, "affix_pool": ["affix.leech", "affix.ironwall", "affix.vital"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_medal_t10", "display_name": "星铸长夜守誓战徽", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 158, "defense_bonus": 28, "max_hp_bonus": 290, "starter": false, "affix_pool": ["affix.leech", "affix.ironwall", "affix.vital"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.nightguard_medal_t10_perfect", "display_name": "极境长夜守誓战徽", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 28, "max_hp_bonus": 390, "starter": false, "affix_pool": ["affix.leech", "affix.ironwall", "affix.vital"], "set_id": "set.nightguard"},
+    {"schema_version": 1, "id": "item.tidecall_weapon_t9", "display_name": "蚀刻潮汐咏者战刃", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 184, "defense_bonus": 18, "max_hp_bonus": 120, "starter": false, "affix_pool": ["affix.moondraw", "affix.moonwrath", "affix.swift"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_weapon_t10", "display_name": "星铸潮汐咏者战刃", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 26, "max_hp_bonus": 180, "starter": false, "affix_pool": ["affix.moondraw", "affix.moonwrath", "affix.swift"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_weapon_t10_perfect", "display_name": "极境潮汐咏者战刃", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 26, "max_hp_bonus": 280, "starter": false, "affix_pool": ["affix.moondraw", "affix.moonwrath", "affix.swift"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_necklace_t9", "display_name": "蚀刻潮汐咏者坠饰", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 89, "defense_bonus": 16, "max_hp_bonus": 115, "starter": false, "affix_pool": ["affix.focus", "affix.moondraw", "affix.flow", "affix.moonwell"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_necklace_t10", "display_name": "星铸潮汐咏者坠饰", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 135, "defense_bonus": 24, "max_hp_bonus": 175, "starter": false, "affix_pool": ["affix.focus", "affix.moondraw", "affix.flow", "affix.moonwell"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_necklace_t10_perfect", "display_name": "极境潮汐咏者坠饰", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 24, "max_hp_bonus": 275, "starter": false, "affix_pool": ["affix.focus", "affix.moondraw", "affix.flow", "affix.moonwell"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_bracelet_t9", "display_name": "蚀刻潮汐咏者护腕", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 83, "defense_bonus": 20, "max_hp_bonus": 130, "starter": false, "affix_pool": ["affix.focus", "affix.moondraw", "affix.moonwrath", "affix.flow"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_bracelet_t10", "display_name": "星铸潮汐咏者护腕", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 129, "defense_bonus": 28, "max_hp_bonus": 190, "starter": false, "affix_pool": ["affix.focus", "affix.moondraw", "affix.moonwrath", "affix.flow"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_bracelet_t10_perfect", "display_name": "极境潮汐咏者护腕", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 28, "max_hp_bonus": 290, "starter": false, "affix_pool": ["affix.focus", "affix.moondraw", "affix.moonwrath", "affix.flow"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_belt_t9", "display_name": "蚀刻潮汐咏者束带", "kind": "equipment", "asset": "asset.gear_ash_belt", "slot": "belt", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 71, "defense_bonus": 20, "max_hp_bonus": 130, "starter": false, "affix_pool": ["affix.lightfoot", "affix.vital", "affix.bulwark"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_belt_t10", "display_name": "星铸潮汐咏者束带", "kind": "equipment", "asset": "asset.gear_ash_belt", "slot": "belt", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 117, "defense_bonus": 28, "max_hp_bonus": 190, "starter": false, "affix_pool": ["affix.lightfoot", "affix.vital", "affix.bulwark"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_belt_t10_perfect", "display_name": "极境潮汐咏者束带", "kind": "equipment", "asset": "asset.gear_ash_belt", "slot": "belt", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 197, "defense_bonus": 28, "max_hp_bonus": 290, "starter": false, "affix_pool": ["affix.lightfoot", "affix.vital", "affix.bulwark"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_boots_t9", "display_name": "蚀刻潮汐咏者战靴", "kind": "equipment", "asset": "asset.gear_moon_boots", "slot": "boots", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 83, "defense_bonus": 23, "max_hp_bonus": 150, "starter": false, "affix_pool": ["affix.lightfoot", "affix.vital", "affix.bulwark"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_boots_t10", "display_name": "星铸潮汐咏者战靴", "kind": "equipment", "asset": "asset.gear_moon_boots", "slot": "boots", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 129, "defense_bonus": 31, "max_hp_bonus": 210, "starter": false, "affix_pool": ["affix.lightfoot", "affix.vital", "affix.bulwark"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_boots_t10_perfect", "display_name": "极境潮汐咏者战靴", "kind": "equipment", "asset": "asset.gear_moon_boots", "slot": "boots", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 31, "max_hp_bonus": 310, "starter": false, "affix_pool": ["affix.lightfoot", "affix.vital", "affix.bulwark"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_helmet_t9", "display_name": "蚀刻潮汐咏者面甲", "kind": "equipment", "asset": "asset.gear_moon_helm", "slot": "helmet", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 85, "defense_bonus": 28, "max_hp_bonus": 165, "starter": false, "affix_pool": ["affix.vital", "affix.bulwark", "affix.resolve"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_helmet_t10", "display_name": "星铸潮汐咏者面甲", "kind": "equipment", "asset": "asset.gear_moon_helm", "slot": "helmet", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 131, "defense_bonus": 36, "max_hp_bonus": 225, "starter": false, "affix_pool": ["affix.vital", "affix.bulwark", "affix.resolve"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_helmet_t10_perfect", "display_name": "极境潮汐咏者面甲", "kind": "equipment", "asset": "asset.gear_moon_helm", "slot": "helmet", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 36, "max_hp_bonus": 325, "starter": false, "affix_pool": ["affix.vital", "affix.bulwark", "affix.resolve"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_ring_t9", "display_name": "蚀刻潮汐咏者指环", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 91, "defense_bonus": 16, "max_hp_bonus": 120, "starter": false, "affix_pool": ["affix.focus", "affix.moondraw", "affix.moonwrath", "affix.flow"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_ring_t10", "display_name": "星铸潮汐咏者指环", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 137, "defense_bonus": 24, "max_hp_bonus": 180, "starter": false, "affix_pool": ["affix.focus", "affix.moondraw", "affix.moonwrath", "affix.flow"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_ring_t10_perfect", "display_name": "极境潮汐咏者指环", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 24, "max_hp_bonus": 280, "starter": false, "affix_pool": ["affix.focus", "affix.moondraw", "affix.moonwrath", "affix.flow"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_armor_t9", "display_name": "蚀刻潮汐咏者重铠", "kind": "equipment", "asset": "asset.gear_moon_plate", "slot": "armor", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 99, "defense_bonus": 38, "max_hp_bonus": 230, "starter": false, "affix_pool": ["affix.vital", "affix.bulwark", "affix.resolve"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_armor_t10", "display_name": "星铸潮汐咏者重铠", "kind": "equipment", "asset": "asset.gear_moon_plate", "slot": "armor", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 145, "defense_bonus": 46, "max_hp_bonus": 290, "starter": false, "affix_pool": ["affix.vital", "affix.bulwark", "affix.resolve"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_armor_t10_perfect", "display_name": "极境潮汐咏者重铠", "kind": "equipment", "asset": "asset.gear_moon_plate", "slot": "armor", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 46, "max_hp_bonus": 390, "starter": false, "affix_pool": ["affix.vital", "affix.bulwark", "affix.resolve"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_medal_t9", "display_name": "蚀刻潮汐咏者战徽", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "tier": 9, "rarity": "epic", "level_req": 26, "attack_bonus": 114, "defense_bonus": 20, "max_hp_bonus": 160, "starter": false, "affix_pool": ["affix.focus", "affix.moonwrath", "affix.flow", "affix.moonwell"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_medal_t10", "display_name": "星铸潮汐咏者战徽", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 160, "defense_bonus": 28, "max_hp_bonus": 220, "starter": false, "affix_pool": ["affix.focus", "affix.moonwrath", "affix.flow", "affix.moonwell"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.tidecall_medal_t10_perfect", "display_name": "极境潮汐咏者战徽", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "tier": 10, "rarity": "epic", "level_req": 26, "attack_bonus": 200, "defense_bonus": 28, "max_hp_bonus": 320, "starter": false, "affix_pool": ["affix.focus", "affix.moonwrath", "affix.flow", "affix.moonwell"], "set_id": "set.tidecall"},
+    {"schema_version": 1, "id": "item.exclusive_umbra", "display_name": "坠月裂锋", "kind": "equipment", "asset": "asset.eclipse_warblade", "slot": "weapon", "rarity": "epic", "attack_bonus": 140, "defense_bonus": 26, "max_hp_bonus": 280, "tier": 10, "level_req": 26, "starter": false, "fixed_affixes": ["affix.butcher", "affix.deadly"], "unique_effect": {"id": "effect.moon_haste", "display_name": "烬月余韵", "description": "月辉解放后 6 秒内攻击速度 +15%。"}},
+    {"schema_version": 1, "id": "item.exclusive_marrow", "display_name": "蚀骨执印", "kind": "equipment", "asset": "asset.gear_moon_medal", "slot": "medal", "rarity": "epic", "attack_bonus": 130, "defense_bonus": 28, "max_hp_bonus": 230, "tier": 10, "level_req": 26, "starter": false, "fixed_affixes": ["affix.butcher", "affix.breaker", "affix.deadly"], "unique_effect": {"id": "effect.dawn_sigil", "display_name": "破晓", "description": "造成失衡时回复 8% 最大生命。"}},
+    {"schema_version": 1, "id": "item.exclusive_fen", "display_name": "折苇心坠", "kind": "equipment", "asset": "asset.gear_ash_amulet", "slot": "necklace", "rarity": "epic", "attack_bonus": 150, "defense_bonus": 24, "max_hp_bonus": 220, "tier": 10, "level_req": 26, "starter": false, "fixed_affixes": ["affix.keen", "affix.deadly", "affix.precise"], "unique_effect": {"id": "effect.reed_heart", "display_name": "折苇回生", "description": "生命低于一半时，受到的伤害降低 8%。"}},
+    {"schema_version": 1, "id": "item.exclusive_crucible", "display_name": "炉心战戒", "kind": "equipment", "asset": "asset.gear_moon_ring", "slot": "ring", "rarity": "epic", "attack_bonus": 110, "defense_bonus": 24, "max_hp_bonus": 190, "tier": 10, "level_req": 26, "starter": false, "fixed_affixes": ["affix.butcher", "affix.deadly", "affix.breaker"], "unique_effect": {"id": "effect.vigil_seal", "display_name": "守夜之印", "description": "生命低于 30% 时，免伤 +12%。"}},
+    {"schema_version": 1, "id": "item.exclusive_rime", "display_name": "永冻护手", "kind": "equipment", "asset": "asset.gear_moon_bracer", "slot": "bracelet", "rarity": "epic", "attack_bonus": 105, "defense_bonus": 28, "max_hp_bonus": 195, "tier": 10, "level_req": 26, "starter": false, "fixed_affixes": ["affix.keen", "affix.leech"], "unique_effect": {"id": "effect.frost_vow", "display_name": "霜誓", "description": "对失衡或受控目标造成的伤害 +12%。"}}
+  ]
+}

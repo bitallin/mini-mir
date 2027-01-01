@@ -28,6 +28,38 @@ const (
 	buffMoonStride = "buff.moon_stride"
 )
 
+// clearInactiveSetEffects removes transient school state as soon as the set
+// threshold that granted it is no longer equipped. Every field is derived from
+// authoritative equipment, so re-equipping later starts from a clean slate.
+func (g *growth) clearInactiveSetEffects(p *player, f *fighter) {
+	if g == nil || p == nil || f == nil {
+		return
+	}
+	progress := g.ensureProgress(p)
+	changed := false
+	if _, active := g.activeSetEffect(progress, setEffectCritPursuit); !active {
+		if f.critStreak != 0 || f.critStreakTick != 0 {
+			f.critStreak, f.critStreakTick = 0, 0
+			changed = true
+		}
+	}
+	if _, active := g.activeSetEffect(progress, setEffectNightRetort); !active {
+		if f.retortStacks != 0 || f.vowWard != 0 {
+			f.retortStacks, f.vowWard = 0, 0
+			changed = true
+		}
+	}
+	if _, active := g.activeSetEffect(progress, setEffectTideSurge); !active {
+		if f.tideTicks != 0 || f.tideHaste != 0 || f.tideCredit != 0 {
+			f.tideTicks, f.tideHaste, f.tideCredit = 0, 0, 0
+			changed = true
+		}
+	}
+	if changed {
+		f.version++
+	}
+}
+
 // setEffectParams returns the params of an active set mechanism threshold.
 func (c *combat) setEffectParams(p *player, effect string) (map[string]int, bool) {
 	if c == nil || p == nil || c.growth == nil || !c.characterActive() {
@@ -132,17 +164,31 @@ func (c *combat) resolveNightRetort(w *instance, p *player, f *fighter) {
 	base := max(1, int(math.Round(float64(c.growth.attack(p))*float64(params["percent"])/100.0)))
 	final, crit := c.outgoingMonsterDamage(p, f, base, "")
 	c.applyMonsterDamageEvent(w, p, f, target, final, crit, eventHit, "", reasonNightRetort)
-	if !f.alive || f.hp >= f.maxHP || params["heal_percent"] <= 0 {
+	if !f.alive || params["heal_percent"] <= 0 {
 		return
 	}
+	heal := max(1, f.maxHP*params["heal_percent"]/100)
 	before := f.hp
-	f.hp = min(f.maxHP, f.hp+max(1, f.maxHP*params["heal_percent"]/100))
+	f.hp = min(f.maxHP, f.hp+heal)
+	restored := f.hp - before
 	if f.hp != before {
 		f.version++
 		c.emitEvent(combatEvent{
-			Kind: eventHeal, Source: p.ID, Target: p.ID, Amount: f.hp - before, Reason: reasonNightRetort,
+			Kind: eventHeal, Source: p.ID, Target: p.ID, Amount: restored, Reason: reasonNightRetort,
 			X: p.X, Z: p.Z,
 		})
+	}
+	overflow := heal - restored
+	if overflow > 0 {
+		beforeWard := f.vowWard
+		f.vowWard = min(heal, f.vowWard+overflow)
+		if f.vowWard != beforeWard {
+			f.version++
+			c.emitEvent(combatEvent{
+				Kind: eventWard, Source: p.ID, Target: p.ID, Amount: f.vowWard - beforeWard,
+				Reason: "overflow", X: p.X, Z: p.Z,
+			})
+		}
 	}
 }
 

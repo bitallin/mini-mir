@@ -460,9 +460,9 @@ func TestCritPursuitSetEffect(t *testing.T) {
 		}},
 	}
 	for name, rule := range map[string]setBonusRule{
-		"crits below two": {Pieces: 6, Effect: "crit_pursuit", EffectParams: map[string]int{"crits": 1, "window_ticks": 30, "percent": 150}},
+		"crits below two":  {Pieces: 6, Effect: "crit_pursuit", EffectParams: map[string]int{"crits": 1, "window_ticks": 30, "percent": 150}},
 		"percent over cap": {Pieces: 6, Effect: "crit_pursuit", EffectParams: map[string]int{"crits": 2, "window_ticks": 30, "percent": 301}},
-		"missing window": {Pieces: 6, Effect: "crit_pursuit", EffectParams: map[string]int{"crits": 2, "percent": 150}},
+		"missing window":   {Pieces: 6, Effect: "crit_pursuit", EffectParams: map[string]int{"crits": 2, "percent": 150}},
 	} {
 		bad := equipmentGrowthProfile()
 		setGearItems(bad, "set.redwake", "red", "common", "armor", "helmet", "boots", "belt", "ring", "medal")
@@ -705,6 +705,129 @@ func TestNightRetortSetEffect(t *testing.T) {
 	wf.combat.applyPlayerDamage(wf, pf, 1, "actor.far")
 	if far.hp != hpBefore-counter || ff.hp != 319 || ff.retortStacks != 0 {
 		t.Fatalf("deferred retort: monsterDelta=%d hp=%d stacks=%d", hpBefore-far.hp, ff.hp, ff.retortStacks)
+	}
+}
+
+func TestNightRetortOverflowWardLifecycle(t *testing.T) {
+	profile := equipmentGrowthProfile()
+	profile.AffixGrowth = testAffixGrowthCurves()
+	items := setGearItems(profile, "set.night", "night", "common", "armor", "helmet", "boots", "belt")
+	profile.Sets = map[string]setRules{
+		"set.night": {DisplayName: "长夜", Bonuses: []setBonusRule{
+			{Pieces: 4, Effect: "night_retort", EffectParams: map[string]int{"hits": 4, "percent": 100, "heal_percent": 10}},
+		}},
+	}
+	h := newGearHarness(t, func(p *growthProfile, _ *characterRules) {
+		p.Sets = profile.Sets
+		for _, id := range items {
+			p.Items[id] = profile.Items[id]
+		}
+	})
+	token, _, _ := h.join()
+	h.place(token, 6.4, 0)
+	p := h.world.players[token]
+	f := p.fighter
+	g := h.world.growth
+	c := h.world.combat
+	m := monsterByID(t, h, "actor.dummy")
+	m.hp = 1_000_000
+	for _, itemID := range items {
+		slot := profile.Items[itemID].Slot
+		equipGearInstance(t, h, p, "ward."+slot, itemID, slot)
+	}
+	if _, ok := g.activeSetEffect(p.progress, setEffectNightRetort); !ok {
+		t.Fatal("night_retort did not activate after equipping the four-piece set")
+	}
+	const heal = 40 // 10% of 400 max HP
+	wardEvents := func(start int) []combatEvent {
+		var out []combatEvent
+		if start < 0 || start > len(c.events) {
+			start = 0
+		}
+		for _, event := range c.events[start:] {
+			if event.Kind == eventWard {
+				out = append(out, event)
+			}
+		}
+		return out
+	}
+	f.maxHP, f.hp = 400, 400
+	f.retortStacks, f.vowWard = 3, 1
+	hpBefore := m.hp
+	start := len(c.events)
+	c.applyPlayerDamage(h.world, p, 1, "actor.dummy")
+	if f.hp != 400 || f.vowWard != heal || f.retortStacks != 0 || m.hp >= hpBefore {
+		t.Fatalf("full-health retort: hp=%d ward=%d stacks=%d monsterDelta=%d",
+			f.hp, f.vowWard, f.retortStacks, hpBefore-m.hp)
+	}
+	events := wardEvents(start)
+	if len(events) != 2 || events[0].Reason != "absorbed" || events[0].Amount != 1 ||
+		events[1].Reason != "overflow" || events[1].Amount != heal {
+		t.Fatalf("full-health ward events mismatch: %+v", events)
+	}
+	// Partial absorption consumes the ward first, then applies the remainder
+	// and still counts the monster hit toward the next retort.
+	f.maxHP, f.hp, f.retortStacks, f.vowWard = 400, 390, 0, 15
+	start = len(c.events)
+	c.applyPlayerDamage(h.world, p, 25, "actor.dummy")
+	if f.hp != 380 || f.vowWard != 0 || f.retortStacks != 1 {
+		t.Fatalf("partial ward absorption: hp=%d ward=%d stacks=%d", f.hp, f.vowWard, f.retortStacks)
+	}
+	events = wardEvents(start)
+	if len(events) != 1 || events[0].Reason != "absorbed" || events[0].Amount != 15 {
+		t.Fatalf("partial ward events mismatch: %+v", events)
+	}
+	// Fully absorbed hits never reach the hurt event, but each one advances the
+	// vow counter exactly once.
+	f.maxHP, f.hp, f.retortStacks, f.vowWard = 400, 400, 0, heal
+	for expected := 1; expected <= 3; expected++ {
+		hpBefore = m.hp
+		c.applyPlayerDamage(h.world, p, 5, "actor.dummy")
+		if f.hp != 400 || m.hp != hpBefore || f.retortStacks != expected || f.vowWard != heal-expected*5 {
+			t.Fatalf("full absorption %d: hp=%d monsterDelta=%d stacks=%d ward=%d",
+				expected, f.hp, hpBefore-m.hp, f.retortStacks, f.vowWard)
+		}
+	}
+	// Overflow from a retort is capped at one heal's worth, even when earlier
+	// ward remains after the triggering hit's absorption.
+	f.hp, f.retortStacks, f.vowWard = 400, 3, 35
+	hpBefore = m.hp
+	start = len(c.events)
+	c.applyPlayerDamage(h.world, p, 1, "actor.dummy")
+	if f.vowWard != heal || f.retortStacks != 0 || m.hp >= hpBefore {
+		t.Fatalf("ward cap mismatch: ward=%d stacks=%d monsterDelta=%d", f.vowWard, f.retortStacks, hpBefore-m.hp)
+	}
+	events = wardEvents(start)
+	if len(events) != 2 || events[0].Amount != 1 || events[1].Reason != "overflow" || events[1].Amount != heal-34 {
+		t.Fatalf("capped overflow events mismatch: %+v", events)
+	}
+	// Unequipping immediately clears both stacks and ward; equipping the set
+	// again starts clean instead of restoring stale state.
+	f.retortStacks, f.vowWard = 3, heal
+	versionBefore := f.version
+	g.unequip(h.world, p, f, "ward.belt", "belt")
+	if f.retortStacks != 0 || f.vowWard != 0 || f.version <= versionBefore {
+		t.Fatalf("unequip left night state: stacks=%d ward=%d version=%d/%d",
+			f.retortStacks, f.vowWard, f.version, versionBefore)
+	}
+	g.equip(h.world, p, f, "ward.belt", "belt")
+	if f.retortStacks != 0 || f.vowWard != 0 {
+		t.Fatalf("re-equipping restored stale night state: stacks=%d ward=%d", f.retortStacks, f.vowWard)
+	}
+	// Death clears the same transient state.
+	f.alive, f.respawn = true, 0
+	f.maxHP, f.hp, f.retortStacks, f.vowWard = 400, 10, 2, heal
+	c.applyPlayerDamage(h.world, p, 100, "actor.dummy")
+	if f.alive || f.retortStacks != 0 || f.vowWard != 0 || f.respawn <= 0 {
+		t.Fatalf("death left night state: alive=%v stacks=%d ward=%d respawn=%d",
+			f.alive, f.retortStacks, f.vowWard, f.respawn)
+	}
+	// The respawn transition also clears any state carried into the death
+	// timer, independent of the death cleanup path.
+	f.retortStacks, f.vowWard, f.respawn = 3, 25, 1
+	h.step(1)
+	if !f.alive || f.retortStacks != 0 || f.vowWard != 0 {
+		t.Fatalf("respawn left night state: alive=%v stacks=%d ward=%d", f.alive, f.retortStacks, f.vowWard)
 	}
 }
 

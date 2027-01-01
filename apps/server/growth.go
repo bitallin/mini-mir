@@ -54,19 +54,19 @@ type itemUseRules struct {
 }
 
 type itemRules struct {
-	ID           string        `json:"id"`
-	DisplayName  string        `json:"display_name"`
-	Kind         string        `json:"kind,omitempty"`
-	Asset        string        `json:"asset,omitempty"`
-	Slot         string        `json:"slot,omitempty"`
-	Rarity       string        `json:"rarity"`
-	AttackBonus  int           `json:"attack_bonus"`
-	DefenseBonus int           `json:"defense_bonus,omitempty"`
-	MaxHPBonus   int           `json:"max_hp_bonus,omitempty"`
-	Tier         int           `json:"tier,omitempty"`
-	LevelReq     int           `json:"level_req,omitempty"`
-	Starter      bool          `json:"starter"`
-	TradePeer    string        `json:"trade_peer,omitempty"`
+	ID           string            `json:"id"`
+	DisplayName  string            `json:"display_name"`
+	Kind         string            `json:"kind,omitempty"`
+	Asset        string            `json:"asset,omitempty"`
+	Slot         string            `json:"slot,omitempty"`
+	Rarity       string            `json:"rarity"`
+	AttackBonus  int               `json:"attack_bonus"`
+	DefenseBonus int               `json:"defense_bonus,omitempty"`
+	MaxHPBonus   int               `json:"max_hp_bonus,omitempty"`
+	Tier         int               `json:"tier,omitempty"`
+	LevelReq     int               `json:"level_req,omitempty"`
+	Starter      bool              `json:"starter"`
+	TradePeer    string            `json:"trade_peer,omitempty"`
 	AffixPool    []string          `json:"affix_pool,omitempty"`
 	FixedAffixes []string          `json:"fixed_affixes,omitempty"`
 	UniqueEffect *itemUniqueEffect `json:"unique_effect,omitempty"`
@@ -178,6 +178,7 @@ type monsterReward struct {
 }
 
 type growthProfile struct {
+	Exchanges   map[string]exchangeRule  `json:"exchanges,omitempty"`
 	ID          string                   `json:"id"`
 	Map         string                   `json:"map"`
 	Player      growthPlayerRules        `json:"player"`
@@ -265,6 +266,7 @@ type playerProgressState struct {
 	TravelReadyAtMs  int64             `json:"travel_ready_at_ms,omitempty"`
 	TravelKitClaimed bool              `json:"travel_kit_claimed,omitempty"`
 	ConsumableBar    []string          `json:"consumable_bar,omitempty"`
+	HuntTarget       string            `json:"hunt_target,omitempty"`
 }
 
 type dropState struct {
@@ -328,6 +330,7 @@ type playerGrowthState struct {
 	Waypoints         []string                  `json:"waypoints,omitempty"`
 	TownBind          string                    `json:"town_bind,omitempty"`
 	ConsumableBar     []string                  `json:"consumable_bar,omitempty"`
+	Hunt              *huntView                 `json:"hunt,omitempty"`
 }
 
 type playerGrowthBrief struct {
@@ -397,6 +400,7 @@ type progressState struct {
 	travelReadyAt        int64
 	travelKitClaimed     bool
 	consumableBar        []string
+	huntTarget           string
 }
 
 type playerStats struct {
@@ -458,7 +462,7 @@ var gearStats = map[string]bool{
 }
 
 var uniqueEffectIDs = map[string]bool{
-	"effect.moon_haste": true, "effect.still_night": true, "effect.frost_vow": true,
+	"effect.reed_heart": true, "effect.moon_haste": true, "effect.still_night": true, "effect.frost_vow": true,
 	"effect.vigil_seal": true, "effect.dawn_sigil": true, "effect.moon_stride": true,
 }
 
@@ -694,7 +698,7 @@ func validateGrowthProfile(profile *growthProfile) error {
 				eligibleStats[rule.Stat] = true
 				seenAffixes[affixID] = true
 			}
-			if len(item.AffixPool) > 0 && len( profile.Affixes) == 0 {
+			if len(item.AffixPool) > 0 && len(profile.Affixes) == 0 {
 				return fmt.Errorf("growth profile %s item %s has affixes without definitions", profile.ID, id)
 			}
 			if len(item.AffixPool) > 0 && len(eligibleStats) < counts[item.Rarity] {
@@ -796,6 +800,9 @@ func validateGrowthProfile(profile *growthProfile) error {
 		if weight > 100 {
 			return fmt.Errorf("growth profile %s monster %s drop weights exceed 100", profile.ID, monsterID)
 		}
+	}
+	if err := validateExchanges(profile); err != nil {
+		return err
 	}
 	return validateInventoryRules(profile)
 }
@@ -935,6 +942,7 @@ func (g *growth) playerSnapshot(p *player) *playerGrowthState {
 	state.Waypoints = sortedWaypointIDs(progress.waypoints)
 	state.TownBind = progress.townBind
 	state.ConsumableBar = g.consumableBarFor(progress)
+	state.Hunt = g.huntViewFor(progress)
 	return state
 }
 
@@ -979,6 +987,12 @@ func (g *growth) equippedSlot(progress *progressState, instance string) string {
 
 func (g *growth) resolveEquipSlot(progress *progressState, instance string, item itemRules, preferred string) (string, bool) {
 	keys := g.slotsForCategory(item.Slot)
+	if g.profile.Exchanges[item.ID].Rank != "" && len(keys) > 1 {
+		keys = keys[:1]
+		if preferred != "" && preferred != keys[0] {
+			return "", false
+		}
+	}
 	if len(keys) == 0 {
 		return "", false
 	}
@@ -1387,6 +1401,7 @@ func (g *growth) rewardBossKill(w *instance, killer *player, monster *combatMons
 			continue
 		}
 		g.grantXP(w, p, w.eventKillXP(reward.XP))
+		g.rewardHunt(w, p, monster)
 	}
 	itemID := ""
 	if len(reward.Drops) > 0 {
@@ -1514,6 +1529,7 @@ func (g *growth) syncMax(p *player, f *fighter) {
 	if g == nil || f == nil {
 		return
 	}
+	g.clearInactiveSetEffects(p, f)
 	stats := g.calculateStats(p)
 	oldMaxHP, oldMaxMP := f.maxHP, f.maxMP
 	f.maxHP, f.maxMP = stats.MaxHP, stats.MaxMP
@@ -1876,6 +1892,7 @@ func (g *growth) tryStartPickup(w *instance, token string, p *player, request *p
 	instance := ownedItem{ID: original.ID, Item: original.Item, New: true}
 	if itemKindOf(item) == kindEquipment {
 		instance.Affixes, instance.Perfect = g.rollItemAffixes(item)
+		g.finishHuntItem(&instance)
 	}
 	if !g.addToBagOwned(progress, instance, 1) {
 		// Capacity cannot change between the check above and this insertion, but
@@ -1997,6 +2014,7 @@ func (g *growth) exportProgress(p *player) *playerProgressState {
 		BagCapacity:      g.capacity(progress),
 		BagNext:          progress.bagNext,
 		Ops:              copyInventoryOps(progress.ops),
+		HuntTarget:       progress.huntTarget,
 	}
 	g.exportCharacterState(progress, state)
 	exportTravelState(progress, state)
@@ -2019,6 +2037,11 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 		}
 	} else if saved.XP < 0 || saved.XP >= g.xpNext(saved.Level) {
 		return fmt.Errorf("saved xp %d is out of range for level %d", saved.XP, saved.Level)
+	}
+	if saved.HuntTarget != "" {
+		if _, ok := g.profile.Exchanges[saved.HuntTarget]; !ok {
+			return fmt.Errorf("saved hunt target %s is unknown", saved.HuntTarget)
+		}
 	}
 	baseCapacity := g.baseCapacity()
 	maxCapacity := g.maxCapacity()
@@ -2111,7 +2134,7 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 			if !ok {
 				return fmt.Errorf("saved equipped item %s is not in the bag", instance)
 			}
-			if itemKindOf(item) != kindEquipment || item.Slot != category {
+			if itemKindOf(item) != kindEquipment || item.Slot != category || (g.profile.Exchanges[item.ID].Rank != "" && strings.HasSuffix(key, "_2")) {
 				return fmt.Errorf("saved item %s does not fit slot %s", item.ID, key)
 			}
 			if seenInstances[instance] {
@@ -2198,6 +2221,7 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 		bagCapacity:      capacity,
 		bagNext:          bagNext,
 		ops:              ops,
+		huntTarget:       saved.HuntTarget,
 	}
 	if err := g.restoreCharacterState(restored, saved, itemsByInstance); err != nil {
 		return err
@@ -2214,7 +2238,7 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 
 func validInventoryOp(op string) bool {
 	switch op {
-	case eventUse, eventSplit, eventSalvage, eventExpand, eventEnhance:
+	case eventUse, eventSplit, eventSalvage, eventExpand, eventEnhance, eventExchange:
 		return true
 	default:
 		return false

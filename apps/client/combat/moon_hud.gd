@@ -143,12 +143,21 @@ func target(h, r: Rect2) -> void:
 	var t: Dictionary = h.target_view
 	var p := r.position
 	var warning := int(t.get("warning",0))
-	plate(h,r,Color("#061021ce"),Color.TRANSPARENT,15,0,false)
+	var enraged := bool(t.get("enraged",false))
+	plate(h,r,Color("#210d16dc") if enraged else Color("#061021ce"),
+		Color("#7e3039") if enraged else Color.TRANSPARENT,15,1 if enraged else 0,false)
 	icon(h,"猎犬" if "hound" in str(t.get("asset","")) else "魔物",Rect2(p,Vector2(44,44)))
-	h._text(13,p+Vector2(47,16),str(t.get("name","魔物")),GOLD,HORIZONTAL_ALIGNMENT_LEFT,112,true,2)
-	h._text(11,p+Vector2(146,16),"%.1fm" % float(t.get("distance",0)),WHITE,HORIZONTAL_ALIGNMENT_RIGHT,75,false,2)
+	h._text(13,p+Vector2(47,16),str(t.get("name","魔物")),
+		h.RED_LIGHT if enraged else GOLD,HORIZONTAL_ALIGNMENT_LEFT,132,true,2)
+	if enraged:
+		# Keep long sovereign names intact and move the phase marker into its
+		# own badge. Appending it to the name overflowed at 960x540.
+		plate(h,Rect2(p+Vector2(183,3),Vector2(39,16)),Color("#591b25"),Color("#e36d72"),5,1,false)
+		h._text(10,p+Vector2(183,14),"狂怒",h.RED_LIGHT,CENTER,39,true,2)
+	else:
+		h._text(11,p+Vector2(166,16),"%.1fm" % float(t.get("distance",0)),WHITE,HORIZONTAL_ALIGNMENT_RIGHT,55,false,2)
 	var bar := Rect2(p+Vector2(46,21),Vector2(177,15))
-	gauge(h,bar,float(t.hp)/maxi(1,t.max_hp),h.RED)
+	gauge(h,bar,float(t.hp)/maxi(1,t.max_hp),h.RED_LIGHT if enraged else h.RED)
 	h._text(11,bar.position+Vector2(0,11),"%d / %d" % [t.hp,t.max_hp],WHITE,CENTER,177,true,2)
 	var poise_max := int(t.get("poise_max",0))
 	var broken := int(t.get("broken",0))
@@ -165,11 +174,75 @@ func target(h, r: Rect2) -> void:
 	if warning>0:
 		bar.position.y += 25
 		gauge(h,bar,1.0-float(warning)/maxi(warning,t.get("warning_total",warning)),Color("#c4842a"))
-		h._text(11,bar.position+Vector2(0,11),"蓄力  %.1fs" % (warning*0.05),WHITE,CENTER,177,true,2)
+		h._text(11,bar.position+Vector2(0,11),"%s  %.1fs" % [t.get("dodge_hint","蓄力"),warning*0.05],WHITE,CENTER,177,true,2)
+
+func hunt_summary(h) -> Dictionary:
+	var raw: Variant = h.self_growth.get("hunt", {})
+	if not raw is Dictionary or (raw as Dictionary).is_empty():
+		return {}
+	var hunt: Dictionary = raw
+	var name := String(hunt.get("name", "首领铸品"))
+	var marks := maxi(0, int(hunt.get("marks", 0)))
+	var need := maxi(1, int(hunt.get("need", 1)))
+	var complete := bool(hunt.get("complete", false))
+	var kills_left := maxi(0, int(hunt.get("kills_left", 0)))
+	var next_name := String(hunt.get("next_name", ""))
+	var prerequisite := String(hunt.get("prerequisite_name", ""))
+	var rank := String(hunt.get("rank", ""))
+	var detail := "继续狩猎对应首领"
+	if complete:
+		if not next_name.is_empty():
+			detail = "本阶已成·下一步：" + next_name
+		elif rank == "exclusive":
+			detail = "首领专属已铸成 · 此系圆满"
+		else:
+			detail = "本阶已铸成 · 此系圆满"
+	elif not bool(hunt.get("unlocked", true)):
+		detail = "Lv.%d 解锁 · 首领会掉落" % int(hunt.get("level_req", 1))
+	elif not prerequisite.is_empty():
+		detail = "先穿戴 %s 再升阶" % prerequisite
+	elif kills_left > 0:
+		if rank == "base":
+			detail = "距印记兑换 %d 次 · 普通掉落初铸" % kills_left
+		elif bool(hunt.get("direct_drop", false)):
+			detail = "距印记保底 %d 次·首领直掉已开启" % kills_left
+		else:
+			detail = "距印记保底 %d 次" % kills_left
+	elif bool(hunt.get("can_exchange", false)):
+		detail = "印记已足 · 可返回铸炉铸成"
+	else:
+		detail = "印记已足 · 返回铸炉升阶"
+	return {
+		"title": "◆ 猎约 · %s · %s" % [name, "已成" if complete else "%d/%d" % [marks, need]],
+		"detail": h._upgrade_fit(detail, 31),
+		"ratio": clampf(float(marks) / float(need), 0.0, 1.0),
+		"complete": complete,
+		"tint": JADE if complete else GOLD,
+	}
+
+
+func tracker_metrics(h, has_hunt: bool, has_quest: bool) -> Dictionary:
+	if h._quest_collapsed:
+		return {"height": 27.0, "hunt_y": 0.0, "hunt_bottom": 0.0}
+	if h.party_tab:
+		return {"height": 128.0, "hunt_y": 0.0, "hunt_bottom": 0.0}
+	var stacked := has_hunt and has_quest
+	var hunt_y := (100.0 if stacked else 49.0) if has_hunt else 0.0
+	return {
+		"height": 128.0 if stacked else 94.0,
+		"hunt_y": hunt_y,
+		"hunt_bottom": hunt_y + 27.0 if has_hunt else 0.0,
+	}
+
 
 func tracker(h,r: Rect2) -> void:
 	var p := r.position
-	plate(h,Rect2(p,Vector2(r.size.x,27 if h._quest_collapsed else (131 if h.party_tab else 94))),Color("#071326ae"),Color.TRANSPARENT,8,0,false)
+	var q: Dictionary = h._quest_def()
+	var hunt := hunt_summary(h) if not h.party_tab else {}
+	var has_hunt := not hunt.is_empty()
+	var metrics := tracker_metrics(h, has_hunt, not q.is_empty())
+	var panel_height := float(metrics["height"])
+	plate(h,Rect2(p,Vector2(r.size.x,panel_height)),Color("#071326ae"),Color.TRANSPARENT,8,0,false)
 	for i in 2:
 		var active: bool = h.party_tab == (i==1)
 		h._text(13,p+Vector2(i*72,18),["任务","队伍"][i],GOLD if active else WHITE,CENTER,72,false,2)
@@ -188,25 +261,39 @@ func tracker(h,r: Rect2) -> void:
 			h.draw_rect(Rect2(pos+Vector2(0,3),Vector2(155,4)),INK)
 			h.draw_rect(Rect2(pos+Vector2(0,3),Vector2(155*clampf(float(member.hp)/maxi(1,member.max_hp),0,1),4)),JADE)
 		return
-	var q: Dictionary = h._quest_def()
-	h._text(12,p+Vector2(10,46),"◇ "+str(q.get("title","暂无追踪任务")),GOLD,HORIZONTAL_ALIGNMENT_LEFT,172,true,2)
-	if q.is_empty(): return
-	var status: String = h.quest_state.get("status","available")
-	var detail := "前往 " + str(h._giver_label(q))
-	if status == "completed":
-		detail = "契约已了"
-	elif status == "active":
-		detail = "返回复命"
-		var progress: Array = h.quest_state.get("progress",[])
-		for i in q.get("objectives",[]).size():
-			var count := maxi(1,q.objectives[i].get("count",1))
-			var n := int(progress[i]) if i < progress.size() else 0
-			if n >= count: continue
-			detail = "%s  %d/%d" % [q.objectives[i].get("label","进度"),n,count]
-			h.draw_rect(Rect2(p+Vector2(14,81),Vector2(144,4)),INK)
-			h.draw_rect(Rect2(p+Vector2(14,81),Vector2(144.0*n/count,4)),JADE)
-			break
-	h._text(12,p+Vector2(14,69),detail,WHITE,HORIZONTAL_ALIGNMENT_LEFT,166,false,2)
+	if not q.is_empty():
+		h._text(12,p+Vector2(10,46),"◇ "+str(q.get("title","暂无追踪任务")),GOLD,HORIZONTAL_ALIGNMENT_LEFT,172,true,2)
+		var status: String = h.quest_state.get("status","available")
+		var detail := "前往 " + str(h._giver_label(q))
+		if status == "completed":
+			detail = "契约已了"
+		elif status == "active":
+			detail = "返回复命"
+			var progress: Array = h.quest_state.get("progress",[])
+			for i in q.get("objectives",[]).size():
+				var count := maxi(1,q.objectives[i].get("count",1))
+				var n := int(progress[i]) if i < progress.size() else 0
+				if n >= count: continue
+				detail = "%s  %d/%d" % [q.objectives[i].get("label","进度"),n,count]
+				h.draw_rect(Rect2(p+Vector2(14,81),Vector2(144,4)),INK)
+				h.draw_rect(Rect2(p+Vector2(14,81),Vector2(144.0*n/count,4)),JADE)
+				break
+		h._text(12,p+Vector2(14,69),detail,WHITE,HORIZONTAL_ALIGNMENT_LEFT,166,false,2)
+	elif h.quest_state.is_empty():
+		h._text(12,p+Vector2(10,46),"◇ 暂无追踪任务",GOLD,HORIZONTAL_ALIGNMENT_LEFT,172,true,2)
+	if not has_hunt:
+		return
+	var hunt_y := float(metrics["hunt_y"])
+	var tint: Color = hunt.get("tint", GOLD)
+	if not q.is_empty():
+		h.draw_line(p+Vector2(10,89),p+Vector2(r.size.x-10,89),Color("#6c5a3f"),1.0)
+	h._text(11,p+Vector2(10,hunt_y),String(hunt.get("title","")),tint,HORIZONTAL_ALIGNMENT_LEFT,168,true,2)
+	h._text(10,p+Vector2(14,hunt_y+17.0),String(hunt.get("detail","")),WHITE,HORIZONTAL_ALIGNMENT_LEFT,162,false,2)
+	var hunt_bar := Rect2(p+Vector2(14,hunt_y+24.0),Vector2(152,3))
+	h.draw_rect(hunt_bar,INK)
+	var ratio := clampf(float(hunt.get("ratio",0.0)),0.0,1.0)
+	if ratio > 0.0:
+		h.draw_rect(Rect2(hunt_bar.position,Vector2(hunt_bar.size.x*ratio,hunt_bar.size.y)),JADE if bool(hunt.get("complete",false)) else GOLD)
 
 func chat(h,r: Rect2) -> void:
 	plate(h,r,Color("#071326bb"),Color.TRANSPARENT,10,0,false)
@@ -314,7 +401,7 @@ func entries(h) -> Array:
 				var id: String = h._quickbar_skill_id(i)
 				list.append(["%d   %s" % [i+1,h._skill_definition(id).get("display_name","未装配")],""])
 		"设置":
-			list = [["屏幕震动   "+("开" if h.screen_shake else "关"),"shake"],["减少闪光   "+("开" if h.reduce_flash else "关"),"flash"],["精简界面","compact"]]
+			list = [["屏幕震动   "+("开" if h.screen_shake else "关"),"shake"],["减少闪光   "+("开" if h.reduce_flash else "关"),"flash"],["精简界面","compact"],["新手战斗引导","onboarding"]]
 		"队伍","社交":
 			list.append(["打开聊天","chat"])
 			if not h.party.is_empty():
@@ -398,6 +485,10 @@ func tap(h, point: Vector2) -> void:
 				save_settings(h)
 				return
 			"compact": h.toggle_compact()
+			"onboarding":
+				h.restart_onboarding()
+				show_page(h,"")
+				return
 			"edit":
 				show_page(h,"菜单")
 				replace_slot = item[2]

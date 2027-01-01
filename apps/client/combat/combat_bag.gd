@@ -12,6 +12,8 @@ signal split_requested(item_id: String, count: int)
 signal sort_requested
 signal salvage_requested(item_ids: Array, include_perfect: bool)
 signal expand_requested
+signal exchange_requested(item_id: String)
+signal hunt_target_requested(target_id: String)
 signal enhance_requested(item_id: String)
 signal seen_requested(item_id: String)
 signal learn_skill_requested(skill_id: String)
@@ -136,6 +138,7 @@ var rules_currencies: Array = []
 var rules_bag_expand: Dictionary = {}
 var rules_salvage: Dictionary = {}
 var rules_enhance: Dictionary = {}
+var exchanges: Dictionary = {}
 var rules_sets: Dictionary = {}
 var character_catalog: Dictionary = {}
 var quest_labels: Dictionary = {}
@@ -247,14 +250,7 @@ func _configure_rules(rules: Dictionary) -> void:
 	rules_enhance = raw_enhance if raw_enhance is Dictionary else {}
 	var raw_sets: Variant = rules.get("sets", {})
 	rules_sets = raw_sets if raw_sets is Dictionary else {}
-	_set_totals.clear()
-	for item_id: Variant in items.keys():
-		var def: Variant = items[item_id]
-		if not def is Dictionary:
-			continue
-		var set_id := String((def as Dictionary).get("set_id", ""))
-		if not set_id.is_empty():
-			_set_totals[set_id] = int(_set_totals.get(set_id, 0)) + 1
+	exchanges = rules.get("exchanges", {})
 
 
 func _rebuild_catalog_caches() -> void:
@@ -264,7 +260,7 @@ func _rebuild_catalog_caches() -> void:
 		if not def is Dictionary:
 			continue
 		var set_id := String((def as Dictionary).get("set_id", ""))
-		if not set_id.is_empty():
+		if not set_id.is_empty() and exchanges.get(item_id, {}).get("rank", "base") == "base":
 			_set_totals[set_id] = int(_set_totals.get(set_id, 0)) + 1
 
 
@@ -737,7 +733,7 @@ func _compute_upgrade_info(entry: Dictionary) -> Dictionary:
 	var level_req := int(def.get("level_req", 1))
 	if int(_growth().get("level", 1)) < level_req:
 		return {}
-	var target_slot := _category_target_slot(String(def.get("slot", "")))
+	var target_slot := _target_slot_for(entry) if exchanges.has(entry.get("item", "")) else _default_slot_for(def)
 	if target_slot.is_empty():
 		return {}
 	var old_entry := _equipped_entry(target_slot)
@@ -886,12 +882,18 @@ func _target_slot_for(entry: Dictionary) -> String:
 	var def := _item_def(entry)
 	if not _is_equipment(def):
 		return ""
+	if exchanges.has(entry.get("item", "")):
+		for key in categories:
+			if _slot_compatible(entry, key):
+				return String(key)
 	if not selected_slot.is_empty() and String(categories.get(selected_slot, "")) == String(def.get("slot", "")):
 		return selected_slot
 	return _default_slot_for(def)
 
 
 func _slot_compatible(entry: Dictionary, slot: String) -> bool:
+	if slot.ends_with("_2") and exchanges.has(entry.get("item", "")):
+		return false
 	var def := _item_def(entry)
 	return _is_equipment(def) and not slot.is_empty() and String(categories.get(slot, "")) == String(def.get("slot", ""))
 
@@ -1206,7 +1208,13 @@ func _set_bonus_summary(set_id: String, count: int) -> String:
 				var effect_params: Variant = bonus.get("effect_params", {})
 				var params: Dictionary = effect_params if effect_params is Dictionary else {}
 				var template := String(SET_EFFECT_TEXT.get(effect, ""))
-				if not template.is_empty():
+				if effect == "crit_pursuit":
+					stat_parts.append("%.1f秒内%d次暴击，追击%d%%攻击" % [params.window_ticks / 20.0, params.crits, params.percent])
+				elif effect == "night_retort":
+					stat_parts.append("受击%d次反击%d%%并回复%d%%生命" % [params.hits, params.percent, params.heal_percent])
+				elif effect == "tide_surge":
+					stat_parts.append("返还%d%%月辉，%.1f秒内冷却恢复+%d%%" % [params.refund_percent, params.window_ticks / 20.0, params.haste_percent])
+				elif not template.is_empty():
 					var amount := 0
 					if effect == "ember_echo":
 						amount = int(params.get("moonlight_gain_percent", 0))
@@ -2408,6 +2416,9 @@ func _draw() -> void:
 		_draw_toast(scale, now)
 		return
 	window.paint(self, rects)
+	if window.hunting:
+		_draw_toast(scale, now)
+		return
 	if window.expanded or salvage_mode or split_mode:
 		var entry := _selected_entry()
 		var definition := _item_def(entry)

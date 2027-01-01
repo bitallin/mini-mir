@@ -88,6 +88,7 @@ type monsterTimings struct {
 }
 
 type monsterRules struct {
+	Ecology     ecologyRules   `json:"ecology,omitempty"`
 	DisplayName string         `json:"display_name"`
 	Stats       monsterStats   `json:"stats"`
 	Timings     monsterTimings `json:"timings"`
@@ -127,68 +128,86 @@ type combatProfile struct {
 }
 
 type combatPlayerState struct {
-	ID          string             `json:"id"`
-	HP          int                `json:"hp"`
-	MaxHP       int                `json:"max_hp"`
-	MP          int                `json:"mp,omitempty"`
-	MaxMP       int                `json:"max_mp,omitempty"`
-	Alive       bool               `json:"alive"`
-	Target      string             `json:"target,omitempty"`
-	Swing       int                `json:"swing,omitempty"`
-	SwingTotal  int                `json:"swing_total,omitempty"`
-	SwingImpact int                `json:"swing_impact,omitempty"`
-	AimX        float64            `json:"aim_x,omitempty"`
-	AimZ        float64            `json:"aim_z,omitempty"`
-	Respawn     int                `json:"respawn,omitempty"`
-	Skill       string             `json:"skill,omitempty"`
-	SkillCD     int                `json:"skill_cd,omitempty"`
-	SkillCDs    map[string]int     `json:"skill_cds,omitempty"`
-	Buffs       []buffView         `json:"buffs,omitempty"`
-	ArtifactCD  int                `json:"artifact_cd,omitempty"`
-	Auto        bool               `json:"auto,omitempty"`
-	Quest       *questView         `json:"quest,omitempty"`
-	Duel        string             `json:"duel,omitempty"`
-	Nav         *navView           `json:"nav,omitempty"`
-	TravelCD    int                `json:"travel_cd,omitempty"`
-	Moonlight    int               `json:"moonlight,omitempty"`
-	MoonlightMax int               `json:"moonlight_max,omitempty"`
-	Poise        int               `json:"poise,omitempty"`
-	PoiseMax     int               `json:"poise_max,omitempty"`
-	BreakStun    int               `json:"break_stun,omitempty"`
-	Growth      *playerGrowthState `json:"-"`
-	Brief       *playerGrowthBrief `json:"-"`
+	ID              string             `json:"id"`
+	HP              int                `json:"hp"`
+	MaxHP           int                `json:"max_hp"`
+	MP              int                `json:"mp,omitempty"`
+	MaxMP           int                `json:"max_mp,omitempty"`
+	Alive           bool               `json:"alive"`
+	Target          string             `json:"target,omitempty"`
+	Swing           int                `json:"swing,omitempty"`
+	SwingTotal      int                `json:"swing_total,omitempty"`
+	SwingImpact     int                `json:"swing_impact,omitempty"`
+	AimX            float64            `json:"aim_x,omitempty"`
+	AimZ            float64            `json:"aim_z,omitempty"`
+	Respawn         int                `json:"respawn,omitempty"`
+	Skill           string             `json:"skill,omitempty"`
+	SkillCD         int                `json:"skill_cd,omitempty"`
+	SkillCDs        map[string]int     `json:"skill_cds,omitempty"`
+	Buffs           []buffView         `json:"buffs,omitempty"`
+	ArtifactCD      int                `json:"artifact_cd,omitempty"`
+	Auto            bool               `json:"auto,omitempty"`
+	Quest           *questView         `json:"quest,omitempty"`
+	Duel            string             `json:"duel,omitempty"`
+	Nav             *navView           `json:"nav,omitempty"`
+	TravelCD        int                `json:"travel_cd,omitempty"`
+	Moonlight       int                `json:"moonlight,omitempty"`
+	MoonlightMax    int                `json:"moonlight_max,omitempty"`
+	Poise           int                `json:"poise,omitempty"`
+	PoiseMax        int                `json:"poise_max,omitempty"`
+	BreakStun       int                `json:"break_stun,omitempty"`
+	CritStreak      int                `json:"crit_streak,omitempty"`
+	CritStreakMax   int                `json:"crit_streak_max,omitempty"`
+	RetortStacks    int                `json:"retort_stacks,omitempty"`
+	RetortStacksMax int                `json:"retort_stacks_max,omitempty"`
+	TideTicks       int                `json:"tide_ticks,omitempty"`
+	TideTicksMax    int                `json:"tide_ticks_max,omitempty"`
+	TideHaste       int                `json:"tide_haste,omitempty"`
+	VowWard         int                `json:"vow_ward,omitempty"`
+	VowWardMax      int                `json:"vow_ward_max,omitempty"`
+	Growth          *playerGrowthState `json:"-"`
+	Brief           *playerGrowthBrief `json:"-"`
 }
 
 type combatPlayerWire struct {
-	ID          string          `json:"id"`
-	HP          int             `json:"hp"`
-	MaxHP       int             `json:"max_hp"`
-	MP          int             `json:"mp,omitempty"`
-	MaxMP       int             `json:"max_mp,omitempty"`
-	Alive       bool            `json:"alive"`
-	Target      string          `json:"target,omitempty"`
-	Swing       int             `json:"swing,omitempty"`
-	SwingTotal  int             `json:"swing_total,omitempty"`
-	SwingImpact int             `json:"swing_impact,omitempty"`
-	AimX        float64         `json:"aim_x,omitempty"`
-	AimZ        float64         `json:"aim_z,omitempty"`
-	Respawn     int             `json:"respawn,omitempty"`
-	Skill       string          `json:"skill,omitempty"`
-	SkillCD     int             `json:"skill_cd,omitempty"`
-	SkillCDs    map[string]int  `json:"skill_cds,omitempty"`
-	Buffs       []buffView      `json:"buffs,omitempty"`
-	ArtifactCD  int             `json:"artifact_cd,omitempty"`
-	Auto        bool            `json:"auto,omitempty"`
-	Quest       *questView      `json:"quest,omitempty"`
-	Duel        string          `json:"duel,omitempty"`
-	Nav         *navView        `json:"nav,omitempty"`
-	TravelCD    int             `json:"travel_cd,omitempty"`
-	Moonlight    int            `json:"moonlight,omitempty"`
-	MoonlightMax int            `json:"moonlight_max,omitempty"`
-	Poise        int            `json:"poise,omitempty"`
-	PoiseMax     int            `json:"poise_max,omitempty"`
-	BreakStun    int            `json:"break_stun,omitempty"`
-	Growth      json.RawMessage `json:"growth,omitempty"`
+	ID              string          `json:"id"`
+	HP              int             `json:"hp"`
+	MaxHP           int             `json:"max_hp"`
+	MP              int             `json:"mp,omitempty"`
+	MaxMP           int             `json:"max_mp,omitempty"`
+	Alive           bool            `json:"alive"`
+	Target          string          `json:"target,omitempty"`
+	Swing           int             `json:"swing,omitempty"`
+	SwingTotal      int             `json:"swing_total,omitempty"`
+	SwingImpact     int             `json:"swing_impact,omitempty"`
+	AimX            float64         `json:"aim_x,omitempty"`
+	AimZ            float64         `json:"aim_z,omitempty"`
+	Respawn         int             `json:"respawn,omitempty"`
+	Skill           string          `json:"skill,omitempty"`
+	SkillCD         int             `json:"skill_cd,omitempty"`
+	SkillCDs        map[string]int  `json:"skill_cds,omitempty"`
+	Buffs           []buffView      `json:"buffs,omitempty"`
+	ArtifactCD      int             `json:"artifact_cd,omitempty"`
+	Auto            bool            `json:"auto,omitempty"`
+	Quest           *questView      `json:"quest,omitempty"`
+	Duel            string          `json:"duel,omitempty"`
+	Nav             *navView        `json:"nav,omitempty"`
+	TravelCD        int             `json:"travel_cd,omitempty"`
+	Moonlight       int             `json:"moonlight,omitempty"`
+	MoonlightMax    int             `json:"moonlight_max,omitempty"`
+	Poise           int             `json:"poise,omitempty"`
+	PoiseMax        int             `json:"poise_max,omitempty"`
+	BreakStun       int             `json:"break_stun,omitempty"`
+	CritStreak      int             `json:"crit_streak,omitempty"`
+	CritStreakMax   int             `json:"crit_streak_max,omitempty"`
+	RetortStacks    int             `json:"retort_stacks,omitempty"`
+	RetortStacksMax int             `json:"retort_stacks_max,omitempty"`
+	TideTicks       int             `json:"tide_ticks,omitempty"`
+	TideTicksMax    int             `json:"tide_ticks_max,omitempty"`
+	TideHaste       int             `json:"tide_haste,omitempty"`
+	VowWard         int             `json:"vow_ward,omitempty"`
+	VowWardMax      int             `json:"vow_ward_max,omitempty"`
+	Growth          json.RawMessage `json:"growth,omitempty"`
 }
 
 // MarshalJSON emits the full growth object only for the viewer (stored in
@@ -201,7 +220,11 @@ func (s combatPlayerState) MarshalJSON() ([]byte, error) {
 		Skill: s.Skill, SkillCD: s.SkillCD, SkillCDs: s.SkillCDs, Buffs: s.Buffs, ArtifactCD: s.ArtifactCD,
 		Auto: s.Auto, Quest: s.Quest, Duel: s.Duel, Nav: s.Nav, TravelCD: s.TravelCD,
 		Moonlight: s.Moonlight, MoonlightMax: s.MoonlightMax, Poise: s.Poise, PoiseMax: s.PoiseMax,
-		BreakStun: s.BreakStun,
+		BreakStun:  s.BreakStun,
+		CritStreak: s.CritStreak, CritStreakMax: s.CritStreakMax,
+		RetortStacks: s.RetortStacks, RetortStacksMax: s.RetortStacksMax,
+		TideTicks: s.TideTicks, TideTicksMax: s.TideTicksMax, TideHaste: s.TideHaste,
+		VowWard: s.VowWard, VowWardMax: s.VowWardMax,
 	}
 	switch {
 	case s.Growth != nil:
@@ -233,6 +256,10 @@ func (s *combatPlayerState) UnmarshalJSON(data []byte) error {
 	s.Nav, s.TravelCD = wire.Nav, wire.TravelCD
 	s.Moonlight, s.MoonlightMax, s.Poise, s.PoiseMax, s.BreakStun =
 		wire.Moonlight, wire.MoonlightMax, wire.Poise, wire.PoiseMax, wire.BreakStun
+	s.CritStreak, s.CritStreakMax = wire.CritStreak, wire.CritStreakMax
+	s.RetortStacks, s.RetortStacksMax = wire.RetortStacks, wire.RetortStacksMax
+	s.TideTicks, s.TideTicksMax, s.TideHaste = wire.TideTicks, wire.TideTicksMax, wire.TideHaste
+	s.VowWard, s.VowWardMax = wire.VowWard, wire.VowWardMax
 	s.Growth, s.Brief = nil, nil
 	raw := bytes.TrimSpace(wire.Growth)
 	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
@@ -279,6 +306,9 @@ type mapCombatState struct {
 }
 
 type monsterState struct {
+	Rank         string  `json:"rank,omitempty"`
+	Pattern      string  `json:"pattern,omitempty"`
+	Offset       float64 `json:"offset,omitempty"`
 	ID           string  `json:"id"`
 	Template     string  `json:"template"`
 	X            float64 `json:"x"`
@@ -300,6 +330,7 @@ type monsterState struct {
 	PoiseMax     int     `json:"poise_max,omitempty"`
 	PoiseDecay   int     `json:"poise_decay,omitempty"`
 	Broken       int     `json:"broken,omitempty"`
+	Enraged      bool    `json:"enraged,omitempty"`
 }
 
 type combatEvent struct {
@@ -376,6 +407,7 @@ type fighter struct {
 	critStreak     int
 	critStreakTick uint64
 	retortStacks   int
+	vowWard        int
 	tideTicks      int
 	tideHaste      int
 	tideCredit     int
@@ -406,6 +438,9 @@ func (f *fighter) cooldown(id string) int {
 }
 
 type combatMonster struct {
+	rank         string
+	pattern      string
+	offset       float64
 	id           string
 	template     string
 	homeX        float64
@@ -605,6 +640,7 @@ func newCombat(profile *combatProfile) *combat {
 			x: homeX, z: homeZ, hp: rules.Stats.MaxHP, state: combatStateIdle,
 			roamPoints: append([][2]float64(nil), spawn.RoamPoints...),
 		}
+		c.rollRank(m, rules)
 		c.monsters = append(c.monsters, m)
 		c.monsterByID[m.id] = m
 	}
@@ -779,6 +815,22 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 		w.stopNav(p, "manual")
 	}
 	switch input.Action {
+	case "hunt_target":
+		if !f.alive {
+			c.emitDenied(p, "dead")
+			return
+		}
+		if w.growth == nil || !w.growth.selectHuntTarget(p, f, input.Target) {
+			c.emitDenied(p, "invalid_hunt_target")
+			return
+		}
+		reason := "selected"
+		if input.Target == "" {
+			reason = "auto"
+		}
+		c.emitEvent(combatEvent{
+			Kind: eventHuntTarget, Source: p.ID, Target: input.Target, Reason: reason, X: p.X, Z: p.Z,
+		})
 	case "target":
 		if !f.alive {
 			c.setSelectedTarget(f, "")
@@ -894,6 +946,14 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 	case "expand":
 		if w.growth != nil {
 			w.growth.expandBag(w, p, f, input.RequestID)
+		}
+	case eventExchange:
+		if w.growth != nil {
+			if w.pendingPickup != nil && w.pendingPickup.token == token {
+				w.growth.deny(p, "busy", input.ItemID, input.RequestID)
+				return
+			}
+			w.growth.exchange(p, f, input.ItemID, input.RequestID)
 		}
 	case "enhance":
 		if w.growth != nil {
@@ -1641,6 +1701,15 @@ func (c *combat) applyMonsterDamageEvent(w *instance, p *player, f *fighter, m *
 	if c.characterActive() && m.broken > 0 && c.hasUniqueEffect(p, uniqueFrostVow) {
 		damage = max(1, int(math.Round(float64(damage)*1.12)))
 	}
+	if reduced := c.formationDamage(m, p, damage); reduced < damage {
+		damage = reduced
+		if reason == "" {
+			reason = "formation"
+			if c.profile.Monsters[m.template].Ecology.Role == "guard" {
+				reason = "front_guard"
+			}
+		}
+	}
 	before := m.hp
 	m.hp = max(0, m.hp-damage)
 	rules := c.profile.Monsters[m.template]
@@ -1694,6 +1763,7 @@ func (c *combat) applyMonsterDamageEvent(w *instance, p *player, f *fighter, m *
 func (c *combat) monsterKilled(w *instance, p *player, f *fighter, m *combatMonster, rules monsterRules) {
 	m.state = combatStateDead
 	m.warning, m.warningTotal, m.recover, m.target = 0, 0, 0, ""
+	m.pattern, m.offset = "", 0
 	m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 	m.buffs = nil
 	m.poise, m.poiseDecay, m.broken = 0, 0, 0
@@ -1710,6 +1780,7 @@ func (c *combat) monsterKilled(w *instance, p *player, f *fighter, m *combatMons
 			c.growth.rewardBossKill(w, p, m, rules.Boss)
 		} else {
 			c.growth.rewardKill(w, p, m)
+			c.growth.rewardRank(w, p, m)
 		}
 	}
 	if w.quests != nil {
@@ -1769,6 +1840,12 @@ func (c *combat) applyPlayerDamage(w *instance, target *player, amount int, sour
 	}
 	c.noteCombat(target)
 	f.moonlightIdle = 0
+	if f.vowWard > 0 {
+		if _, active := c.setEffectParams(target, setEffectNightRetort); !active {
+			f.vowWard = 0
+			f.version++
+		}
+	}
 	sourcePlayer := false
 	var killer *player
 	if w != nil {
@@ -1781,8 +1858,29 @@ func (c *combat) applyPlayerDamage(w *instance, target *player, amount int, sour
 			(f.breakStun > 0 || c.isStunned(f)) {
 			amount = max(1, int(math.Round(float64(amount)*1.12)))
 		}
+		if f.maxHP > 0 && f.hp*2 < f.maxHP && c.hasUniqueEffect(target, "effect.reed_heart") {
+			amount = max(1, int(math.Round(float64(amount)*0.92)))
+		}
 		if f.maxHP > 0 && f.hp*100 < f.maxHP*30 && c.hasUniqueEffect(target, uniqueVigilSeal) {
 			amount = max(1, int(math.Round(float64(amount)*0.88)))
+		}
+	}
+	if f.vowWard > 0 && amount > 0 {
+		absorbed := min(f.vowWard, amount)
+		f.vowWard -= absorbed
+		amount -= absorbed
+		f.version++
+		c.emitEvent(combatEvent{
+			Kind: eventWard, Source: target.ID, Target: source, Amount: absorbed,
+			Reason: "absorbed", X: target.X, Z: target.Z,
+		})
+		if amount == 0 {
+			if c.characterActive() && w != nil {
+				if _, ok := c.monsterByID[source]; ok {
+					c.resolveNightRetort(w, target, f)
+				}
+			}
+			return
 		}
 	}
 	if c.characterActive() && w != nil && w.growth != nil {
@@ -1820,6 +1918,7 @@ func (c *combat) applyPlayerDamage(w *instance, target *player, amount int, sour
 	f.dashTicks = 0
 	f.critStreak, f.critStreakTick = 0, 0
 	f.retortStacks = 0
+	f.vowWard = 0
 	f.tideTicks, f.tideHaste, f.tideCredit = 0, 0, 0
 	f.moonlight, f.moonlightIdle = 0, 0
 	f.poise, f.poiseIdle, f.poiseImmune, f.breakStun = 0, 0, 0, 0
@@ -1872,6 +1971,7 @@ func (c *combat) respawnPlayer(p *player, f *fighter) {
 	f.procMisses = nil
 	f.critStreak, f.critStreakTick = 0, 0
 	f.retortStacks = 0
+	f.vowWard = 0
 	f.tideTicks, f.tideHaste, f.tideCredit = 0, 0, 0
 	f.moonlight, f.moonlightIdle = 0, 0
 	f.poise, f.poiseIdle, f.poiseImmune, f.breakStun = 0, 0, 0, 0
@@ -1952,9 +2052,11 @@ func (c *combat) returnMonsterHome(m *combatMonster, rules monsterRules) {
 	if dist <= step+0.02 {
 		m.x, m.z = m.homeX, m.homeZ
 		m.state = combatStateIdle
-		m.hp = rules.Stats.MaxHP
+		m.hp = m.maxHealth(rules)
+		m.attackCount = 0
 		m.target = ""
 		m.warning, m.warningTotal, m.recover = 0, 0, 0
+		m.pattern, m.offset = "", 0
 		m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 		m.damageBy = nil
 		return
@@ -1964,9 +2066,11 @@ func (c *combat) returnMonsterHome(m *combatMonster, rules monsterRules) {
 	if math.Hypot(m.x-m.homeX, m.z-m.homeZ) > rules.Stats.LeashRadiusM {
 		m.x, m.z = m.homeX, m.homeZ
 		m.state = combatStateIdle
-		m.hp = rules.Stats.MaxHP
+		m.hp = m.maxHealth(rules)
+		m.attackCount = 0
 		m.target = ""
 		m.warning, m.warningTotal, m.recover = 0, 0, 0
+		m.pattern, m.offset = "", 0
 		m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 		m.damageBy = nil
 	}
@@ -1984,9 +2088,10 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 				m.respawn--
 				if m.respawn == 0 {
 					c.placeMonsterAtHome(m)
-					m.hp = rules.Stats.MaxHP
+					c.rollRank(m, rules)
 					m.state = combatStateIdle
 					m.warning, m.warningTotal, m.recover, m.target = 0, 0, 0, ""
+					m.pattern, m.offset = "", 0
 					m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 					m.damageBy = nil
 					m.buffs = nil
@@ -2026,8 +2131,14 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 			if m.warning <= 0 {
 				m.warning = 0
 				c.resolveMonsterImpact(w, m, rules, players)
+				if m.hp <= 0 || m.state != combatStateWindup {
+					continue
+				}
 				m.state = combatStateRecover
 				m.recover = rules.Timings.RecoverTicks
+				if rules.Ecology.Role == "ravens" && m.windupNova {
+					m.recover = max(6, m.recover/2)
+				}
 			}
 			continue
 		case combatStateRecover:
@@ -2035,6 +2146,7 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 			if m.recover <= 0 {
 				m.recover = 0
 				m.warningTotal = 0
+				m.pattern, m.offset = "", 0
 				m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 				m.state = combatStateIdle
 				m.target = ""
@@ -2080,6 +2192,7 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 					m.warningTotal += rules.Boss.NovaBonusTicks
 				}
 			}
+			m.planPattern(rules, dist)
 			m.warning = m.warningTotal
 			if dist > 1e-6 {
 				m.aimX, m.aimZ = dx/dist, dz/dist
@@ -2092,6 +2205,14 @@ func (c *combat) stepMonsters(w *instance, players []*player) {
 		speed := rules.Stats.MoveSpeedMps
 		if monsterEnraged(m, rules) && rules.Boss != nil {
 			speed *= rules.Boss.EnrageMoveSpeedMultiplier
+		}
+		if rules.Ecology.Role == "hunter" && dist > rules.Stats.AttackRangeM+0.5 {
+			// Opposite approach arcs split packs without changing collision radii.
+			side := 0.42
+			if len(m.id) > 0 && m.id[len(m.id)-1]%2 == 0 {
+				side = -side
+			}
+			dx, dz = (dx-side*dz)/1.085, (dz+side*dx)/1.085
 		}
 		step := speed * tickPeriod.Seconds()
 		stopAt := rules.Stats.AttackRangeM * 0.85
@@ -2129,6 +2250,7 @@ func (c *combat) resolveMonsterImpact(w *instance, m *combatMonster, rules monst
 	cosHalf := math.Cos(half)
 	hit := make(map[string]bool)
 	var lockTarget *player
+	damagingHits := 0
 	for _, p := range players {
 		if p.ID == m.target {
 			lockTarget = p
@@ -2138,10 +2260,16 @@ func (c *combat) resolveMonsterImpact(w *instance, m *combatMonster, rules monst
 		}
 		dx, dz := p.X-m.x, p.Z-m.z
 		dist := math.Hypot(dx, dz)
-		if dist > radius+1e-9 {
+		if m.pattern == "" && dist > radius+1e-9 {
 			continue
 		}
-		if shape != "ring" {
+		if m.pattern != "" {
+			side := dx*m.aimZ - dz*m.aimX
+			along := dx*m.aimX + dz*m.aimZ - m.offset
+			if !patternHit(m.pattern, side, along, radius) {
+				continue
+			}
+		} else if shape != "ring" {
 			along := dx*m.aimX + dz*m.aimZ
 			if dist > 1e-9 && along < dist*cosHalf-1e-9 {
 				continue
@@ -2149,21 +2277,38 @@ func (c *combat) resolveMonsterImpact(w *instance, m *combatMonster, rules monst
 		}
 		hit[p.ID] = true
 		damage := rules.Stats.AttackDamage
+		if m.rank == "elite" {
+			damage = damage * 120 / 100
+		} else if m.rank == "rare" {
+			damage = damage * 135 / 100
+		}
 		if m.windupNova && rules.Boss != nil && rules.Boss.NovaDamageMultiplier >= 1 {
 			damage = max(1, int(math.Round(float64(damage)*rules.Boss.NovaDamageMultiplier)))
 		}
 		if monsterEnraged(m, rules) && rules.Boss != nil {
 			damage = max(1, int(math.Round(float64(damage)*rules.Boss.EnrageDamageMultiplier)))
 		}
+		before := p.fighter.hp
 		c.hurtPlayer(w, p, damage, m.id)
+		if p.fighter.hp < before {
+			damagingHits++
+		}
+		if m.hp <= 0 {
+			return
+		}
 		if rules.OnHitBuff != "" && p.fighter != nil && p.fighter.alive {
 			c.applyBuff(w, p, rules.OnHitBuff, m.id)
 		}
 	}
+	c.finishSignature(w, m, rules, damagingHits, lockTarget)
 	if lockTarget != nil && !hit[lockTarget.ID] && lockTarget.fighter.alive && !c.nav.inSafeZone(lockTarget.X, lockTarget.Z) {
 		c.emit(eventDodge, m.id, lockTarget.ID, 0, lockTarget.X, lockTarget.Z, m.aimX, m.aimZ)
 		if c.characterActive() && lockTarget.fighter != nil {
-			c.gainMoonlight(w, lockTarget, lockTarget.fighter, c.character.Rules.MoonlightGainDodge)
+			gain := c.character.Rules.MoonlightGainDodge
+			if rules.Ecology.Role == "eclipse" && m.windupNova {
+				gain *= 2
+			}
+			c.gainMoonlight(w, lockTarget, lockTarget.fighter, gain)
 		}
 	}
 }
@@ -2216,6 +2361,23 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 				state.Poise = pf.poise
 				state.PoiseMax = c.character.Rules.PlayerPoiseMax
 				state.BreakStun = pf.breakStun
+				if params, ok := c.setEffectParams(p, setEffectCritPursuit); ok {
+					state.CritStreakMax = max(1, params["crits"])
+					state.CritStreak = min(max(0, pf.critStreak), state.CritStreakMax)
+				}
+				if params, ok := c.setEffectParams(p, setEffectNightRetort); ok {
+					state.RetortStacksMax = max(1, params["hits"])
+					state.RetortStacks = min(max(0, pf.retortStacks), state.RetortStacksMax)
+					state.VowWardMax = max(1, pf.maxHP*params["heal_percent"]/100)
+					state.VowWard = min(max(0, pf.vowWard), state.VowWardMax)
+				}
+				if params, ok := c.setEffectParams(p, setEffectTideSurge); ok {
+					state.TideTicksMax = max(1, params["window_ticks"])
+					state.TideTicks = min(max(0, pf.tideTicks), state.TideTicksMax)
+					if pf.tideTicks > 0 {
+						state.TideHaste = pf.tideHaste
+					}
+				}
 			}
 			if pf.swing > 0 {
 				state.SwingTotal = pf.swingTotal
@@ -2279,15 +2441,16 @@ func (c *combat) snapshot(w *instance, viewer *player, positions []position, bas
 		}
 		state := monsterState{
 			ID: m.id, Template: m.template, X: m.x, Z: m.z, HP: m.hp,
-			MaxHP: c.profile.Monsters[m.template].Stats.MaxHP, State: m.state,
+			MaxHP: m.maxHealth(c.profile.Monsters[m.template]), State: m.state, Rank: m.rank,
 			Warning: m.warning, AimX: m.aimX, AimZ: m.aimZ, Target: m.target, Respawn: m.respawn,
-			Poise: m.poise, Broken: m.broken,
+			Poise: m.poise, Broken: m.broken, Enraged: monsterEnraged(m, c.profile.Monsters[m.template]),
 		}
 		if c.characterActive() {
 			state.PoiseMax = c.monsterPoiseMax(m)
 		}
 		if m.state == combatStateWindup {
 			state.WarningTotal = m.warningTotal
+			state.Pattern, state.Offset = m.pattern, m.offset
 			state.Shape = m.windupShape
 			state.RadiusM = m.windupRadius
 			state.AttackCount = m.attackCount
@@ -2398,6 +2561,7 @@ func (c *combat) restorePlayerCombat(p *player, saved *playerCombatState) {
 	f.artifactCD, f.pkDecay = 0, 0
 	f.critStreak, f.critStreakTick = 0, 0
 	f.retortStacks = 0
+	f.vowWard = 0
 	f.tideTicks, f.tideHaste, f.tideCredit = 0, 0, 0
 	f.moonlight, f.moonlightIdle = 0, 0
 	f.poise, f.poiseIdle, f.poiseImmune, f.breakStun = 0, 0, 0, 0
@@ -2475,11 +2639,13 @@ func (c *combat) exportMapCombat() *mapCombatState {
 	for _, m := range c.monsters {
 		rules := c.profile.Monsters[m.template]
 		saved.Monsters = append(saved.Monsters, monsterState{
-			ID: m.id, Template: m.template, X: m.x, Z: m.z, HP: m.hp, MaxHP: rules.Stats.MaxHP,
+			ID: m.id, Template: m.template, X: m.x, Z: m.z, HP: m.hp, MaxHP: m.maxHealth(rules),
+			Rank: m.rank, Pattern: m.pattern, Offset: m.offset,
 			State: m.state, Warning: m.warning, WarningTotal: m.warningTotal, Recover: m.recover,
 			AimX: m.aimX, AimZ: m.aimZ, Target: m.target, Respawn: m.respawn,
 			Shape: m.windupShape, RadiusM: m.windupRadius, AttackCount: m.attackCount,
 			Poise: m.poise, PoiseMax: c.monsterPoiseMax(m), PoiseDecay: m.poiseDecay, Broken: m.broken,
+			Enraged: monsterEnraged(m, rules),
 		})
 	}
 	return saved
@@ -2517,11 +2683,16 @@ func (c *combat) restoreMapCombat(saved *mapCombatState) {
 		} else if math.Hypot(state.X-m.homeX, state.Z-m.homeZ) > rules.Stats.LeashRadiusM+1e-9 {
 			continue
 		}
-		hp := min(max(state.HP, 0), rules.Stats.MaxHP)
+		m.rank = ""
+		if rules.Boss == nil && rules.Ecology.Role != "" && (state.Rank == "elite" || state.Rank == "rare") {
+			m.rank = state.Rank
+		}
+		hp := min(max(state.HP, 0), m.maxHealth(rules))
 		phase := state.State
 		m.x, m.z = state.X, state.Z
 		m.hp = hp
 		m.warning, m.warningTotal, m.recover, m.respawn = 0, 0, 0, 0
+		m.pattern, m.offset = "", 0
 		m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 		m.attackCount = max(state.AttackCount, 0)
 		m.poise = 0
@@ -2562,6 +2733,10 @@ func (c *combat) restoreMapCombat(saved *mapCombatState) {
 				if state.WarningTotal > m.warningTotal && rules.Boss != nil && rules.Boss.NovaEveryAttacks > 0 {
 					m.warningTotal = min(state.WarningTotal, rules.Timings.TelegraphTicks+rules.Boss.NovaBonusTicks)
 				}
+				if state.Pattern != "" && rules.Ecology.Role != "" {
+					m.pattern, m.offset = state.Pattern, min(max(state.Offset, 0), rules.Stats.AttackRangeM)
+					m.warningTotal = max(m.warningTotal, 20)
+				}
 				m.warning = min(state.Warning, m.warningTotal)
 				m.windupShape = state.Shape
 				if m.windupShape == "" {
@@ -2571,8 +2746,8 @@ func (c *combat) restoreMapCombat(saved *mapCombatState) {
 				if m.windupRadius <= 0 {
 					m.windupRadius = rules.Stats.AttackRadiusM
 				}
-				m.windupNova = m.windupShape == "ring" && rules.Stats.attackShape() != "ring" ||
-					(m.windupShape == "ring" && rules.Boss != nil && rules.Boss.NovaEveryAttacks > 0 && m.windupRadius > rules.Stats.AttackRadiusM+1e-9)
+				m.windupNova = rules.Boss != nil && rules.Boss.NovaEveryAttacks > 0 &&
+					m.attackCount > 0 && m.attackCount%rules.Boss.NovaEveryAttacks == 0
 			} else {
 				m.state = combatStateChase
 			}

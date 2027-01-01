@@ -18,7 +18,8 @@ SLOT_NAMES = {"weapon": "武器", "medal": "徽章", "necklace": "项链", "ring
 
 def effect_library():
     result = {}
-    for item in run.records("items").values():
+    pack = run.read(run.CONTENT / "growth/embermoon/gear.json")
+    for item in [*run.records("items").values(), *pack["items"]]:
         effect = item.get("unique_effect")
         if effect:
             result[effect["id"]] = effect

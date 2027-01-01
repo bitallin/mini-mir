@@ -85,6 +85,7 @@ func (c *combat) addMonsterBreak(w *instance, p *player, f *fighter, m *combatMo
 		m.state = combatStateIdle
 	}
 	m.warning, m.warningTotal, m.recover, m.target = 0, 0, 0, ""
+	m.pattern, m.offset = "", 0
 	m.windupShape, m.windupRadius, m.windupNova = "", 0, false
 	m.aimX, m.aimZ = 0, 0
 	source := ""

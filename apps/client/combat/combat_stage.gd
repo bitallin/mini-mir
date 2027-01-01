@@ -7,12 +7,20 @@ const CAMERA_RIG = preload("res://combat/combat_camera.gd")
 const HUD = preload("res://combat/combat_hud.gd")
 const AUDIO = preload("res://combat/combat_audio.gd")
 const FEEDBACK = preload("res://combat/feedback_settings.gd")
+const BOSS_PRESENTATION = preload("res://combat/boss_presentation.gd")
 const GROUND_SHADER = preload("res://combat/combat_ground.gdshader")
 const CUTAWAY_SHADER = preload("res://combat/map_cutaway.gdshader")
 const KIT_GROUND_SHADER = preload("res://combat/map_kit_ground.gdshader")
 const KIT_SURFACE_SHADER = preload("res://combat/map_kit_surface.gdshader")
 const KIT_MANIFEST_PATH := "res://generated/map_kits.json"
 const KIT_TEXTURE_PATH := "res://assets/generated/map_kit/"
+const BOSS_SPELL := preload("res://combat/boss_spell.gd")
+const PATTERNS := ["", "lane", "cross", "star", "pool", "blight", "wings", "hollow", "eclipse"]
+const DODGE_HINTS := {
+	"lane": "侧移避锋", "cross": "斜向走位", "star": "避开八道熔痕",
+	"pool": "离开落点", "blight": "移入净环", "wings": "退入双翼间",
+	"hollow": "贴近月心", "eclipse": "移入月环",
+}
 const TELEGRAPH_SHADER = preload("res://combat/combat_telegraph.gdshader")
 const RING_TELEGRAPH_SHADER = preload("res://combat/combat_telegraph_ring.gdshader")
 const SLASH_SHADER = preload("res://combat/combat_slash.gdshader")
@@ -39,6 +47,19 @@ const SPARK_POOL := 28
 const SLASH_LIFE := 0.24
 const RARE := Color("#82cdff")
 const EPIC := Color("#d7a1ff")
+const REALM_GRADE := {
+	# Per-encounter ground grading keeps warnings and boss silhouettes legible.
+	"bonecrypt_4": {"ground": 0.68, "tint": "e4cfb2", "lantern_gain": 2.55, "lantern": [1.0, 0.62, 0.30]},
+	"drowned_mire_4": {"ground": 0.53, "tint": "aecbc1", "lantern_gain": 2.40, "lantern": [1.0, 0.67, 0.32]},
+	"cinder_forge_4": {"ground": 0.70, "tint": "efd8c6", "lantern_gain": 2.35, "lantern": [1.0, 0.48, 0.20]},
+	"frostcrow_keep_3": {"ground": 0.78, "tint": "bdd9ea", "lantern_gain": 2.15, "lantern": [0.42, 0.76, 1.0]},
+	"abyssal_moonwell_4": {"ground": 0.47, "tint": "9ea9d8", "lantern_gain": 1.95, "lantern": [0.46, 0.72, 1.0]},
+}
+const REALM_COLORS := {
+	# The default snow albedo clipped to white under the cold sun; muted ice
+	# keeps the raven reliquary and cyan attack cues clearly separated.
+	"frostcrow_keep_3": {"snow": "a9c4d8", "ice": "79b6d8", "crystal": "67d4ff"},
+}
 
 var world: Node
 var connection: Node
@@ -137,6 +158,10 @@ var _far_lod_active := false
 # When false all attack VFX (trails, slashes, sparks, flashes, skill quads and
 # afterimages) are skipped; animation, hit-stop, camera kick and audio remain.
 var vfx_enabled := true
+var _loot_cue_until := 0
+var _loot_cue_grade := 0
+var _relic_burst_until := 0
+var _relic_rites: Array[Node3D] = []
 
 
 func setup(owner_world: Node, link: Node, target_map: String, record: Dictionary,
@@ -289,7 +314,9 @@ func _palette_key(key: String) -> String:
 
 
 func _palette_color(key: String) -> Color:
-	var value := String(palette.get(_palette_key(key), "6c6a70"))
+	var palette_key := _palette_key(key)
+	var overrides: Dictionary = REALM_COLORS.get(_map_slug(), {})
+	var value := String(overrides.get(palette_key, palette.get(palette_key, "6c6a70")))
 	if value.begins_with("#"):
 		return Color(value)
 	return Color("#" + value)
@@ -414,6 +441,19 @@ func _kit_ground_material(def: Dictionary) -> ShaderMaterial:
 		material.set_shader_parameter(layer_name + "_contrast", float(layer.get("contrast", 1.0)))
 	material.set_shader_parameter("macro_strength", float(def.get("macro", 0.12)))
 	material.set_shader_parameter("roughness_min", float(def.get("roughness_min", 0.6)))
+	var grade: Dictionary = REALM_GRADE.get(_map_slug(), {})
+	if not grade.is_empty():
+		var grade_tint := Color("#" + String(grade.get("tint", "ffffff"))).srgb_to_linear()
+		for layer_name in ["earth", "road", "paving"]:
+			var layer: Dictionary = def[layer_name]
+			var tinted: Color = _kit_color(layer.get("tint")) * grade_tint
+			material.set_shader_parameter(layer_name + "_tint", tinted)
+			material.set_shader_parameter(layer_name + "_brightness",
+				float(layer.get("brightness", 1.0)) * float(grade.get("ground", 1.0)))
+		var lantern: Array = grade.get("lantern", [1.0, 0.39, 0.075])
+		material.set_shader_parameter("lantern_color",
+			Vector3(float(lantern[0]), float(lantern[1]), float(lantern[2])))
+		material.set_shader_parameter("lantern_gain", float(grade.get("lantern_gain", 2.0)))
 	return material
 
 
@@ -927,6 +967,10 @@ func _build_audio_and_hud() -> void:
 	hud.sort_requested.connect(_on_sort_requested)
 	hud.salvage_requested.connect(_on_salvage_requested)
 	hud.expand_requested.connect(_on_expand_requested)
+	hud.exchange_requested.connect(_on_exchange_requested)
+	hud.hunt_target_requested.connect(func(target_id: String) -> void:
+		if connection != null and connection.has_method("request_hunt_target"):
+			connection.request_hunt_target(target_id))
 	hud.enhance_requested.connect(_on_enhance_requested)
 	hud.seen_requested.connect(_on_seen_requested)
 	hud.skill_requested.connect(_on_skill_requested)
@@ -1021,6 +1065,11 @@ func _on_expand_requested() -> void:
 	if not online or connection == null:
 		return
 	connection.request_expand()
+
+
+func _on_exchange_requested(item_id: String) -> void:
+	if online and connection != null:
+		connection.request_exchange(item_id)
 
 
 func _on_enhance_requested(item_id: String) -> void:
@@ -1438,6 +1487,13 @@ func _clear_entities() -> void:
 		if is_instance_valid(ring_node):
 			ring_node.queue_free()
 	_rings.clear()
+	for rite in _relic_rites:
+		if is_instance_valid(rite):
+			rite.queue_free()
+	_relic_rites.clear()
+	_relic_burst_until = 0
+	_loot_cue_until = 0
+	_loot_cue_grade = 0
 	_clear_skill_fx()
 	_clear_feel_fx()
 	_focus_id = ""
@@ -1513,6 +1569,8 @@ func _spawn_monster_node(id: String, state: Dictionary) -> Dictionary:
 	actor.name = "Monster_" + id
 	actor.position = point
 	add_child(actor)
+	if BOSS_PRESENTATION.FIGHTS.has(template) and actor.has_method("configure_boss"):
+		actor.configure_boss(template, low)
 	var quad := MeshInstance3D.new()
 	quad.mesh = _make_plane_mesh()
 	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1539,7 +1597,7 @@ func _spawn_monster_node(id: String, state: Dictionary) -> Dictionary:
 	return {
 		"actor": actor, "telegraph": quad, "telegraph_mat": telegraph_shader,
 		"telegraph_ring": ring_quad, "telegraph_ring_mat": ring_shader, "config": config,
-		"template": template, "state": state, "prev": {}, "target": Vector2(point.x, point.z),
+		"template": template, "state": {}, "prev": {}, "target": Vector2(point.x, point.z),
 		"display": point, "facing": Vector2.ZERO, "first": true, "prev_display": point,
 		"telegraph_ticks": maxi(1, int(telegraph_data.get("ticks", 12))),
 	}
@@ -1559,8 +1617,20 @@ func _make_plane_mesh() -> QuadMesh:
 
 func set_combat_vfx_enabled(enabled: bool) -> void:
 	vfx_enabled = enabled
+	for monster in monsters.values():
+		var actor: Variant = monster.get("actor")
+		if actor != null and is_instance_valid(actor) and actor.has_method("set_boss_vfx_enabled"):
+			actor.set_boss_vfx_enabled(enabled)
+	for rite in _relic_rites:
+		if is_instance_valid(rite):
+			rite.queue_free()
+	_relic_rites.clear()
 	if not enabled:
 		_clear_feel_fx()
+		for monster in monsters.values():
+			if is_instance_valid(monster.get("spell")):
+				monster.spell.queue_free()
+				monster.erase("spell")
 		for entry in _skill_fx:
 			if is_instance_valid(entry["node"]):
 				entry["node"].queue_free()
@@ -2250,12 +2320,36 @@ func _update_monster_transition(entry: Dictionary, first: bool) -> void:
 	var monster_state := String(state.get("state", "idle"))
 	var prev_state := String(prev.get("state", "")) if not first and not prev.is_empty() else ""
 	var was_dead := prev_state == "dead"
+	var rank := String(state.get("rank", ""))
+	actor.scale = Vector3.ONE * (1.16 if rank == "rare" else (1.09 if rank == "elite" else 1.0))
+	var is_boss: bool = BOSS_PRESENTATION.FIGHTS.has(entry.template) and actor.has_method("start_boss_intro")
+	if BOSS_SPELL.TINT.has(entry.template):
+		if is_instance_valid(entry.get("spell")):
+			var spell: BOSS_SPELL = entry.spell
+			if not vfx_enabled or monster_state not in ["windup", "recover"]:
+				spell.queue_free()
+				entry.erase("spell")
+			elif monster_state == "windup":
+				spell.charge(state)
+			elif prev_state == "windup":
+				spell.strike()
+		if monster_state == "windup" and prev_state != "windup" and vfx_enabled:
+			var spell := BOSS_SPELL.new()
+			actor.add_child(spell)
+			spell.cast(entry.template, state, low)
+			entry.spell = spell
 	if monster_state == "dead":
 		if prev_state == "":
 			if int(state.get("hp", 0)) <= 0:
-				actor.play_death()
+				if is_boss:
+					_begin_boss_death(entry, not first and bool(entry.get("boss_observed", false)))
+				else:
+					actor.play_death()
 		elif not was_dead:
-			actor.play_death()
+			if is_boss:
+				_begin_boss_death(entry, true)
+			else:
+				actor.play_death()
 		return
 	if was_dead:
 		var target: Vector2 = entry["target"]
@@ -2263,13 +2357,127 @@ func _update_monster_transition(entry: Dictionary, first: bool) -> void:
 		entry["prev_display"] = entry["display"]
 		actor.position = entry["display"]
 		actor.revive()
+		entry["death_presented"] = false
+		entry["enraged_applied"] = false
+		entry["enrage_played"] = false
+		entry["enrage_feedback_pending"] = false
+		entry["boss_observed"] = false
+	if is_boss:
+		_update_boss_phase_visuals(entry, first)
 	if monster_state == "windup" and prev_state != "windup":
-		var timing := maxf(0.1, float(entry["telegraph_ticks"]) * 0.05)
-		actor.play_action("attack", actor.action_length("attack") / timing)
+		var timing := maxf(0.1, float(state.get("warning_total", entry["telegraph_ticks"])) * 0.05)
+		if BOSS_SPELL.TINT.has(entry.template):
+			# Embermoon strikes connect on frame 18 of 24. Preserve the follow-through.
+			timing = maxf(0.1, float(state.get("warning", timing * 20.0)) * 0.05)
+			actor.play_oneshot("attack", actor.action_length("attack") * 0.75 / timing)
+		else:
+			actor.play_action("attack", actor.action_length("attack") / timing)
 		var aim := Vector2(float(state.get("aim_x", 1.0)), float(state.get("aim_z", 0.0)))
 		if aim.length_squared() > 0.01:
 			entry["facing"] = aim.normalized()
 			actor.snap_facing(entry["facing"])
+
+
+func _update_boss_phase_visuals(entry: Dictionary, first: bool) -> void:
+	var state: Dictionary = entry["state"]
+	var actor: Variant = entry["actor"]
+	var enraged := bool(state.get("enraged", false)) and int(state.get("hp", 0)) > 0
+	if not bool(entry.get("boss_observed", false)):
+		entry["boss_observed"] = true
+		if enraged:
+			# A first snapshot or reconnect already inside phase two restores the
+			# persistent floor sigil and material heat without replaying a
+			# transformation animation over an incoming telegraph.
+			entry["enraged_applied"] = true
+			entry["enrage_played"] = true
+			actor.set_boss_enraged(true, false)
+		else:
+			entry["enraged_applied"] = false
+			entry["enrage_played"] = false
+			actor.start_boss_intro()
+			_play_boss_intro_feedback(entry)
+		return
+	if enraged and not bool(entry.get("enraged_applied", false)):
+		entry["enraged_applied"] = true
+		var animate := not first
+		actor.set_boss_enraged(true, animate)
+		if animate:
+			_play_boss_enrage_feedback(entry)
+		else:
+			entry["enrage_played"] = true
+	elif not enraged and bool(entry.get("enraged_applied", false)):
+		entry["enraged_applied"] = false
+		entry["enrage_played"] = false
+		actor.set_boss_enraged(false, false)
+
+
+func _boss_fight(template_id: String) -> Dictionary:
+	return BOSS_PRESENTATION.FIGHTS.get(template_id, {})
+
+
+func _play_boss_intro_feedback(entry: Dictionary) -> void:
+	var fight := _boss_fight(String(entry.get("template", "")))
+	if fight.is_empty():
+		return
+	var display: Vector3 = entry["display"]
+	var tint: Color = fight.get("tint", Color("#f3cd7c"))
+	var title := "%s · %s" % [String(fight.get("name", "首领")), String(fight.get("epithet", ""))]
+	hud.add_banner(title, tint, 2.35)
+	hud.add_float(display + Vector3.UP * 2.65, String(fight.get("intro", "首领降临")),
+		fight.get("hot", Color("#fff1d6")), true)
+	_spawn_ring(display, tint, 0.55, float(fight.get("radius", 2.8)) * 1.28, 0.82, true, 0.22)
+	if int(fight.get("motif", 0)) % 2 == 0:
+		_spawn_ring(display, fight.get("hot", Color.WHITE), 0.3, float(fight.get("radius", 2.8)) * 0.9, 0.62, false, 0.1)
+	_spawn_sparks(display + Vector3.UP * 1.25)
+	if display.distance_to(_actor_world(self_id)) < 15.0:
+		_shake_camera(0.22)
+	if audio != null:
+		audio.play("boss_intro")
+
+
+func _play_boss_enrage_feedback(entry: Dictionary) -> void:
+	if bool(entry.get("enrage_played", false)):
+		return
+	entry["enrage_played"] = true
+	var fight := _boss_fight(String(entry.get("template", "")))
+	var display: Vector3 = entry["display"]
+	var tint: Color = fight.get("tint", Color("#f06a55"))
+	var hot: Color = fight.get("hot", Color("#fff1d6"))
+	var boss_name := String(entry.get("config", {}).get("display_name", fight.get("name", "首领")))
+	var phase := String(fight.get("phase", "狂怒"))
+	hud.add_banner("%s · 第二阶段「%s」" % [boss_name, phase], tint, 2.6)
+	hud.add_float(display + Vector3.UP * 2.65, "狂暴 · %s" % phase, hot, true)
+	_spawn_ring(display, tint, 0.5, float(fight.get("radius", 2.8)) * 1.42, 0.9, true, 0.25)
+	_spawn_ring(display, hot, 1.45, 0.22, 0.62, false, 0.12)
+	_spawn_sparks(display + Vector3.UP * 1.0)
+	if display.distance_to(_actor_world(self_id)) < 15.0:
+		_shake_camera(0.34)
+	if audio != null:
+		audio.play("boss_enrage")
+
+
+func _begin_boss_death(entry: Dictionary, celebrate := true) -> void:
+	if bool(entry.get("death_presented", false)):
+		return
+	entry["death_presented"] = true
+	var actor: Variant = entry["actor"]
+	actor.play_death()
+	if not celebrate:
+		return
+	var fight := _boss_fight(String(entry.get("template", "")))
+	var display: Vector3 = entry["display"]
+	var tint: Color = fight.get("tint", Color("#f3cd7c"))
+	var hot: Color = fight.get("hot", Color("#fff1d6"))
+	hud.add_banner(String(fight.get("death", "首领陨落")), hot, 2.55)
+	hud.add_float(display + Vector3.UP * 2.55, "%s · 首领陨落" % String(fight.get("name", "首领")), hot, true)
+	_spawn_ring(display, tint, 1.35, float(fight.get("radius", 2.8)) * 1.55, 0.95, true, 0.18)
+	_spawn_ring(display, hot, 0.34, 0.18, 0.72, false, 0.1)
+	_spawn_sparks(display + Vector3.UP * 0.85)
+	if display.distance_to(_actor_world(self_id)) < 17.0:
+		_shake_camera(0.46)
+	if audio != null:
+		audio.play_at("boss_death", display + Vector3.UP * 0.65, 0.0)
+		feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 
 
 func _update_self_cues(state: Dictionary) -> void:
@@ -2279,6 +2487,14 @@ func _update_self_cues(state: Dictionary) -> void:
 		audio.play("low_life")
 	if not alive and _self_hp_prev > 0:
 		_shake_camera(0.16)
+	var previous_tide := int(_self_prev.get("tide_ticks", 0)) if not _self_prev.is_empty() else 0
+	var current_tide := int(state.get("tide_ticks", 0))
+	if previous_tide == 0 and current_tide > 0:
+		var display := _actor_world(self_id)
+		var haste := int(state.get("tide_haste", 0))
+		hud.add_banner("潮汐涌起 · 技能冷却加速 +%d%%" % haste, Color("#7ce3dc"), 2.0)
+		hud.add_float(display + Vector3.UP * 2.35, "潮汐涌起", Color("#7ce3dc"), true)
+		audio.play("ready", -2.0)
 
 
 func _max_hp_for_self() -> int:
@@ -2311,6 +2527,8 @@ func _handle_events() -> void:
 		_debug_events.append(event)
 		if _debug_events.size() > 64:
 			_debug_events.pop_front()
+		if hud != null and hud.has_method("observe_onboarding_event"):
+			hud.observe_onboarding_event(event)
 		var kind := String(event.get("kind", ""))
 		var source := String(event.get("source", ""))
 		var target := String(event.get("target", ""))
@@ -2374,7 +2592,7 @@ func _handle_events() -> void:
 					hud.add_float(self_display + Vector3.UP * 2.5, "+%d 经验" % amount, Color("#f3cd7c"))
 			"loot":
 				if target == self_id:
-					audio.play("loot")
+					_on_loot(point, String(event.get("item", "")))
 			"pickup":
 				if source == self_id:
 					_on_pickup(point, String(event.get("item", "")), String(event.get("drop", "")),
@@ -2444,6 +2662,15 @@ func _handle_events() -> void:
 					var self_display := _actor_world(self_id)
 					hud.add_float(self_display + Vector3.UP * 2.25, "行囊扩容 · %d 格" % int(event.get("capacity", 0)), Color("#82cdff"))
 					audio.play("ready", -4.0)
+			"exchange":
+				if source == self_id and String(event.get("reason", "")) != "duplicate":
+					var definition := _item_def(String(event.get("item", "")))
+					var message := "铸成 · " + String(definition.get("display_name", "装备"))
+					if hud.bag_open():
+						hud.notify_bag(message, Color("#f3cd7c"))
+					else:
+						hud.add_float(_actor_world(self_id) + Vector3.UP * 2.25, message, Color("#f3cd7c"), true)
+					audio.play("enhance", -3.0)
 			"enhance":
 				if source == self_id and String(event.get("reason", "")) != "duplicate":
 					var definition := _item_def(String(event.get("item", "")))
@@ -2478,10 +2705,28 @@ func _handle_events() -> void:
 				_on_duel_event(source, target, String(event.get("reason", "")))
 			"buff":
 				_on_buff_event(source, target, event)
+			"ward":
+				if source == self_id:
+					var ward_reason := String(event.get("reason", ""))
+					var ward_display := _actor_world(self_id)
+					if ward_reason == "overflow":
+						hud.add_float(ward_display + Vector3.UP * 2.35,
+							"守誓护盾 +%d" % amount, Color("#9bdff5"), true)
+						audio.play("ready", -9.0)
+					elif ward_reason == "absorbed":
+						hud.add_float(ward_display + Vector3.UP * 2.2,
+							"守誓护盾吸收 %d" % amount, Color("#8fd9ef"))
+						audio.play("hit", -8.0)
 			"heal":
+				if monsters.has(target) and String(event.get("reason", "")) == "miasma":
+					hud.add_float(point + Vector3.UP * 2.2, "汲血 +%d" % amount, Color("#ef91c4"))
 				if target == self_id:
 					var heal_display := _actor_world(self_id)
-					hud.add_float(heal_display + Vector3.UP * 2.25, "+%d 生命" % amount, Color("#9bd68a"))
+					if String(event.get("reason", "")) == "night_retort":
+						hud.add_float(heal_display + Vector3.UP * 2.25,
+							"守誓回生 +%d" % amount, Color("#9bdff5"), true)
+					else:
+						hud.add_float(heal_display + Vector3.UP * 2.25, "+%d 生命" % amount, Color("#9bd68a"))
 			"skill_learn":
 				_on_skill_learn_event(source, String(event.get("skill", "")), int(event.get("level", 1)), false)
 			"skill_upgrade":
@@ -2766,6 +3011,19 @@ func _on_enrage_event(monster_id: String) -> void:
 	if not monsters.has(monster_id):
 		return
 	var entry: Dictionary = monsters[monster_id]
+	var fight := _boss_fight(String(entry.get("template", "")))
+	if not fight.is_empty() and entry.get("actor") != null and entry.actor.has_method("set_boss_enraged"):
+		if bool(entry.get("enrage_played", false)):
+			return
+		# The authoritative snapshot usually crosses the threshold one frame
+		# before this event and already starts the cinematic. This branch is
+		# retained for event-only compatibility and replays neither aura nor
+		# sound when both arrive together.
+		if not bool(entry.get("enraged_applied", false)):
+			entry["enraged_applied"] = true
+			entry.actor.set_boss_enraged(true, true)
+		_play_boss_enrage_feedback(entry)
+		return
 	var display: Vector3 = entry["display"]
 	var config: Dictionary = entry["config"]
 	var boss_name := String(config.get("display_name", "首领"))
@@ -3240,6 +3498,12 @@ func _on_skill_toggle(source: String, skill_id: String, enabled: bool, _point: V
 func _on_break_event(source: String, target: String, point: Vector3, reason: String, _duration_ticks: int) -> void:
 	if reason != "broken":
 		return
+	if monsters.has(target) and BOSS_SPELL.TINT.has(monsters[target].template):
+		var entry: Dictionary = monsters[target]
+		if is_instance_valid(entry.get("spell")):
+			entry.spell.queue_free()
+			entry.erase("spell")
+		entry.actor.play_oneshot("hit")
 	var display := Vector3(point.x, 0.0, point.z)
 	if monsters.has(target) or players.has(target):
 		display = _actor_world(target)
@@ -3489,6 +3753,109 @@ func _clear_skill_fx() -> void:
 	_self_auras.clear()
 
 
+func _loot_grade(item_id: String, definition: Dictionary) -> int:
+	var offer: Dictionary = growth_def.get("exchanges", {}).get(item_id, {})
+	if offer.get("rank", "") in ["exclusive", "perfect"]:
+		return 4
+	if not offer.is_empty() or definition.has("unique_effect"):
+		return 3
+	match definition.get("rarity", ""):
+		"epic": return 2
+		"rare": return 1
+	return 0
+
+
+func _relic_reveal_data(item_id: String, definition: Dictionary, offer: Dictionary,
+		fight: Dictionary) -> Dictionary:
+	var unique: Dictionary = definition.get("unique_effect", {})
+	var rank := String(offer.get("rank", ""))
+	var quality := "首领专属" if rank == "exclusive" or definition.has("unique_effect") else "极境"
+	return {
+		"item_id": item_id,
+		"name": String(definition.get("display_name", "稀有装备")),
+		"quality": quality,
+		"boss_name": String(fight.get("name", offer.get("name", "余烬月首领"))),
+		"epithet": String(fight.get("epithet", offer.get("location", "余烬月 · 秘境"))),
+		"effect_name": String(unique.get("display_name", "极境铭刻")),
+		"effect_description": String(unique.get("description", "来自第一大陆首领的专属力量。")),
+		"tint": fight.get("tint", HUD.LOOT_COLORS[4]),
+		"hot": fight.get("hot", Color("#fff3cf")),
+		"tier": int(definition.get("tier", 0)),
+	}
+
+
+func _spawn_relic_rite(point: Vector3, tint: Color, seconds: float) -> void:
+	if not vfx_enabled:
+		return
+	var kept: Array[Node3D] = []
+	for rite in _relic_rites:
+		if is_instance_valid(rite):
+			kept.append(rite)
+	_relic_rites = kept
+	while _relic_rites.size() >= 4:
+		var oldest: Node3D = _relic_rites.pop_front()
+		if is_instance_valid(oldest):
+			oldest.queue_free()
+	var rite := BOSS_PRESENTATION.new()
+	rite.name = "RelicRite"
+	add_child(rite)
+	rite.attach_relic(point, tint, low, seconds)
+	_relic_rites.append(rite)
+
+
+func _on_loot(point: Vector3, item_id: String) -> void:
+	var definition := _item_def(item_id)
+	var grade := _loot_grade(item_id, definition)
+	var now := Time.get_ticks_msec()
+	var is_relic := grade == 4
+	var chained_relic := is_relic and now < _relic_burst_until
+	# Common/rare bursts remain rate-limited, but a grade-4 relic can never be
+	# swallowed by a preceding lower-grade pickup or by another relic in the
+	# same boss death burst.
+	if not is_relic and now < _loot_cue_until and grade <= _loot_cue_grade:
+		return
+	_loot_cue_grade = grade
+	_loot_cue_until = now + [130, 220, 380, 650, 950][grade]
+	if is_relic:
+		_relic_burst_until = now + 1200
+	var offer: Dictionary = growth_def.get("exchanges", {}).get(item_id, {})
+	var fight := _boss_fight(String(offer.get("boss", "")))
+	var boss_tint: Color = fight.get("tint", HUD.LOOT_COLORS[grade])
+	var hot: Color = fight.get("hot", Color("#fff3cf"))
+	if grade >= 3:
+		audio.play("relic", (0.0 if not chained_relic else -2.0) if grade == 4 else -3.5)
+	else:
+		audio.play("loot", -5.0 if grade < 2 else -1.0)
+	if grade == 0:
+		return
+	var tint: Color = HUD.LOOT_COLORS[grade]
+	if is_relic:
+		tint = boss_tint
+	_spawn_ring(point, tint, 0.24, 1.1 + 0.4 * grade, 0.38, true, 0.14)
+	if grade >= 2:
+		_spawn_sparks(point + Vector3.UP * 0.18)
+	if grade == 4:
+		_spawn_ring(point, hot, 1.55, 0.26, 0.72, false, 0.12)
+		_spawn_ring(point, tint, 0.48, 2.35, 0.82, true, 0.26)
+		_spawn_sparks(point + Vector3.UP * 0.55)
+		_spawn_relic_rite(point, tint, 1.7 if chained_relic else 2.75)
+		var quality := "首领专属" if definition.has("unique_effect") else "极境"
+		if chained_relic:
+			hud.add_banner(quality + "  ·  " + String(definition.display_name), tint, 1.45)
+		elif hud.has_method("show_relic_reveal"):
+			hud.show_relic_reveal(_relic_reveal_data(item_id, definition, offer, fight), 3.35)
+		else:
+			hud.add_banner(quality + "  ·  " + String(definition.display_name), tint, 1.65)
+
+
+func _monster_title(config: Dictionary, state: Dictionary) -> String:
+	var title := String(config.get("display_name", "魔物"))
+	match state.get("rank", ""):
+		"rare": return "稀有·" + title
+		"elite": return "精英·" + title
+	return title
+
+
 func _item_tint(rarity: String) -> Color:
 	if rarity == "epic":
 		return EPIC
@@ -3636,12 +4003,19 @@ func _on_hit(source: String, target: String, amount: int, point: Vector3, crit :
 	var source_entry: Dictionary = players.get(source, {})
 	var weapon := _weapon_profile_for(source)
 	var burning_hit := reason == "fire_blade" or (skill_id.is_empty() and bool(source_entry.get("burning_swing", false)))
-	if skill_id.is_empty() and reason.is_empty():
+	var pursuit_hit := reason == "crit_pursuit"
+	var retort_hit := reason == "night_retort"
+	var school_finisher := pursuit_hit or retort_hit
+	if skill_id.is_empty() and reason in ["", "formation", "front_guard"]:
 		source_entry["burning_swing"] = false
-	var feedback := FEEL.hit_feedback(skill_id, crit, weapon)
+	var feedback := FEEL.hit_feedback(skill_id, crit or school_finisher, weapon)
 	var recoil_amount := float(feedback.recoil)
 	if burning_hit:
 		recoil_amount *= 1.18
+	if pursuit_hit:
+		recoil_amount *= 1.34
+	elif retort_hit:
+		recoil_amount *= 1.25
 	if skill_id == "skill.sky_cleave":
 		recoil_amount *= 1.45
 	elif skill_id == "skill.sun_chase":
@@ -3667,6 +4041,10 @@ func _on_hit(source: String, target: String, amount: int, point: Vector3, crit :
 	else:
 		display = _actor_world(target)
 	var tint := Color("#ffb45c") if crit else Color("#f3cd7c")
+	if pursuit_hit:
+		tint = Color("#ffd166")
+	elif retort_hit:
+		tint = Color("#a8e8ff")
 	if burning_hit or skill_id in ["skill.fire_sword", "skill.sun_chase", "skill.flame_wheel"]:
 		tint = Color("#ff9b54")
 	elif skill_id == "skill.moon_cleave":
@@ -3674,14 +4052,21 @@ func _on_hit(source: String, target: String, amount: int, point: Vector3, crit :
 	elif skill_id == "skill.sky_cleave":
 		tint = Color("#ffe6a8")
 	var hit_text := "-%d" % amount
-	if crit:
+	if pursuit_hit:
+		hit_text = "赤潮追击 -%d" % amount
+	elif retort_hit:
+		hit_text = "守誓反击 -%d" % amount
+	elif crit:
 		hit_text = "暴击 -%d" % amount
 	elif reason == "splash":
 		hit_text = "溅射 -%d" % amount
+	if source == self_id and reason in ["formation", "front_guard"]:
+		hit_text = ("护阵 " if reason == "formation" else "格挡 ") + hit_text
+		tint = Color("#adcce2")
 	var suppress_noise := _fx_crowded() and source != self_id and target != _focus_id \
-		and players.has(source) and monsters.has(target) and not crit and skill_id.is_empty() and reason.is_empty()
+		and players.has(source) and monsters.has(target) and not crit and skill_id.is_empty() and reason in ["", "formation", "front_guard"]
 	if not suppress_noise:
-		hud.add_float(display + Vector3.UP * (height + 0.35), hit_text, tint, true)
+		hud.add_float(display + Vector3.UP * (height + 0.35), hit_text, tint, crit or school_finisher)
 	var colors := _skill_trail_colors(skill_id) if not skill_id.is_empty() else [
 		weapon.get("tint_a", Color("#ffb066")), weapon.get("tint_b", Color("#fff2cc")),
 		weapon.get("accent", Color("#b8451c"))]
@@ -3689,7 +4074,9 @@ func _on_hit(source: String, target: String, amount: int, point: Vector3, crit :
 		colors = [Color("#ff8a2e"), Color("#ffe6a0"), Color("#b2330f")]
 	var impact_point := Vector3(display.x, height * 0.62, display.z)
 	_spawn_impact_flash(impact_point, colors, 0.62 + 0.46 * float(feedback.flash),
-		0.27 if crit else 0.22, 1.0 + (0.18 if crit else 0.0), _elapsed * 5.3 + float(_debug_events.size()))
+		0.31 if school_finisher else (0.27 if crit else 0.22),
+		1.22 if school_finisher else (1.0 + (0.18 if crit else 0.0)),
+		_elapsed * 5.3 + float(_debug_events.size()))
 	var direction := Vector2(1, 0)
 	if players.has(source):
 		var source_pos := _actor_world(source)
@@ -3704,14 +4091,18 @@ func _on_hit(source: String, target: String, amount: int, point: Vector3, crit :
 				attacker.freeze_animation_at_impact(float(feedback.hitstop))
 			elif attacker != null and is_instance_valid(attacker) and attacker.has_method("freeze_animation"):
 				attacker.freeze_animation(float(feedback.hitstop))
-		_kick_camera(direction, minf(0.1, float(feedback.shake)), float(feedback.zoom))
-		audio.play("hit", (1.0 if crit else 0.0) + (-4.0 if reason == "splash" else 0.0))
+		_kick_camera(direction, minf(0.13 if school_finisher else 0.1, float(feedback.shake) * (1.12 if school_finisher else 1.0)),
+			float(feedback.zoom) * (1.12 if school_finisher else 1.0))
+		audio.play("hit", (1.0 if crit else 0.0) + (1.5 if school_finisher else 0.0) + (-4.0 if reason == "splash" else 0.0))
 	elif players.has(source):
-		audio.play_at("hit", impact_point, -3.0 + (1.0 if crit else 0.0) + (-4.0 if reason == "splash" else 0.0))
+		audio.play_at("hit", impact_point, -3.0 + (1.0 if crit else 0.0) + (1.5 if school_finisher else 0.0) + (-4.0 if reason == "splash" else 0.0))
 		feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
 	else:
-		audio.play("hit", (1.0 if crit else 0.0) + (-4.0 if reason == "splash" else 0.0))
+		audio.play("hit", (1.0 if crit else 0.0) + (1.5 if school_finisher else 0.0)
+			+ (-4.0 if reason == "splash" else 0.0))
 	var spark_waves := 1 + (1 if crit else 0)
+	if school_finisher:
+		spark_waves += 1
 	if burning_hit:
 		spark_waves += 1
 	if skill_id in ["skill.sky_cleave", "skill.sun_chase", "skill.wild_charge", "skill.half_moon"]:
@@ -3758,10 +4149,17 @@ func _on_hurt(target: String, amount: int) -> void:
 
 func _on_death(source: String, _target: String) -> void:
 	if monsters.has(source):
-		var display: Vector3 = monsters[source]["display"]
+		var entry: Dictionary = monsters[source]
+		if not _boss_fight(String(entry.get("template", ""))).is_empty() \
+				and entry.get("actor") != null and entry.actor.has_method("start_boss_death"):
+			_begin_boss_death(entry, true)
+			return
+		var display: Vector3 = entry["display"]
 		audio.play_at("death", display + Vector3.UP * 0.6, 0.0)
 		feel_stats["spatial_audio"] = int(feel_stats["spatial_audio"]) + 1
-		hud.add_float(display + Vector3.UP * 1.5, "击倒", Color("#f3cd7c"), true)
+		var rank := String(entry.state.get("rank", ""))
+		var result := "稀有猎杀" if rank == "rare" else ("精英击破" if rank == "elite" else "击倒")
+		hud.add_float(display + Vector3.UP * 1.5, result, Color("#f3cd7c"), true)
 	elif players.has(source):
 		if source == self_id:
 			audio.play("death")
@@ -4002,7 +4400,11 @@ func _animate_entities(delta: float) -> void:
 				ring_material.set_shader_parameter("radius_m", radius)
 				ring_material.set_shader_parameter("progress", progress)
 				ring_material.set_shader_parameter("opacity", 1.0)
-				ring_indicator.position = Vector3(display.x, 0.065, display.z)
+				var direction := Vector2(float(state.get("aim_x", 1.0)), float(state.get("aim_z", 0.0)))
+				var center := Vector2(float(state.x), float(state.z)) + direction * float(state.get("offset", 0.0))
+				ring_material.set_shader_parameter("attack_aim", direction)
+				ring_material.set_shader_parameter("pattern", maxi(0, PATTERNS.find(state.get("pattern", ""))))
+				ring_indicator.position = Vector3(center.x, 0.065, center.y)
 				ring_indicator.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
 				ring_indicator.scale = Vector3(radius, radius, radius)
 				ring_indicator.visible = true
@@ -4250,14 +4652,17 @@ func _update_hud(_delta: float) -> void:
 		var distance := Vector2(display.x - self_display.x, display.z - self_display.z).length()
 		if int(state.get("hp", 0)) > 0:
 			var config: Dictionary = entry["config"]
+			var ecology: Dictionary = config.get("ecology", {}) if config.get("ecology") is Dictionary else {}
 			var view := {
-				"id": id, "name": String(config.get("display_name", "魔物")),
+				"id": id, "name": _monster_title(config, state), "rank": state.get("rank", ""),
 				"hp": int(state.get("hp", 0)), "max_hp": int(state.get("max_hp", 1)),
-				"world_pos": display, "height_m": float(entry["actor"].height_m),
-				"warning": int(state.get("warning", 0)), "telegraph_ticks": int(entry["telegraph_ticks"]),
+				"world_pos": display, "height_m": float(entry["actor"].height_m) + (1.12 if config.has("boss") else 0.0),
+				"warning": int(state.get("warning", 0)), "telegraph_ticks": maxi(int(state.get("warning_total", 0)), int(entry["telegraph_ticks"])),
 				"state": String(state.get("state", "idle")), "boss": config.has("boss"),
+				"role": String(ecology.get("role", "")),
 				"poise": int(state.get("poise", 0)), "poise_max": int(state.get("poise_max", 0)),
 				"broken": int(state.get("broken", 0)),
+				"enraged": bool(state.get("enraged", false)),
 			}
 			views.append(view)
 			if distance <= 7.5 and distance < nearest_distance:
@@ -4281,16 +4686,20 @@ func _update_hud(_delta: float) -> void:
 		var state: Dictionary = monsters[focus]["state"]
 		var display: Vector3 = monsters[focus]["display"]
 		var config: Dictionary = monsters[focus]["config"]
+		var ecology: Dictionary = config.get("ecology", {}) if config.get("ecology") is Dictionary else {}
 		focus_id = focus
 		var monster_drops: Variant = config.get("drops", [])
 		target_view = {
-			"name": String(config.get("display_name", "魔物")),
+			"name": _monster_title(config, state), "rank": state.get("rank", ""),
 			"hp": int(state.get("hp", 0)), "max_hp": int(state.get("max_hp", 1)),
 			"distance": Vector2(display.x - self_display.x, display.z - self_display.z).length(),
 			"warning": int(state.get("warning", 0)),
 			"poise": int(state.get("poise", 0)), "poise_max": int(state.get("poise_max", 0)),
 			"broken": int(state.get("broken", 0)),
 			"selected": selected == focus, "boss": config.has("boss"),
+			"role": String(ecology.get("role", "")),
+			"enraged": bool(state.get("enraged", false)),
+			"dodge_hint": DODGE_HINTS.get(state.get("pattern", ""), "蓄力"),
 			"warning_total": int(state.get("warning_total", monsters[focus]["telegraph_ticks"])),
 			"asset": String(config.get("asset", "")),
 			"drops": monster_drops if monster_drops is Array else [],
@@ -4349,6 +4758,7 @@ func _update_hud(_delta: float) -> void:
 		var owner := String(entry.get("owner", ""))
 		drop_views.append({
 			"id": id, "item": item_id,
+			"grade": _loot_grade(item_id, definition), "beam": vfx_enabled,
 			"name": String(definition.get("display_name", "物品")),
 			"rarity": String(definition.get("rarity", "common")),
 			"attack_bonus": int(definition.get("attack_bonus", 0)),
@@ -4400,6 +4810,8 @@ func _update_hud(_delta: float) -> void:
 		"monsters": views,
 		"remotes": remote_views,
 	})
+	if hud != null and hud.has_method("observe_onboarding_context"):
+		hud.observe_onboarding_context()
 
 
 func _remote_views() -> Array[Dictionary]:

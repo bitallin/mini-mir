@@ -2,9 +2,11 @@ extends SceneTree
 
 const HUD := preload("res://combat/combat_hud.gd")
 const UI := preload("res://combat/combat_ui.gd")
+const ONBOARDING := preload("res://combat/combat_onboarding.gd")
 const MAPS := "res://generated/maps.json"
 const MINIMAP := "res://generated/minimap_nightfall_ashroad.png"
 const MAP_ID := "map.nightfall_ashroad"
+const ONBOARDING_SAVE_PATH := "user://combat_hud_onboarding_smoke.cfg"
 
 var hud: Control
 var canvas: CanvasLayer
@@ -15,6 +17,8 @@ var errors: Array[String] = []
 
 func _initialize() -> void:
 	await process_frame
+	ONBOARDING.save_path_override = ONBOARDING_SAVE_PATH
+	_remove_onboarding_save()
 	for option in OS.get_cmdline_user_args():
 		if option.begins_with("--hud-size="):
 			var parts := option.trim_prefix("--hud-size=").split("x")
@@ -57,7 +61,11 @@ func _initialize() -> void:
 	await _check_phase7_controls()
 	await _check_phase8_bulletin()
 	await _check_moon_hud()
+	await _check_hunt_hud()
+	await _check_school_and_onboarding()
 	await _check_visual_states()
+	_remove_onboarding_save()
+	ONBOARDING.save_path_override = ""
 	if errors.is_empty():
 		print("PASS combat HUD %dx%d notch=%s" % [int(size.x), int(size.y), notch])
 		quit(0)
@@ -65,6 +73,12 @@ func _initialize() -> void:
 		for message in errors:
 			push_error(message)
 		quit(1)
+
+
+func _remove_onboarding_save() -> void:
+	var absolute := ProjectSettings.globalize_path(ONBOARDING_SAVE_PATH)
+	if FileAccess.file_exists(ONBOARDING_SAVE_PATH) or FileAccess.file_exists(absolute):
+		DirAccess.remove_absolute(absolute)
 
 
 func _make_camera() -> Camera3D:
@@ -1955,6 +1969,340 @@ func _check_moon_hud() -> void:
 	hud.party_tab = false
 	hud.pk_requested.disconnect(on_pk)
 	hud.social_requested.disconnect(on_social)
+
+
+func _hunt_state(hunt: Dictionary) -> Dictionary:
+	var growth := {
+		"level": 26, "xp": 0, "xp_next": 100, "attack": 120, "defense": 30,
+		"equipped": "starter", "bag": [{"id": "starter", "item": "item.moss_iron_spear"}],
+	}
+	if not hunt.is_empty():
+		growth["hunt"] = hunt
+	return {
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"growth": growth,
+	}
+
+
+func _hunt_view(overrides: Dictionary) -> Dictionary:
+	var hunt := {
+		"target": "item.redwake_belt", "auto": false, "name": "赤潮腰带",
+		"set_id": "set.redwake", "set_name": "赤潮", "boss": "monster.mire_matriarch",
+		"boss_name": "腐潮主母", "map": "map.drowned_mire_4", "location": "沉没祭坛",
+		"source": "", "seal": "seal.redwake", "seal_name": "赤潮印记",
+		"marks": 1, "need": 3, "kills_left": 2, "rank": "base", "rank_label": "初铸",
+		"slot": "belt", "slot_label": "腰带", "level_req": 18, "unlocked": true,
+		"complete": false, "can_exchange": false, "drop_eligible": false, "direct_drop": false,
+		"next": "item.redwake_belt_t9", "next_name": "赤潮腰带·蚀刻",
+		"prerequisite": "", "prerequisite_name": "", "chain": [],
+	}
+	hunt.merge(overrides, true)
+	return hunt
+
+
+func _check_hunt_hud() -> void:
+	hud.set_online(true)
+	var rects: Dictionary = hud.layout_rects()
+	hud.set_self_state(_hunt_state({}), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	_check(hud.moon.hunt_summary(hud).is_empty(), "empty hunt state produced a tracker summary")
+
+	hud.set_self_state(_hunt_state(_hunt_view({})), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	var summary: Dictionary = hud.moon.hunt_summary(hud)
+	_check(String(summary.get("title", "")) == "◆ 猎约 · 赤潮腰带 · 1/3",
+		"base hunt title mismatch: %s" % str(summary))
+	_check(String(summary.get("detail", "")) == "距印记兑换 2 次 · 普通掉落初铸",
+		"base hunt copy confused marks with direct drop: %s" % str(summary))
+	_check(absf(float(summary.get("ratio", -1.0)) - 1.0 / 3.0) < 0.001, "base hunt progress ratio mismatch")
+
+	var direct := _hunt_view({
+		"rank": "t9", "rank_label": "蚀刻", "marks": 2, "kills_left": 1,
+		"direct_drop": true, "drop_eligible": true,
+	})
+	hud.set_self_state(_hunt_state(direct), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	summary = hud.moon.hunt_summary(hud)
+	_check(String(summary.get("detail", "")) == "距印记保底 1 次·首领直掉已开启",
+		"direct-drop hunt copy mismatch: %s" % str(summary))
+
+	var pity := _hunt_view({
+		"rank": "t10", "rank_label": "星铸", "marks": 1, "kills_left": 2,
+		"direct_drop": false, "drop_eligible": false,
+	})
+	hud.set_self_state(_hunt_state(pity), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	summary = hud.moon.hunt_summary(hud)
+	_check(String(summary.get("detail", "")) == "距印记保底 2 次",
+		"marks-pity hunt copy mismatch: %s" % str(summary))
+
+	var exchange := _hunt_view({
+		"rank": "t10", "rank_label": "星铸", "marks": 3, "kills_left": 0, "can_exchange": true,
+	})
+	hud.set_self_state(_hunt_state(exchange), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	summary = hud.moon.hunt_summary(hud)
+	_check(String(summary.get("detail", "")) == "印记已足 · 可返回铸炉铸成",
+		"exchange-ready hunt copy mismatch: %s" % str(summary))
+	_check(absf(float(summary.get("ratio", 0.0)) - 1.0) < 0.001, "exchange-ready hunt ratio not full")
+
+	var completed := _hunt_view({"marks": 3, "kills_left": 0, "complete": true, "next_name": "赤潮腰带·星铸"})
+	hud.set_self_state(_hunt_state(completed), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	summary = hud.moon.hunt_summary(hud)
+	_check(String(summary.get("title", "")).contains("已成") and bool(summary.get("complete", false)),
+		"completed hunt summary mismatch: %s" % str(summary))
+	_check(String(summary.get("detail", "")) == "本阶已成·下一步：赤潮腰带·星铸",
+		"completed hunt next-step copy mismatch: %s" % str(summary))
+
+	var exclusive := _hunt_view({
+		"rank": "exclusive", "rank_label": "首领专属", "marks": 3, "kills_left": 0,
+		"complete": true, "next_name": "",
+	})
+	hud.set_self_state(_hunt_state(exclusive), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	summary = hud.moon.hunt_summary(hud)
+	_check(String(summary.get("detail", "")) == "首领专属已铸成 · 此系圆满",
+		"completed exclusive copy mismatch: %s" % str(summary))
+
+	# The tracker grows to 128px only when quest and hunt rows share it; a hunt
+	# alone fits in 94px, and the hunt progress bar stays inside both heights.
+	hud.set_self_state(_hunt_state(_hunt_view({})), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	_check(not hud.quests.is_empty(), "HUD quest definitions missing before tracker layout check")
+	var combined: Dictionary = hud.moon.tracker_metrics(hud, true, true)
+	_check(int(combined.get("height", 0)) == 128 and int(combined.get("hunt_y", 0)) == 100,
+		"combined quest/hunt tracker metrics mismatch: %s" % str(combined))
+	_check(int(combined.get("hunt_bottom", 999)) <= int(combined.get("height", 0)),
+		"combined hunt row was clipped: %s" % str(combined))
+	var hunt_only: Dictionary = hud.moon.tracker_metrics(hud, true, false)
+	_check(int(hunt_only.get("height", 0)) == 94 and int(hunt_only.get("hunt_y", 0)) == 49,
+		"hunt-only tracker metrics mismatch: %s" % str(hunt_only))
+	_check(int(hunt_only.get("hunt_bottom", 999)) <= int(hunt_only.get("height", 0)),
+		"hunt-only row was clipped: %s" % str(hunt_only))
+
+	# The bag keeps the authoritative hunt payload and forwards explicit track
+	# actions to the HUD signal consumed by the combat stage.
+	var bag: Control = hud.get("_bag")
+	var tracked := _hunt_view({"target": "item.redwake_belt_t9", "auto": false})
+	hud.set_self_state(_hunt_state(tracked), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	var bag_growth: Dictionary = bag.get("self_state").get("growth", {})
+	_check(String((bag_growth.get("hunt", {}) as Dictionary).get("target", "")) == "item.redwake_belt_t9",
+		"bag did not receive the current hunt state")
+	var forwarded: Array[String] = []
+	var on_track := func(target_id: String) -> void: forwarded.append(target_id)
+	hud.hunt_target_requested.connect(on_track)
+	bag.hunt_target_requested.emit("item.redwake_belt_t9")
+	await process_frame
+	_check(forwarded == ["item.redwake_belt_t9"], "bag hunt signal did not forward to HUD: %s" % [forwarded])
+	hud.hunt_target_requested.disconnect(on_track)
+	_check(_rect_inside(hud.onboarding_card_rect(rects), rects["safe"]),
+		"onboarding layout helper drifted outside the safe frame")
+
+
+func _onboarding_hud_state() -> Dictionary:
+	return {
+		"id": "self", "hp": 60, "max_hp": 120, "mp": 50, "max_mp": 60, "alive": true,
+		"swing": 0, "respawn": 0, "skill": "", "skill_cd": 0, "auto": false, "duel": "",
+		"crit_streak": 1, "crit_streak_max": 2,
+		"growth": {
+			"level": 26, "xp": 0, "xp_next": 100, "attack": 92, "defense": 30,
+			"equipped": "starter",
+			"bag": [
+				{"id": "starter", "item": "item.moss_iron_spear"},
+				{"id": "potion.smoke", "item": "item.health_potion", "count": 3},
+			],
+			"quickbar": ["", "", "", ""],
+			"consumable_bar": ["item.health_potion", "", "", "", "", ""],
+		},
+	}
+
+
+func _assert_hud_controls(label: String, uses: Array[String], skills: Array[String]) -> void:
+	uses.clear()
+	skills.clear()
+	var bar: Control = hud.get("_consumables")
+	bar.call("close_popup")
+	var rects: Dictionary = hud.layout_rects()
+	var stick: Vector2 = rects["stick_center"]
+	_push_touch(120, true, stick)
+	_push_drag(120, stick + Vector2(40, 0))
+	await process_frame
+	_check(hud.move_vector().x > 0.95, "joystick unavailable %s: %s" % [label, hud.move_vector()])
+	_push_touch(120, false, stick + Vector2(40, 0))
+	await process_frame
+	var attack_before := int(hud.attack_press_count)
+	_tap((rects["attack"] as Rect2).get_center(), 121)
+	await process_frame
+	_check(int(hud.attack_press_count) == attack_before + 1, "attack unavailable %s" % label)
+	_tap((rects["skill"] as Rect2).get_center(), 122)
+	await process_frame
+	_check(hud.skill_id.is_empty() or skills == [hud.skill_id],
+		"skill unavailable %s: %s" % [label, [skills]])
+	_tap((bar.call("slot_rect", 0) as Rect2).get_center(), 123)
+	await process_frame
+	_check(uses == ["potion.smoke"], "potion unavailable %s: %s" % [label, [uses]])
+
+
+func _set_hud_school_state(fields: Dictionary) -> void:
+	var state := {
+		"id": "self", "hp": 120, "max_hp": 120, "alive": true, "swing": 0, "respawn": 0,
+		"skill": "", "skill_cd": 0, "auto": false, "duel": "",
+		"crit_streak": 0, "crit_streak_max": 0, "retort_stacks": 0, "retort_stacks_max": 0,
+		"tide_ticks": 0, "tide_ticks_max": 0, "tide_haste": 0, "vow_ward": 0, "vow_ward_max": 0,
+	}
+	state.merge(fields, true)
+	hud.set_self_state(state, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+
+
+func _check_school_and_onboarding() -> void:
+	hud.moon.show_page(hud, "")
+	var bag: Control = hud.get("_bag")
+	if bag.is_open():
+		bag.call("close_panel", false)
+	var map_panel: Control = hud.get("_map_panel")
+	if map_panel.is_open():
+		map_panel.call("close_panel", false)
+	var bar: Control = hud.get("_consumables")
+	bar.call("close_popup")
+	hud.close_dialogue()
+	hud.set_online(true)
+	hud.party_tab = false
+	hud._quest_collapsed = false
+	hud.set_quest_state({})
+	var no_entities: Array[Dictionary] = []
+	hud.set_entities(no_entities, no_entities)
+	hud.set_target({}, "")
+	hud.set_self_state(_onboarding_hud_state(), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	await process_frame
+	hud.restart_onboarding()
+	await process_frame
+	_check(bool(hud.call("_onboarding_visible")), "active onboarding card was not visible")
+
+	var rects: Dictionary = hud.layout_rects()
+	var card: Rect2 = hud.onboarding_card_rect(rects)
+	_check(_rect_inside(card, rects["safe"]), "onboarding card leaves the safe frame: %s" % card)
+	for key in ["identity", "target", "nav", "minimap", "event", "quest", "footer", "stick",
+			"actions", "attack", "consumables", "network", "chat"]:
+		_check(not _overlaps(card, rects[key]), "onboarding card overlaps HUD %s" % key)
+	var school_rects: Array = hud.call("_school_state_rects", rects)
+	_check(school_rects.size() == 1, "active redwake status bar missing during onboarding")
+	if school_rects.size() == 1:
+		_check(_rect_inside(school_rects[0], rects["safe"]), "school status leaves safe frame")
+		_check(not _overlaps(card, school_rects[0]), "school status overlaps onboarding card")
+
+	var uses: Array[String] = []
+	var skills: Array[String] = []
+	var on_use := func(item_id: String) -> void: uses.append(item_id)
+	var on_skill := func(skill_id: String) -> void: skills.append(skill_id)
+	hud.use_requested.connect(on_use)
+	hud.skill_requested.connect(on_skill)
+	await _assert_hud_controls("while onboarding visible", uses, skills)
+	_check(bool(hud.call("_onboarding_visible")), "HUD controls hid the onboarding card")
+
+	var attack_before := int(hud.attack_press_count)
+	var dismiss_rect: Rect2 = hud.onboarding_dismiss_rect(hud.layout_rects())
+	_tap(dismiss_rect.get_center(), 124)
+	await process_frame
+	_check(bool(hud._onboarding.dismissed) and not bool(hud.call("_onboarding_visible")),
+		"dismiss click did not hide onboarding")
+	_check(int(hud.attack_press_count) == attack_before, "dismiss click leaked through to attack")
+	await _assert_hud_controls("after onboarding dismissed", uses, skills)
+
+	# The settings drawer restarts the onboarding without blocking gameplay.
+	hud.moon.show_page(hud, "设置")
+	await process_frame
+	var rows: Array = hud.moon.entries(hud)
+	var row_index := -1
+	for index in rows.size():
+		var row: Array = rows[index]
+		if row.size() > 1 and String(row[1]) == "onboarding":
+			row_index = index
+			break
+	_check(row_index >= 0, "settings drawer has no onboarding restart row")
+	if row_index >= 0:
+		var drawer: Rect2 = hud.moon.panel(hud)
+		_tap(hud.moon.row(drawer, row_index).get_center(), 125)
+		await process_frame
+	_check(hud._onboarding.active() and hud._onboarding.step_index == 0 and not hud._onboarding.dismissed,
+		"settings drawer did not restart onboarding")
+	_check(bool(hud.call("_onboarding_visible")), "restarted onboarding card is hidden")
+
+	# HUD context wiring gathers all four ecology roles from monster snapshots
+	# and advances the final step from the authoritative enraged flag.
+	hud._onboarding.step_index = 8
+	var monsters: Array[Dictionary] = [
+		{"id": "m.guard", "name": "守卫", "role": "guard", "hp": 120, "max_hp": 120,
+			"world_pos": Vector3(-6, 0, 20), "height_m": 1.6, "state": "idle"},
+		{"id": "m.hunter", "name": "猎手", "role": "hunter", "hp": 90, "max_hp": 90,
+			"world_pos": Vector3(-5, 0, 21), "height_m": 1.5, "state": "chase"},
+		{"id": "m.caster", "name": "施法者", "role": "caster", "hp": 80, "max_hp": 80,
+			"world_pos": Vector3(-4, 0, 20), "height_m": 1.7, "state": "windup"},
+	]
+	hud.set_entities(monsters, no_entities)
+	hud.set_target({
+		"name": "队长", "role": "captain", "enraged": false, "hp": 400, "max_hp": 400,
+		"distance": 3.0, "warning": 0,
+	}, "m.captain")
+	var context: Dictionary = hud.call("_onboarding_context")
+	var roles: Array = context.get("seen_roles", [])
+	_check(roles.has("guard") and roles.has("hunter") and roles.has("caster") and roles.has("captain"),
+		"onboarding context lost ecology roles: %s" % [roles])
+	_check(not bool(context.get("boss_enraged", true)), "onboarding context reported false enrage")
+	hud.observe_onboarding_context()
+	_check(int(hud._onboarding.step_index) == 9, "four ecology roles did not advance HUD onboarding")
+	hud.set_target({
+		"name": "熔炉暴君", "role": "captain", "enraged": true, "hp": 300, "max_hp": 400,
+		"distance": 3.0, "warning": 0,
+	}, "m.captain")
+	_check(bool((hud.call("_onboarding_context") as Dictionary).get("boss_enraged", false)),
+		"onboarding context did not read enraged monster flag")
+	hud.observe_onboarding_context()
+	_check(bool(hud._onboarding.completed) and not bool(hud._onboarding.active()),
+		"enraged snapshot context did not complete HUD onboarding")
+	hud.use_requested.disconnect(on_use)
+	hud.skill_requested.disconnect(on_skill)
+	hud.set_target({}, "")
+	hud.set_entities(no_entities, no_entities)
+
+	# School status rows follow only the equipped threshold exposed by the server.
+	_set_hud_school_state({})
+	rects = hud.layout_rects()
+	_check(hud.school_status_entries().is_empty(), "school rows exist without an active set")
+	_check((hud.call("_school_state_rects", rects) as Array).is_empty(),
+		"school bar rects exist without an active set")
+	_set_hud_school_state({"crit_streak": 0, "crit_streak_max": 2})
+	var entries: Array = hud.school_status_entries()
+	_check(entries.size() == 1 and String(entries[0].get("id", "")) == "redwake"
+		and String(entries[0].get("text", "")) == "0/2",
+		"redwake idle status mismatch: %s" % [entries])
+	_set_hud_school_state({"crit_streak": 1, "crit_streak_max": 2})
+	entries = hud.school_status_entries()
+	_check(entries.size() == 1 and String(entries[0].get("id", "")) == "redwake"
+		and String(entries[0].get("text", "")) == "1/2 · 追击已就绪"
+		and absf(float(entries[0].get("ratio", 0.0)) - 0.5) < 0.001,
+		"redwake ready status mismatch: %s" % [entries])
+	_set_hud_school_state({"retort_stacks": 2, "retort_stacks_max": 3,
+		"vow_ward": 50, "vow_ward_max": 120})
+	entries = hud.school_status_entries()
+	_check(entries.size() == 1 and String(entries[0].get("id", "")) == "nightguard"
+		and String(entries[0].get("title", "")) == "长夜守誓"
+		and String(entries[0].get("text", "")) == "层数 2/3 · 护盾 50/120"
+		and absf(float(entries[0].get("ratio", 0.0)) - 2.0 / 3.0) < 0.001,
+		"nightguard status mismatch: %s" % [entries])
+	_set_hud_school_state({"tide_ticks": 80, "tide_ticks_max": 80, "tide_haste": 60})
+	entries = hud.school_status_entries()
+	_check(entries.size() == 1 and String(entries[0].get("id", "")) == "tidecall"
+		and String(entries[0].get("title", "")) == "潮汐涌起"
+		and String(entries[0].get("text", "")) == "4.0s · 冷却加速 +60%"
+		and absf(float(entries[0].get("ratio", 0.0)) - 1.0) < 0.001,
+		"active tidecall status mismatch: %s" % [entries])
+	_set_hud_school_state({"tide_ticks": 0, "tide_ticks_max": 80, "tide_haste": 0})
+	entries = hud.school_status_entries()
+	_check(entries.size() == 1 and String(entries[0].get("id", "")) == "tidecall"
+		and String(entries[0].get("title", "")) == "潮汐咏者"
+		and String(entries[0].get("text", "")) == "月辉解放后开启潮涌",
+		"idle tidecall status mismatch: %s" % [entries])
+	rects = hud.layout_rects()
+	var bars: Array = hud.call("_school_state_rects", rects)
+	_check(bars.size() == 1, "active school bar rect missing")
+	if bars.size() == 1:
+		_check(_rect_inside(bars[0], rects["safe"]), "school status leaves safe frame: %s" % bars[0])
+		for key in ["target", "quest", "actions", "attack", "stick", "identity", "footer", "consumables"]:
+			_check(not _overlaps(bars[0], rects[key]), "school status overlaps HUD %s" % key)
 
 
 func _check_visual_states() -> void:

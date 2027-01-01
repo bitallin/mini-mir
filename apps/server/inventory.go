@@ -70,7 +70,7 @@ func supplyKitSlots(profile *growthProfile, kit []string) int {
 
 func validateInventoryRules(profile *growthProfile) error {
 	currencies := make(map[string]bool, len(profile.Currencies))
-	if len(profile.Currencies) > 4 {
+	if len(profile.Currencies) > 7 {
 		return fmt.Errorf("growth profile %s has too many currencies", profile.ID)
 	}
 	for _, currency := range profile.Currencies {
@@ -585,10 +585,14 @@ func (g *growth) setPieceCounts(progress *progressState) map[string]int {
 			pieces = make(map[string]bool)
 			seenPieces[item.SetID] = pieces
 		}
-		if pieces[item.ID] {
+		piece := item.ID
+		if rule, ok := g.profile.Exchanges[item.ID]; ok {
+			piece = rule.Slot
+		}
+		if pieces[piece] {
 			continue
 		}
-		pieces[item.ID] = true
+		pieces[piece] = true
 		counts[item.SetID]++
 	}
 	return counts

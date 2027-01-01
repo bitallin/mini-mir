@@ -154,6 +154,9 @@ def add_biome_rock(builder, biome, x, z, height, rng):
 def build_scene(layout, style):
     rng = random.Random(style["seed"])
     builder = base.SceneBuilder(style["palette"])
+    if style["id"] == "scene.frostcrow_keep_3":
+        import frostcrow_keep
+        return frostcrow_keep.build(builder, layout, style, rng)
     if style["biome"] == "crypt":
         import watch_legion
         return watch_legion.build(builder, layout, style, rng)

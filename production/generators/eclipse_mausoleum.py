@@ -16,6 +16,9 @@ CIRCLE_SIDES = 36
 VOID_Y = -7.4
 PASSAGE_MARGIN = 0.14
 RAIL_OFFSET = 0.17
+SCREEN_RIGHT = (math.cos(math.radians(35.0)), -math.sin(math.radians(35.0)))
+SCREEN_UP = (-math.sin(math.radians(35.0)), -math.cos(math.radians(35.0)))
+CAMERA_TOWARD = (math.sin(math.radians(35.0)), 0.0, math.cos(math.radians(35.0)))
 
 
 # ---------------------------------------------------------------------------
@@ -703,6 +706,123 @@ def build_eclipse_throne(builder, x, z, radius, approach, rng, lights):
     lights.append((x, z + 1.2, 0.9))
 
 
+def arena_anchor(cx, cz, screen_right, screen_up):
+    return (cx + SCREEN_RIGHT[0] * screen_right + SCREEN_UP[0] * screen_up,
+            cz + SCREEN_RIGHT[1] * screen_right + SCREEN_UP[1] * screen_up)
+
+
+def add_facing_disc(builder, material, center, radius, depth, sides=24):
+    """Round slab in the camera-facing vertical plane."""
+    cx, cy, cz = center
+    half = depth * 0.5
+    vertices = []
+    for side in (-1, 1):
+        ox, _, oz = CAMERA_TOWARD
+        for index in range(sides):
+            angle = math.tau * index / sides
+            hx = math.cos(angle) * radius
+            hy = math.sin(angle) * radius
+            vertices.append((cx + SCREEN_RIGHT[0] * hx + ox * half * side,
+                             cy + hy,
+                             cz + SCREEN_RIGHT[1] * hx + oz * half * side))
+    front = len(vertices)
+    vertices.append((cx + CAMERA_TOWARD[0] * (half + 0.01), cy, cz + CAMERA_TOWARD[2] * (half + 0.01)))
+    back = len(vertices)
+    vertices.append((cx - CAMERA_TOWARD[0] * (half + 0.01), cy, cz - CAMERA_TOWARD[2] * (half + 0.01)))
+    faces = []
+    for index in range(sides):
+        nxt = (index + 1) % sides
+        faces.append((front, index, nxt))
+        faces.append((back, sides + nxt, sides + index))
+        faces.append((index, sides + index, sides + nxt, nxt))
+    builder.add(material, vertices, faces)
+
+
+def build_celestial_orrery(builder, x, z, rng, lights):
+    """Camera-facing armillary with a black eclipse heart and a gold corona."""
+    for y, r, h, mat in ((0.16, 1.18, 0.32, "DarkStone"), (0.42, 0.96, 0.22, "Stone"),
+                         (0.67, 0.78, 0.24, "StoneLight")):
+        mesh.add_loft(builder, mat, [(x, y - h * 0.5, z, r, r), (x, y + h * 0.5, z, r, r)],
+                      10, math.pi / 10)
+    kit.add_band(builder, "Brass", x, z, 0.92, 0.38, 0.055, 0.12, 10, math.pi / 10)
+    kit.add_band(builder, "Rune", x, z, 0.72, 0.67, 0.035, 0.08, 10, math.pi / 10)
+    mesh.add_loft(builder, "DarkStone", [(x, 0.64, z, 0.24, 0.24), (x, 1.35, z, 0.15, 0.15)], 8, 0.39)
+    kit.add_band(builder, "Brass", x, z, 0.20, 0.86, 0.04, 0.56, 8, 0.39)
+    cy = 2.72
+    half = 1.42
+    u = (SCREEN_RIGHT[0], 0.0, SCREEN_RIGHT[1])
+    v = (0.0, 1.0, 0.0)
+    add_facing_disc(builder, "Water", (x, cy, z), 1.06, 0.20, 30)
+    add_orbit_ring(builder, (x, cy, z + 0.03), 1.08, u, v, "Flame", 0.095, 32)
+    add_orbit_ring(builder, (x, cy, z + 0.01), 1.22, u, v, "Brass", 0.12, 32)
+    add_orbit_ring(builder, (x, cy, z - 0.03), 1.36, u, v, "Rune", 0.055, 32)
+    for index in range(16):
+        angle = math.tau * index / 16 + math.pi / 32
+        length = 0.42 if index % 2 == 0 else 0.25
+        px = x + SCREEN_RIGHT[0] * math.cos(angle) * (1.44 + length * 0.5)
+        pz = z + SCREEN_RIGHT[1] * math.cos(angle) * (1.44 + length * 0.5)
+        py = cy + math.sin(angle) * (1.44 + length * 0.5)
+        radial = (SCREEN_RIGHT[0] * math.cos(angle), math.sin(angle), SCREEN_RIGHT[1] * math.cos(angle))
+        tangent = (-SCREEN_RIGHT[0] * math.sin(angle), math.cos(angle), -SCREEN_RIGHT[1] * math.sin(angle))
+        kit.add_oriented_box(builder, "Brass" if index % 3 else "Flame", (px, py, pz),
+                             length * 0.5, 0.055, 0.045, radial, tangent, CAMERA_TOWARD)
+    # Two tilted meridian rings turn the flat eclipse into a navigational instrument.
+    add_orbit_ring(builder, (x, cy, z), 1.54, (u[0] * 0.93, 0.36, u[2] * 0.93), v, "Brass", 0.065, 28)
+    add_orbit_ring(builder, (x, cy, z), 1.50, u, (0.0, 0.92, 0.39), "Rune", 0.05, 28)
+    mesh.add_octahedron(builder, "Star", (x, cy, z + 0.04), 0.33, 0.56)
+    for side in (-1, 1):
+        px = x + SCREEN_RIGHT[0] * side * 0.92
+        pz = z + SCREEN_RIGHT[1] * side * 0.92
+        mesh.add_octahedron(builder, "Star", (px, 1.22, pz), 0.16, 0.27)
+        kit.add_flame_cluster(builder, px, 1.14, pz, 0.54)
+    lights.append((x, z, 1.45))
+
+
+def build_moon_obelisk(builder, x, z, rng, lights):
+    """Low moon-dial pylon visible under the left HUD shelf."""
+    for y, r, h, mat in ((0.14, 0.88, 0.28, "DarkStone"), (0.40, 0.66, 0.26, "StoneLight")):
+        mesh.add_loft(builder, mat, [(x, y - h * 0.5, z, r, r), (x, y + h * 0.5, z, r, r)],
+                      8, math.pi / 8)
+    kit.add_band(builder, "Rune", x, z, 0.62, 0.46, 0.045, 0.10, 8, math.pi / 8)
+    mesh.add_loft(builder, "DarkStone", [(x, 0.52, z, 0.28, 0.28), (x, 1.42, z, 0.22, 0.22),
+                                         (x, 2.02, z, 0.12, 0.12)], 8, 0.39)
+    kit.add_band(builder, "Brass", x, z, 0.24, 1.18, 0.045, 0.16, 8, 0.39)
+    yaw = math.radians(35.0)
+    kit.add_crescent(builder, "Brass", (x, 2.86, z), 0.74, yaw, thickness=0.10, depth=0.13,
+                     span=3.15, segments=18, taper=0.82)
+    mesh.add_octahedron(builder, "Star", (x, 2.78, z + 0.05), 0.25, 0.44)
+    add_orbit_ring(builder, (x, 2.78, z), 0.93, (SCREEN_RIGHT[0], 0.0, SCREEN_RIGHT[1]),
+                   (0.18, 0.98, -0.06), "Brass", 0.055, 26)
+    add_orbit_ring(builder, (x, 2.78, z), 0.85, (SCREEN_RIGHT[0] * 0.72, 0.62, SCREEN_RIGHT[1] * 0.72),
+                   (0.0, 1.0, 0.0), "Rune", 0.042, 24)
+    lights.append((x, z, 1.1))
+
+
+def dress_moonwell_arena(builder, cx, cz, rng, lights):
+    # Keep the famous moon-phase dial, but add a teal inner orbit and star markers that hold at play zoom.
+    kit.add_flat_ring(builder, "Rune", cx, cz, 7.10, 7.18, 0.034, 64)
+    kit.add_flat_ring(builder, "Brass", cx, cz, 10.86, 11.06, 0.034, 64)
+    for index in range(16):
+        angle = math.tau * index / 16 + math.pi / 16
+        px, pz = cx + math.cos(angle) * 9.48, cz + math.sin(angle) * 9.48
+        mesh.add_octahedron(builder, "Star" if index % 2 else "Brass", (px, 0.11, pz), 0.10, 0.18)
+    ox, oz = arena_anchor(cx, cz, 6.55, -0.10)
+    build_celestial_orrery(builder, ox, oz, rng, lights)
+    mx, mz = arena_anchor(cx, cz, -5.85, -2.35)
+    build_moon_obelisk(builder, mx, mz, rng, lights)
+    # Small floating reliquaries mark the outer orbit without reaching into the boss's 5.2 m nova.
+    for index, right, up, height in ((-2, -5.4, 4.25, 2.55), (2, 5.35, 4.10, 2.7),
+                                     (-3, -8.35, 0.75, 1.95), (3, 8.15, -1.35, 2.15)):
+        px, pz = arena_anchor(cx, cz, right, up)
+        mesh.add_loft(builder, "DarkStone", [(px, 0.0, pz, 0.42, 0.42), (px, 0.26, pz, 0.30, 0.30),
+                                             (px, height * 0.55, pz, 0.16, 0.16)], 6, 0.39)
+        kit.add_band(builder, "Brass", px, pz, 0.21, 0.76, 0.04, 0.58, 6, 0.39)
+        mesh.add_octahedron(builder, "Star" if index > 0 else "Rune", (px, height, pz), 0.24, 0.48)
+        add_orbit_ring(builder, (px, height, pz), 0.68, (SCREEN_RIGHT[0], 0.0, SCREEN_RIGHT[1]),
+                       (0.0, 1.0, 0.0), "Brass", 0.045, 20)
+        lights.append((px, pz, 0.72))
+
+
 def build_blocker_column(builder, block, rng, lights, grand=False):
     x, z = block["center_xz"]
     r = block["radius_m"]
@@ -930,6 +1050,8 @@ def build(builder, layout, style, rng):
         elif kind == "eclipse_throne":
             build_eclipse_throne(builder, x, z, radius, approach, rng, lights)
     dress_inlays(builder, layout, floor)
+    if floor == 4:
+        dress_moonwell_arena(builder, 14, 2, rng, lights)
     paint_ground(builder, layout, lights)
     return builder
 

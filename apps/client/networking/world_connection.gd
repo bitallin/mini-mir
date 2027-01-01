@@ -18,10 +18,10 @@ const MONSTER_STATES := ["idle", "chase", "windup", "recover", "return", "dead"]
 const BRIEF_GROWTH_KEYS := ["level", "item", "gear", "title", "guild", "pk_mode"]
 const EVENT_KINDS := ["swing", "hit", "miss", "denied", "telegraph", "hurt", "dodge", "death", "respawn",
 	"xp", "loot", "pickup", "equip", "unequip", "discard", "levelup", "skill_swing", "talk", "auto", "enrage", "duel",
-	"use", "lock", "seen", "split", "sort", "salvage", "expand", "enhance", "buff", "heal",
+	"use", "lock", "seen", "split", "sort", "salvage", "expand", "exchange", "enhance", "buff", "heal",
 	"skill_learn", "skill_upgrade", "skill_assign", "skill_toggle", "skill_proc", "stun",
 	"title", "talent", "fashion", "fashion_show", "guild", "pk", "artifact",
-	"navigate", "travel", "waypoint", "consumable_assign", "break", "moonlight"]
+	"navigate", "travel", "waypoint", "consumable_assign", "break", "moonlight", "hunt_target", "ward"]
 const CHARACTER_STAT_KEYS := ["max_hp", "max_mp", "attack", "defense", "defense_reduction",
 	"crit_rate", "crit_damage", "attack_speed", "damage_bonus", "break_power",
 	"damage_reduction", "effective_hp", "poise", "life_steal", "mana_regen",
@@ -138,6 +138,8 @@ var _pending_moonlight := false
 var _pending_interact := ""
 var _pending_auto_set := false
 var _pending_auto_enabled := false
+var _pending_hunt_target := ""
+var _pending_hunt_target_set := false
 var _pending_portal := ""
 var _pending_duel := ""
 var _duel_pending := false
@@ -540,6 +542,20 @@ func request_expand() -> bool:
 	return _queue_inventory_op({"action": "expand"}, "", true)
 
 
+func request_exchange(item_id: String) -> bool:
+	return _queue_inventory_op({"action": "exchange", "item_id": item_id}, item_id, true)
+
+
+func request_hunt_target(target_id: String = "") -> bool:
+	if state != State.ONLINE:
+		return false
+	if not target_id.is_empty() and not _valid_identifier(target_id):
+		return false
+	_pending_hunt_target = target_id
+	_pending_hunt_target_set = true
+	return true
+
+
 func request_enhance(item_id: String) -> bool:
 	return _queue_inventory_op({"action": "enhance", "item_id": item_id}, item_id, true)
 
@@ -859,6 +875,12 @@ func _send_auto(enabled: bool, now: int) -> bool:
 	return _send({"type": "action", "action_seq": _action_seq, "action": "auto", "enabled": enabled}, now)
 
 
+func _send_hunt_target(target_id: String, now: int) -> bool:
+	_action_seq += 1
+	return _send({"type": "action", "action_seq": _action_seq, "action": "hunt_target",
+		"target": target_id}, now)
+
+
 func _send_interact(npc_id: String, now: int) -> bool:
 	_action_seq += 1
 	return _send({"type": "action", "action_seq": _action_seq, "action": "interact", "npc_id": npc_id}, now)
@@ -896,6 +918,10 @@ func _pump_action(now: int) -> void:
 		if not _send_auto(_pending_auto_enabled, now):
 			return
 		_pending_auto_set = false
+	if _pending_hunt_target_set:
+		if not _send_hunt_target(_pending_hunt_target, now):
+			return
+		_pending_hunt_target_set = false
 	if not _pending_interact.is_empty():
 		if not _send_interact(_pending_interact, now):
 			return
@@ -1067,7 +1093,7 @@ func _accept_snapshot(packet: Dictionary, now: int) -> bool:
 		if not event_request.is_empty() and _inflight_ops.has(event_request):
 			if kind == "denied" or kind == event_request_op(event_request):
 				_inflight_ops.erase(event_request)
-			elif kind in ["use", "split", "salvage", "expand", "enhance"]:
+			elif kind in ["use", "split", "salvage", "expand", "exchange", "enhance"]:
 				_inflight_ops.erase(event_request)
 	server_tick = incoming_tick
 	ack_input_seq = int(packet.get("ack_input_seq", 0))
@@ -1293,11 +1319,46 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			break_stun = int(raw_break_stun)
 			if break_stun < 0 or break_stun > 100000:
 				return -1
+		var transient_limits := {
+			"crit_streak": [0, 10], "crit_streak_max": [0, 10],
+			"retort_stacks": [0, 10], "retort_stacks_max": [0, 10],
+			"tide_ticks": [0, 400], "tide_ticks_max": [0, 400], "tide_haste": [0, 300],
+			"vow_ward": [0, 100000], "vow_ward_max": [0, 100000],
+		}
+		var transient_state: Dictionary = {}
+		for transient_key: String in transient_limits:
+			var limits: Array = transient_limits[transient_key]
+			var transient_value := 0
+			if record.has(transient_key):
+				var raw_transient: Variant = record.get(transient_key)
+				if not raw_transient is int and not raw_transient is float:
+					return -1
+				transient_value = int(raw_transient)
+				if transient_value < int(limits[0]) or transient_value > int(limits[1]):
+					return -1
+			transient_state[transient_key] = transient_value
+		if int(transient_state["crit_streak"]) > int(transient_state["crit_streak_max"]):
+			return -1
+		if int(transient_state["retort_stacks"]) > int(transient_state["retort_stacks_max"]):
+			return -1
+		if int(transient_state["tide_ticks"]) > int(transient_state["tide_ticks_max"]):
+			return -1
+		if int(transient_state["vow_ward"]) > int(transient_state["vow_ward_max"]):
+			return -1
 		var player_state := {
 			"id": id, "hp": hp, "max_hp": maximum, "mp": mp, "max_mp": max_mp,
 			"alive": bool(alive_value),
 			"moonlight": moonlight, "moonlight_max": moonlight_max,
 			"poise": poise, "poise_max": poise_max, "break_stun": break_stun,
+			"crit_streak": int(transient_state["crit_streak"]),
+			"crit_streak_max": int(transient_state["crit_streak_max"]),
+			"retort_stacks": int(transient_state["retort_stacks"]),
+			"retort_stacks_max": int(transient_state["retort_stacks_max"]),
+			"tide_ticks": int(transient_state["tide_ticks"]),
+			"tide_ticks_max": int(transient_state["tide_ticks_max"]),
+			"tide_haste": int(transient_state["tide_haste"]),
+			"vow_ward": int(transient_state["vow_ward"]),
+			"vow_ward_max": int(transient_state["vow_ward_max"]),
 			"target": String(target_value),
 			"swing": swing_ticks, "swing_total": swing_total, "swing_impact": swing_impact,
 			"respawn": maxi(0, int(record.get("respawn", 0))),
@@ -1350,10 +1411,14 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			return -1
 		if not is_finite(x) or not is_finite(z) or maximum <= 0 or hp < 0 or hp > maximum:
 			return -1
+		if record.has("enraged") and not record.get("enraged") is bool:
+			return -1
 		parsed_monsters[id] = {
 			"id": id, "template": template, "x": x, "z": z, "hp": hp, "max_hp": maximum,
 			"state": state, "warning": maxi(0, int(record.get("warning", 0))),
 			"warning_total": maxi(0, int(record.get("warning_total", 0))),
+			"rank": str(record.get("rank", "")), "pattern": str(record.get("pattern", "")),
+			"offset": clampf(float(record.get("offset", 0.0)), 0.0, 10.0),
 			"shape": ("ring" if str(record.get("shape", "cone")) == "ring" else "cone"),
 			"radius_m": maxf(0.0, float(record.get("radius_m", 0.0))),
 			"attack_count": maxi(0, int(record.get("attack_count", 0))),
@@ -1362,6 +1427,7 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			"poise": maxi(0, int(record.get("poise", 0))),
 			"poise_max": maxi(0, int(record.get("poise_max", 0))),
 			"broken": maxi(0, int(record.get("broken", 0))),
+			"enraged": bool(record.get("enraged", false)),
 		}
 	var raw_drops: Variant = combat.get("drops", [])
 	if not raw_drops is Array:
@@ -1557,6 +1623,117 @@ func _accept_quest(raw: Variant) -> Dictionary:
 	return parsed
 
 
+func _hunt_int(record: Dictionary, key: String, minimum: int, maximum: int) -> Variant:
+	if not record.has(key):
+		return null
+	var raw: Variant = record.get(key)
+	if not raw is int and not raw is float:
+		return null
+	var value := int(raw)
+	if value < minimum or value > maximum:
+		return null
+	return value
+
+
+func _hunt_text(record: Dictionary, key: String, maximum: int, required: bool = true) -> Variant:
+	var raw: Variant = record.get(key, "")
+	if not raw is String:
+		return null
+	var value := String(raw)
+	if value.length() > maximum or (required and value.is_empty()):
+		return null
+	return value
+
+
+func _accept_hunt(raw: Variant) -> Dictionary:
+	if not raw is Dictionary:
+		return {}
+	var source_view: Dictionary = raw
+	var target_value: Variant = _hunt_text(source_view, "target", 64)
+	if target_value == null or not _valid_identifier(String(target_value)):
+		return {}
+	var parsed: Dictionary = {"target": String(target_value)}
+	for spec: Variant in [
+		["name", 96, true], ["set_id", 64, true], ["set_name", 96, true],
+		["boss", 64, true], ["boss_name", 96, true], ["map", 64, true],
+		["location", 96, true], ["source", 128, false], ["seal", 32, true],
+		["seal_name", 64, true], ["rank", 24, true], ["rank_label", 32, true],
+		["slot", 32, false], ["slot_label", 32, true],
+		["next", 64, false], ["next_name", 96, false],
+		["prerequisite", 64, false], ["prerequisite_name", 96, false],
+	]:
+		var key := String(spec[0])
+		var value: Variant = _hunt_text(source_view, key, int(spec[1]), bool(spec[2]))
+		if value == null:
+			return {}
+		parsed[key] = String(value)
+	if not String(parsed["next"]).is_empty() and not _valid_identifier(String(parsed["next"])):
+		return {}
+	if not String(parsed["prerequisite"]).is_empty() \
+			and not _valid_identifier(String(parsed["prerequisite"])):
+		return {}
+	for spec: Variant in [
+		["marks", 0, 1000000000], ["need", 0, 1000000000], ["kills_left", 0, 1000000000],
+		["level_req", 0, 1000],
+	]:
+		var key := String(spec[0])
+		var value: Variant = _hunt_int(source_view, key, int(spec[1]), int(spec[2]))
+		if value == null:
+			return {}
+		parsed[key] = int(value)
+	for key: String in ["auto", "unlocked", "complete", "can_exchange", "drop_eligible", "direct_drop"]:
+		if not source_view.has(key) or not source_view.get(key) is bool:
+			return {}
+		parsed[key] = bool(source_view.get(key))
+	var raw_chain: Variant = source_view.get("chain")
+	if not raw_chain is Array or (raw_chain as Array).is_empty() or (raw_chain as Array).size() > 8:
+		return {}
+	var chain: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	for entry: Variant in raw_chain:
+		if not entry is Dictionary:
+			return {}
+		var step: Dictionary = entry
+		var step_id_value: Variant = _hunt_text(step, "id", 64)
+		if step_id_value == null or not _valid_identifier(String(step_id_value)) \
+				or seen.has(String(step_id_value)):
+			return {}
+		seen[String(step_id_value)] = true
+		var parsed_step: Dictionary = {"id": String(step_id_value)}
+		for spec: Variant in [
+			["name", 96, true], ["rank", 24, true], ["rank_label", 32, true],
+			["slot", 32, false], ["slot_label", 32, true],
+		]:
+			var step_key := String(spec[0])
+			var step_value: Variant = _hunt_text(step, step_key, int(spec[1]), bool(spec[2]))
+			if step_value == null:
+				return {}
+			parsed_step[step_key] = String(step_value)
+		for spec: Variant in [
+			["level_req", 0, 1000], ["marks_need", 0, 1000000000],
+			["marks_have", 0, 1000000000], ["kills_left", 0, 1000000000],
+			["gold", 0, 1000000000], ["moon", 0, 1000000000], ["chance", 0, 100],
+		]:
+			var step_key := String(spec[0])
+			var step_value: Variant = _hunt_int(step, step_key, int(spec[1]), int(spec[2]))
+			if step_value == null:
+				return {}
+			parsed_step[step_key] = int(step_value)
+		for step_key: String in ["owned", "equipped", "locked", "unlocked", "can_exchange", "drop_eligible"]:
+			if not step.has(step_key) or not step.get(step_key) is bool:
+				return {}
+			parsed_step[step_key] = bool(step.get(step_key))
+		var current_value: Variant = step.get("current", false)
+		if not current_value is bool:
+			return {}
+		parsed_step["current"] = bool(current_value)
+		chain.append(parsed_step)
+	if int(parsed["need"]) <= 0 or int(parsed["level_req"]) <= 0:
+		return {}
+	parsed["chain"] = chain
+	return parsed
+
+
 func _accept_growth(raw: Variant) -> Dictionary:
 	if not raw is Dictionary:
 		return {}
@@ -1587,7 +1764,7 @@ func _accept_growth(raw: Variant) -> Dictionary:
 			return {}
 	var currencies: Dictionary = {}
 	var raw_currencies: Variant = growth.get("currencies", {})
-	if not raw_currencies is Dictionary or (raw_currencies as Dictionary).size() > 4:
+	if not raw_currencies is Dictionary or (raw_currencies as Dictionary).size() > 7:
 		return {}
 	for key_value: Variant in (raw_currencies as Dictionary).keys():
 		if not key_value is String:
@@ -1870,6 +2047,12 @@ func _accept_growth(raw: Variant) -> Dictionary:
 					return {}
 				seen_bar[bound] = true
 			consumable_bar.append(bound)
+	var hunt: Dictionary = {}
+	if growth.has("hunt"):
+		var parsed_hunt: Variant = _accept_hunt(growth.get("hunt"))
+		if not parsed_hunt is Dictionary or (parsed_hunt as Dictionary).is_empty():
+			return {}
+		hunt = parsed_hunt
 	return {
 		"level": level, "xp": xp, "xp_next": xp_next, "attack": attack,
 		"defense": defense, "max_hp": max_hp, "max_mp": max_mp, "equipped": equipped,
@@ -1881,7 +2064,7 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		"fashion": fashion, "fashion_show": fashion_show, "guild": guild,
 		"pk_mode": pk_mode, "pk_value": pk_value, "artifact": artifact, "toggles": toggles,
 		"body": body, "waypoints": growth_waypoints, "town_bind": town_bind,
-		"consumable_bar": consumable_bar,
+		"consumable_bar": consumable_bar, "hunt": hunt,
 	}
 
 
@@ -1966,6 +2149,8 @@ func _reject(code: String) -> void:
 	_pending_duel = ""
 	_duel_pending = false
 	_pending_auto_set = false
+	_pending_hunt_target_set = false
+	_pending_hunt_target = ""
 	_pending_nav.clear()
 	nav_goal = {}
 	transfer_notice = {}

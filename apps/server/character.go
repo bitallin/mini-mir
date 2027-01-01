@@ -41,6 +41,7 @@ const (
 	bodyFemale = "female"
 
 	eventHeal = "heal"
+	eventWard = "ward"
 
 	baseCritDamage = 150
 	buffMoonBless  = "buff.moon_blessing"
@@ -106,33 +107,33 @@ func validCharacterStat(stat string) bool {
 }
 
 type characterRuleValues struct {
-	BaseMana             int            `json:"base_mana"`
-	ManaPerLevel         int            `json:"mana_per_level"`
-	BaseManaRegen        int            `json:"base_mana_regen"`
-	SkillPointsInitial   int            `json:"skill_points_initial"`
-	SkillPointsPerLevel  int            `json:"skill_points_per_level"`
-	TalentPointsPerLevel int            `json:"talent_points_per_level"`
-	TalentResetGold      int            `json:"talent_reset_gold"`
-	PKKillValue          int            `json:"pk_kill_value"`
-	PKDecayTicks         int            `json:"pk_decay_ticks"`
-	ArtifactCooldown     int            `json:"artifact_cooldown_ticks"`
-	QuickbarSlots        int            `json:"quickbar_slots"`
-	StartingSkill        string         `json:"starting_skill"`
-	StartingTitle        string         `json:"starting_title"`
-	PvPDamageCoefficient int            `json:"pvp_damage_coefficient"`
+	BaseMana             int    `json:"base_mana"`
+	ManaPerLevel         int    `json:"mana_per_level"`
+	BaseManaRegen        int    `json:"base_mana_regen"`
+	SkillPointsInitial   int    `json:"skill_points_initial"`
+	SkillPointsPerLevel  int    `json:"skill_points_per_level"`
+	TalentPointsPerLevel int    `json:"talent_points_per_level"`
+	TalentResetGold      int    `json:"talent_reset_gold"`
+	PKKillValue          int    `json:"pk_kill_value"`
+	PKDecayTicks         int    `json:"pk_decay_ticks"`
+	ArtifactCooldown     int    `json:"artifact_cooldown_ticks"`
+	QuickbarSlots        int    `json:"quickbar_slots"`
+	StartingSkill        string `json:"starting_skill"`
+	StartingTitle        string `json:"starting_title"`
+	PvPDamageCoefficient int    `json:"pvp_damage_coefficient"`
 
-	BasicAttackBreak        int `json:"basic_attack_break"`
-	BreakVulnerabilityPct   int `json:"break_vulnerability_percent"`
-	MonsterPoiseNormal      int `json:"monster_poise_normal"`
-	MonsterPoiseBoss        int `json:"monster_poise_boss"`
-	MonsterStaggerTicks     int `json:"monster_stagger_ticks"`
-	BossStaggerTicks        int `json:"boss_stagger_ticks"`
-	PlayerPoiseMax          int `json:"player_poise_max"`
-	PlayerStaggerTicks      int `json:"player_stagger_ticks"`
-	PlayerBreakImmunity     int `json:"player_break_immunity_ticks"`
-	BreakDecayDelayTicks    int `json:"break_decay_delay_ticks"`
-	BreakDecayStepTicks     int `json:"break_decay_step_ticks"`
-	BreakDecayAmount        int `json:"break_decay_amount"`
+	BasicAttackBreak      int `json:"basic_attack_break"`
+	BreakVulnerabilityPct int `json:"break_vulnerability_percent"`
+	MonsterPoiseNormal    int `json:"monster_poise_normal"`
+	MonsterPoiseBoss      int `json:"monster_poise_boss"`
+	MonsterStaggerTicks   int `json:"monster_stagger_ticks"`
+	BossStaggerTicks      int `json:"boss_stagger_ticks"`
+	PlayerPoiseMax        int `json:"player_poise_max"`
+	PlayerStaggerTicks    int `json:"player_stagger_ticks"`
+	PlayerBreakImmunity   int `json:"player_break_immunity_ticks"`
+	BreakDecayDelayTicks  int `json:"break_decay_delay_ticks"`
+	BreakDecayStepTicks   int `json:"break_decay_step_ticks"`
+	BreakDecayAmount      int `json:"break_decay_amount"`
 
 	BaseMoonlightMax      int     `json:"base_moonlight_max"`
 	MoonlightGainAttack   int     `json:"moonlight_gain_attack"`
@@ -1517,9 +1518,72 @@ func (c *combat) autoSkillFor(p *player, f *fighter, targetDist float64) string 
 	}
 	if c.characterActive() && c.growth != nil && p != nil {
 		progress := c.growth.ensureProgress(p)
+		usableQuickbar := make([]string, 0, len(progress.quickbar))
 		for _, id := range progress.quickbar {
 			if id != "" && usable(id) {
-				return id
+				usableQuickbar = append(usableQuickbar, id)
+			}
+		}
+		wardUsable := false
+		for _, id := range usableQuickbar {
+			if id == "skill.iron_vow" {
+				wardUsable = true
+				break
+			}
+		}
+		lowLife := f.maxHP > 0 && f.hp*2 <= f.maxHP
+		// 长夜守誓 reacts earlier: at half health the slotted ward is
+		// preserved instead of spending the window purely on damage.
+		if f.maxHP > 0 && f.hp*100 <= f.maxHP*55 {
+			if _, ok := c.setEffectParams(p, setEffectNightRetort); ok &&
+				wardUsable {
+				return "skill.iron_vow"
+			}
+		}
+		// 潮汐咏者 keeps the ward available at low health; otherwise the
+		// surge window favours the shortest ready cooldown.
+		if f.tideTicks > 0 {
+			if lowLife && wardUsable {
+				return "skill.iron_vow"
+			}
+			best, bestCD := "", 1<<30
+			for _, id := range usableQuickbar {
+				if cd := c.skills[id].CooldownTicks; cd < bestCD {
+					best, bestCD = id, cd
+				}
+			}
+			if best != "" {
+				return best
+			}
+		}
+		// 赤潮 converts an armed crit streak into the strongest ready burst
+		// or weapon imbue, preserving quickbar order among equally valid casts.
+		if f.critStreak > 0 {
+			if _, ok := c.setEffectParams(p, setEffectCritPursuit); ok {
+				for _, id := range usableQuickbar {
+					skill := c.skills[id]
+					if skill.Effect == characterEffectImbue ||
+						(skill.Effect == characterEffectDamage && skill.DamagePercent >= 150) {
+						return id
+					}
+				}
+			}
+		}
+		for _, id := range usableQuickbar {
+			return id
+		}
+		// During a surge with an empty quickbar, fast cooldowns still win.
+		if f.tideTicks > 0 {
+			best, bestCD := "", 1<<30
+			for _, id := range c.skillOrder {
+				if usable(id) {
+					if cd := c.skills[id].CooldownTicks; cd < bestCD {
+						best, bestCD = id, cd
+					}
+				}
+			}
+			if best != "" {
+				return best
 			}
 		}
 	}

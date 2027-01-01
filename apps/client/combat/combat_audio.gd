@@ -33,6 +33,10 @@ const CLIPS := {
 	"nav_start": preload("res://assets/combat/audio/ui_nav_start.wav"),
 	"nav_arrive": preload("res://assets/combat/audio/ui_nav_arrive.wav"),
 	"nav_cancel": preload("res://assets/combat/audio/ui_nav_cancel.wav"),
+	"relic": preload("res://assets/combat/audio/sfx_relic.wav"),
+	"boss_intro": preload("res://assets/combat/audio/sfx_boss_intro.wav"),
+	"boss_enrage": preload("res://assets/combat/audio/sfx_boss_enrage.wav"),
+	"boss_death": preload("res://assets/combat/audio/sfx_boss_death.wav"),
 	"loot": preload("res://assets/combat/audio/sfx_loot.wav"),
 	"pickup": preload("res://assets/combat/audio/sfx_pickup.wav"),
 	"levelup": preload("res://assets/combat/audio/sfx_levelup.wav"),
@@ -65,14 +69,15 @@ const VOLUME_DB := {
 	"map_open": -8.0, "map_close": -10.0, "map_tab": -11.0, "map_pin": -9.0,
 	"travel_cast": -4.0, "travel_arrive": -5.0, "waypoint_unlock": -3.0,
 	"nav_start": -10.0, "nav_arrive": -7.0, "nav_cancel": -12.0,
-	"loot": -4.0, "pickup": -3.0, "levelup": -1.0,
+	"relic": -3.0, "loot": -4.0, "pickup": -3.0, "levelup": -1.0,
+	"boss_intro": -2.5, "boss_enrage": -1.0, "boss_death": -1.0,
 	"warrior_slaughter": -5.0, "warrior_trance": -2.0, "warrior_half_moon": -3.0,
 	"warrior_pierce": -3.0, "warrior_fire_sword": -2.0, "warrior_fire_burst": -1.0,
 	"warrior_charge": -2.0, "warrior_sky_cleave": -1.0, "warrior_sun_chase": -1.0,
 	"warrior_stun": -3.0, "warrior_flame_wheel": -3.0, "warrior_moon_cleave": -4.0,
 	"warrior_iron_vow": -3.0,
 }
-const KEY_CUES := ["warning", "death", "clear", "loot", "pickup", "levelup"]
+const KEY_CUES := ["boss_intro", "boss_enrage", "boss_death", "warning", "death", "clear", "loot", "relic", "pickup", "levelup"]
 const VOICES := 3
 const STEP_VOICES := 2
 const SPATIAL_VOICES := 10

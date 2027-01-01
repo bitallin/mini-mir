@@ -84,6 +84,14 @@ SHAPES = {
     "vigil_seal": ("ring_moon", "moon"),
     "dawn_sigil": ("medal_moon", "moon"),
     "moonstride_boots": ("boots_steel", "moon"),
+    # First-continent boss exclusives live in continent growth data rather than
+    # the legacy per-item directory. Their drop cards should show the actual
+    # slot and realm palette instead of falling back to a generic sword glyph.
+    "exclusive_marrow": ("medal_moon", "crypt"),
+    "exclusive_fen": ("amulet_tear", "mire"),
+    "exclusive_crucible": ("ring_moon", "forge"),
+    "exclusive_rime": ("bracer_steel", "frost"),
+    "exclusive_umbra": ("sabre", "abyss"),
     "ember_dust": ("dust", "ember"),
     "moon_shard": ("shard", "moon"),
     "health_potion": ("potion", "potion_red"),
@@ -94,6 +102,8 @@ SHAPES = {
 OUTLINE = "140f12"
 UI_ICONS = ("badge_lock", "badge_unlock", "badge_upgrade", "badge_salvage",
             "badge_sort", "badge_new", "badge_expand", "badge_filter", "coin_gold", "coin_moon")
+EXTRA_ITEM_ICONS = ("exclusive_marrow", "exclusive_fen", "exclusive_crucible",
+                    "exclusive_rime", "exclusive_umbra")
 
 
 def _c(p):
@@ -708,6 +718,8 @@ def all_icons(items_by_slug):
         if slug not in SHAPES:
             raise KeyError(f"missing icon shape for item {slug}")
         files[f"{slug}.svg"] = item_icon_svg(slug, record.get("rarity", "common"))
+    for slug in EXTRA_ITEM_ICONS:
+        files.setdefault(f"{slug}.svg", item_icon_svg(slug, "epic"))
     files["coin_gold.svg"] = _coin_gold()
     files["coin_moon.svg"] = _coin_moon()
     for name in UI_ICONS:
