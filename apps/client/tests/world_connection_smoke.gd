@@ -9,6 +9,7 @@ func _initialize() -> void:
 	await process_frame
 	_check_valid_snapshot()
 	_check_malformed_growth()
+	_check_recycle_protocol()
 	_check_malformed_drops_and_events()
 	_check_sparse_combat_delta()
 	_check_legacy_snapshot()
@@ -147,6 +148,84 @@ func _check_malformed_growth() -> void:
 		p["players"].append({"id": "2", "x": 3.0, "z": 4.0})
 		p["combat"]["players"].append({"id": "2", "hp": 120, "max_hp": 120, "alive": true, "target": ""})
 	)
+
+
+func _check_recycle_protocol() -> void:
+	var link = _new_link()
+	var packet := _snapshot(1)
+	packet["combat"]["players"][0]["growth"]["auto_salvage"] = {
+		"enabled": true, "rarities": ["common", "rare"], "slots": ["weapon", "armor"],
+	}
+	if not bool(link.call("_accept_snapshot", packet, 0)):
+		_fail("valid auto recycle policy was rejected")
+		link.free()
+		return
+	var parsed: Dictionary = link.combat_players["1"]["growth"].get("auto_salvage", {})
+	if parsed != {"enabled": true, "rarities": ["common", "rare"], "slots": ["weapon", "armor"]}:
+		_fail("auto recycle policy was not parsed: " + str(parsed))
+	link.free()
+	var default_link = _new_link()
+	if not bool(default_link.call("_accept_snapshot", _snapshot(1), 0)) \
+			or default_link.combat_players["1"]["growth"].get("auto_salvage", {}) \
+				!= {"enabled": false, "rarities": [], "slots": []}:
+		_fail("missing auto recycle policy did not default to disabled and empty")
+	default_link.free()
+	_reject_growth("non-dictionary auto recycle policy", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["auto_salvage"] = [])
+	_reject_growth("non-boolean auto recycle enabled", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["auto_salvage"] = {
+			"enabled": "true", "rarities": ["common"], "slots": ["weapon"]})
+	_reject_growth("enabled auto recycle without rarities", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["auto_salvage"] = {
+			"enabled": true, "rarities": [], "slots": ["weapon"]})
+	_reject_growth("enabled auto recycle without slots", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["auto_salvage"] = {
+			"enabled": true, "rarities": ["common"], "slots": []})
+	_reject_growth("duplicate auto recycle rarity", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["auto_salvage"] = {
+			"enabled": false, "rarities": ["common", "common"], "slots": ["weapon"]})
+	_reject_growth("unknown auto recycle rarity", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["auto_salvage"] = {
+			"enabled": false, "rarities": ["legendary"], "slots": ["weapon"]})
+	_reject_growth("non-array auto recycle rarities", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["auto_salvage"] = {
+			"enabled": false, "rarities": {}, "slots": ["weapon"]})
+	_reject_growth("duplicate auto recycle slot", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["auto_salvage"] = {
+			"enabled": false, "rarities": ["common"], "slots": ["weapon", "weapon"]})
+	_reject_growth("non-string auto recycle slot", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["auto_salvage"] = {
+			"enabled": false, "rarities": ["common"], "slots": [7]})
+	_reject_growth("overlong auto recycle slot", func(p: Dictionary) -> void:
+		p["combat"]["players"][0]["growth"]["auto_salvage"] = {
+			"enabled": false, "rarities": ["common"], "slots": ["s".repeat(33)]})
+	var valid_event = _new_link()
+	var event_packet := _snapshot(2)
+	event_packet["combat"]["events"] = [{
+		"seq": 2, "tick": 2, "kind": "salvage", "source": "1", "count": 1,
+		"gold": 12, "items": ["item.ember_dust"], "auto": true, "x": 1.0, "z": 2.0,
+	}]
+	if not bool(valid_event.call("_accept_snapshot", event_packet, 0)) \
+			or not bool((valid_event.events[0] as Dictionary).get("auto", false)):
+		_fail("automatic recycle event was not parsed")
+	valid_event.free()
+	_reject_growth("non-boolean auto recycle event flag", func(p: Dictionary) -> void:
+		p["combat"]["events"][0]["auto"] = "yes")
+	var action_link = _new_link()
+	action_link.call("_set_state", WorldConnection.State.ONLINE)
+	if not bool(action_link.request_auto_salvage(true, ["common", "rare"], ["weapon", "armor"])) \
+			or not bool(action_link.request_auto_salvage(false, [], [])):
+		_fail("valid auto recycle request was rejected locally")
+	if bool(action_link.request_auto_salvage(true, [], ["weapon"])) \
+			or bool(action_link.request_auto_salvage(true, ["common"], [])) \
+			or bool(action_link.request_auto_salvage(true, ["legendary"], ["weapon"])) \
+			or bool(action_link.request_auto_salvage(true, ["common", "common"], ["weapon"])) \
+			or bool(action_link.request_auto_salvage(true, ["common"], ["weapon", "weapon"])) \
+			or bool(action_link.request_auto_salvage(true, [7], ["weapon"])) \
+			or bool(action_link.request_auto_salvage(true, ["common"], [7])) \
+			or bool(action_link.request_auto_salvage(true, ["common"], ["s".repeat(33)])):
+		_fail("invalid auto recycle request was accepted locally")
+	action_link.free()
 
 
 func _check_malformed_drops_and_events() -> void:

@@ -14,6 +14,7 @@ signal lock_requested(item_id: String, locked: bool)
 signal split_requested(item_id: String, count: int)
 signal sort_requested
 signal salvage_requested(item_ids: Array, include_perfect: bool)
+signal auto_salvage_requested(enabled: bool, rarities: Array, slots: Array)
 signal expand_requested
 signal exchange_requested(item_id: String)
 signal hunt_target_requested(target_id: String)
@@ -400,6 +401,8 @@ func _build_bag() -> void:
 	_bag.split_requested.connect(func(item_id: String, count: int) -> void: split_requested.emit(item_id, count))
 	_bag.sort_requested.connect(func() -> void: sort_requested.emit())
 	_bag.salvage_requested.connect(func(item_ids: Array, include_perfect: bool) -> void: salvage_requested.emit(item_ids, include_perfect))
+	_bag.auto_salvage_requested.connect(func(enabled: bool, rarities: Array, slots: Array) -> void:
+		auto_salvage_requested.emit(enabled, rarities, slots))
 	_bag.expand_requested.connect(func() -> void: expand_requested.emit())
 	_bag.exchange_requested.connect(func(item_id: String) -> void: exchange_requested.emit(item_id))
 	_bag.hunt_target_requested.connect(func(target_id: String) -> void: hunt_target_requested.emit(target_id))

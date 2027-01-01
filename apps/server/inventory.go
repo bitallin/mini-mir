@@ -329,6 +329,102 @@ func copyCurrencies(source map[string]int) map[string]int {
 	return out
 }
 
+func (g *growth) normalizeAutoSalvage(rules autoSalvageRules) autoSalvageRules {
+	normalized := autoSalvageRules{Enabled: rules.Enabled}
+	for _, rarity := range []string{growthRarityCommon, growthRarityRare, growthRarityEpic} {
+		for _, selected := range rules.Rarities {
+			if selected == rarity {
+				normalized.Rarities = append(normalized.Rarities, rarity)
+				break
+			}
+		}
+	}
+	seenSlots := make(map[string]bool)
+	for _, slot := range g.slotDefs() {
+		if seenSlots[slot.Category] {
+			continue
+		}
+		seenSlots[slot.Category] = true
+		for _, selected := range rules.Slots {
+			if selected == slot.Category {
+				normalized.Slots = append(normalized.Slots, selected)
+				break
+			}
+		}
+	}
+	return normalized
+}
+
+func (g *growth) validateAutoSalvage(rules autoSalvageRules) bool {
+	if len(rules.Rarities) > 3 || len(rules.Slots) > len(g.slotDefs()) {
+		return false
+	}
+	seen := make(map[string]bool, len(rules.Rarities))
+	for _, rarity := range rules.Rarities {
+		if seen[rarity] || (rarity != growthRarityCommon && rarity != growthRarityRare && rarity != growthRarityEpic) {
+			return false
+		}
+		seen[rarity] = true
+	}
+	seenSlots := make(map[string]bool, len(rules.Slots))
+	validSlots := make(map[string]bool)
+	for _, slot := range g.slotDefs() {
+		validSlots[slot.Category] = true
+	}
+	for _, slot := range rules.Slots {
+		if seenSlots[slot] || !validSlots[slot] {
+			return false
+		}
+		seenSlots[slot] = true
+	}
+	return !rules.Enabled || (len(rules.Rarities) > 0 && len(rules.Slots) > 0)
+}
+
+func autoSalvageRulesEqual(left, right autoSalvageRules) bool {
+	if left.Enabled != right.Enabled || len(left.Rarities) != len(right.Rarities) ||
+		len(left.Slots) != len(right.Slots) {
+		return false
+	}
+	for index := range left.Rarities {
+		if left.Rarities[index] != right.Rarities[index] {
+			return false
+		}
+	}
+	for index := range left.Slots {
+		if left.Slots[index] != right.Slots[index] {
+			return false
+		}
+	}
+	return true
+}
+
+func copyAutoSalvage(rules autoSalvageRules) autoSalvageRules {
+	return autoSalvageRules{
+		Enabled:  rules.Enabled,
+		Rarities: append([]string(nil), rules.Rarities...),
+		Slots:    append([]string(nil), rules.Slots...),
+	}
+}
+
+func (g *growth) setAutoSalvage(p *player, f *fighter, enabled bool, rarities, slots []string) {
+	if !f.alive {
+		g.deny(p, "dead", "", "")
+		return
+	}
+	raw := autoSalvageRules{Enabled: enabled, Rarities: rarities, Slots: slots}
+	if !g.validateAutoSalvage(raw) {
+		g.deny(p, "invalid_auto_salvage", "", "")
+		return
+	}
+	next := g.normalizeAutoSalvage(raw)
+	progress := g.ensureProgress(p)
+	if autoSalvageRulesEqual(progress.autoSalvage, next) {
+		return
+	}
+	progress.autoSalvage = next
+	f.version++
+}
+
 func copyInventoryOps(source []inventoryOp) []inventoryOp {
 	if len(source) == 0 {
 		return nil
@@ -949,6 +1045,153 @@ func kindRank(kind string) int {
 	default:
 		return 4
 	}
+}
+
+type salvageGain struct {
+	Gold       int
+	Moon       int
+	Currencies map[string]int
+	Materials  map[string]int
+}
+
+func addSalvageGain(total *salvageGain, gain salvageGain) {
+	total.Gold += gain.Gold
+	total.Moon += gain.Moon
+	for currency, value := range gain.Currencies {
+		total.Currencies[currency] += value
+	}
+	for item, count := range gain.Materials {
+		total.Materials[item] += count
+	}
+}
+
+func (g *growth) salvageGainOf(owned ownedItem) (salvageGain, bool) {
+	gain := salvageGain{Currencies: make(map[string]int), Materials: make(map[string]int)}
+	item, ok := g.profile.Items[owned.Item]
+	if !ok || itemKindOf(item) != kindEquipment {
+		return gain, false
+	}
+	rule, ok := g.profile.Salvage[item.Rarity]
+	if !ok {
+		return gain, false
+	}
+	tier := itemTier(item)
+	gain.Gold = rule.Gold + rule.TierGold*(tier-1)
+	for currency, value := range rule.Currencies {
+		if currency == "gold" {
+			gain.Gold += value
+			continue
+		}
+		gain.Currencies[currency] += value
+		if currency == "moon_essence" {
+			gain.Moon += value
+		}
+	}
+	for _, entry := range rule.Items {
+		gain.Materials[entry.Item] += entry.Count + entry.TierCount*(tier-1)
+	}
+	return gain, true
+}
+
+type autoSalvageReceipt struct {
+	Count int
+	Gold  int
+	Moon  int
+	Items []string
+}
+
+// autoSalvageForSpace frees enough bag slots for an incoming pickup. It only
+// considers older equipment selected by the saved rules, never the incoming
+// drop, and commits only after the complete salvage yield fits atomically.
+func (g *growth) autoSalvageForSpace(progress *progressState, reserve int) (autoSalvageReceipt, bool) {
+	var receipt autoSalvageReceipt
+	rules := progress.autoSalvage
+	if !rules.Enabled || reserve < 1 {
+		return receipt, false
+	}
+	selectedRarity := make(map[string]bool, len(rules.Rarities))
+	for _, rarity := range rules.Rarities {
+		selectedRarity[rarity] = true
+	}
+	selectedSlot := make(map[string]bool, len(rules.Slots))
+	for _, slot := range rules.Slots {
+		selectedSlot[slot] = true
+	}
+	type candidate struct {
+		index int
+		owned ownedItem
+		item  itemRules
+	}
+	var candidates []candidate
+	for index, owned := range progress.bag {
+		item, ok := g.profile.Items[owned.Item]
+		if !ok || itemKindOf(item) != kindEquipment || item.Starter || owned.Locked ||
+			owned.Perfect || owned.Enhance > 0 || g.isEquipped(progress, owned.ID) {
+			continue
+		}
+		if !selectedRarity[item.Rarity] || !selectedSlot[item.Slot] {
+			continue
+		}
+		if _, ok := g.profile.Salvage[item.Rarity]; !ok {
+			continue
+		}
+		candidates = append(candidates, candidate{index: index, owned: owned, item: item})
+	}
+	sort.SliceStable(candidates, func(i, j int) bool {
+		if rarityRank(candidates[i].item.Rarity) != rarityRank(candidates[j].item.Rarity) {
+			return rarityRank(candidates[i].item.Rarity) < rarityRank(candidates[j].item.Rarity)
+		}
+		if itemTier(candidates[i].item) != itemTier(candidates[j].item) {
+			return itemTier(candidates[i].item) < itemTier(candidates[j].item)
+		}
+		return candidates[i].index < candidates[j].index
+	})
+	removed := make(map[string]bool)
+	total := salvageGain{Currencies: make(map[string]int), Materials: make(map[string]int)}
+	for _, pick := range candidates {
+		removed[pick.owned.ID] = true
+		gain, ok := g.salvageGainOf(pick.owned)
+		if !ok {
+			continue
+		}
+		addSalvageGain(&total, gain)
+		sim := &progressState{
+			bag: make([]ownedItem, 0, len(progress.bag)), currencies: copyCurrencies(progress.currencies),
+			bagCapacity: progress.bagCapacity, bagNext: progress.bagNext,
+		}
+		for _, owned := range progress.bag {
+			if !removed[owned.ID] {
+				sim.bag = append(sim.bag, owned)
+			}
+		}
+		items := make([]string, 0, len(total.Materials))
+		for material, count := range total.Materials {
+			if count > 0 {
+				items = append(items, material)
+			}
+		}
+		sort.Strings(items)
+		fits := true
+		for _, material := range items {
+			if !g.addToBag(sim, material, "", total.Materials[material], true) {
+				fits = false
+				break
+			}
+		}
+		if !fits || len(sim.bag)+reserve > g.capacity(progress) {
+			continue
+		}
+		progress.bag = sim.bag
+		progress.bagNext = sim.bagNext
+		g.adjustCurrency(progress, "gold", total.Gold)
+		for currency, value := range total.Currencies {
+			g.adjustCurrency(progress, currency, value)
+		}
+		return autoSalvageReceipt{
+			Count: len(removed), Gold: total.Gold, Moon: total.Moon, Items: items,
+		}, true
+	}
+	return receipt, false
 }
 
 func (g *growth) sortBag(w *instance, p *player, f *fighter) {

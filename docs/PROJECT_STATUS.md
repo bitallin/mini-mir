@@ -1,5 +1,15 @@
 # 项目当前状态
 
+## 2027-01-02 · 回收匣与满包自动回收
+
+回收从单件确认和品质快捷选择升级为「手动回收匣 + 满包自动回收」双路径，方案对齐 Lost Ark 等成熟 ARPG 的批量分解与自动分解保护原则：玩家显式选择手动处理范围，自动规则只作为满包时的预设策略，保护资产不由规则覆盖。
+
+- **手动回收匣。** [combat_bag.gd](../apps/client/combat/combat_bag.gd) 与 [moon_window.gd](../apps/client/combat/moon_window.gd) 提供独立回收匣、装备类型/品质/等级筛选、当前筛选结果全选、逐件多选、跨页已选计数、实时收益预览和两步 3 秒确认；锁定、已穿戴和初始装备不可选，极品仅在玩家显式选中后随批次确认。切换筛选会清除被隐藏的选择，避免误回收不可见物品。
+- **自动回收。** [inventory.go](../apps/server/inventory.go) 持久化品质与装备类型白名单；仅正常拾取无法入包时触发，按低品质、低等阶、背包中较早位置优先腾格，够用即停。初始、已穿戴、锁定、极品和已强化装备永久排除，新拾取物不会在同次处理中被回收；自动产出与拾取共用一次原子结算，材料放不下时整次拒绝。规则关闭后保留勾选但不再执行。
+- **一致性与反馈。** [growth.go](../apps/server/growth.go) 将自动规则纳入存档往返，并在拾取检查点失败时恢复背包、货币（包括初始空货币态）、实例序号、拾取记录与地面掉落；成功时先确认拾取再发送带 `auto` 标记的回收事件。[world_connection.gd](../apps/client/networking/world_connection.gd)、[combat_stage.gd](../apps/client/combat/combat_stage.gd) 与 [combat_hud.gd](../apps/client/combat/combat_hud.gd) 严格解析规则和事件，并显示「背包将满 · 自动回收 N 件」及实际收益。
+- **验证结果。** Go `test -count=1 ./...`、`test -race -count=1 ./...` 与 `vet ./...` 通过；服务端覆盖规则校验、自动回收顺序与保护、原子失败、存档往返，以及真实延迟检查点失败后的完整回滚。Godot `recycle_box_smoke.gd`、`world_connection_smoke.gd` 与 `combat_hud_smoke.gd` 通过，回收匣截图核对 960×540 的类型筛选、多选、收益预览、保护态与规则页布局。
+- **尚未验证。** 本轮未重跑依赖真实 PostgreSQL、Go 服务与渲染客户端的完整 `inventory_smoke.gd` 端到端流程；未在 Android/iOS 真机验证触控、帧时与发热，也尚未由真人试玩校准自动规则的默认品质/类型、提示频率和长期经济产出。
+
 ## 2027-01-02 · 首次真实试玩联机阻塞修复：猎约快照补齐展示字段
 
 真实账号进入 26 级角色时客户端报 `invalid_baseline`。根因是内容管线只给客户端兑换表补了 `location` / `source`，服务端兑换定义仍用原始 `recipes`，`huntView` 的 `omitempty` 字段序列化后缺少 `location`，客户端 `_accept_hunt()` 校验失败并拒绝整帧快照。

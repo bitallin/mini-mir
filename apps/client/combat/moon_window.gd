@@ -156,6 +156,8 @@ func layout(b, start: Vector2, factor: float) -> Dictionary:
 			r.stats.append(box(24, 58 + i * 35, 396, 35))
 		return r
 	var full: bool = expanded or b.salvage_mode or b.split_mode
+	if b.salvage_mode:
+		return salvage_layout(r)
 	r.back = box(135, 4, 167, 42)
 	r.tabs = row(12, 49, 84, 44 if not full else 32, 5)
 	r.slots = []
@@ -201,6 +203,36 @@ func layout(b, start: Vector2, factor: float) -> Dictionary:
 	return r
 
 
+func salvage_layout(r: Dictionary) -> Dictionary:
+	r.salvage_toggle = box(10, 6, 92, 36)
+	r.salvage_type = box(14, 57, 124, 32)
+	r.salvage_quality = box(142, 57, 92, 32)
+	r.salvage_level = box(238, 57, 92, 32)
+	r.salvage_sort = box(334, 57, 96, 32)
+	r.slots = []
+	for i in 24:
+		r.slots.append(box(21 + i % 6 * 67, 98 + floori(i / 6.0) * 52, 50, 50))
+	r.capacity = box(60, 309, 324, 24)
+	r.salvage_prev = box(18, 309, 38, 24)
+	r.salvage_next = box(388, 309, 38, 24)
+	r.card = box(14, 337, 416, 187)
+	r.salvage_all = box(24, 384, 174, 32)
+	r.salvage_clear = box(204, 384, 94, 32)
+	r.salvage_info = box(303, 384, 117, 32)
+	r.salvage_auto = box(24, 423, 396, 34)
+	r.salvage_confirm = box(24, 466, 396, 44)
+	r.rules_toggle = box(24, 96, 396, 42)
+	r.auto_rarity_chips = []
+	for i in 3:
+		r.auto_rarity_chips.append(box(24 + i * 136, 170, 124, 34))
+	r.auto_slot_chips = []
+	for i in 10:
+		r.auto_slot_chips.append(box(24 + i % 5 * 80, 238 + floori(i / 5.0) * 40, 70, 34))
+	r.rules_cancel = box(24, 480, 156, 40)
+	r.rules_save = box(190, 480, 230, 40)
+	return r
+
+
 func label(
 	b, rect: Rect2, value: String, px := 16, tint := WHITE, align := HORIZONTAL_ALIGNMENT_CENTER
 ) -> void:
@@ -243,6 +275,8 @@ func paint(b, r: Dictionary) -> void:
 		paint_hunt(b)
 		return
 	var title := "背包" if section == "bag" else "角色"
+	if section == "bag" and b.salvage_mode:
+		title = "自动回收" if b.salvage_rules_open else "回收匣"
 	if not return_page.is_empty():
 		title = "‹ 角色"
 	label(b, box(152, 3, 140, 45), title, 25)
@@ -525,6 +559,8 @@ func option(options: Array, key: String) -> String:
 
 
 func paint_bag(b, r: Dictionary) -> void:
+	if b.salvage_mode:
+		return
 	if not b.exchanges.is_empty() and not (expanded or b.salvage_mode or b.split_mode):
 		button(b, box(12, 6, 88, 36), "猎铸", 1, 16)
 	for i in 5:
@@ -646,7 +682,7 @@ func paint_bag(b, r: Dictionary) -> void:
 	var action: String = b._primary_action()
 	button(b, r.action_primary, {"equip": "穿戴", "unequip": "卸下", "use": "使用"}.get(action, "详情"), 1, 18)
 	button(b, r.action_enhance, "强化")
-	button(b, r.action_salvage, "确认回收" if b.confirm_salvage else "回收")
+	button(b, r.action_salvage, "回收")
 	button(b, r.more, "•••")
 
 
@@ -663,6 +699,10 @@ func tap(b, point: Vector2, r: Dictionary) -> bool:
 	var cp = b._character_panel
 	if not r.panel.has_point(point):
 		return true
+	if section == "bag" and b.salvage_mode:
+		if r.close.has_point(point):
+			return false
+		return b._handle_salvage_tap(point, r)
 	if hunting:
 		hunt_tap(b, point)
 		return true

@@ -584,6 +584,37 @@ func request_salvage(item_ids: Array, include_perfect := false) -> bool:
 	}, "", true)
 
 
+func request_auto_salvage(enabled: bool, rarities: Array, slots: Array) -> bool:
+	if rarities.size() > 3 or slots.size() > 16:
+		return false
+	var clean_rarities: Array[String] = []
+	var seen_rarities: Dictionary = {}
+	for value: Variant in rarities:
+		if not value is String:
+			return false
+		var rarity := String(value)
+		if not rarity in ["common", "rare", "epic"] or seen_rarities.has(rarity):
+			return false
+		seen_rarities[rarity] = true
+		clean_rarities.append(rarity)
+	var clean_slots: Array[String] = []
+	var seen_slots: Dictionary = {}
+	for value: Variant in slots:
+		if not value is String:
+			return false
+		var slot := String(value)
+		if slot.is_empty() or slot.length() > 32 or seen_slots.has(slot):
+			return false
+		seen_slots[slot] = true
+		clean_slots.append(slot)
+	if enabled and (clean_rarities.is_empty() or clean_slots.is_empty()):
+		return false
+	return _queue_inventory_op({
+		"action": "auto_salvage", "enabled": enabled,
+		"rarities": clean_rarities, "slots": clean_slots,
+	}, "", false)
+
+
 func _inventory_signature(action: Dictionary) -> String:
 	var copy := action.duplicate(true)
 	copy.erase("request_id")
@@ -1496,6 +1527,10 @@ func _accept_combat(raw: Variant, positions: Dictionary, parsed_players: Diction
 			if not record.get("enabled") is bool:
 				return -1
 			parsed["enabled"] = bool(record.get("enabled"))
+		if record.has("auto"):
+			if not record.get("auto") is bool:
+				return -1
+			parsed["auto"] = bool(record.get("auto"))
 		for field_spec: Variant in [["title", 64], ["talent", 64], ["buff", 70], ["guild", 64],
 				["artifact", 64], ["mode", 16], ["waypoint", 64]]:
 			var spec: Array = field_spec
@@ -2053,6 +2088,40 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		if not parsed_hunt is Dictionary or (parsed_hunt as Dictionary).is_empty():
 			return {}
 		hunt = parsed_hunt
+	var auto_salvage: Dictionary = {"enabled": false, "rarities": [], "slots": []}
+	if growth.has("auto_salvage"):
+		var raw_auto: Variant = growth.get("auto_salvage")
+		if not raw_auto is Dictionary:
+			return {}
+		var auto_view: Dictionary = raw_auto
+		var raw_enabled: Variant = auto_view.get("enabled", false)
+		if not raw_enabled is bool:
+			return {}
+		var auto_rarities: Array = []
+		var raw_rarities: Variant = auto_view.get("rarities", [])
+		if not raw_rarities is Array or (raw_rarities as Array).size() > 3:
+			return {}
+		for rarity_value: Variant in raw_rarities:
+			if not rarity_value is String or not String(rarity_value) in ["common", "rare", "epic"] \
+					or auto_rarities.has(String(rarity_value)):
+				return {}
+			auto_rarities.append(String(rarity_value))
+		var auto_slots: Array = []
+		var raw_slots: Variant = auto_view.get("slots", [])
+		if not raw_slots is Array or (raw_slots as Array).size() > 16:
+			return {}
+		for slot_value: Variant in raw_slots:
+			if not slot_value is String:
+				return {}
+			var auto_slot := String(slot_value)
+			if auto_slot.is_empty() or auto_slot.length() > 32 or auto_slots.has(auto_slot):
+				return {}
+			auto_slots.append(auto_slot)
+		if bool(raw_enabled) and (auto_rarities.is_empty() or auto_slots.is_empty()):
+			return {}
+		auto_salvage = {
+			"enabled": bool(raw_enabled), "rarities": auto_rarities, "slots": auto_slots,
+		}
 	return {
 		"level": level, "xp": xp, "xp_next": xp_next, "attack": attack,
 		"defense": defense, "max_hp": max_hp, "max_mp": max_mp, "equipped": equipped,
@@ -2064,7 +2133,7 @@ func _accept_growth(raw: Variant) -> Dictionary:
 		"fashion": fashion, "fashion_show": fashion_show, "guild": guild,
 		"pk_mode": pk_mode, "pk_value": pk_value, "artifact": artifact, "toggles": toggles,
 		"body": body, "waypoints": growth_waypoints, "town_bind": town_bind,
-		"consumable_bar": consumable_bar, "hunt": hunt,
+		"consumable_bar": consumable_bar, "hunt": hunt, "auto_salvage": auto_salvage,
 	}
 
 

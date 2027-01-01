@@ -371,6 +371,7 @@ type combatEvent struct {
 	PKValue  int      `json:"pk_value,omitempty"`
 	Enabled  bool     `json:"enabled,omitempty"`
 	Waypoint string   `json:"waypoint,omitempty"`
+	Auto     bool     `json:"auto,omitempty"`
 }
 
 type combatSnapshot struct {
@@ -793,6 +794,8 @@ type actionInput struct {
 	IncludePerfect    bool
 	HasIncludePerfect bool
 	Items             []string
+	Rarities          []string
+	Slots             []string
 	Mode              string
 	TargetMap         string
 	WaypointID        string
@@ -942,6 +945,10 @@ func (c *combat) applyAction(w *instance, token string, source *peer, input acti
 	case "salvage":
 		if w.growth != nil {
 			w.growth.salvageItems(w, p, f, input.Items, input.IncludePerfect, input.RequestID)
+		}
+	case "auto_salvage":
+		if w.growth != nil {
+			w.growth.setAutoSalvage(p, f, input.Enabled, input.Rarities, input.Slots)
 		}
 	case "expand":
 		if w.growth != nil {

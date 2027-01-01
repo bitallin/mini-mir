@@ -215,6 +215,12 @@ type ownedItem struct {
 	Enhance int          `json:"enhance,omitempty"`
 }
 
+type autoSalvageRules struct {
+	Enabled  bool     `json:"enabled"`
+	Rarities []string `json:"rarities,omitempty"`
+	Slots    []string `json:"slots,omitempty"`
+}
+
 type inventoryOp struct {
 	RequestID string   `json:"request_id"`
 	Op        string   `json:"op"`
@@ -267,6 +273,7 @@ type playerProgressState struct {
 	TravelKitClaimed bool              `json:"travel_kit_claimed,omitempty"`
 	ConsumableBar    []string          `json:"consumable_bar,omitempty"`
 	HuntTarget       string            `json:"hunt_target,omitempty"`
+	AutoSalvage      autoSalvageRules  `json:"auto_salvage"`
 }
 
 type dropState struct {
@@ -331,6 +338,7 @@ type playerGrowthState struct {
 	TownBind          string                    `json:"town_bind,omitempty"`
 	ConsumableBar     []string                  `json:"consumable_bar,omitempty"`
 	Hunt              *huntView                 `json:"hunt,omitempty"`
+	AutoSalvage       autoSalvageRules          `json:"auto_salvage"`
 }
 
 type playerGrowthBrief struct {
@@ -357,15 +365,21 @@ type pickupRequest struct {
 }
 
 type activePickup struct {
-	token         string
-	characterID   string
-	requestID     string
-	dropID        string
-	item          string
-	original      dropState
-	index         int
-	bagBefore     []ownedItem
-	bagNextBefore uint64
+	token              string
+	characterID        string
+	requestID          string
+	dropID             string
+	item               string
+	original           dropState
+	index              int
+	bagBefore          []ownedItem
+	currenciesBefore   map[string]int
+	currenciesCaptured bool
+	bagNextBefore      uint64
+	autoCount          int
+	autoGold           int
+	autoMoon           int
+	autoItems          []string
 }
 
 type progressState struct {
@@ -401,6 +415,7 @@ type progressState struct {
 	travelKitClaimed     bool
 	consumableBar        []string
 	huntTarget           string
+	autoSalvage          autoSalvageRules
 }
 
 type playerStats struct {
@@ -943,6 +958,7 @@ func (g *growth) playerSnapshot(p *player) *playerGrowthState {
 	state.TownBind = progress.townBind
 	state.ConsumableBar = g.consumableBarFor(progress)
 	state.Hunt = g.huntViewFor(progress)
+	state.AutoSalvage = copyAutoSalvage(progress.autoSalvage)
 	return state
 }
 
@@ -1876,19 +1892,29 @@ func (g *growth) tryStartPickup(w *instance, token string, p *player, request *p
 		return false
 	}
 	progress := g.ensureProgress(p)
-	if !g.canFit(progress, drop.Item, 1) {
-		g.deny(p, "bag_full", request.DropID, request.RequestID)
-		return false
-	}
-	if _, ok := g.profile.Items[drop.Item]; !ok {
+	item, ok := g.profile.Items[drop.Item]
+	if !ok {
 		g.deny(p, "drop_gone", request.DropID, request.RequestID)
 		return false
 	}
+	bagBefore := copyOwnedItems(progress.bag)
+	currenciesBefore := copyCurrencies(progress.currencies)
+	bagNextBefore := progress.bagNext
+	var autoReceipt autoSalvageReceipt
+	if !g.canFit(progress, drop.Item, 1) {
+		reserve := max(1, g.bagSlotsNeeded(progress.bag, item, 1))
+		var freed bool
+		autoReceipt, freed = g.autoSalvageForSpace(progress, reserve)
+		if !freed || !g.canFit(progress, drop.Item, 1) {
+			progress.bag = bagBefore
+			progress.currencies = currenciesBefore
+			progress.bagNext = bagNextBefore
+			g.deny(p, "bag_full", request.DropID, request.RequestID)
+			return false
+		}
+	}
 	original := drop.dropState
 	index := g.removeDrop(drop)
-	item := g.profile.Items[original.Item]
-	bagBefore := copyOwnedItems(progress.bag)
-	bagNextBefore := progress.bagNext
 	instance := ownedItem{ID: original.ID, Item: original.Item, New: true}
 	if itemKindOf(item) == kindEquipment {
 		instance.Affixes, instance.Perfect = g.rollItemAffixes(item)
@@ -1903,6 +1929,9 @@ func (g *growth) tryStartPickup(w *instance, token string, p *player, request *p
 		g.drops[index] = drop
 		g.dropByID[drop.ID] = drop
 		g.dropVersion++
+		progress.bag = bagBefore
+		progress.currencies = currenciesBefore
+		progress.bagNext = bagNextBefore
 		g.deny(p, "bag_full", request.DropID, request.RequestID)
 		return false
 	}
@@ -1917,7 +1946,10 @@ func (g *growth) tryStartPickup(w *instance, token string, p *player, request *p
 	w.pendingPickup = &activePickup{
 		token: token, characterID: p.ID, requestID: request.RequestID, dropID: original.ID,
 		item: original.Item, original: original, index: index,
-		bagBefore: bagBefore, bagNextBefore: bagNextBefore,
+		bagBefore: bagBefore, currenciesBefore: currenciesBefore, bagNextBefore: bagNextBefore,
+		currenciesCaptured: true,
+		autoCount:          autoReceipt.Count, autoGold: autoReceipt.Gold, autoMoon: autoReceipt.Moon,
+		autoItems: append([]string(nil), autoReceipt.Items...),
 	}
 	return true
 }
@@ -1930,6 +1962,13 @@ func (g *growth) confirmPickup(w *instance, active *activePickup) {
 		Kind: eventPickup, Source: active.characterID, Item: active.item, Drop: active.dropID,
 		Request: active.requestID, X: active.original.X, Z: active.original.Z,
 	})
+	if active.autoCount > 0 {
+		g.combat.emitEvent(combatEvent{
+			Kind: eventSalvage, Source: active.characterID, Count: active.autoCount,
+			Gold: active.autoGold, Moon: active.autoMoon, Items: append([]string(nil), active.autoItems...),
+			Request: active.requestID, Auto: true, X: active.original.X, Z: active.original.Z,
+		})
+	}
 }
 
 func (g *growth) rollbackPickup(w *instance, active *activePickup) {
@@ -1949,6 +1988,9 @@ func (g *growth) rollbackPickup(w *instance, active *activePickup) {
 					break
 				}
 			}
+		}
+		if active.currenciesCaptured {
+			progress.currencies = copyCurrencies(active.currenciesBefore)
 		}
 		for i, record := range progress.pickups {
 			if record.RequestID == active.requestID && record.DropID == active.dropID {
@@ -2015,6 +2057,7 @@ func (g *growth) exportProgress(p *player) *playerProgressState {
 		BagNext:          progress.bagNext,
 		Ops:              copyInventoryOps(progress.ops),
 		HuntTarget:       progress.huntTarget,
+		AutoSalvage:      copyAutoSalvage(progress.autoSalvage),
 	}
 	g.exportCharacterState(progress, state)
 	exportTravelState(progress, state)
@@ -2043,6 +2086,10 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 			return fmt.Errorf("saved hunt target %s is unknown", saved.HuntTarget)
 		}
 	}
+	if !g.validateAutoSalvage(saved.AutoSalvage) {
+		return fmt.Errorf("saved auto salvage rules are invalid")
+	}
+	autoSalvage := g.normalizeAutoSalvage(saved.AutoSalvage)
 	baseCapacity := g.baseCapacity()
 	maxCapacity := g.maxCapacity()
 	capacity := baseCapacity
@@ -2222,6 +2269,7 @@ func (g *growth) restoreProgress(p *player, saved *playerProgressState) error {
 		bagNext:          bagNext,
 		ops:              ops,
 		huntTarget:       saved.HuntTarget,
+		autoSalvage:      autoSalvage,
 	}
 	if err := g.restoreCharacterState(restored, saved, itemsByInstance); err != nil {
 		return err

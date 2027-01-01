@@ -969,6 +969,7 @@ func _build_audio_and_hud() -> void:
 	hud.split_requested.connect(_on_split_requested)
 	hud.sort_requested.connect(_on_sort_requested)
 	hud.salvage_requested.connect(_on_salvage_requested)
+	hud.auto_salvage_requested.connect(_on_auto_salvage_requested)
 	hud.expand_requested.connect(_on_expand_requested)
 	hud.exchange_requested.connect(_on_exchange_requested)
 	hud.hunt_target_requested.connect(func(target_id: String) -> void:
@@ -1062,6 +1063,12 @@ func _on_salvage_requested(item_ids: Array, include_perfect: bool) -> void:
 	if not online or connection == null:
 		return
 	connection.request_salvage(item_ids, include_perfect)
+
+
+func _on_auto_salvage_requested(enabled: bool, rarities: Array, slots: Array) -> void:
+	if not online or connection == null:
+		return
+	connection.request_auto_salvage(enabled, rarities, slots)
 
 
 func _on_expand_requested() -> void:
@@ -2655,7 +2662,10 @@ func _handle_events() -> void:
 						salvage_parts.append("金币 +%d" % int(event.get("gold", 0)))
 					if int(event.get("moon_essence", 0)) > 0:
 						salvage_parts.append("月华 +%d" % int(event.get("moon_essence", 0)))
-					var salvage_text := "回收 %d 件" % int(event.get("count", 0))
+					var salvage_text := (
+						"背包将满 · 自动回收 %d 件" if bool(event.get("auto", false))
+						else "回收 %d 件"
+					) % int(event.get("count", 0))
 					if not salvage_parts.is_empty():
 						salvage_text += " · " + " ".join(salvage_parts)
 					hud.add_float(self_display + Vector3.UP * 2.25, salvage_text, Color("#f3cd7c"))

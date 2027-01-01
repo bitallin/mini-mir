@@ -989,15 +989,6 @@ func _select_panel_item(bag: Control, instance_id: String) -> bool:
 	return String(bag.get("selected_id")) == instance_id
 
 
-func _quick_rect(bag: Control, key: String) -> Rect2:
-	var quick: Variant = bag.layout_rects().get("salvage_quick", [])
-	if quick is Array:
-		for item in quick:
-			if item is Dictionary and String((item as Dictionary).get("key", "")) == key:
-				return (item as Dictionary)["rect"] as Rect2
-	return Rect2()
-
-
 func _def_id_for(instance_id: String) -> String:
 	return String(_entry_by_id(instance_id).get("item", ""))
 
@@ -1213,6 +1204,7 @@ func _run() -> void:
 	# Lock protection: locked item cannot be salvaged, then unlock.
 	if not await _select_panel_item(bag, "kit.7"):
 		return
+	rects = bag.layout_rects()
 	var lock_from := _events.size()
 	_tap_rect(rects["action_lock"] as Rect2)
 	var lock_event := await _wait_event("lock", lock_from, self_id, "", "reason", "locked", 2500)
@@ -1223,11 +1215,19 @@ func _run() -> void:
 	var blocked_from := _events.size()
 	_tap_rect(rects["action_salvage"] as Rect2)
 	await process_frame
-	_tap_rect(rects["action_salvage"] as Rect2)
 	await _sleep_ms(180)
-	_check(_find_event("salvage", blocked_from, self_id).is_empty() and not bool(bag.get("confirm_salvage")),
-		"locked item was salvageable from the UI")
+	rects = bag.layout_rects()
+	_check(bool(bag.get("salvage_mode")) and (bag.get("salvage_selection") as Dictionary).is_empty(),
+		"locked gear entered the recycle box preselection")
+	_check(_find_event("salvage", blocked_from, self_id).is_empty(),
+		"locked item emitted a salvage request")
 	await _capture("07_locked_protection")
+	_tap_rect(rects["salvage_toggle"] as Rect2)
+	await process_frame
+	_check(not bool(bag.get("salvage_mode")), "recycle box back action failed after lock check")
+	if not await _select_panel_item(bag, "kit.7"):
+		return
+	rects = bag.layout_rects()
 	var unlock_from := _events.size()
 	_tap_rect(rects["action_lock"] as Rect2)
 	var unlock_event := await _wait_event("lock", unlock_from, self_id, "", "reason", "unlocked", 2500)
@@ -1235,99 +1235,64 @@ func _run() -> void:
 	_check(await _wait_until(func() -> bool: return not bool(_entry_by_id("kit.7").get("locked", true)), 2500),
 		"snapshot did not clear lock state")
 
-	# Batch salvage: rare quick-select excludes perfect items. Both rare roll
-	# affixes, so either may independently land perfect and need the explicit
-	# per-item confirmation instead of batch selection.
+	# Manual recycle box: filter to rare, select the filtered gear (including
+	# perfect rolls, which require the explicit include-perfect policy), preview
+	# the yields, confirm twice, and wait for the authoritative settlement.
 	var rare_ids: Array[String] = ["kit.7", "kit.10"]
 	var perfect_rare: Array[String] = []
 	for rare_id in rare_ids:
 		if bool(_entry_by_id(rare_id).get("perfect", false)):
 			perfect_rare.append(rare_id)
-	var expected_batch: Array[String] = []
-	for rare_id in rare_ids:
-		if not perfect_rare.has(rare_id):
-			expected_batch.append(rare_id)
-	_tap_rect(rects["salvage_toggle"] as Rect2)
+	rects = bag.layout_rects()
+	_tap_rect(rects["action_salvage"] as Rect2)
 	await process_frame
-	_check(bool(bag.get("salvage_mode")), "batch salvage mode did not open")
-	_tap_rect(_quick_rect(bag, "quality:rare"))
+	rects = bag.layout_rects()
+	_check(bool(bag.get("salvage_mode")) and (bag.get("salvage_selection") as Dictionary).has("kit.7"),
+		"recycle box did not open with the selected rare gear")
+	_tap_rect(rects["salvage_quality"] as Rect2)
+	await process_frame
+	_tap_rect(rects["salvage_quality"] as Rect2)
+	await process_frame
+	_check(String(bag.get("filter_quality")) == "rare", "recycle box quality filter did not reach rare")
+	_tap_rect(rects["salvage_clear"] as Rect2)
+	await process_frame
+	_tap_rect(rects["salvage_all"] as Rect2)
 	await process_frame
 	var rare_selection: Dictionary = bag.get("salvage_selection")
-	var selection_matches := rare_selection.size() == expected_batch.size()
-	if selection_matches:
-		for rare_id in expected_batch:
-			if not rare_selection.has(rare_id):
-				selection_matches = false
-	_check(selection_matches,
-		"rare quick-select mismatch perfect=%s: %s" % [str(perfect_rare), rare_selection])
+	_check(rare_selection.size() == rare_ids.size(),
+		"rare filtered select mismatch perfect=%s: %s" % [str(perfect_rare), str(rare_selection)])
+	for rare_id in rare_ids:
+		_check(rare_selection.has(rare_id), "rare filtered select omitted " + rare_id)
 	var rare_totals := {"gold": 0, "moon": 0, "dust": 0, "shard": 0}
-	_accumulate_yields(bag, expected_batch, rare_totals)
+	_accumulate_yields(bag, rare_ids, rare_totals)
 	var preview: Dictionary = bag.call("_salvage_preview")
-	var confirm_rect: Rect2 = bag.layout_rects()["salvage_confirm"]
-	if expected_batch.is_empty():
-		_check(int(preview.get("count", 0)) == 0,
-			"empty rare batch preview should be zero: %s" % str(preview))
-		_tap_rect(confirm_rect)
-		await process_frame
-		_check(not bool(bag.get("salvage_confirm_armed")),
-			"batch confirm armed with no selected items")
-		await _sleep_ms(100)
-		await _capture("08_batch_salvage")
-	else:
-		_check(int(preview.get("count", 0)) == expected_batch.size() \
-			and int(preview.get("gold", 0)) == int(rare_totals["gold"]) \
-			and int((preview.get("currencies", {}) as Dictionary).get("moon_essence", 0)) == int(rare_totals["moon"]) \
-			and int((preview.get("items", {}) as Dictionary).get("item.ember_dust", 0)) == int(rare_totals["dust"]) \
-			and int((preview.get("items", {}) as Dictionary).get("item.moon_shard", 0)) == int(rare_totals["shard"]),
-			"rare batch preview mismatch: %s vs %s" % [str(preview), str(rare_totals)])
-		await _sleep_ms(100)
-		await _capture("08_batch_salvage")
-		var rare_salvage_from := _events.size()
-		_tap_rect(confirm_rect)
-		await process_frame
-		_check(bool(bag.get("salvage_confirm_armed")), "batch confirm did not arm first step")
-		_tap_rect(confirm_rect)
-		var rare_salvage := await _wait_event("salvage", rare_salvage_from, self_id, "", "count", expected_batch.size(), 2500)
-		_check(not rare_salvage.is_empty() and int(rare_salvage.get("gold", 0)) == int(rare_totals["gold"]) \
-			and int(rare_salvage.get("moon_essence", 0)) == int(rare_totals["moon"]),
-			"rare salvage event mismatch: " + str(rare_salvage))
-		_check(await _wait_until(func() -> bool:
-			for rare_id in expected_batch:
-				if _bag_index_of_instance(rare_id) >= 0:
-					return false
-			return _currency(_self_growth(), "gold") == int(rare_totals["gold"]) \
-				and _currency(_self_growth(), "moon_essence") == int(rare_totals["moon"])
-		, 2500), "rare salvage snapshot mismatch: %s" % str(_self_growth().get("currencies", {})))
-		_check(await _wait_until(func() -> bool: return not bool(bag.get("salvage_mode")), 1500),
-			"batch mode did not exit after rare salvage settled")
-	for perfect_id in perfect_rare:
-		if bool(bag.get("salvage_mode")):
-			_tap_rect(bag.layout_rects()["salvage_toggle"] as Rect2)
-			await process_frame
-		_reset_panel_view(bag)
-		if not await _select_panel_item(bag, perfect_id):
-			return
-		var single_totals := rare_totals.duplicate()
-		var single_ids: Array[String] = [perfect_id]
-		_accumulate_yields(bag, single_ids, single_totals)
-		var single_gold := int(single_totals["gold"]) - int(rare_totals["gold"])
-		var single_moon := int(single_totals["moon"]) - int(rare_totals["moon"])
-		_tap_rect(bag.layout_rects()["action_salvage"] as Rect2)
-		await process_frame
-		_check(bool(bag.get("confirm_salvage")), "perfect salvage did not arm confirmation: " + perfect_id)
-		var perfect_from := _events.size()
-		_tap_rect(bag.layout_rects()["action_salvage"] as Rect2)
-		var perfect_salvage := await _wait_event("salvage", perfect_from, self_id, "", "count", 1, 2500)
-		_check(not perfect_salvage.is_empty() and int(perfect_salvage.get("count", 0)) == 1 \
-			and int(perfect_salvage.get("gold", 0)) == single_gold \
-			and int(perfect_salvage.get("moon_essence", 0)) == single_moon,
-			"perfect salvage event mismatch: " + str(perfect_salvage))
-		_check(await _wait_until(func() -> bool:
-			return _bag_index_of_instance(perfect_id) < 0 \
-				and _currency(_self_growth(), "gold") == int(single_totals["gold"]) \
-				and _currency(_self_growth(), "moon_essence") == int(single_totals["moon"])
-		, 2500), "perfect salvage snapshot mismatch: %s" % str(_self_growth().get("currencies", {})))
-		rare_totals = single_totals
+	_check(int(preview.get("count", 0)) == rare_ids.size() \
+		and int(preview.get("gold", 0)) == int(rare_totals["gold"]) \
+		and int((preview.get("currencies", {}) as Dictionary).get("moon_essence", 0)) == int(rare_totals["moon"]) \
+		and int((preview.get("items", {}) as Dictionary).get("item.ember_dust", 0)) == int(rare_totals["dust"]) \
+		and int((preview.get("items", {}) as Dictionary).get("item.moon_shard", 0)) == int(rare_totals["shard"]),
+		"rare recycle preview mismatch: %s vs %s" % [str(preview), str(rare_totals)])
+	await _sleep_ms(100)
+	await _capture("08_batch_salvage")
+	var confirm_rect: Rect2 = rects["salvage_confirm"]
+	var rare_salvage_from := _events.size()
+	_tap_rect(confirm_rect)
+	await process_frame
+	_check(bool(bag.get("salvage_confirm_armed")), "recycle confirm did not arm first step")
+	_tap_rect(confirm_rect)
+	var rare_salvage := await _wait_event("salvage", rare_salvage_from, self_id, "", "count", rare_ids.size(), 2500)
+	_check(not rare_salvage.is_empty() and int(rare_salvage.get("gold", 0)) == int(rare_totals["gold"]) \
+		and int(rare_salvage.get("moon_essence", 0)) == int(rare_totals["moon"]),
+		"rare recycle event mismatch: " + str(rare_salvage))
+	_check(await _wait_until(func() -> bool:
+		for rare_id in rare_ids:
+			if _bag_index_of_instance(rare_id) >= 0:
+				return false
+		return _currency(_self_growth(), "gold") == int(rare_totals["gold"]) \
+			and _currency(_self_growth(), "moon_essence") == int(rare_totals["moon"])
+	, 2500), "rare recycle snapshot mismatch: %s" % str(_self_growth().get("currencies", {})))
+	_check(await _wait_until(func() -> bool: return not bool(bag.get("salvage_mode")), 1500),
+		"recycle box did not exit after rare salvage settled")
 	_check(int(rare_totals["gold"]) == 60 and int(rare_totals["moon"]) == 2,
 		"rare salvage yield total mismatch: %s" % str(rare_totals))
 	_check(_currency(_self_growth(), "gold") == 60 and _currency(_self_growth(), "moon_essence") == 2,
@@ -1335,23 +1300,43 @@ func _run() -> void:
 	_check(_stacked_count("item.ember_dust") == 9 and _stacked_count("item.moon_shard") == 2,
 		"materials after rare salvage mismatch: %s" % str(_bag_items()))
 	notes["perfect_rare"] = perfect_rare
-	# Second batch: common unequipped pieces (amulet, bracer, two rings).
+	# Second pass: common unequipped pieces (amulet, bracer, two rings).
 	_reset_panel_view(bag)
+	await process_frame
 	if not bag.window.expanded:
 		_tap_rect(bag.layout_rects().more)
-	_tap_rect(bag.layout_rects()["salvage_toggle"] as Rect2)
+		await process_frame
+	if not await _select_panel_item(bag, "kit.5"):
+		return
+	rects = bag.layout_rects()
+	_tap_rect(rects["action_salvage"] as Rect2)
 	await process_frame
-	_tap_rect(_quick_rect(bag, "quality:common"))
+	rects = bag.layout_rects()
+	_check(bool(bag.get("salvage_mode")) and (bag.get("salvage_selection") as Dictionary).has("kit.5"),
+		"recycle box did not open with the selected common gear")
+	_tap_rect(rects["salvage_quality"] as Rect2)
 	await process_frame
-	_check((bag.get("salvage_selection") as Dictionary).size() == 4,
-		"common quick-select should skip 4 equipped pieces and pick 4: %s" % str(bag.get("salvage_selection")))
+	_check(String(bag.get("filter_quality")) == "common", "recycle box quality filter did not reach common")
+	_tap_rect(rects["salvage_clear"] as Rect2)
+	await process_frame
+	_tap_rect(rects["salvage_all"] as Rect2)
+	await process_frame
+	var common_ids: Array[String] = ["kit.5", "kit.6", "kit.8", "kit.9"]
+	var common_selection: Dictionary = bag.get("salvage_selection")
+	_check(common_selection.size() == common_ids.size(),
+		"common filtered select should skip equipped pieces and pick 4: %s" % str(common_selection))
+	for common_id in common_ids:
+		_check(common_selection.has(common_id), "common filtered select omitted " + common_id)
 	var common_preview: Dictionary = bag.call("_salvage_preview")
 	_check(int(common_preview.get("gold", 0)) == 48 and int(common_preview.get("count", 0)) == 4,
 		"common batch preview mismatch: %s" % str(common_preview))
+	await _sleep_ms(100)
+	await _capture("08_batch_salvage_common")
 	var common_salvage_from := _events.size()
-	confirm_rect = bag.layout_rects()["salvage_confirm"]
+	confirm_rect = rects["salvage_confirm"]
 	_tap_rect(confirm_rect)
 	await process_frame
+	_check(bool(bag.get("salvage_confirm_armed")), "common recycle confirm did not arm first step")
 	_tap_rect(confirm_rect)
 	var common_salvage := await _wait_event("salvage", common_salvage_from, self_id, "", "count", 4, 2500)
 	_check(not common_salvage.is_empty() and int(common_salvage.get("gold", 0)) == 48,

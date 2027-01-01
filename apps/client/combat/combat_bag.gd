@@ -11,6 +11,7 @@ signal lock_requested(item_id: String, locked: bool)
 signal split_requested(item_id: String, count: int)
 signal sort_requested
 signal salvage_requested(item_ids: Array, include_perfect: bool)
+signal auto_salvage_requested(enabled: bool, rarities: Array, slots: Array)
 signal expand_requested
 signal exchange_requested(item_id: String)
 signal hunt_target_requested(target_id: String)
@@ -71,6 +72,11 @@ const KIND_TABS := [
 const QUALITY_FILTERS := [
 	["all", "品质"], ["common", "普通"], ["rare", "稀有"], ["epic", "史诗"],
 ]
+const AUTO_RARITIES := [["common", "普通"], ["rare", "稀有"], ["epic", "史诗"]]
+const AUTO_SLOTS := [
+	["weapon", "武器"], ["helmet", "头盔"], ["armor", "衣服"], ["belt", "腰带"], ["boots", "靴子"],
+	["necklace", "项链"], ["bracelet", "手镯"], ["ring", "戒指"], ["medal", "勋章"], ["pendant", "玉佩"],
+]
 const SLOT_FILTERS := [
 	["all", "部位"], ["weapon", "武器"], ["helmet", "头盔"], ["armor", "衣服"],
 	["necklace", "项链"], ["bracelet", "手镯"], ["ring", "戒指"],
@@ -122,7 +128,6 @@ var selected_id := ""
 var selected := -1
 var selected_slot := ""
 var confirm_discard := false
-var confirm_salvage := false
 var split_mode := false
 var split_count := 1
 var alive := true
@@ -153,6 +158,11 @@ var page := 0
 var salvage_mode := false
 var salvage_selection: Dictionary = {}
 var salvage_confirm_armed := false
+var salvage_rules_open := false
+var auto_salvage_rules := {
+	"enabled": false, "rarities": [], "slots": [],
+}
+var auto_salvage_draft: Dictionary = {}
 
 var _layout_scale := 1.0
 var _layout_origin := Vector2.ZERO
@@ -253,6 +263,32 @@ func _configure_rules(rules: Dictionary) -> void:
 	exchanges = rules.get("exchanges", {})
 
 
+func _sync_auto_salvage_rules() -> void:
+	var next := {"enabled": false, "rarities": [], "slots": []}
+	var raw: Variant = _growth().get("auto_salvage", {})
+	if raw is Dictionary:
+		var view: Dictionary = raw
+		next["enabled"] = bool(view.get("enabled", false))
+		var rarities: Array = []
+		var raw_rarities: Variant = view.get("rarities", [])
+		if raw_rarities is Array:
+			for value: Variant in raw_rarities:
+				var key := String(value)
+				if key in ["common", "rare", "epic"] and not rarities.has(key):
+					rarities.append(key)
+		var slots: Array = []
+		var raw_slots: Variant = view.get("slots", [])
+		if raw_slots is Array:
+			for value: Variant in raw_slots:
+				var key := String(value)
+				if AUTO_SLOTS.any(func(pair: Array) -> bool: return String(pair[0]) == key) \
+						and not slots.has(key):
+					slots.append(key)
+		next["rarities"] = rarities
+		next["slots"] = slots
+	auto_salvage_rules = next
+
+
 func _rebuild_catalog_caches() -> void:
 	_set_totals.clear()
 	for item_id: Variant in items.keys():
@@ -293,6 +329,7 @@ func set_safe_area(area: Rect2) -> void:
 func set_state(state: Dictionary) -> void:
 	var previous_id := selected_id
 	self_state = state
+	_sync_auto_salvage_rules()
 	alive = bool(state.get("alive", true))
 	capacity = _effective_capacity()
 	var bag := _bag()
@@ -304,12 +341,9 @@ func set_state(state: Dictionary) -> void:
 		selected_slot = ""
 	if selected_id != previous_id:
 		confirm_discard = false
-		confirm_salvage = false
 		split_mode = false
 	if not _can_discard_selected():
 		confirm_discard = false
-	if not _can_single_salvage_selected():
-		confirm_salvage = false
 	if split_mode and not _can_split_selected():
 		split_mode = false
 	# Prune salvage selection and exit batch mode once a submitted batch settled.
@@ -331,7 +365,6 @@ func set_state(state: Dictionary) -> void:
 	var signature := _compute_state_signature()
 	if not _state_signature.is_empty() and signature != _state_signature:
 		confirm_discard = false
-		confirm_salvage = false
 		salvage_confirm_armed = false
 		if split_mode and not _can_split_selected():
 			split_mode = false
@@ -354,7 +387,6 @@ func open_panel(state: Dictionary, section := "bag") -> void:
 	if section == "status":
 		_character_panel.main_tab = "status"
 	confirm_discard = false
-	confirm_salvage = false
 	salvage_confirm_armed = false
 	split_mode = false
 	selected_slot = ""
@@ -365,6 +397,9 @@ func open_panel(state: Dictionary, section := "bag") -> void:
 	sort_key = "quality"
 	page = 0
 	salvage_mode = false
+	salvage_rules_open = false
+	auto_salvage_draft.clear()
+	_sync_auto_salvage_rules()
 	salvage_selection.clear()
 	_salvage_pending.clear()
 	_seen_sent.clear()
@@ -389,10 +424,11 @@ func close_panel(play_sound := true) -> void:
 		return
 	visible = false
 	confirm_discard = false
-	confirm_salvage = false
 	salvage_confirm_armed = false
 	split_mode = false
 	salvage_mode = false
+	salvage_rules_open = false
+	auto_salvage_draft.clear()
 	salvage_selection.clear()
 	toast_clear()
 	if _preview_viewport != null:
@@ -421,7 +457,6 @@ func _process(delta: float) -> void:
 	if _confirm_deadline_ms > 0 and now >= _confirm_deadline_ms:
 		_confirm_deadline_ms = 0
 		confirm_discard = false
-		confirm_salvage = false
 		salvage_confirm_armed = false
 		needs_redraw = true
 	if _toast_until_ms > 0 and now >= _toast_until_ms:
@@ -451,22 +486,6 @@ func _pager_count() -> int:
 	return maxi(1, int(ceil(float(_view_cache.size()) / float(PAGE_SIZE))))
 
 
-func _salvage_tiers() -> Array[int]:
-	var tiers: Array[int] = []
-	for entry: Dictionary in _bag():
-		if not entry is Dictionary:
-			continue
-		var def := _item_def(entry)
-		if _is_equipment(def):
-			var tier := maxi(1, int(def.get("tier", 1)))
-			if not tiers.has(tier):
-				tiers.append(tier)
-	tiers.sort()
-	if tiers.size() > 4:
-		tiers.resize(4)
-	return tiers
-
-
 func layout_rects() -> Dictionary:
 	var metrics := _layout_metrics()
 	_layout_scale = float(metrics["scale"])
@@ -486,24 +505,11 @@ func layout_rects() -> Dictionary:
 	var result := window.layout(self, _layout_origin, scale)
 	if not window.expanded and not salvage_mode and not split_mode:
 		return result
+	if salvage_mode:
+		return result
 	origin = _layout_origin
 	local = func(x: float, y: float, width: float, height: float) -> Rect2:
 		return Rect2(origin + Vector2(x - 492, y + 17) * scale, Vector2(width, height) * scale)
-	var quick_select: Array[Dictionary] = []
-	var quick_keys: Array = [
-		["quality:common", "普通"], ["quality:rare", "稀有"], ["quality:epic", "史诗"],
-	]
-	for tier in _salvage_tiers():
-		quick_keys.append(["tier:%d" % tier, "T%d" % tier])
-	quick_keys.append(["clear", "清空"])
-	var quick_count := quick_keys.size()
-	var quick_gap := 4.0
-	var quick_width := floorf((408.0 - quick_gap * float(quick_count - 1)) / float(quick_count))
-	for index in quick_count:
-		quick_select.append({
-			"key": String(quick_keys[index][0]), "label": String(quick_keys[index][1]),
-			"rect": local.call(510.0 + index * (quick_width + quick_gap), 362.0, quick_width, 24.0),
-		})
 	result.merge({
 		"card": local.call(504, 309, 420, 195),
 		"detail_icon": local.call(514, 317, 40, 40),
@@ -520,8 +526,6 @@ func layout_rects() -> Dictionary:
 		"split_plus": local.call(632.0, 458.0, 44.0, 30.0),
 		"split_confirm": local.call(682.0, 458.0, 128.0, 30.0),
 		"split_cancel": local.call(816.0, 458.0, 102.0, 30.0),
-		"salvage_quick": quick_select,
-		"salvage_confirm": local.call(654.0, 456.0, 264.0, 32.0),
 	}, true)
 	return result
 
@@ -955,7 +959,6 @@ func _arm_confirm() -> void:
 
 func _disarm_confirms() -> void:
 	confirm_discard = false
-	confirm_salvage = false
 	salvage_confirm_armed = false
 	_confirm_deadline_ms = 0
 
@@ -1319,7 +1322,10 @@ func _entry_passes_filters(entry: Dictionary) -> bool:
 	if _is_equipped(String(entry.get("id", ""))):
 		return false
 	var kind := _item_kind(def)
-	if filter_kind != "all" and kind != filter_kind:
+	if salvage_mode:
+		if kind != "equipment":
+			return false
+	elif filter_kind != "all" and kind != filter_kind:
 		return false
 	if filter_quality != "all" and String(def.get("rarity", "common")) != filter_quality:
 		return false
@@ -1438,6 +1444,14 @@ func _refresh_view() -> void:
 			list.append(record)
 	_sort_views(list)
 	_view_cache = list
+	if salvage_mode:
+		var visible_ids: Dictionary = {}
+		for entry: Dictionary in _view_cache:
+			visible_ids[String(entry.get("id", ""))] = true
+		for id: Variant in salvage_selection.keys():
+			if not visible_ids.has(String(id)):
+				salvage_selection.erase(id)
+		salvage_confirm_armed = false
 	_rebuild_upgrade_map()
 	var pages := _pager_count()
 	if page >= pages:
@@ -1481,7 +1495,6 @@ func _ensure_selected_visible() -> void:
 			selected_id = ""
 			_sync_selected_index()
 			confirm_discard = false
-			confirm_salvage = false
 			split_mode = false
 			_confirm_deadline_ms = 0
 	if selected_id.is_empty():
@@ -1585,10 +1598,6 @@ func _can_single_salvage(entry: Dictionary) -> bool:
 	return not rules_salvage.is_empty()
 
 
-func _can_single_salvage_selected() -> bool:
-	return _can_single_salvage(_selected_entry())
-
-
 func _salvage_block_reason(entry: Dictionary) -> String:
 	var def := _item_def(entry)
 	if entry.is_empty():
@@ -1607,11 +1616,7 @@ func _salvage_block_reason(entry: Dictionary) -> String:
 
 
 func _can_batch_select(entry: Dictionary) -> bool:
-	if not _can_single_salvage(entry):
-		return false
-	if bool(entry.get("perfect", false)):
-		return false
-	return true
+	return _can_single_salvage(entry)
 
 
 func _expand_cost() -> Dictionary:
@@ -1628,14 +1633,6 @@ func _expand_cost() -> Dictionary:
 		return {}
 	var cost: Variant = (costs as Array)[index]
 	return cost if cost is Dictionary else {}
-
-
-func _salvageable_entries() -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
-	for entry: Variant in _bag():
-		if entry is Dictionary and _can_batch_select(entry as Dictionary):
-			result.append(entry as Dictionary)
-	return result
 
 
 func _salvage_protected_counts() -> Dictionary:
@@ -1690,7 +1687,6 @@ func _select_instance(instance_id: String) -> void:
 		return
 	toast_clear()
 	confirm_discard = false
-	confirm_salvage = false
 	split_mode = false
 	_confirm_deadline_ms = 0
 	selected_id = instance_id
@@ -1728,10 +1724,6 @@ func _toggle_salvage_cell(entry: Dictionary) -> void:
 		sound_requested.emit("cancel")
 		_toast("仅装备可回收", UI.WARN)
 		return
-	if bool(entry.get("perfect", false)) and _can_single_salvage(entry):
-		sound_requested.emit("cancel")
-		_toast("极品保护 · 批量回收已排除", UI.GOLD)
-		return
 	if not _can_batch_select(entry):
 		sound_requested.emit("cancel")
 		_toast(_salvage_block_reason(entry), UI.WARN)
@@ -1741,37 +1733,25 @@ func _toggle_salvage_cell(entry: Dictionary) -> void:
 	sound_requested.emit("tap")
 
 
-func _salvage_quick_select(key: String) -> void:
+func _salvage_select_filtered() -> void:
 	toast_clear()
-	if key == "clear":
-		salvage_selection.clear()
-		salvage_confirm_armed = false
-		sound_requested.emit("tap")
-		return
 	var matching: Array[Dictionary] = []
-	for entry in _salvageable_entries():
-		var def := _item_def(entry)
-		if key.begins_with("quality:"):
-			if String(def.get("rarity", "common")) == key.trim_prefix("quality:"):
-				matching.append(entry)
-		elif key.begins_with("tier:"):
-			if maxi(1, int(def.get("tier", 1))) == int(key.trim_prefix("tier:")):
-				matching.append(entry)
+	for entry: Dictionary in _view_cache:
+		if _can_batch_select(entry):
+			matching.append(entry)
 	if matching.is_empty():
 		sound_requested.emit("cancel")
 		_toast("没有符合条件的可回收装备", UI.WARN)
 		return
-	var all_selected := true
 	for entry in matching:
-		if not salvage_selection.has(String(entry.get("id", ""))):
-			all_selected = false
-			break
-	for entry in matching:
-		var instance := String(entry.get("id", ""))
-		if all_selected:
-			salvage_selection.erase(instance)
-		else:
-			salvage_selection[instance] = true
+		salvage_selection[String(entry.get("id", ""))] = true
+	salvage_confirm_armed = false
+	sound_requested.emit("tap")
+
+
+func _salvage_clear_selection() -> void:
+	toast_clear()
+	salvage_selection.clear()
 	salvage_confirm_armed = false
 	sound_requested.emit("tap")
 
@@ -1859,23 +1839,259 @@ func _handle_lock() -> void:
 
 func _handle_salvage() -> void:
 	var entry := _selected_entry()
-	if entry.is_empty() or not _can_single_salvage(entry):
+	if not alive or rules_salvage.is_empty():
 		sound_requested.emit("cancel")
 		_toast(_salvage_block_reason(entry), UI.WARN)
 		return
-	var perfect := bool(entry.get("perfect", false))
-	if not confirm_salvage:
-		confirm_salvage = true
-		split_mode = false
-		_arm_confirm()
-		_toast("再次点击确认回收（3秒内有效）", UI.WARN if perfect else UI.ASH)
-		sound_requested.emit("tap")
+	_open_salvage_box(String(entry.get("id", "")) if not entry.is_empty() else "")
+
+
+func _open_salvage_box(instance_id := "") -> void:
+	window.expanded = false
+	window.reset("bag")
+	salvage_mode = true
+	salvage_rules_open = false
+	auto_salvage_draft.clear()
+	filter_kind = "equipment"
+	filter_quality = "all"
+	filter_slot = "all"
+	filter_level = "all"
+	sort_key = "quality"
+	page = 0
+	salvage_selection.clear()
+	salvage_confirm_armed = false
+	_disarm_confirms()
+	split_mode = false
+	toast_clear()
+	_refresh_view()
+	if not instance_id.is_empty():
+		var entry := _entry_by_id(instance_id)
+		if not entry.is_empty() and _can_batch_select(entry):
+			salvage_selection[instance_id] = true
+			_reveal_instance(instance_id)
+	sound_requested.emit("tap")
+	queue_redraw()
+
+
+func _close_salvage_box() -> void:
+	salvage_mode = false
+	salvage_rules_open = false
+	auto_salvage_draft.clear()
+	salvage_selection.clear()
+	salvage_confirm_armed = false
+	filter_kind = "all"
+	filter_quality = "all"
+	filter_slot = "all"
+	filter_level = "all"
+	page = 0
+	_disarm_confirms()
+	toast_clear()
+	_refresh_view()
+	_ensure_selected_visible()
+	sound_requested.emit("cancel")
+	queue_redraw()
+
+
+func _begin_auto_salvage_edit() -> void:
+	salvage_rules_open = true
+	auto_salvage_draft = auto_salvage_rules.duplicate(true)
+	salvage_confirm_armed = false
+	toast_clear()
+	sound_requested.emit("tap")
+
+
+func _cancel_auto_salvage_edit() -> void:
+	salvage_rules_open = false
+	auto_salvage_draft.clear()
+	toast_clear()
+	sound_requested.emit("cancel")
+
+
+func _draft_values(key: String) -> Array:
+	var values: Variant = auto_salvage_draft.get(key, [])
+	return values if values is Array else []
+
+
+func _draft_has(key: String, value: String) -> bool:
+	return _draft_values(key).has(value)
+
+
+func _toggle_draft_value(key: String, value: String) -> void:
+	var values := _draft_values(key).duplicate()
+	if values.has(value):
+		values.erase(value)
+	else:
+		values.append(value)
+	auto_salvage_draft[key] = values
+	salvage_confirm_armed = false
+	sound_requested.emit("tap")
+
+
+func _save_auto_salvage_edit() -> void:
+	var enabled := bool(auto_salvage_draft.get("enabled", false))
+	var rarities := _draft_values("rarities")
+	var slots := _draft_values("slots")
+	if enabled and (rarities.is_empty() or slots.is_empty()):
+		sound_requested.emit("cancel")
+		_toast("请至少选择一种品质和一个装备类型", UI.WARN)
 		return
-	confirm_salvage = false
-	_confirm_deadline_ms = 0
-	sound_requested.emit("salvage")
-	salvage_requested.emit([String(entry.get("id", ""))], perfect)
-	_pulse_until_ms = Time.get_ticks_msec() + 450
+	var cleaned_rarities: Array = []
+	for pair: Array in AUTO_RARITIES:
+		if rarities.has(String(pair[0])):
+			cleaned_rarities.append(String(pair[0]))
+	var cleaned_slots: Array = []
+	for pair: Array in AUTO_SLOTS:
+		if slots.has(String(pair[0])):
+			cleaned_slots.append(String(pair[0]))
+	auto_salvage_rules = {
+		"enabled": enabled, "rarities": cleaned_rarities, "slots": cleaned_slots,
+	}
+	salvage_rules_open = false
+	auto_salvage_draft.clear()
+	sound_requested.emit("ready")
+	auto_salvage_requested.emit(enabled, cleaned_rarities.duplicate(), cleaned_slots.duplicate())
+	_toast("自动回收规则已保存" if enabled else "自动回收已关闭", UI.GOLD if enabled else UI.ASH)
+
+
+func _cycle_salvage_filter(key: String) -> void:
+	var options: Array = []
+	var current := ""
+	match key:
+		"slot":
+			options = SLOT_FILTERS
+			current = filter_slot
+		"quality":
+			options = QUALITY_FILTERS
+			current = filter_quality
+		"level":
+			options = LEVEL_FILTERS
+			current = filter_level
+		_:
+			return
+	var index := 0
+	for i in options.size():
+		if String(options[i][0]) == current:
+			index = i
+			break
+	var next := String(options[(index + 1) % options.size()][0])
+	match key:
+		"slot":
+			filter_slot = next
+		"quality":
+			filter_quality = next
+		"level":
+			filter_level = next
+	page = 0
+	salvage_confirm_armed = false
+	_refresh_view()
+	sound_requested.emit("tap")
+
+
+func _handle_salvage_tap(point: Vector2, rects: Dictionary) -> bool:
+	if not visible or not salvage_mode:
+		return false
+	if not (rects["panel"] as Rect2).has_point(point):
+		return true
+	if salvage_rules_open:
+		if (rects["rules_cancel"] as Rect2).has_point(point):
+			_cancel_auto_salvage_edit()
+			queue_redraw()
+			return true
+		if (rects["rules_save"] as Rect2).has_point(point):
+			_save_auto_salvage_edit()
+			queue_redraw()
+			return true
+		if (rects["rules_toggle"] as Rect2).has_point(point):
+			auto_salvage_draft["enabled"] = not bool(auto_salvage_draft.get("enabled", false))
+			sound_requested.emit("tap")
+			queue_redraw()
+			return true
+		var rarity_rects: Array = rects.get("auto_rarity_chips", [])
+		for index in mini(rarity_rects.size(), AUTO_RARITIES.size()):
+			if (rarity_rects[index] as Rect2).has_point(point):
+				_toggle_draft_value("rarities", String(AUTO_RARITIES[index][0]))
+				queue_redraw()
+				return true
+		var slot_rects: Array = rects.get("auto_slot_chips", [])
+		for index in mini(slot_rects.size(), AUTO_SLOTS.size()):
+			if (slot_rects[index] as Rect2).has_point(point):
+				_toggle_draft_value("slots", String(AUTO_SLOTS[index][0]))
+				queue_redraw()
+				return true
+		return true
+	if (rects["salvage_toggle"] as Rect2).has_point(point):
+		_close_salvage_box()
+		return true
+	if (rects["salvage_type"] as Rect2).has_point(point):
+		_cycle_salvage_filter("slot")
+		queue_redraw()
+		return true
+	if (rects["salvage_quality"] as Rect2).has_point(point):
+		_cycle_salvage_filter("quality")
+		queue_redraw()
+		return true
+	if (rects["salvage_level"] as Rect2).has_point(point):
+		_cycle_salvage_filter("level")
+		queue_redraw()
+		return true
+	if (rects["salvage_sort"] as Rect2).has_point(point):
+		var sort_index := 0
+		for i in SORT_OPTIONS.size():
+			if String(SORT_OPTIONS[i][0]) == sort_key:
+				sort_index = i
+				break
+		sort_key = String(SORT_OPTIONS[(sort_index + 1) % SORT_OPTIONS.size()][0])
+		page = 0
+		salvage_confirm_armed = false
+		_refresh_view()
+		sound_requested.emit("tap")
+		queue_redraw()
+		return true
+	if (rects["salvage_prev"] as Rect2).has_point(point):
+		if page > 0:
+			page -= 1
+			salvage_confirm_armed = false
+			sound_requested.emit("tap")
+		else:
+			sound_requested.emit("cancel")
+		queue_redraw()
+		return true
+	if (rects["salvage_next"] as Rect2).has_point(point):
+		if page + 1 < _pager_count():
+			page += 1
+			salvage_confirm_armed = false
+			sound_requested.emit("tap")
+		else:
+			sound_requested.emit("cancel")
+		queue_redraw()
+		return true
+	if (rects["salvage_all"] as Rect2).has_point(point):
+		_salvage_select_filtered()
+		queue_redraw()
+		return true
+	if (rects["salvage_clear"] as Rect2).has_point(point):
+		_salvage_clear_selection()
+		queue_redraw()
+		return true
+	if (rects["salvage_auto"] as Rect2).has_point(point):
+		_begin_auto_salvage_edit()
+		queue_redraw()
+		return true
+	if (rects["salvage_confirm"] as Rect2).has_point(point):
+		_handle_batch_confirm()
+		queue_redraw()
+		return true
+	var slots: Array = rects["slots"]
+	for index in slots.size():
+		if (slots[index] as Rect2).has_point(point):
+			var entry := _entry_at_cell(index)
+			if not entry.is_empty():
+				_toggle_salvage_cell(entry)
+			else:
+				sound_requested.emit("cancel")
+			queue_redraw()
+			return true
+	return true
 
 
 func _handle_split() -> void:
@@ -1891,7 +2107,6 @@ func _handle_split() -> void:
 			_toast("数量不足，无法拆分", UI.MUTED)
 		return
 	confirm_discard = false
-	confirm_salvage = false
 	split_mode = true
 	var total := _entry_count(entry)
 	split_count = clampi(int(total / 2), 1, total - 1)
@@ -1994,13 +2209,16 @@ func _handle_batch_confirm() -> void:
 	salvage_confirm_armed = false
 	_confirm_deadline_ms = 0
 	var ids: Array[String] = []
+	var include_perfect := false
 	for key: Variant in salvage_selection.keys():
 		if bool(salvage_selection[key]):
 			ids.append(String(key))
+			if bool(_entry_by_id(String(key)).get("perfect", false)):
+				include_perfect = true
 	ids.sort()
 	_salvage_pending = ids.duplicate()
 	sound_requested.emit("salvage")
-	salvage_requested.emit(ids, false)
+	salvage_requested.emit(ids, include_perfect)
 	_pulse_until_ms = Time.get_ticks_msec() + 450
 
 
@@ -2043,15 +2261,7 @@ func handle_tap(point: Vector2) -> bool:
 			queue_redraw()
 			return true
 	if (rects["salvage_toggle"] as Rect2).has_point(point):
-		salvage_mode = not salvage_mode
-		salvage_selection.clear()
-		salvage_confirm_armed = false
-		confirm_discard = false
-		confirm_salvage = false
-		split_mode = false
-		toast_clear()
-		sound_requested.emit("tap")
-		queue_redraw()
+		_open_salvage_box()
 		return true
 	var quality_chips: Array = rects["quality_chips"]
 	for index in quality_chips.size():
@@ -2130,18 +2340,7 @@ func handle_tap(point: Vector2) -> bool:
 		return true
 	var card: Rect2 = rects["card"]
 	if card.has_point(point):
-		if salvage_mode:
-			var quick: Array = rects["salvage_quick"]
-			for item: Dictionary in quick:
-				if (item["rect"] as Rect2).has_point(point):
-					_salvage_quick_select(String(item["key"]))
-					queue_redraw()
-					return true
-			if (rects["salvage_confirm"] as Rect2).has_point(point):
-				_handle_batch_confirm()
-				queue_redraw()
-				return true
-		elif split_mode:
+		if split_mode:
 			if (rects["split_minus"] as Rect2).has_point(point):
 				_split_adjust(-1)
 				queue_redraw()
@@ -2419,11 +2618,18 @@ func _draw() -> void:
 	if window.hunting:
 		_draw_toast(scale, now)
 		return
-	if window.expanded or salvage_mode or split_mode:
+	if salvage_mode:
+		if salvage_rules_open:
+			_draw_salvage_rules(scale)
+		else:
+			_draw_salvage_card(rects["card"] as Rect2, scale, now)
+		_draw_toast(scale, now)
+		return
+	if window.expanded or split_mode:
 		var entry := _selected_entry()
 		var definition := _item_def(entry)
 		UI.plate(self, rects.card, Color("#091527"), UI.BRASS, 6, 1)
-		if not salvage_mode and not split_mode:
+		if not split_mode:
 			for key in ["action_primary", "action_enhance", "action_lock", "action_salvage", "action_split", "action_discard"]:
 				UI.plate(self, rects[key], Color("#192839"), UI.BRASS, 5, 1, false)
 			if not entry.is_empty():
@@ -2475,9 +2681,6 @@ func _draw_cell_badges(entry: Dictionary, def: Dictionary, rect: Rect2, scale: f
 
 
 func _draw_detail(card: Rect2, entry: Dictionary, definition: Dictionary, has_entry: bool, scale: float, now: int) -> void:
-	if salvage_mode:
-		_draw_salvage_card(card, scale, now)
-		return
 	if not has_entry:
 		_draw_empty_card(card, scale)
 		return
@@ -2742,49 +2945,161 @@ func _draw_empty_card(card: Rect2, scale: float) -> void:
 
 func _draw_salvage_card(card: Rect2, scale: float, now: int) -> void:
 	var rects := layout_rects()
-	UI.text(self, _fs(13), card.position + Vector2(10.0, 23.0) * scale, "批量回收", UI.RED_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	window.button(self, rects["salvage_toggle"] as Rect2, "‹ 返回", 0, 13)
+	window.button(
+		self, rects["salvage_type"] as Rect2,
+		"类型·" + ("全部" if filter_slot == "all" else _category_label(filter_slot)),
+		2 if filter_slot != "all" else 0, 12
+	)
+	window.button(
+		self, rects["salvage_quality"] as Rect2,
+		"品质·" + window.option(QUALITY_FILTERS, filter_quality),
+		2 if filter_quality != "all" else 0, 12
+	)
+	window.button(
+		self, rects["salvage_level"] as Rect2,
+		"等级·" + window.option(LEVEL_FILTERS, filter_level),
+		2 if filter_level != "all" else 0, 12
+	)
+	window.button(
+		self, rects["salvage_sort"] as Rect2,
+		"排序·" + window.option(SORT_OPTIONS, sort_key), 0, 12
+	)
+	for i in (rects["slots"] as Array).size():
+		var cell: Rect2 = rects["slots"][i]
+		var entry := _entry_at_cell(i)
+		if entry.is_empty():
+			UI.plate(self, cell, Color("#0e1b2c"), Color("#455164"), 5, 1, false)
+			window.label(self, cell, "◇", 12, Color("#38465a"))
+			continue
+		window.item(self, cell, entry, salvage_selection.has(String(entry.get("id", ""))))
+		_draw_cell_badges(entry, _item_def(entry), cell, scale)
+		if not _can_batch_select(entry):
+			draw_rect(cell.grow(-1.0 * scale), Color("#08101bb8"))
+			window.label(self, cell, "保护", 10, UI.alpha(UI.GOLD, 0.82))
+	UI.plate(self, card, Color("#0b1625"), UI.BRASS, 7, 1, false)
+	window.label(self, rects["capacity"] as Rect2, "行囊 %d/%d" % [_bag_item_count(), capacity], 11, UI.ASH)
+	window.button(self, rects["salvage_prev"] as Rect2, "‹", 0, 13)
+	window.button(self, rects["salvage_next"] as Rect2, "›", 0, 13)
+	UI.text(
+		self, _fs(8), _pt(222, 322), "%d/%d 页" % [page + 1, _pager_count()],
+		UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0.0
+	)
 	var selected_count := 0
+	var perfect_count := 0
 	for key: Variant in salvage_selection.keys():
 		if bool(salvage_selection[key]):
 			selected_count += 1
-	UI.text(self, _fs(11), card.position + Vector2(0.0, 23.0) * scale, "已选 %d 件" % selected_count, UI.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, card.size.x - 10.0 * scale, true)
-	UI.text(self, _fs(9), card.position + Vector2(10.0, 39.0) * scale, "点击装备勾选 · 极品/锁定/已穿戴/初始自动保护", UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 20.0 * scale)
-	var quick: Array = rects["salvage_quick"]
-	for item: Dictionary in quick:
-		var key := String(item["key"])
-		var label := String(item["label"])
-		var count := 0
-		if key.begins_with("quality:"):
-			var rarity := key.trim_prefix("quality:")
-			for salvage_entry in _salvageable_entries():
-				if String(_item_def(salvage_entry).get("rarity", "common")) == rarity:
-					count += 1
-		elif key.begins_with("tier:"):
-			var tier := int(key.trim_prefix("tier:"))
-			for salvage_entry in _salvageable_entries():
-				if maxi(1, int(_item_def(salvage_entry).get("tier", 1))) == tier:
-					count += 1
-		var chip_rect: Rect2 = item["rect"]
-		var text := label if key == "clear" else "%s %d" % [label, count]
-		var tint := UI.PAPER if key == "clear" else (UI.rarity_color(key.trim_prefix("quality:")) if key.begins_with("quality:") else UI.ASH)
-		if count == 0 and key != "clear":
-			tint = UI.alpha(UI.MUTED, 0.55)
-		UI.text(self, _fs(9), chip_rect.position + Vector2(0.0, 16.0) * scale, text, tint, HORIZONTAL_ALIGNMENT_CENTER, chip_rect.size.x, true)
+			if bool(_entry_by_id(String(key)).get("perfect", false)):
+				perfect_count += 1
+	window.label(
+		self, box_text_rect(24, 343, 396, 22),
+		"已选 %d 件 · 极品 %d 件" % [selected_count, perfect_count],
+		12, UI.GOLD
+	)
 	var preview := _salvage_preview()
-	var preview_text := "预计收益：—"
+	var preview_text := "预计收益：选择装备后显示"
 	if int(preview.get("count", 0)) > 0:
 		preview_text = "预计收益：" + _format_yield(preview)
-	UI.text(self, _fs(11), card.position + Vector2(10.0, 99.0) * scale, _fit_text(preview_text, 68), UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	window.label(self, box_text_rect(24, 361, 396, 20), _fit_text(preview_text, 44), 10, UI.PAPER)
 	var protected := _salvage_protected_counts()
-	var protect_text := "保护：极品 %d · 锁定 %d · 已穿戴 %d · 初始 %d" % [int(protected["perfect"]), int(protected["locked"]), int(protected["equipped"]), int(protected["starter"])]
-	UI.text(self, _fs(9), card.position + Vector2(10.0, 115.0) * scale, protect_text, UI.ASH)
-	UI.text(self, _fs(9), card.position + Vector2(10.0, 131.0) * scale, "确认后立即回收，无法撤销；极品需单件二次确认", UI.MUTED)
+	var protect_text := "排除：锁定 %d · 已穿戴 %d · 初始 %d" % [
+		int(protected["locked"]), int(protected["equipped"]), int(protected["starter"])]
+	window.label(self, box_text_rect(24, 413, 396, 10), protect_text, 8, UI.MUTED)
+	window.button(self, rects["salvage_all"] as Rect2, "全选筛选结果", 1, 12)
+	window.button(
+		self, rects["salvage_clear"] as Rect2, "清空", 0 if not salvage_selection.is_empty() else 1, 12
+	)
+	window.button(self, rects["salvage_info"] as Rect2, "筛选 %d 件" % _view_cache.size(), 0, 11)
+	var auto_text := "满包自动回收 · 未开启"
+	if bool(auto_salvage_rules.get("enabled", false)):
+		var rarity_names: Array[String] = []
+		for pair: Array in AUTO_RARITIES:
+			if _draft_has_in(auto_salvage_rules, "rarities", String(pair[0])):
+				rarity_names.append(String(pair[1]))
+		var slot_count := _draft_array_in(auto_salvage_rules, "slots").size()
+		auto_text = "已开启 · %s · %s  ›" % [
+			"/".join(rarity_names), "全部类型" if slot_count >= AUTO_SLOTS.size() else "%d 类装备" % slot_count]
+	else:
+		auto_text += " · 设置规则 ›"
+	window.button(self, rects["salvage_auto"] as Rect2, auto_text, 2 if bool(auto_salvage_rules.get("enabled", false)) else 0, 12)
 	var confirm_rect: Rect2 = rects["salvage_confirm"]
 	var confirm_label := "回收选中 %d 件" % selected_count
 	if salvage_confirm_armed:
 		var remain := maxi(1, int(ceil(float(_confirm_deadline_ms - now) / 1000.0)))
-		confirm_label = "再次点击确认回收 %d 件 (%ds)" % [selected_count, remain]
-	UI.text(self, _fs(11), confirm_rect.position + Vector2(0.0, 21.0) * scale, confirm_label, UI.PAPER if selected_count > 0 else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, confirm_rect.size.x, true)
+		confirm_label = "再次确认回收 %d 件 · %ds" % [selected_count, remain]
+	elif selected_count == 0:
+		confirm_label = "请选择要回收的装备"
+	window.button(
+		self, confirm_rect, confirm_label,
+		2 if salvage_confirm_armed else (0 if selected_count > 0 else 1), 14
+	)
+
+
+func box_text_rect(x: float, y: float, width: float, height: float) -> Rect2:
+	return Rect2(_pt(x, y), Vector2(width, height) * _layout_scale)
+
+
+func _draft_array_in(source: Dictionary, key: String) -> Array:
+	var values: Variant = source.get(key, [])
+	return values if values is Array else []
+
+
+func _draft_has_in(source: Dictionary, key: String, value: String) -> bool:
+	return _draft_array_in(source, key).has(value)
+
+
+func _draw_salvage_rules(scale: float) -> void:
+	var rects := layout_rects()
+	UI.text(
+		self, _fs(9), _pt(24, 66), "背包无空位时，先回收符合规则的旧装备，再拾取新物品。",
+		UI.ASH, HORIZONTAL_ALIGNMENT_LEFT, 396.0 * scale
+	)
+	UI.text(
+		self, _fs(8), _pt(24, 82), "每次只回收到留出所需格位；新拾取装备不会在同次处理中被回收。",
+		UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, 396.0 * scale
+	)
+	var enabled := bool(auto_salvage_draft.get("enabled", false))
+	window.button(
+		self, rects["rules_toggle"] as Rect2,
+		"自动回收已开启" if enabled else "自动回收已关闭",
+		2 if enabled else 0, 14
+	)
+	UI.text(self, _fs(9), _pt(24, 160), "可回收品质", UI.GOLD)
+	for i in AUTO_RARITIES.size():
+		var rarity := String(AUTO_RARITIES[i][0])
+		var selected := _draft_has("rarities", rarity)
+		window.button(
+			self, rects["auto_rarity_chips"][i] as Rect2,
+			("✓ " if selected else "") + String(AUTO_RARITIES[i][1]), 2 if selected else 0, 12
+		)
+	UI.text(self, _fs(9), _pt(24, 228), "可回收装备类型", UI.GOLD)
+	for i in AUTO_SLOTS.size():
+		var slot := String(AUTO_SLOTS[i][0])
+		var selected := _draft_has("slots", slot)
+		window.button(
+			self, rects["auto_slot_chips"][i] as Rect2,
+			("✓ " if selected else "") + String(AUTO_SLOTS[i][1]), 2 if selected else 0, 11
+		)
+	UI.plate(self, box_text_rect(24, 326, 396, 136), Color("#0b1625"), UI.BRASS, 6, 1, false)
+	var active_rarities := _draft_values("rarities").size()
+	var active_slots := _draft_values("slots").size()
+	var summary := "将处理：%d 种品质 · %d 类装备" % [active_rarities, active_slots]
+	UI.text(self, _fs(10), _pt(36, 349), summary, UI.GOLD if active_rarities > 0 and active_slots > 0 else UI.WARN,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	UI.text(self, _fs(9), _pt(36, 370), "优先回收低品质、低等阶、较早获得的装备；同批预计收益以实际结算为准。", UI.ASH,
+		HORIZONTAL_ALIGNMENT_LEFT, 372.0 * scale)
+	UI.text(self, _fs(9), _pt(36, 391), "永久保护：初始、已穿戴、锁定、极品、已强化装备。", UI.PAPER,
+		HORIZONTAL_ALIGNMENT_LEFT, 372.0 * scale)
+	UI.text(self, _fs(9), _pt(36, 413), "自动回收不可撤销；不回收消耗品、材料或特殊物品。", UI.WARN,
+		HORIZONTAL_ALIGNMENT_LEFT, 372.0 * scale)
+	UI.text(self, _fs(8), _pt(36, 438), "关闭后保留当前勾选，但不会自动处理任何装备。", UI.MUTED,
+		HORIZONTAL_ALIGNMENT_LEFT, 372.0 * scale)
+	window.button(self, rects["rules_cancel"] as Rect2, "取消", 0, 14)
+	window.button(
+		self, rects["rules_save"] as Rect2,
+		"保存并开启" if enabled else "保存规则", 2 if enabled else 1, 14
+	)
 
 
 func _draw_split_card(card: Rect2, entry: Dictionary, definition: Dictionary, scale: float) -> void:
@@ -2851,10 +3166,7 @@ func _draw_action_labels(entry: Dictionary, definition: Dictionary, has_entry: b
 	UI.text(self, _fs(10), lock_rect.position + Vector2(0.0, 20.0) * scale, "解 锁" if locked_now else "锁 定", UI.GOLD if locked_now else (UI.PAPER if lock_enabled else UI.MUTED), HORIZONTAL_ALIGNMENT_CENTER, lock_rect.size.x, true)
 	var salvage_rect: Rect2 = rects["action_salvage"]
 	var salvage_ok := has_entry and _can_single_salvage(entry)
-	var salvage_label := "回 收"
-	if confirm_salvage:
-		salvage_label = "确认回收"
-	UI.text(self, _fs(9 if confirm_salvage else 10), salvage_rect.position + Vector2(0.0, 20.0) * scale, salvage_label, UI.PAPER if (salvage_ok or confirm_salvage) else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, salvage_rect.size.x, true)
+	UI.text(self, _fs(10), salvage_rect.position + Vector2(0.0, 20.0) * scale, "回 收", UI.PAPER if salvage_ok else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, salvage_rect.size.x, true)
 	var split_rect: Rect2 = rects["action_split"]
 	var split_ok := _can_split_selected()
 	UI.text(self, _fs(10), split_rect.position + Vector2(0.0, 20.0) * scale, "拆 分", UI.PAPER if split_ok else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER, split_rect.size.x, true)

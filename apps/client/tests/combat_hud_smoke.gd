@@ -1176,6 +1176,7 @@ func _check_inventory_panel() -> void:
 	var use_requests: Array[String] = []
 	var split_requests: Array = []
 	var salvage_requests: Array = []
+	var auto_salvage_requests: Array = []
 	var expand_requests: Array[String] = []
 	var sort_requests: Array[String] = []
 	var sound_clips: Array[String] = []
@@ -1186,6 +1187,8 @@ func _check_inventory_panel() -> void:
 	hud.use_requested.connect(func(item_id: String) -> void: use_requests.append(item_id))
 	hud.split_requested.connect(func(item_id: String, count: int) -> void: split_requests.append([item_id, count]))
 	hud.salvage_requested.connect(func(ids: Array, perfect: bool) -> void: salvage_requests.append([ids.duplicate(), perfect]))
+	hud.auto_salvage_requested.connect(func(enabled: bool, rarities: Array, slots: Array) -> void:
+		auto_salvage_requests.append([enabled, rarities.duplicate(), slots.duplicate()]))
 	hud.expand_requested.connect(func() -> void: expand_requests.append("expand"))
 	hud.sort_requested.connect(func() -> void: sort_requests.append("sort"))
 	hud.equip_requested.connect(func(item_id: String) -> void: equip_requests.append(item_id))
@@ -1333,116 +1336,125 @@ func _check_inventory_panel() -> void:
 	await process_frame
 	_check(not bool(bag.get("split_mode")), "equipment entered split mode")
 
-	# Single salvage: protected items, two-step confirm, perfect flag.
+	# Recycle box: a selected recyclable gear opens the dedicated sheet.
 	if not await _select_panel_entry(bag, "rare.bracer"):
-		_fail("bracer selection failed for salvage")
-	_tap((rects["action_salvage"] as Rect2).get_center(), 370)
+		_fail("bracer selection failed for recycle box")
+		return
+	var box: Dictionary = bag.layout_rects()
+	_tap((box["action_salvage"] as Rect2).get_center(), 370)
 	await process_frame
-	_check(bool(bag.get("confirm_salvage")) and salvage_requests.is_empty(), "first salvage tap did not arm confirmation")
-	_tap((rects["action_salvage"] as Rect2).get_center(), 371)
-	await process_frame
-	_check(salvage_requests.size() == 1 and salvage_requests[0][0] == ["rare.bracer"] \
-		and salvage_requests[0][1] == false and not bool(bag.get("confirm_salvage")),
-		"single salvage confirm mismatch: %s" % str(salvage_requests))
-	if not await _select_panel_entry(bag, "perfect.vest"):
-		_fail("perfect vest selection failed")
-	_tap((rects["action_salvage"] as Rect2).get_center(), 372)
-	await process_frame
-	_check(bool(bag.get("confirm_salvage")), "perfect item did not arm confirmation")
-	_tap((rects["action_salvage"] as Rect2).get_center(), 373)
-	await process_frame
-	_check(salvage_requests.size() == 2 and salvage_requests[1][0] == ["perfect.vest"] \
-		and salvage_requests[1][1] == true, "perfect salvage did not pass include_perfect: %s" % str(salvage_requests))
-	for protected_id in ["locked.plate"]:
-		if not await _select_panel_entry(bag, protected_id):
-			_fail("protected selection failed: %s" % protected_id)
-			continue
-		var before_size := salvage_requests.size()
-		_tap((rects["action_salvage"] as Rect2).get_center(), 374)
-		await process_frame
-		_tap((rects["action_salvage"] as Rect2).get_center(), 375)
-		await process_frame
-		_check(salvage_requests.size() == before_size and not bool(bag.get("confirm_salvage")),
-			"protected item was salvageable: %s" % protected_id)
-	# Equipped gear is carried on its slot rather than in the bag grid.
+	_check(bool(bag.get("salvage_mode")) and (bag.get("salvage_selection") as Dictionary).has("rare.bracer"),
+		"recycle action did not open the box with recyclable gear preselected")
+	box = bag.layout_rects()
+	_check(box.has("salvage_type") and box.has("salvage_auto"), "recycle box filters or auto rules are missing")
+	# Equipped gear stays on its paper-doll slot and is never batch selectable.
 	_check(int(bag.call("_cell_of_entry", "eq.armor")) < 0 and int(bag.call("_cell_of_entry", "starter")) < 0,
 		"equipped gear is still listed in the bag grid")
-	_key(KEY_ESCAPE)
+	for protected_id in ["eq.armor", "starter", "locked.plate"]:
+		_check(not bool(bag.call("_can_batch_select", bag.call("_entry_by_id", protected_id))),
+			"protected gear became batch selectable: %s" % protected_id)
+	_tap((box["salvage_clear"] as Rect2).get_center(), 371)
 	await process_frame
-	_tap(hud.layout_rects().nav_slots[2].get_center(), 375)
+	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "clear did not empty recycle selection")
+	var slots: Array = box["slots"]
+	bag.call("_reveal_instance", "locked.plate")
+	_tap((slots[_cell_for(bag, "locked.plate")] as Rect2).get_center(), 372)
 	await process_frame
-	_tap(bag.layout_rects().slot_rows[2].get_center(), 376)
+	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "locked gear entered recycle selection")
+	bag.call("_reveal_instance", "perfect.vest")
+	_tap((slots[_cell_for(bag, "perfect.vest")] as Rect2).get_center(), 373)
 	await process_frame
-	_check(String(bag.get("selected_id")) == "eq.armor", "equipped armor slot did not select the item")
-	var equipped_salvage_from := salvage_requests.size()
-	_tap((rects["action_salvage"] as Rect2).get_center(), 377)
+	_check((bag.get("salvage_selection") as Dictionary).has("perfect.vest"),
+		"perfect gear could not be explicitly selected")
+	_tap((box["salvage_clear"] as Rect2).get_center(), 374)
 	await process_frame
-	_tap((rects["action_salvage"] as Rect2).get_center(), 378)
+	# Type/quality filters cycle in place and drop selections hidden by the new filter.
+	_tap((box["salvage_quality"] as Rect2).get_center(), 375)
 	await process_frame
-	_check(salvage_requests.size() == equipped_salvage_from and not bool(bag.get("confirm_salvage")),
-		"equipped item was salvageable")
-
-	# Batch salvage mode: exclusions, quick select, preview, two-step confirm and auto exit.
-	_reset_bag_view(bag)
+	_tap((box["salvage_quality"] as Rect2).get_center(), 376)
 	await process_frame
-	_tap((rects["salvage_toggle"] as Rect2).get_center(), 380)
-	await process_frame
-	_check(bool(bag.get("salvage_mode")), "salvage toggle did not enter batch mode")
-	rects=bag.layout_rects()
-	var slots: Array = rects["slots"]
-	_tap((slots[_cell_for(bag, "rare.bracer")] as Rect2).get_center(), 381)
+	_check(String(bag.get("filter_quality")) == "rare", "recycle quality filter did not reach rare")
+	var rare_expected: Dictionary = {}
+	for entry: Dictionary in bag.get("_view_cache"):
+		var view_def: Dictionary = bag.call("_item_def", entry)
+		_check(String(view_def.get("rarity", "")) == "rare", "rare filter leaked another rarity")
+		if bool(bag.call("_can_batch_select", entry)):
+			rare_expected[String(entry.get("id", ""))] = true
+	_check(rare_expected.has("rare.bracer"), "rare filter omitted the bracer")
+	_tap((box["salvage_all"] as Rect2).get_center(), 377)
 	await process_frame
 	var selection: Dictionary = bag.get("salvage_selection")
-	_check(selection.has("rare.bracer") and selection.size() == 1, "batch cell toggle did not select bracer")
-	_tap((slots[_cell_for(bag, "rare.bracer")] as Rect2).get_center(), 382)
+	_check(selection.size() == rare_expected.size(), "select-filtered count mismatch: %s" % str(selection))
+	for rare_id: Variant in rare_expected.keys():
+		_check(selection.has(rare_id), "select-filtered omitted %s" % String(rare_id))
+	_check(not selection.has("locked.plate"), "select-filtered included locked gear")
+	_tap((box["salvage_quality"] as Rect2).get_center(), 378)
 	await process_frame
-	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "batch cell toggle did not deselect bracer")
-	for excluded_id in ["perfect.vest", "locked.plate"]:
-		bag.call("_reveal_instance", excluded_id)
-		_tap((slots[_cell_for(bag, excluded_id)] as Rect2).get_center(), 383)
-		await process_frame
-	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "protected items entered batch selection")
-	bag.call("_reveal_instance","rare.bracer")
-	var quick: Array = rects["salvage_quick"]
-	var quick_rects: Dictionary = {}
-	for item: Dictionary in quick:
-		quick_rects[String(item["key"])] = item["rect"]
-	_tap((quick_rects["quality:epic"] as Rect2).get_center(), 384)
+	_check(String(bag.get("filter_quality")) == "epic" and (bag.get("salvage_selection") as Dictionary).is_empty(),
+		"changing recycle filter kept hidden selections")
+	_tap((box["salvage_quality"] as Rect2).get_center(), 379)
 	await process_frame
-	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "epic quick select included a protected perfect item")
-	_tap((quick_rects["quality:rare"] as Rect2).get_center(), 385)
+	_tap((box["salvage_quality"] as Rect2).get_center(), 380)
 	await process_frame
-	var rare_selected := (bag.get("salvage_selection") as Dictionary).size()
-	_check(rare_selected == 27, "rare quick select expected 27 salvageable items, got %d" % rare_selected)
-	var preview: Dictionary = bag.call("_salvage_preview")
-	_check(int(preview.get("count", 0)) == 27 and int(preview.get("gold", 0)) == 26 * 25 + 35 \
-		and int(preview.get("currencies", {}).get("moon_essence", 0)) == 27,
-		"batch preview totals mismatch: %s" % str(preview))
-	_tap((quick_rects["quality:rare"] as Rect2).get_center(), 386)
+	_check(String(bag.get("filter_quality")) == "common", "recycle quality filter did not reach common")
+	var common_expected: Dictionary = {}
+	for entry: Dictionary in bag.get("_view_cache"):
+		if bool(bag.call("_can_batch_select", entry)):
+			common_expected[String(entry.get("id", ""))] = true
+	_check(common_expected.has("perfect.vest"), "common filter omitted the perfect vest")
+	_tap((box["salvage_all"] as Rect2).get_center(), 381)
 	await process_frame
-	_check((bag.get("salvage_selection") as Dictionary).is_empty(), "rare quick select did not toggle off")
-	_tap((quick_rects["tier:2"] as Rect2).get_center(), 387)
-	await process_frame
-	_check((bag.get("salvage_selection") as Dictionary).size() == 1 \
-		and (bag.get("salvage_selection") as Dictionary).has("rare.bracer"),
-		"tier 2 quick select mismatch: %s" % str(bag.get("salvage_selection")))
+	selection = bag.get("salvage_selection")
+	_check(selection.size() == common_expected.size() and selection.has("perfect.vest"),
+		"common select-filtered mismatch: %s" % str(selection))
+	var expected_batch: Array = common_expected.keys()
+	expected_batch.sort()
 	var batch_from := salvage_requests.size()
-	_tap((rects["salvage_confirm"] as Rect2).get_center(), 388)
+	_tap((box["salvage_confirm"] as Rect2).get_center(), 382)
 	await process_frame
-	_check(not salvage_requests.size() > batch_from and bool(bag.get("salvage_confirm_armed")),
-		"batch confirm did not arm first step")
-	_tap((rects["salvage_confirm"] as Rect2).get_center(), 389)
+	_check(salvage_requests.size() == batch_from and bool(bag.get("salvage_confirm_armed")),
+		"recycle confirm did not arm the first step")
+	_tap((box["salvage_confirm"] as Rect2).get_center(), 383)
 	await process_frame
-	_check(salvage_requests.size() == batch_from + 1 and salvage_requests[batch_from][0] == ["rare.bracer"] \
-		and salvage_requests[batch_from][1] == false, "batch confirm did not emit salvage_requested: %s" % str(salvage_requests))
-	# Removing the salvaged item from the next snapshot exits batch mode.
+	_check(salvage_requests.size() == batch_from + 1 and salvage_requests[batch_from][0] == expected_batch \
+		and bool(salvage_requests[batch_from][1]),
+		"recycle confirm did not emit selection with the perfect flag: %s" % str(salvage_requests))
+	# The authoritative snapshot removes every submitted item and closes the settled box.
 	var after_salvage := _inventory_test_state()
 	after_salvage["growth"]["bag"] = (after_salvage["growth"]["bag"] as Array).filter(
-		func(entry_item: Variant) -> bool: return entry_item is Dictionary and String((entry_item as Dictionary).get("id", "")) != "rare.bracer")
+		func(entry_item: Variant) -> bool: return entry_item is Dictionary \
+			and not common_expected.has(String((entry_item as Dictionary).get("id", ""))))
 	hud.set_self_state(after_salvage, 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
 	await process_frame
 	_check(not bool(bag.get("salvage_mode")) and (bag.get("salvage_selection") as Dictionary).is_empty(),
-		"batch mode did not exit after the salvaged item left the bag")
+		"recycle box did not exit after the submitted batch settled")
+	hud.set_self_state(_inventory_test_state(), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
+	_reset_bag_view(bag)
+	await process_frame
+	# Auto rules are edited in the same sheet and reach the HUD request signal.
+	if not await _select_panel_entry(bag, "rare.bracer"):
+		_fail("bracer selection failed for auto recycle rules")
+		return
+	box = bag.layout_rects()
+	_tap((box["action_salvage"] as Rect2).get_center(), 384)
+	await process_frame
+	box = bag.layout_rects()
+	_tap((box["salvage_auto"] as Rect2).get_center(), 385)
+	await process_frame
+	box = bag.layout_rects()
+	_check(bool(bag.get("salvage_rules_open")), "auto recycle settings did not open")
+	_tap((box["rules_toggle"] as Rect2).get_center(), 386)
+	_tap((box["auto_rarity_chips"][1] as Rect2).get_center(), 387)
+	_tap((box["auto_slot_chips"][0] as Rect2).get_center(), 388)
+	_tap((box["rules_save"] as Rect2).get_center(), 389)
+	await process_frame
+	_check(auto_salvage_requests.size() == 1 and bool(auto_salvage_requests[0][0]) \
+		and auto_salvage_requests[0][1] == ["rare"] and auto_salvage_requests[0][2] == ["weapon"],
+		"auto recycle rule save did not emit the policy: %s" % str(auto_salvage_requests))
+	box = bag.layout_rects()
+	_tap((box["salvage_toggle"] as Rect2).get_center(), 390)
+	await process_frame
+	_check(not bool(bag.get("salvage_mode")), "recycle box back action did not return to the bag")
 	hud.set_self_state(_inventory_test_state(), 18, 60, Vector2(-30, 19), Vector2(1, 0), false)
 	await process_frame
 

@@ -290,6 +290,8 @@ type actionMessage struct {
 	Locked         *bool    `json:"locked,omitempty"`
 	IncludePerfect *bool    `json:"include_perfect,omitempty"`
 	Items          []string `json:"items,omitempty"`
+	Rarities       []string `json:"rarities,omitempty"`
+	Slots          []string `json:"slots,omitempty"`
 	Mode           *string  `json:"mode,omitempty"`
 	TargetMap      *string  `json:"target_map,omitempty"`
 	WaypointID     *string  `json:"waypoint_id,omitempty"`
@@ -636,6 +638,8 @@ func (h *worldEndpoint) readInputs(conn *websocket.Conn, p *peer, token string) 
 				input.NavZ = *request.Z
 			}
 			input.Items = append([]string(nil), request.Items...)
+			input.Rarities = append([]string(nil), request.Rarities...)
+			input.Slots = append([]string(nil), request.Slots...)
 			select {
 			case <-p.ctx.Done():
 				return
@@ -656,6 +660,9 @@ func validAction(a actionMessage) bool {
 		return false
 	}
 	noItems := len(a.Items) == 0
+	if a.Action != "auto_salvage" && (len(a.Rarities) != 0 || len(a.Slots) != 0) {
+		return false
+	}
 	if !validLegacyActionFields(a) {
 		return false
 	}
@@ -834,6 +841,30 @@ func validAction(a actionMessage) bool {
 			seen[id] = true
 		}
 		return true
+	case "auto_salvage":
+		if a.Held != nil || a.Target != nil || a.ItemID != nil || a.DropID != nil || a.RequestID != nil ||
+			a.SkillID != nil || a.NPCID != nil || a.PortalID != nil || a.Enabled == nil || a.Slot != nil ||
+			a.Count != nil || a.Locked != nil || a.IncludePerfect != nil || !noItems || !noCharacterFields {
+			return false
+		}
+		if len(a.Rarities) > 3 || len(a.Slots) > 16 {
+			return false
+		}
+		seenRarity := make(map[string]bool, len(a.Rarities))
+		for _, rarity := range a.Rarities {
+			if seenRarity[rarity] || (rarity != growthRarityCommon && rarity != growthRarityRare && rarity != growthRarityEpic) {
+				return false
+			}
+			seenRarity[rarity] = true
+		}
+		seenSlot := make(map[string]bool, len(a.Slots))
+		for _, slot := range a.Slots {
+			if !validActionID(slot) || seenSlot[slot] {
+				return false
+			}
+			seenSlot[slot] = true
+		}
+		return !*a.Enabled || (len(a.Rarities) > 0 && len(a.Slots) > 0)
 	case "expand":
 		return a.Held == nil && a.Target == nil && a.ItemID == nil && a.DropID == nil && a.RequestID != nil &&
 			validActionID(*a.RequestID) && a.Slot == nil && a.SkillID == nil && a.NPCID == nil &&

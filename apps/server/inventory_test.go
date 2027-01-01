@@ -2,6 +2,7 @@ package main
 
 import (
 	"math/rand"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -648,6 +649,9 @@ func TestInventoryProtocolStrictActionValidation(t *testing.T) {
 		{Type: "action", ActionSeq: numbered, Action: "expand", RequestID: strPtr("req-4")},
 		{Type: "action", ActionSeq: numbered, Action: "enhance", ItemID: strPtr("kit.1"), RequestID: strPtr("req-5")},
 		{Type: "action", ActionSeq: numbered, Action: "discard", ItemID: strPtr("kit.1"), Count: intPtr(2)},
+		{Type: "action", ActionSeq: numbered, Action: "auto_salvage", Enabled: boolPtr(false)},
+		{Type: "action", ActionSeq: numbered, Action: "auto_salvage", Enabled: boolPtr(true),
+			Rarities: []string{"common", "rare"}, Slots: []string{"weapon", "armor"}},
 	}
 	for index, message := range valid {
 		if !validAction(message) {
@@ -671,6 +675,17 @@ func TestInventoryProtocolStrictActionValidation(t *testing.T) {
 		{Type: "action", ActionSeq: numbered, Action: "enhance", ItemID: strPtr("kit.1")},
 		{Type: "action", ActionSeq: numbered, Action: "attack", Held: boolPtr(true), Locked: boolPtr(true)},
 		{Type: "action", ActionSeq: numbered, Action: "discard", ItemID: strPtr("kit.1"), Count: intPtr(0)},
+		{Type: "action", ActionSeq: numbered, Action: "auto_salvage"},
+		{Type: "action", ActionSeq: numbered, Action: "auto_salvage", Enabled: boolPtr(true)},
+		{Type: "action", ActionSeq: numbered, Action: "auto_salvage", Enabled: boolPtr(true),
+			Rarities: []string{"common"}, Slots: []string{"armor", "armor"}},
+		{Type: "action", ActionSeq: numbered, Action: "auto_salvage", Enabled: boolPtr(true),
+			Rarities: []string{"legendary"}, Slots: []string{"armor"}},
+		{Type: "action", ActionSeq: numbered, Action: "auto_salvage", Enabled: boolPtr(false),
+			Rarities: []string{"common"}, Slots: []string{"armor"}, Slot: strPtr("weapon")},
+		{Type: "action", ActionSeq: numbered, Action: "auto_salvage", Enabled: boolPtr(false),
+			Rarities: []string{"common"}, Slots: []string{"armor"}, RequestID: strPtr("req-auto")},
+		{Type: "action", ActionSeq: numbered, Action: "sort", Rarities: []string{"common"}},
 	}
 	for index, message := range invalid {
 		if validAction(message) {
@@ -735,6 +750,215 @@ func TestInventoryFullBagStackMergeAndRollback(t *testing.T) {
 	g.rollbackPickup(h.world, active)
 	if len(p.progress.bag) != 8 {
 		t.Fatalf("rollback bag size mismatch: %d", len(p.progress.bag))
+	}
+}
+
+func TestInventoryAutoSalvageRulesProtectGearAndFreeFullBagPickup(t *testing.T) {
+	h, token, peer := newInventoryHarness(t)
+	g := h.world.growth
+	p := h.world.players[token]
+	p.progress.bag = []ownedItem{
+		{ID: starterInstanceID, Item: "item.moss_iron_spear"},
+		{ID: "old.common", Item: "item.test_plate2"},
+		{ID: "protected.locked", Item: "item.test_plate2", Locked: true},
+		{ID: "protected.perfect", Item: "item.test_perfect", Perfect: true,
+			Affixes: []ownedAffix{{ID: "affix.keen", Stat: "attack", Value: 5}}},
+		{ID: "protected.enhanced", Item: "item.test_plate2", Enhance: 1},
+		{ID: "protected.equipped", Item: "item.test_armor"},
+		{ID: "old.rare", Item: "item.test_armor"},
+		{ID: "stack.dust", Item: "item.ember_dust", Count: 3},
+	}
+	p.progress.bagNext = 40
+	p.progress.currencies = map[string]int{"gold": 5, "moon_essence": 1}
+	p.progress.equipped = starterInstanceID
+	p.progress.equipment = map[string]string{"weapon": starterInstanceID, "armor": "protected.equipped"}
+	state := inventoryAction(h, token, peer, actionInput{
+		Seq: 1, Action: "auto_salvage", Enabled: true,
+		Rarities: []string{"rare", "common"}, Slots: []string{"armor"},
+	})
+	growth := inventoryGrowth(t, state)
+	if !growth.AutoSalvage.Enabled || len(growth.AutoSalvage.Rarities) != 2 ||
+		growth.AutoSalvage.Rarities[0] != "common" || growth.AutoSalvage.Rarities[1] != "rare" ||
+		len(growth.AutoSalvage.Slots) != 1 || growth.AutoSalvage.Slots[0] != "armor" {
+		t.Fatalf("auto salvage snapshot mismatch: %+v", growth.AutoSalvage)
+	}
+	dropID, ok := g.spawnDropOwned(h.world, p, &combatMonster{id: "actor.dummy", x: p.X, z: p.Z},
+		"item.test_ring", p.ID)
+	if !ok {
+		t.Fatal("spawn full-bag pickup failed")
+	}
+	state = inventoryAction(h, token, peer, actionInput{
+		Seq: 2, Action: "pickup", DropID: dropID, RequestID: "auto-pickup",
+	})
+	salvages := eventsOfKind(state.Combat.Events, eventSalvage)
+	if len(salvages) != 1 || !salvages[0].Auto || salvages[0].Count != 1 ||
+		salvages[0].Gold != 12 || len(salvages[0].Items) != 1 || salvages[0].Items[0] != "item.ember_dust" {
+		t.Fatalf("automatic salvage event mismatch: %+v", state.Combat.Events)
+	}
+	growth = inventoryGrowth(t, state)
+	if growth.Currencies["gold"] != 17 || growth.Currencies["moon_essence"] != 1 {
+		t.Fatalf("automatic salvage yield did not settle: %+v", growth.Currencies)
+	}
+	if _, present := findOwnedEntry(growth.Bag, "old.common"); present {
+		t.Fatal("eligible oldest low-rarity armor was not recycled")
+	}
+	for _, protected := range []string{"protected.locked", "protected.perfect", "protected.enhanced",
+		"protected.equipped", "old.rare", "stack.dust", dropID} {
+		if _, present := findOwnedEntry(growth.Bag, protected); !present {
+			t.Fatalf("auto salvage removed protected or reserved item %s: %+v", protected, growth.Bag)
+		}
+	}
+	if len(growth.Bag) != 8 {
+		t.Fatalf("automatic pickup should leave the bag full, got %d: %+v", len(growth.Bag), growth.Bag)
+	}
+	dust := inventoryBagEntry(t, growth, "stack.dust")
+	if dust.Count != 5 {
+		t.Fatalf("automatic salvage material did not merge into the stack: %+v", dust)
+	}
+	exported := g.exportProgress(p)
+	restored := &player{}
+	if err := g.restoreProgress(restored, exported); err != nil {
+		t.Fatalf("auto salvage rules did not restore: %v", err)
+	}
+	restoredRules := g.exportProgress(restored).AutoSalvage
+	if !autoSalvageRulesEqual(restoredRules, exported.AutoSalvage) {
+		t.Fatalf("auto salvage rules changed across save: %+v vs %+v", restoredRules, exported.AutoSalvage)
+	}
+	// Invalid policies and duplicate selections are rejected without changing live rules.
+	state = inventoryAction(h, token, peer, actionInput{
+		Seq: 3, Action: "auto_salvage", Enabled: true, Rarities: []string{"common"},
+		Slots: []string{"armor", "armor"},
+	})
+	if denied := eventsOfKind(state.Combat.Events, eventDenied); len(denied) != 1 ||
+		denied[0].Reason != "invalid_auto_salvage" ||
+		!autoSalvageRulesEqual(inventoryGrowth(t, state).AutoSalvage, restoredRules) {
+		t.Fatalf("invalid auto salvage policy was accepted: %+v", state.Combat.Events)
+	}
+}
+
+func TestInventoryAutoSalvageIsAtomicWhenYieldCannotLeaveSpace(t *testing.T) {
+	h, token, peer := newInventoryHarness(t)
+	g := h.world.growth
+	p := h.world.players[token]
+	// A matching common armor yields a new dust stack here, so recycling it
+	// cannot both hold the yield and leave the slot required by the pickup.
+	p.progress.bag = []ownedItem{
+		{ID: starterInstanceID, Item: "item.moss_iron_spear"},
+		{ID: "only.candidate", Item: "item.test_plate2"},
+		{ID: "keep.1", Item: "item.test_armor"},
+		{ID: "keep.2", Item: "item.test_armor"},
+		{ID: "keep.3", Item: "item.test_armor"},
+		{ID: "keep.4", Item: "item.test_ring"},
+		{ID: "keep.5", Item: "item.health_potion", Count: 3},
+		{ID: "keep.6", Item: "item.greater_potion", Count: 3},
+	}
+	p.progress.bagNext = 40
+	p.progress.currencies = map[string]int{"gold": 5, "moon_essence": 1}
+	p.progress.equipped = starterInstanceID
+	p.progress.equipment = map[string]string{"weapon": starterInstanceID}
+	inventoryAction(h, token, peer, actionInput{
+		Seq: 1, Action: "auto_salvage", Enabled: true, Rarities: []string{"common"},
+		Slots: []string{"armor"},
+	})
+	beforeBag := copyOwnedItems(p.progress.bag)
+	beforeGold, beforeMoon := g.currency(p.progress, "gold"), g.currency(p.progress, "moon_essence")
+	dropID, ok := g.spawnDropOwned(h.world, p, &combatMonster{id: "actor.dummy", x: p.X, z: p.Z},
+		"item.test_ring", p.ID)
+	if !ok {
+		t.Fatal("spawn atomic pickup failed")
+	}
+	state := inventoryAction(h, token, peer, actionInput{
+		Seq: 2, Action: "pickup", DropID: dropID, RequestID: "auto-atomic",
+	})
+	if denied := eventsOfKind(state.Combat.Events, eventDenied); len(denied) != 1 || denied[0].Reason != "bag_full" {
+		t.Fatalf("unplaceable automatic yield should deny pickup: %+v", state.Combat.Events)
+	}
+	if len(eventsOfKind(state.Combat.Events, eventSalvage)) != 0 || len(p.progress.bag) != len(beforeBag) ||
+		g.currency(p.progress, "gold") != beforeGold || g.currency(p.progress, "moon_essence") != beforeMoon {
+		t.Fatalf("failed automatic salvage was not atomic: %+v", p.progress)
+	}
+	if g.dropByID[dropID] == nil {
+		t.Fatal("atomic auto salvage failure removed the ground drop")
+	}
+}
+
+func TestAutoSalvagePickupRollbackRestoresEmptyInitialCurrencies(t *testing.T) {
+	h, token, peer := newInventoryHarness(t)
+	g := h.world.growth
+	p := h.world.players[token]
+	p.progress.bag = []ownedItem{
+		{ID: starterInstanceID, Item: "item.moss_iron_spear"},
+		{ID: "old.common.1", Item: "item.test_plate2"},
+		{ID: "old.common.2", Item: "item.test_plate2"},
+		{ID: "keep.1", Item: "item.test_armor"},
+		{ID: "keep.2", Item: "item.test_ring"},
+		{ID: "keep.3", Item: "item.health_potion", Count: 3},
+		{ID: "keep.4", Item: "item.greater_potion", Count: 3},
+		{ID: "keep.5", Item: "item.night_tome", Count: 2},
+	}
+	p.progress.bagNext = 40
+	p.progress.currencies = nil
+	p.progress.equipped = starterInstanceID
+	p.progress.equipment = map[string]string{"weapon": starterInstanceID}
+	inventoryAction(h, token, peer, actionInput{
+		Seq: 1, Action: "auto_salvage", Enabled: true, Rarities: []string{"common"},
+		Slots: []string{"armor"},
+	})
+	beforeBag := copyOwnedItems(p.progress.bag)
+	beforeBagNext := p.progress.bagNext
+	beforePickups := append([]pickupRecord{}, p.progress.pickups...)
+	if p.progress.currencies != nil {
+		t.Fatalf("test setup requires no initial currency entry: %+v", p.progress.currencies)
+	}
+	dropID, ok := g.spawnDropOwned(h.world, p, &combatMonster{id: "actor.dummy", x: p.X, z: p.Z},
+		"item.test_ring", p.ID)
+	if !ok {
+		t.Fatal("spawn rollback pickup failed")
+	}
+	h.world.writes = make(chan checkpoint, 8)
+	h.world.applyAction(token, peer, actionInput{
+		Seq: 2, Action: "pickup", DropID: dropID, RequestID: "auto-rollback",
+	})
+	h.step(1)
+	if h.world.pendingPickup == nil {
+		t.Fatal("automatic pickup was not reserved")
+	}
+	active := h.world.pendingPickup
+	if active.autoCount == 0 || g.dropByID[dropID] != nil || p.progress.currencies == nil ||
+		p.progress.currencies["gold"] == 0 || p.progress.bagNext == beforeBagNext {
+		t.Fatalf("automatic pickup did not stage salvage state: %+v currency=%+v", active, p.progress.currencies)
+	}
+	var point checkpoint
+	select {
+	case point = <-h.world.writes:
+	default:
+		t.Fatal("pickup checkpoint was not queued")
+	}
+	if point.pickup == nil || point.pickup.RequestID != "auto-rollback" {
+		t.Fatalf("pickup checkpoint lacked its claim: %+v", point)
+	}
+	h.world.completeCheckpoint(checkpointResult{checkpoint: point, err: errStaleRevision})
+	if h.world.pendingPickup != nil {
+		t.Fatalf("failed checkout left a pickup reservation: %+v", h.world.pendingPickup)
+	}
+	if !reflect.DeepEqual(p.progress.bag, beforeBag) || p.progress.bagNext != beforeBagNext {
+		t.Fatalf("rollback did not restore bag state: bag=%+v next=%d", p.progress.bag, p.progress.bagNext)
+	}
+	if p.progress.currencies != nil {
+		t.Fatalf("rollback retained automatic salvage currency: %+v", p.progress.currencies)
+	}
+	if !reflect.DeepEqual(p.progress.pickups, beforePickups) {
+		t.Fatalf("rollback retained pickup record: %+v", p.progress.pickups)
+	}
+	restored := g.dropByID[dropID]
+	if restored == nil || len(g.drops) != 1 || restored.dropState != active.original {
+		t.Fatalf("rollback did not restore ground drop: got=%+v drops=%+v want=%+v",
+			restored, g.drops, active.original)
+	}
+	for _, event := range h.world.combat.events {
+		if (event.Kind == eventPickup || event.Kind == eventSalvage) && event.Request == "auto-rollback" {
+			t.Fatalf("rolled-back automatic pickup emitted confirmation: %+v", event)
+		}
 	}
 }
 
