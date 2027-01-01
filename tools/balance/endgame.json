@@ -1,0 +1,23 @@
+{
+  "Hours": 60, "Windows": [20,30,40,50,60],
+  "PreparationSeconds": 120, "TransferSeconds": 90, "RecoverySeconds": 60,
+  "PackHP": 18000, "PackDamage": 680, "TrialSeconds": 90, "Trials": 3,
+  "Contracts": [
+    {"Map":"map.bonecrypt_4","Boss":"monster.bishop_morgen","Slots":["belt","medal"],"HP":56000,"Damage":820},
+    {"Map":"map.drowned_mire_4","Boss":"monster.mire_matriarch","Slots":["necklace","boots"],"HP":65000,"Damage":935},
+    {"Map":"map.cinder_forge_4","Boss":"monster.forge_tyrant","Slots":["ring_1","helmet"],"HP":74000,"Damage":1050},
+    {"Map":"map.frostcrow_keep_3","Boss":"monster.frost_duchess","Slots":["armor","bracelet_1"],"HP":83000,"Damage":1165},
+    {"Map":"map.abyssal_moonwell_4","Boss":"monster.abyss_moonlord","Slots":["weapon"],"HP":92000,"Damage":1280}
+  ],
+  "Ranks": [
+    {"Name":"蚀刻","Tier":9,"Attack":30,"Weapon":184,"Defense":8,"Health":60,"Chance":3,"Pity":32,"Gold":3200,"Moon":36},
+    {"Name":"星铸","Tier":10,"Attack":76,"Weapon":200,"Defense":16,"Health":120,"Chance":2,"Pity":54,"Gold":6400,"Moon":72}
+  ],
+  "Perfect": {"Attack":80,"Health":100,"Chance":12,"Pity":45,"Gold":9000,"Moon":100},
+  "Paths": {
+    "set.redwake":{"Attack":0,"Health":0,"Priority":["weapon","ring_1","medal"]},
+    "set.nightguard":{"Attack":22,"Health":40,"Priority":["armor","weapon","helmet"]},
+    "set.tidecall":{"Attack":25,"Health":10,"Priority":["weapon","necklace","bracelet_1"]}
+  },
+  "Gates": {"MaxGapHours":10,"MinT9By35":80,"MinT10By55":60,"MinPerfectBy60":50,"MaxDpsSpread":25}
+}

@@ -1275,6 +1275,17 @@ func (g *growth) grantXP(w *instance, p *player, amount int) {
 	}
 }
 
+// dropAt resolves a percentile roll in [0, 100). Unallocated weight means no drop.
+func (reward monsterReward) dropAt(roll int) string {
+	for _, rule := range reward.Drops {
+		if roll < rule.Weight {
+			return rule.Item
+		}
+		roll -= rule.Weight
+	}
+	return ""
+}
+
 // rewardKill grants XP, level-ups and a content-driven drop to the killer.
 func (g *growth) rewardKill(w *instance, killer *player, monster *combatMonster) {
 	reward, ok := g.profile.Monsters[monster.template]
@@ -1290,15 +1301,7 @@ func (g *growth) rewardKill(w *instance, killer *player, monster *combatMonster)
 		itemID = g.profile.FirstDrop
 		firstGuaranteed = true
 	} else if len(reward.Drops) > 0 {
-		roll := g.rng.Intn(100)
-		total := 0
-		for _, rule := range reward.Drops {
-			total += rule.Weight
-			if roll < total {
-				itemID = rule.Item
-				break
-			}
-		}
+		itemID = reward.dropAt(g.rng.Intn(100))
 	}
 	if itemID == "" {
 		return
@@ -1387,15 +1390,7 @@ func (g *growth) rewardBossKill(w *instance, killer *player, monster *combatMons
 	}
 	itemID := ""
 	if len(reward.Drops) > 0 {
-		roll := g.rng.Intn(100)
-		total := 0
-		for _, rule := range reward.Drops {
-			total += rule.Weight
-			if roll < total {
-				itemID = rule.Item
-				break
-			}
-		}
+		itemID = reward.dropAt(g.rng.Intn(100))
 	}
 	dropID := ""
 	if itemID != "" {

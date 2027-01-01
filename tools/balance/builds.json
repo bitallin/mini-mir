@@ -1,0 +1,42 @@
+{
+  "Seconds": 90, "Rolls": 256,
+  "Prices": {
+    "attack": 1, "defense": 1, "max_hp": 0.1, "max_mp": 0.2, "mana_regen": 2,
+    "crit_rate": 3, "crit_damage": 1, "attack_speed": 2, "life_steal": 4,
+    "damage_bonus": 3, "damage_reduction": 3, "cooldown_reduction": 2,
+    "fire_damage": 1, "frost_damage": 1, "shadow_damage": 1, "break_power": 1,
+    "move_speed": 1, "poise": 1, "fire_resist": 0.5, "frost_resist": 0.5,
+    "shadow_resist": 0.5, "moonlight_max": 0.5, "moonlight_gain": 1, "moonlight_power": 1
+  },
+  "TierBudget": [20, 40, 60, 90, 130],
+  "SlotWeight": {"weapon": 1, "armor": 0.55, "helmet": 0.4, "belt": 0.3, "boots": 0.35, "bracelet": 0.35, "necklace": 0.4, "ring": 0.35, "medal": 0.4},
+  "RarityWeight": {"common": 0.7, "rare": 1, "epic": 1.35},
+  "Probes": {
+    "attack": 12, "max_hp": 120, "defense": 12, "crit_rate": 4, "crit_damage": 12,
+    "attack_speed": 6, "life_steal": 3, "damage_bonus": 4, "damage_reduction": 4,
+    "cooldown_reduction": 6, "fire_damage": 12, "break_power": 12, "moonlight_power": 12,
+    "frost_damage": 12, "shadow_damage": 12, "move_speed": 12, "poise": 12,
+    "max_mp": 60, "mana_regen": 6, "moonlight_max": 24, "moonlight_gain": 12,
+    "fire_resist": 24, "frost_resist": 24, "shadow_resist": 24
+  },
+  "Allocations": {
+    "暴击强攻": {"attack": 12, "crit_rate": 4, "crit_damage": 12},
+    "攻速续航": {"attack_speed": 6, "life_steal": 3, "attack": 12},
+    "重甲生存": {"defense": 12, "max_hp": 120, "damage_reduction": 4}
+  },
+  "Ablations": ["攻速续航"],
+  "Builds": {
+    "灰烬皮甲": {"armor": "item.ashhide_vest", "helmet": "item.ashhide_helm", "boots": "item.ashhide_boots", "belt": "item.ashhide_belt", "necklace": "item.ashbead_amulet", "bracelet_1": "item.ashhide_bracer", "ring_1": "item.ashcopper_ring"},
+    "烬铸套装": {"armor": "item.emberforged_plate", "helmet": "item.emberforged_helm", "boots": "item.emberforged_boots", "necklace": "item.embertear_pendant", "bracelet_1": "item.emberforged_bracer", "ring_1": "item.embersignet_ring", "medal": "item.emberforged_medal"},
+    "守月套装": {"armor": "item.moonward_cuirass", "helmet": "item.moonward_helm", "boots": "item.moonward_boots", "bracelet_1": "item.moonward_bracer", "ring_1": "item.moonoath_ring", "medal": "item.moonward_medal"},
+    "传世混搭": {"helmet": "item.still_night_crown", "boots": "item.moonstride_boots", "ring_1": "item.vigil_seal", "necklace": "item.frost_vow", "medal": "item.dawn_sigil"}
+  },
+  "Stages": [
+    {"Level": 3, "Map": "map.bonecrypt_4", "Pack": ["monster.bone_guard","monster.crypt_spider","monster.bone_captain"], "Boss": "monster.bishop_morgen"},
+    {"Level": 6, "Map": "map.drowned_mire_4", "Pack": ["monster.mire_toad","monster.mire_vine","monster.mire_priest"], "Boss": "monster.mire_matriarch"},
+    {"Level": 10, "Map": "map.cinder_forge_4", "Pack": ["monster.magma_imp","monster.iron_golem","monster.forge_overseer"], "Boss": "monster.forge_tyrant"},
+    {"Level": 14, "Map": "map.frostcrow_keep_3", "Pack": ["monster.frost_raven","monster.ice_guard","monster.frost_centurion"], "Boss": "monster.frost_duchess"},
+    {"Level": 18, "Map": "map.abyssal_moonwell_4", "Pack": ["monster.star_acolyte","monster.void_crawler","monster.moon_priest"], "Boss": "monster.abyss_moonlord"},
+    {"Level": 26, "Map": "map.abyssal_moonwell_4", "Pack": ["monster.star_acolyte","monster.void_crawler","monster.moon_priest"], "Boss": "monster.abyss_moonlord"}
+  ]
+}

@@ -1,0 +1,90 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第一大陆 · 装备与构筑实验室</title>
+<style>
+*{box-sizing:border-box}body{background:#10161c;color:#e4e9e8;font:15px/1.6 system-ui,sans-serif;margin:0}main{max-width:1380px;padding:4vw;margin:auto}
+h1{font:600 clamp(25px,4vw,43px) serif;margin:.25em 0}small,th,p{color:#9dafbb}small{letter-spacing:2px}p{font-size:14px}header,nav,section{display:flex;flex-wrap:wrap;gap:10px;align-items:center}header{justify-content:space-between;border-bottom:1px solid #37434d;padding-bottom:18px}
+button,select{font:inherit;color:inherit;background:#19232c;border:1px solid #354655;border-radius:5px;padding:7px 12px;cursor:pointer}
+button.active,button:hover{color:#ffdda3;border-color:#c6a36d;background:#342e25}nav{margin:22px 0}section{margin:18px 0}b{color:#e9c68b}
+.scroll{overflow:auto;border:1px solid #34424c;border-radius:7px;max-height:65vh}table{border-collapse:separate;border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;width:100%;font-size:14px}
+td,th{border-bottom:1px solid #293640;padding:11px 13px;background:#151e26}th{background:#202d38;position:sticky;top:0;z-index:1;font-weight:500}
+td:first-child,th:first-child{position:sticky;left:0;text-align:left}th:first-child{z-index:2}tr:hover td{background:#243442}.gain{color:#79ddbe}.loss{color:#ff9a90}.muted{color:#8395a2}details{margin-top:18px}summary{cursor:pointer}#status{margin-bottom:12px}label{color:#b1c2ce}select{margin-left:4px}
+</style>
+<main><header><div><small>第一大陆　 /　 数值实验 03</small><h1>装备与构筑实验室</h1></div><b id="size"></b></header>
+<nav id="tabs"></nav>
+<section id="filters"><label>成长阶段<select id="stage"></select></label><label>策略<select id="profile"></select></label><label>遭遇<select id="encounter"><option value="boss">首领</option><option value="pack">三怪组</option></select></label>
+<label id="measure">指标<select id="metric"><option value="wins">胜场 / 样本</option><option value="winDelta">胜率变化（百分点）</option><option value="ttk">双胜节省秒数</option><option value="dps">净 DPS 变化</option><option value="hp">余血变化（百分点）</option><option value="healing">治疗量变化</option></select></label></section>
+<div id="status"></div><div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<p id="note"></p><details open><summary>实验口径与限制</summary>
+<p>取首次达到门槛时的存档。每对使用相同角色、战斗种子与策略，满血满蓝起战，单命、无药、无地形阻挡、无击杀奖励。门槛对应固定压力测试，无法推断真实玩家胜率。汇总策略共享种子。</p>
+<p>胜率与余血变化用百分点，死亡余血按零计。节省时间只统计双方均胜的配对，其余变化取所有配对均值。净 DPS 为怪物净失血除以对战秒数，含失败局。治疗量包含生命偷取及特效回血，承伤取服务端受击事件。正值代表数值增加。零收益仅适用于所选战况。</p>
+<p>单属性和等预算组临时加点，显示实际生效的平均增量。换装使用新掷的未强化装备，保留其他槽位。来源只检查全大陆首掉、初始、补给和正权重掉落，未校验该阶段是否已获取。预算按基础、强化、词缀加总，套装和传世特效只参与实战。所有价格及目标均为待校准假设。</p></details>
+</main>
+<script>
+const data=__REPORT__, $=id=>document.getElementById(id), label=k=>data.labels[k]||k
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const fmt=n=>n==null?'—':Number(n.toFixed(2)).toString()
+const diff=n=>n==null?'—':'<span class="'+(n>.005?'gain':n<-.005?'loss':'muted')+'">'+(n>.005?'+':'')+fmt(n)+'</span>'
+const row=(values,tag='td')=>'<tr>'+values.map(v=>'<'+tag+'>'+v+'</'+tag+'>').join('')+'</tr>'
+const option=(value,text)=>'<option value="'+value+'">'+esc(text)+'</option>'
+$('size').textContent=data.fights.toLocaleString()+' 场对战　·　'+data.catalog.length+' 件装备'
+$('stage').innerHTML=data.stages.map(s=>option(s.Level,'Lv.'+s.Level+' · '+label(s.Map))).join('')
+$('profile').innerHTML=option('all','全部策略')+data.players.Profiles.map(p=>option(p.Name,label(p.Name))).join('')
+function title(v){
+ if(v.Kind==='原装')return '原装'
+ if(v.Kind==='拆分')return v.Parent+' · 去掉'+label(v.Omitted)
+ return label(v.Name)+(v.Kind==='单属性'?' +'+v.Stats[v.Name]:'')
+}
+function matrix(profile,mode){
+ const metric=$('metric').value
+ const columns=data.stages.map(s=>data.summary.find(a=>a.stage===s.Level&&a.encounter===mode&&a.profile===profile))
+ const variants=new Map()
+ for(const s of data.stages)for(const v of s.Variants)if(v.Kind!=='武器')variants.set(v.Name,v)
+ $('head').innerHTML=row(['方案',...data.stages.map(s=>'Lv.'+s.Level)],'th')
+ $('rows').innerHTML=[...variants.values()].map(v=>row([esc(title(v))+(v.Missing.length?' <b>缺来源</b>':''),...columns.map(a=>{
+  const r=a?.rows.find(r=>r.name===v.Name)
+  if(!r)return '—'
+  if(metric==='wins')return r.wins+' / '+r.n
+  return diff(r[metric])+(metric==='ttk'&&r.both?' ('+r.both+')':'')
+ })])).join('')
+ $('status').textContent='同一行跟踪同一方案，每列与该阶段的原装配对。不同阶段的敌人和角色会同时变化。'
+ $('note').textContent='破折号表示等级不足、未到达或无双胜样本。节省秒数后的括号为双胜数。武器随阶级轮换，请在武器页查看。'
+}
+let tab='等预算'
+for(const name of ['等预算','单属性','武器','构筑','装备预算','拆分','跨阶段']){
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{tab=name;render()};$('tabs').append(b)
+}
+function render(){
+ for(const b of $('tabs').children)b.classList.toggle('active',b.textContent===tab)
+ const catalog=tab==='装备预算'
+ $('stage').parentElement.hidden=tab==='跨阶段'
+ $('measure').hidden=tab!=='跨阶段'
+ document.querySelector('.scroll').scrollTo(0,0)
+ $('filters').style.display=catalog?'none':'flex'
+ if(catalog){
+  $('status').textContent='每件独立生成 '+data.lab.Rolls+' 次 · 装备基础值与词缀合计 · 未强化'
+  $('head').innerHTML=row(['装备','阶级','基础','P10','P50','P90','目标','中位偏差','来源','传世特效'],'th')
+  $('rows').innerHTML=data.catalog.map(i=>row([esc(label(i.id)),'T'+i.tier,fmt(i.base),fmt(i.p10),fmt(i.p50),fmt(i.p90),fmt(i.target),fmt(100*(i.p50/i.target-1))+'%',i.available?esc(i.locations.map(label).join('、')):'<b>未检出</b>',esc(i.effect||'—')])).join('')
+  $('note').textContent='目标 = 阶级预算 × 槽位权重 × 稀有度权重。偏差只用于筛查，不能直接判定强弱。'
+  return
+ }
+ const level=+$('stage').value, mode=$('encounter').value, profile=$('profile').value
+ if(tab==='跨阶段')return matrix(profile,mode)
+ const s=data.stages.find(s=>s.Level===level), a=data.summary.find(a=>a.stage===level&&a.encounter===mode&&a.profile===profile)
+ const n=data.players.Runs*(profile==='all'?data.players.Profiles.length:1)
+ $('head').innerHTML=row(['方案','胜 / 样本','死亡 / 超时','胜率 Δ','双胜数','节省秒','净 DPS Δ','余血 Δ','治疗量 Δ','承伤 Δ','有效生命 Δ','预算 Δ','每 10 点 DPS Δ','生效增量或换装'],'th')
+ $('note').textContent=''
+ if(!a){$('status').textContent='没有达到此阶段的样本';$('rows').innerHTML='';return}
+ const base=a.rows[0],enemy=mode==='boss'?[s.Boss]:s.Pack
+ $('status').textContent=enemy.map(label).join(' · ')+'　｜　实际等级 '+a.levels.join('–')+'　｜　到达 '+base.n+'/'+n+'　｜　原装胜局耗时中位数 '+fmt(base.seconds)+' 秒'
+ const display=a.rows.filter(r=>s.Variants.some(v=>v.Name===r.name&&(v.Kind===tab||(tab==='拆分'&&data.lab.Ablations?.includes(v.Name)))))
+ display.sort((a,b)=>b.winDelta-a.winDelta||b.dps-a.dps)
+ $('rows').innerHTML=[base,...display].map(r=>{
+  const v=s.Variants.find(v=>v.Name===r.name)
+  const details=v.Gear?Object.values(v.Gear).map(label).join('、'):Object.entries(r.applied).map(([k,x])=>label(k)+' +'+fmt(x)+' / '+v.Stats[k]).join('、')
+  return row([esc(title(v))+(v.Missing.length?' <b>缺来源</b>':''),r.wins+' / '+r.n,r.deaths+' / '+(r.n-r.wins-r.deaths),diff(r.winDelta),r.both,diff(r.ttk),diff(r.dps),diff(r.hp),diff(r.healing),fmt(r.incoming),diff(r.ehp),fmt(r.budget),diff(r.dps10),esc(details||'—')])
+ }).join('')
+ if(tab==='拆分'){$('note').textContent='从完整组合中逐项移除属性，不重新分配空余预算。各列变化均相对原装，比较完整组与去掉一项后的胜场可看出该项在组合中的贡献。';return}
+ $('note').textContent='按胜率变化、净 DPS 变化排序。限时 '+data.lab.Seconds+' 秒。'+s.Variants.filter(v=>v.Kind===tab&&v.Missing.length).map(v=>label(v.Name)+'缺少来源的部件为 '+v.Missing.map(label).join('、')).join('。')
+}
+document.querySelectorAll('select').forEach(el=>el.onchange=render);render()
+</script></html>

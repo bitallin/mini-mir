@@ -1,0 +1,11 @@
+{
+  "minSeeds": 12,
+  "minTrials": 3,
+  "levelTolerancePercent": 10,
+  "maxBudgetErrorPercent": 25,
+  "minMoonFourPercent": 50,
+  "maxFirstEnhanceMinutes": 10,
+  "maxCapNoGainPercent": 50,
+  "maxDrySharePercent": 40,
+  "maxCalibrationStepPercent": 20
+}

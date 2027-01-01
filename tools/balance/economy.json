@@ -1,0 +1,7 @@
+{
+  "ExtraMinutes": 10,
+  "Trials": 3,
+  "MinTimeGainPercent": 5,
+  "MinHealthGainPoints": 5,
+  "DrySeconds": 180
+}

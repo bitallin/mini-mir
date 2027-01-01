@@ -1,0 +1,18 @@
+{
+  "continent": "continent.embermoon",
+  "seed": 42,
+  "runs": 100,
+  "seconds_between_kills": 5,
+  "seconds_per_transfer": 30,
+  "boss_claim_probability": 1.0,
+  "xp_multiplier": 1.0,
+  "monster_hp_multiplier": 1.0,
+  "route": [
+    ["map.embermoon_wilds", "monster.ash_hound"],
+    ["map.bonecrypt_1", "monster.bone_guard"],
+    ["map.drowned_mire_1", "monster.mire_toad"],
+    ["map.cinder_forge_1", "monster.magma_imp"],
+    ["map.frostcrow_keep_1", "monster.frost_raven"],
+    ["map.abyssal_moonwell_1", "monster.void_crawler"]
+  ]
+}

@@ -464,3 +464,46 @@ skills-sync:
 	"$(PYTHON_BIN)" scripts/agent-skills/sync.py
 skills-check:
 	"$(PYTHON_BIN)" scripts/agent-skills/sync.py --check
+
+.PHONY: balance
+BALANCE_CONFIG ?= tools/balance/embermoon.json
+balance:
+	"$(PYTHON_BIN)" tools/balance/run.py --config "$(BALANCE_CONFIG)" --out "$(OUT)/balance" --go "$(GO_BIN)"
+
+.PHONY: balance-experiment
+BALANCE_EXPERIMENT ?= tools/balance/experiment.json
+balance-experiment:
+	"$(PYTHON_BIN)" tools/balance/run.py --config "$(BALANCE_CONFIG)" --experiment "$(BALANCE_EXPERIMENT)" --out "$(OUT)/balance/experiment" --go "$(GO_BIN)"
+
+.PHONY: virtual-players
+PLAYER_CONFIG ?= tools/balance/players.json
+virtual-players:
+	"$(PYTHON_BIN)" tools/balance/players.py --config "$(BALANCE_CONFIG)" --players "$(PLAYER_CONFIG)" --go "$(GO_BIN)" --out "$(OUT)/balance/players" $(PLAYER_ARGS)
+
+.PHONY: virtual-players-stress
+virtual-players-stress:
+	"$(PYTHON_BIN)" tools/balance/players.py --config "$(BALANCE_CONFIG)" --players "$(PLAYER_CONFIG)" --experiment tools/balance/players_stress.json --go "$(GO_BIN)" --out "$(OUT)/balance/players-stress" $(PLAYER_ARGS)
+
+.PHONY: balance-builds
+balance-builds:
+	"$(PYTHON_BIN)" tools/balance/builds.py --config "$(BALANCE_CONFIG)" --players "$(PLAYER_CONFIG)" --go "$(GO_BIN)" --out "$(OUT)/balance/builds" $(BUILD_ARGS)
+
+.PHONY: balance-economy
+balance-economy:
+	"$(PYTHON_BIN)" tools/balance/economy.py --config "$(BALANCE_CONFIG)" --players "$(PLAYER_CONFIG)" --go "$(GO_BIN)" --out "$(OUT)/balance/economy" $(ECONOMY_ARGS)
+
+.PHONY: balance-economy-supply
+balance-economy-supply:
+	"$(PYTHON_BIN)" tools/balance/economy.py --config "$(BALANCE_CONFIG)" --players "$(PLAYER_CONFIG)" --experiment tools/balance/economy_supply.json --go "$(GO_BIN)" --out "$(OUT)/balance/economy-supply" $(ECONOMY_ARGS)
+
+.PHONY: balance-reforge
+balance-reforge:
+	"$(PYTHON_BIN)" tools/balance/reforge.py --go "$(GO_BIN)" --out "$(OUT)/balance/reforge" $(REFORGE_ARGS)
+
+.PHONY: balance-legacy
+balance-legacy:
+	"$(PYTHON_BIN)" tools/balance/legacy.py --go "$(GO_BIN)" --out "$(OUT)/balance/legacy" $(LEGACY_ARGS)
+
+.PHONY: balance-endgame
+balance-endgame:
+	"$(PYTHON_BIN)" tools/balance/endgame.py --go "$(GO_BIN)" --out "$(OUT)/balance/endgame" $(ENDGAME_ARGS)

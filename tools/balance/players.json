@@ -1,0 +1,20 @@
+{
+  "Home": "map.embermoon_city",
+  "Guide": "npc.captain_elowen",
+  "Supply": "npc.quartermaster_bran",
+  "Destinations": ["map.embermoon_wilds", "map.bonecrypt_1", "map.drowned_mire_1", "map.cinder_forge_3", "map.frostcrow_keep_1", "map.abyssal_moonwell_4"],
+  "Training": ["map.embermoon_wilds", "map.bonecrypt_1", "map.drowned_mire_1", "map.cinder_forge_1", "map.frostcrow_keep_1", "map.abyssal_moonwell_1"],
+  "Talents": ["talent.swift_step", "talent.focus", "talent.siphon", "talent.keen_edge", "talent.flame_mastery", "talent.duelist", "talent.iron_wall", "talent.ember_aegis", "talent.moon_bulwark"],
+  "Skills": ["skill.slaughter_sword", "skill.night_instinct", "skill.iron_vow", "skill.half_moon", "skill.pierce_thrust", "skill.fire_sword", "skill.sky_cleave", "skill.sun_chase", "skill.flame_wheel"],
+  "Quickbar": ["skill.sun_chase", "skill.sky_cleave", "skill.pierce_thrust", "skill.half_moon"],
+  "Core": {"WeaponTier": 5, "SetPieces": 4},
+  "Targets": {"LevelHours": 20, "CoreHours": [40,60], "ManualRatio": [1.5,2]},
+  "Runs": 12,
+  "LimitMinutes": 4320,
+  "StallMinutes": 8,
+  "Profiles": [
+    {"Name": "auto", "DecisionTicks": 20, "ReviewSeconds": 60, "PotionPercent": 30},
+    {"Name": "assisted", "DecisionTicks": 10, "ReviewSeconds": 20, "PotionPercent": 45},
+    {"Name": "manual", "DecisionTicks": 6, "ReviewSeconds": 10, "PotionPercent": 50}
+  ]
+}

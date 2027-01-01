@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第一大陆 · 数值重构与验收</title>
+<style>
+*{box-sizing:border-box}body{background:#10171d;color:#e4ebe8;margin:0;font:15px/1.6 system-ui,sans-serif}main{max-width:1320px;margin:auto;padding:4vw}h1{font:600 clamp(24px,4vw,40px) serif;margin:8px 0}h2{font-size:19px;margin:24px 0 10px}small,p,th{color:#a3b6c2}small{letter-spacing:2px}p{font-size:14px}header,nav{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}nav{justify-content:flex-start;margin:18px 0}select,a{background:#1b2730;color:#e7ce9b;padding:7px 12px;border:1px solid #41505a;border-radius:5px;text-decoration:none;font:inherit}a:hover{border-color:#e7ce9b}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}.cards div{background:#18242c;padding:16px;border-radius:8px;color:#a3b6c2}strong{display:block;font-size:25px;color:#f5d199}.scroll{overflow:auto;border:1px solid #364751;border-radius:7px}
+table{width:100%;border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{background:#172129;padding:9px 13px;border-bottom:1px solid #2d3d47;font-size:14px}th{background:#22323d;font-weight:500}td:first-child,th:first-child{text-align:left;position:sticky;left:0}tr:hover td{background:#22333f}.ok{color:#7adbc0}.bad{color:#ffa38f}.warn{color:#e7ce9b}details{margin-top:18px}summary{cursor:pointer}
+.track{display:flex;height:20px;overflow:hidden;border-radius:5px;margin:12px 0}.track span{min-width:1px}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:#bccdd2}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+</style>
+<main><header><div><small>第一大陆　 /　 数值实验 05</small><h1>数值重构与自动验收</h1></div><select id="iteration" aria-label="选择轮次"></select></header>
+<p id="context"></p><div class="cards" id="cards"></div><nav id="links"></nav>
+<h2>验收清单</h2><div class="scroll"><table id="checks"></table></div>
+<p>满级、成型和操作效率目标沿用第二阶段的配置。满级容差、最低样本量、预算与空窗阈值为可调整的实验假设。未达成的角色不参与成功者耗时中位数，覆盖不足会单独标记。所有检查通过才建议进入正式内容评审。</p>
+<h2>观察时间分布</h2><div id="distribution"></div>
+<h2>分阶段成长与供给</h2><div class="scroll"><table id="stages"></table></div>
+<p>有效提升仅统计已穿上的掉落装备。每小时按该阶段累计停留时间折算。空窗 P90 按每名角色在该阶段最长的一段计算，包含观测末尾。</p>
+<h2>不同操作策略</h2><div class="scroll"><table id="profiles"></table></div>
+<h2>构筑进度</h2><div class="scroll"><table id="goals"></table></div>
+<details open><summary>解释与限制</summary><p id="limits"></p><p>初始补给计入套装目标。核心判据仍要求 T5 武器与同家族四种装备。月卫四件另计。自动与手动满级耗时按相同种子相除后取中位数。预算未给传世效果和套装特效单独定价。实验仅模拟单人，未覆盖争夺、交易、社交、离线收益和真人输入偏差。</p></details></main>
+<script>
+const d=__REPORT__, $=id=>document.getElementById(id), a=d.live
+const fmt=x=>x==null?'—':String(+x.toFixed(2)), hour=x=>x==null?'—':fmt(x/3600), min=x=>x==null?'—':fmt(x/60)
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const tr=(cells,t='td')=>'<tr>'+cells.map(v=>'<'+t+'>'+v+'</'+t+'>').join('')+'</tr>'
+function table(id,headers,rows){$(id).innerHTML=tr(headers,'th')+rows.map(r=>tr(r)).join('')}
+$('iteration').innerHTML=d.rounds.map((v,i)=>'<option value="'+i+'">候选方案 '+(i+1)+'</option>').join('')
+$('iteration').value=d.rounds.length-1
+function render(){
+ const r=d.rounds[+$('iteration').value], b=r.metrics, count=r.checks.filter(c=>c.status==='通过').length
+ $('context').textContent='每组 '+b.n+' 条旅程 · 每种策略 '+b.runs+' 个种子 · 每种遭遇 '+d.options.Trials+' 对换装战斗 · 合计 '+(a.fights+b.fights).toLocaleString()+' 场对战 · '+(d.recycle?'高占用时回收重复完美装备':'保留所有完美装备')+' · 仅离线候选'
+ $('cards').innerHTML=[['验收通过',count+' / '+r.checks.length],['自动满级中位数',fmt(b.level)+' 小时'],['原核心首次穿齐',fmt(b.core)+' 小时'],['全程最长空窗 P90',fmt(b.longest)+' 分钟']].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')
+ $('links').innerHTML=[['live/index.html','基线经济'],[r.folder+'/index.html','候选经济与配对'],['live/lab/index.html','基线构筑'],[r.folder+'/lab/index.html','候选构筑'],[r.folder+'/design.json','候选配置']].map(([url,name])=>'<a href="'+url+'">'+name+'</a>').join('')
+ const live=d.liveChecks
+ table('checks',['检查项','基线','候选','目标','结果'],r.checks.map((c,i)=>[esc(c.name),fmt(live[i].value),fmt(c.value), (c.low==null?'≤ '+c.high:c.high==null?'≥ '+c.low:c.low===c.high?c.low:fmt(c.low)+' – '+fmt(c.high))+' '+c.unit,'<span class="'+({'不足':'warn','通过':'ok','未达标':'bad'})[c.status]+'">'+c.status+'</span>']))
+ const colors=['#6c8ba2','#86b7bf','#75b69f','#b9c887','#e4bc7c','#c5855e','#ae768b']
+ $('distribution').innerHTML=[['基线',a],['候选',b]].map(([name,m])=>{
+  const total=m.stages.reduce((sum,s)=>sum+s.total.seconds,0)
+  const parts=m.stages.map((s,i)=>({color:colors[i%colors.length],share:s.total.seconds/total*100,level:s.level}))
+  return '<div>'+name+' · 人均观察 '+hour(total/m.n)+' 小时</div><div class="track">'+parts.map(s=>'<span style="background:'+s.color+';width:'+s.share+'%"></span>').join('')+'</div><div class="legend">'+parts.map(s=>'<span><i style="background:'+s.color+'"></i>Lv.'+s.level+' 起 '+fmt(s.share)+'%</span>').join('')+'</div><br>'
+ }).join('')
+ table('stages',['起始等级','到达','人均停留（分）','拾取 / 时','有效提升 / 时','基线提升 / 时','无提升人数','空窗 P90（分）'],b.stages.map(s=>[s.level,s.reached,min(s.total.seconds/s.reached),fmt(s.pickedHour),fmt(s.gainHour),fmt(a.stages.find(x=>x.level===s.level)?.gainHour),s.noGain,min(s.gap.p90)]))
+ table('profiles',['策略','完成','基线满级（小时）','满级（小时）','主线（小时）','核心（小时）','死亡中位数'],Object.entries(b.profiles).map(([k,s])=>[({auto:'自动',assisted:'半自动',manual:'手动'})[k],s.complete+'/'+s.total,hour(a.profiles[k].LevelSeconds.median),hour(s.LevelSeconds.median),hour(s.StorySeconds.median),hour(s.CoreSeconds.median),s.Deaths.median]))
+ table('goals',['目标','基线穿齐','候选持有可穿','候选穿齐','穿齐 P50（小时）','穿齐 P90（小时）','期末仍穿'],b.goals.map(g=>[esc(g.name),a.goals.find(v=>v.name===g.name)?.worn.n??'—',g.ready.n,g.worn.n,hour(g.worn.p50),hour(g.worn.p90),g.retained]))
+ $('limits').textContent='第一阶段定点普攻基准为 '+fmt(b.benchmark)+' 小时，验收使用第二阶段逐刻旅程。第三阶段满级原装首领胜率为 '+fmt(b.capBossWin)+'%。第四阶段继续观察 '+d.options.ExtraMinutes+' 分钟，空窗阈值 '+d.options.DrySeconds+' 秒。'
+}
+$('iteration').onchange=render;render()
+</script></html>

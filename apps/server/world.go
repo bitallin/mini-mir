@@ -592,6 +592,13 @@ func (w *instance) prune(now time.Time) {
 }
 
 func (w *instance) step(now time.Time) {
+	w.stepGameplay(now)
+	w.flushStep(now)
+}
+
+// stepGameplay advances the authoritative simulation independently of
+// persistence and network snapshot delivery.
+func (w *instance) stepGameplay(now time.Time) {
 	w.tick++
 	w.now = now
 	w.pruneFeed(now)
@@ -639,6 +646,9 @@ func (w *instance) step(now time.Time) {
 			w.syncTravelState(now)
 		}
 	}
+}
+
+func (w *instance) flushStep(now time.Time) {
 	w.scheduleCheckpoints(now, false)
 	if w.tick%2 == 0 {
 		positions := w.positions()

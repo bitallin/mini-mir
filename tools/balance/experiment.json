@@ -1,0 +1,9 @@
+{
+  "xp_multiplier": 0.5,
+  "boss_claim_probability": 0.25,
+  "drop_weights": {
+    "map.abyssal_moonwell_2": {"monster.moon_priest": {"item.moonward_bracer": 4}},
+    "map.abyssal_moonwell_3": {"monster.moon_priest": {"item.moonward_boots": 4}},
+    "map.abyssal_moonwell_4": {"monster.moon_priest": {"item.moonward_helm": 4}}
+  }
+}

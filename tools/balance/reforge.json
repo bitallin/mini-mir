@@ -1,0 +1,30 @@
+{
+  "xp_to_next": [60, 120, 650, 1200, 2200, 4500, 6500, 9000, 12500, 27000, 42000, 63000, 98000, 145000, 200000, 315000, 410000, 502000, 596000, 683000, 762000, 834000, 900000, 954000, 1000000],
+  "item_stats": {
+    "item.cryptbone_blade": {"attack_bonus": 15},
+    "item.bogfang_cleaver": {"attack_bonus": 32,"max_hp_bonus": 30},
+    "item.cinderpick_maul": {"attack_bonus": 52,"defense_bonus": 3},
+    "item.frostfeather_saber": {"attack_bonus": 76,"max_hp_bonus": 60},
+    "item.voidfang_glaive": {"attack_bonus": 106,"defense_bonus": 6,"max_hp_bonus": 60},
+    "item.moonward_cuirass": {"defense_bonus": 21,"max_hp_bonus": 90},
+    "item.moonward_helm": {"defense_bonus": 15,"max_hp_bonus": 60},
+    "item.moonward_boots": {"defense_bonus": 12,"max_hp_bonus": 50},
+    "item.moonward_bracer": {"attack_bonus": 9,"defense_bonus": 6},
+    "item.moonward_medal": {"attack_bonus": 10,"max_hp_bonus": 40},
+    "item.moonoath_ring": {"attack_bonus": 12,"max_hp_bonus": 30}
+  },
+  "drop_weights": {
+    "monster.bone_captain":{"item.moonward_medal":0,"item.emberforged_helm":8},
+    "monster.mire_priest":{"item.emberforged_plate":8,"item.emberforged_boots":4},
+    "monster.forge_overseer":{"item.emberforged_bracer":4,"item.emberforged_medal":4},
+    "monster.frost_raven":{"item.moonward_boots":1},
+    "monster.ice_guard":{"item.moonward_helm":1},
+    "monster.frost_centurion":{"item.moonward_medal":2},
+    "monster.star_acolyte":{"item.moonward_helm":1,"item.moonward_bracer":1},
+    "monster.void_crawler":{"item.moonward_boots":1,"item.ashhide_vest":0},
+    "monster.moon_priest":{"item.moonward_cuirass":2,"item.moonoath_ring":2,"item.moonward_medal":1}
+  },
+  "enhance": {"cap_by_tier": [3, 4, 5, 5, 10], "percent_per_level": 5, "early_gold": [36, 72, 144]},
+  "weapon_percent": [70,48,32,22,14],
+  "gear_percent": [85,75,60,48,35]
+}

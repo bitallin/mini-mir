@@ -1,0 +1,9 @@
+{
+  "drop_weights": {
+    "map.abyssal_moonwell_1": {
+      "monster.star_acolyte": {"item.voidfang_glaive": 18, "item.moonward_helm": 4},
+      "monster.void_crawler": {"item.eclipse_warblade": 16, "item.moonward_boots": 4},
+      "monster.moon_priest": {"item.eclipse_warblade": 46, "item.moonward_bracer": 4}
+    }
+  }
+}

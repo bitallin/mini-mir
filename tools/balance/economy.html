@@ -1,0 +1,81 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第一大陆 · 装备经济与掉落供给</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10171c;color:#e6edea;font:15px/1.55 system-ui,sans-serif}main{max-width:1460px;padding:3.5vw;margin:auto}h1{font:600 clamp(24px,4vw,40px) serif;margin:8px 0 16px}small,th,p{color:#9db3bf}small{letter-spacing:2px}b{color:#e8c184}p{font-size:14px}header,nav,section{display:flex;flex-wrap:wrap;gap:9px;align-items:center}header{justify-content:space-between;border-bottom:1px solid #36434a}button,select{background:#19232b;color:inherit;border:1px solid #374b58;padding:8px 12px;font:inherit;border-radius:6px;cursor:pointer}button.active,button:hover{color:#f3ce93;border-color:#c6a36d;background:#362e24}nav{margin:20px 0}section{margin:12px 0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px;margin:20px 0}.cards div{padding:14px;background:#18232a;border-radius:7px;color:#adbdc4}.cards strong{display:block;font-size:24px;color:#f2d4a0}.scroll{overflow:auto;border:1px solid #34424c;border-radius:7px;max-height:62vh}table{border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;width:100%;font-size:14px}td,th{border-bottom:1px solid #2a363e;padding:11px 12px;background:#151e25}th{position:sticky;top:0;z-index:1;background:#202e37;font-weight:500}td:first-child,th:first-child{position:sticky;left:0;text-align:left}th:first-child{z-index:2}tr:hover td{background:#22313c}.good{color:#7bdec1}.bad{color:#ff9e89}summary{cursor:pointer}details{margin:16px 0}
+</style>
+<main><header><div><small>第一大陆　 /　 数值实验 04</small><h1>装备经济与掉落供给</h1></div><select id="profile" aria-label="玩家策略"></select></header>
+<p id="context"></p><div class="cards" id="cards"></div><nav id="tabs"></nav>
+<section><select id="player" aria-label="角色"></select><span id="status"></span></section>
+<div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div><p id="note"></p>
+<details><summary>判定规则与观测边界</summary><p id="rules"></p>
+<p>每次换装使用同一角色和相同随机种子，满血满蓝、无药、单命。每组比较胜场净变化，双方均胜时再看耗时和余血。掉落归击杀时等级，拾取与换装归发生时等级。兑换计入换装，排除在击杀掉落和拾取之外。起步阶段沿用首个压力测试。补给、强化和升级不会重置换装空窗。</p>
+<p>阶段空窗在边界截断，全程空窗跨越等级。首尾都计入，观察结束后的时间未知。P90 取从小到大排列的第 90 百分位上取整位置。每小时按累计观察时长折算，含跑图、死亡与整理。脚本共享种子，未模拟多人争夺或交易。</p></details></main>
+<script>
+const d=__REPORT__,$=id=>document.getElementById(id),label=k=>d.labels[k]||k
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const num=n=>n==null?'—':String(+n.toFixed(1)), pct=(n,m)=>m?num(n*100/m)+'%':'—'
+const time=n=>n==null?'—':Math.floor(Math.round(n)/60)+'分'+String(Math.round(n)%60).padStart(2,'0')+'秒'
+const row=(cells,t='td')=>'<tr>'+cells.map(c=>'<'+t+'>'+c+'</'+t+'>').join('')+'</tr>'
+const level=v=>{let next=d.levels[d.levels.indexOf(v)+1];return 'Lv.'+v+(next&&next>v+1?'–'+(next-1):'')}
+const opt=(v,k)=>'<option value="'+v+'">'+esc(k)+'</option>'
+const o=d.options
+$('profile').innerHTML=Object.keys(d.summary).map(k=>opt(k,k==='all'?'全部策略':label(k))).join('')
+$('context').textContent=(d.experiment?'实验组 · 自定义内容':'基线组')+'　｜　'+d.fights.toLocaleString()+' 场配对战斗　｜　达成旅程目标后继续观察 '+o.ExtraMinutes+' 分钟　｜　内容 '+d.content.slice(0,10)
+$('rules').textContent='怪群和首领各 '+o.Trials+' 对。至少一种遭遇净胜场增加，或多数配对双方均胜且节省耗时中位数达到 '+o.MinTimeGainPercent+'% 或余血增量中位数达到 '+o.MinHealthGainPoints+' 个百分点。同时要求两种遭遇均未净减胜场。空窗阈值为 '+o.DrySeconds+' 秒。'
+let tab='成长阶段',group=[]
+for(const k of ['成长阶段','构筑成型','怪物供给','装备去向','回收与强化','成长空窗','逐次换装',...(d.paired?['同种子对照']:[])]){
+ const b=document.createElement('button');b.textContent=k;b.onclick=()=>{tab=k;render()};$('tabs').append(b)
+}
+function change(){
+ group=d.rows.filter(r=>$('profile').value==='all'||r.profile===$('profile').value)
+ $('player').innerHTML=group.map((r,i)=>opt(i,label(r.profile)+' · '+r.seed)).join('')
+ render()
+}
+function render(){
+ const a=d.summary[$('profile').value],sum=k=>a.stages.reduce((n,s)=>n+(s.total[k]||0),0)
+ $('cards').innerHTML=[['完成观察',a.completed+' / '+a.n],['装备拾取',sum('picked')],['换装',sum('swaps')],['有效提升',sum('effective')],['最长空窗 P90',time(a.longest.p90)],['超阈值时间占比',num(a.dryShare)+'%']].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')
+ for(const b of $('tabs').children)b.classList.toggle('active',b.textContent===tab)
+ $('player').hidden=tab!=='逐次换装'
+ let title='',head=[],rows=[],note=''
+ if(tab==='成长阶段'){
+  title='按实际游戏时间折算 · 空窗含进入阶段到首次提升及最后提升到离开阶段'
+  head=['等级','到达','人均停留','击杀','掉落','拾取','换装','有效提升','零提升人数','每小时拾取','每小时有效','百杀有效','最长空窗 P90']
+  rows=a.stages.map(s=>{const t=s.total;return [level(s.level),s.reached,time(t.seconds/s.reached),t.kills||0,t.drops||0,t.picked||0,t.swaps||0,t.effective||0,s.noGain,num(s.pickedHour),num(s.gainHour),num(s.per100),time(s.gap.p90)]})
+  note='同一件装备可能跨等级拾取、穿戴。百杀有效是该阶段换装次数与击杀数之比。按掉落来源追踪请查看怪物供给。'
+ }else if(tab==='构筑成型'){
+  title='从创建角色开始计时 · 中位数和 P90 仅统计达成者'
+  head=['目标','同时持有可穿','持有 P50','穿齐','穿齐 P50','穿齐 P90','穿齐击杀 P50','结束时穿着','缺少来源']
+  rows=a.goals.map(g=>[esc(g.name),g.ready.n+'/'+a.n,time(g.ready.p50),g.worn.n+'/'+a.n,time(g.worn.p50),time(g.worn.p90),num(g.kills.p50),g.retained,esc((d.missing[g.name]||[]).map(label).join('、')||'—')])
+  note='含主城补给。套装按不同模板计数，指定搭配按配置槽位核对。缺少来源列列出妨碍成型的无来源模板，套装档位可能只需补足其中一部分。未达成者在观察结束时截尾，不能将成功者耗时外推到全部角色。'
+ }else if(tab==='怪物供给'||tab==='装备去向'){
+  const monster=tab==='怪物供给'
+  title='从生成到实战提升 · 按原始掉落实例去重'
+  head=[...(monster?['怪物','地图','击杀','百杀掉落']:['装备']),'掉落','拾取','穿过','有效','拾取转有效','拾取预算均值']
+  const list=monster?[...a.sources]:Object.entries(a.items).map(([id,t])=>({id,...t}))
+  rows=list.sort((x,y)=>(y.drops||0)-(x.drops||0)).map(t=>[...(monster?[esc(label(t.monster)),esc(label(t.map)),t.kills,num(100*(t.drops||0)/t.kills)]:[esc(label(t.id))]),t.drops||0,t.pickup||0,t.equipped||0,t.effective||0,pct(t.effective||0,t.pickup),t.pickup?num(t.budget/t.pickup):'—'])
+  note='只展示本批实际遇到的怪物或掉出的装备。拾取预算按第三阶段价格计算，未额外折算套装和传世效果。'
+ }else if(tab==='回收与强化'){
+  head=['等级','补给件数','补给换装','回收件数','回收金币','回收月华','强化次数','强化金币','强化月华','兑换件数','兑换金币','兑换月华','背包满拒绝']
+  rows=a.stages.map(s=>[level(s.level),...['kit','kitSwaps','salvaged','goldIn','moonIn','enhanced','goldOut','moonOut','exchanged','exchangeGold','exchangeMoon','full'].map(k=>s.total[k]||0)])
+  note='回收、强化和兑换按实际结算时点计，含补给装备。'
+ }else if(tab==='成长空窗'){
+  title='最长空窗达到阈值 '+a.dryPlayers+'/'+a.n+' · 首次提升中位数 '+time(a.first.p50)
+  head=['策略','种子','观察时长','首次有效','有效次数','最长空窗','起止时刻','期间击杀','期间拾取','未达标换装','末段空窗','超过阈值累计','停止原因']
+  rows=[...group].sort((x,y)=>y.longest-x.longest).map(r=>[label(r.profile),r.seed,time(r.end),time(r.first),r.swaps.filter(s=>s.effective).length,time(r.longest),time(r.start)+' – '+time(r.finish)+(r.open?' *':''),r.killsDuring,r.picksDuring,r.missesDuring,time(r.tail),time(r.dry),({complete:'完成',limit:'到时',stalled:'旅程停滞'})[r.stop]])
+  note='星号表示观察结束时仍未出现下一次提升。期间计数取最长空窗，含右端点。超过阈值累计只计算每个空窗超出阈值的部分。任务停滞的停止条件与装备空窗独立。'
+ }else if(tab==='逐次换装'){
+  const r=group[+$('player').value]
+  head=['时刻','等级','装备','来源','预算变化','判定','怪群净胜','节时 %','余血变化','首领净胜','节时 %','余血变化']
+  rows=r.swaps.map(s=>[time(s.at),s.level,esc(label(s.item)),esc(label(r.drops[s.origin].monster)),num(s.budget),s.effective?'<span class="good">有效</span>':s.losses.length?'<span class="bad">胜场损失</span>':'未达标',...[s.details.pack,s.details.boss].flatMap(x=>[x.net,num(x.speed),num(x.hp)])])
+  note='节时和余血变化仅取双方均胜对局的中位数，余血变化单位为百分点。'
+ }else{
+  title='相同策略、种子和观察规则 · 实验组减基线组'
+  head=['等级','配对人数','人均拾取变化','人均有效变化','零提升人数变化','最长空窗变化中位数（秒）']
+  rows=d.paired[$('profile').value].map(s=>[level(s.level),s.n,num(s.picked),num(s.effective),s.noGain,num(s.gap)])
+  note='只对双方均到达该阶段的角色配对。换装后实际成长路径和击杀数可能发生变化。'
+ }
+ $('status').textContent=title;$('note').textContent=note;$('head').innerHTML=row(head,'th');$('rows').innerHTML=rows.map(r=>row(r)).join('')
+ document.querySelector('.scroll').scrollTo(0,0)
+}
+$('profile').onchange=change;$('player').onchange=render;change()
+</script></html>

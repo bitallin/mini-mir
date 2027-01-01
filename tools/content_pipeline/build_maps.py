@@ -639,7 +639,7 @@ def load_skill_content(schema_dir, skill_dir):
     return skills
 
 
-def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_dir, maps, skills=None):
+def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_dir, maps, skills=None, *, check_assets=True):
     if monster_dir is None or combat_dir is None:
         raise ValueError("combat and monster sources must be provided together")
     skill_records = skills or {}
@@ -656,7 +656,8 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
             raise ValueError(f"{path}: id {record['id']!r} must match file name")
         if record["id"] in monsters:
             raise ValueError(f"{path}: duplicate monster ID {record['id']}")
-        resolve_asset(record["asset"], manifests, asset_dir)
+        if check_assets:
+            resolve_asset(record["asset"], manifests, asset_dir)
         stats = record["stats"]
         if stats["leash_radius_m"] <= stats["aggro_radius_m"]:
             raise ValueError(f"{path}: stats: leash_radius_m must exceed aggro_radius_m")
@@ -714,7 +715,8 @@ def load_combat_content(schema_dir, monster_dir, combat_dir, manifests, asset_di
 
         asset_to_monster = {}
         for asset_id, monster_id in record["monster_assets"].items():
-            resolve_asset(asset_id, manifests, asset_dir)
+            if check_assets:
+                resolve_asset(asset_id, manifests, asset_dir)
             if monster_id not in monsters:
                 raise ValueError(f"{path}: monster_assets[{asset_id}] references unknown {monster_id}")
             if monsters[monster_id]["asset"] != asset_id:
@@ -1064,7 +1066,7 @@ def validate_inventory_rules(path, record, items, base_capacity):
 
 
 def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, maps, combat_server,
-                        monsters, affix_dir=None):
+                        monsters, affix_dir=None, *, check_assets=True):
     if item_dir is None or growth_dir is None:
         raise ValueError("item and growth sources must be provided together")
     if not combat_server:
@@ -1088,7 +1090,8 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
             raise ValueError(f"{path}: duplicate item ID {record['id']}")
         kind = record.get("kind", "equipment")
         if kind == "equipment":
-            resolve_asset(record["asset"], manifests, asset_dir)
+            if check_assets:
+                resolve_asset(record["asset"], manifests, asset_dir)
             normalized = {
                 "schema_version": 1, "id": record["id"], "display_name": record["display_name"],
                 "kind": "equipment", "asset": record["asset"], "slot": record["slot"],
@@ -1324,7 +1327,7 @@ def load_growth_content(schema_dir, item_dir, growth_dir, manifests, asset_dir, 
 
 
 def load_npc_quest_content(schema_dir, npc_dir, quest_dir, manifests, asset_dir, maps,
-                           combat_server, monsters):
+                           combat_server, monsters, *, check_assets=True):
     if npc_dir is None or quest_dir is None:
         raise ValueError("npc and quest sources must be provided together")
     npc_schema = Draft202012Validator(read_json(schema_dir / "npc.schema.json"))
@@ -1350,7 +1353,8 @@ def load_npc_quest_content(schema_dir, npc_dir, quest_dir, manifests, asset_dir,
         layout = source_map.get("layout")
         if not layout:
             raise ValueError(f"{path}: map {map_id} has no layout")
-        resolve_asset(record["asset"], manifests, asset_dir)
+        if check_assets:
+            resolve_asset(record["asset"], manifests, asset_dir)
         x, z = record["position_xz"]
         if not in_bounds(source_map, x, z):
             raise ValueError(f"{path}: NPC position lies outside bounds")

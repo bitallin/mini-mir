@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大陆数值实验室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11171d;color:#eee9dd;font:15px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1190px;margin:auto;padding:32px 4%}small,summary{color:#dbb77b;letter-spacing:1px}h1{font:600 32px serif;margin:12px 0}
+p,details,footer{color:#b0bfca;font-size:14px}section,.scroll{border:1px solid #35414b;background:#182129;border-radius:8px;overflow:auto}
+section{padding:20px 24px;margin:22px 0}strong{font-size:26px;font-weight:550;display:block}header,nav,.row{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+header{color:#b0bfca}svg{display:block;width:100%;min-width:520px;margin:12px 0}nav{gap:6px}button,input{font:inherit;color:inherit;border:1px solid #36434d;background:#182129;border-radius:5px;padding:7px 14px}
+button,summary{cursor:pointer}button[aria-pressed=true]{background:#dfbd85;color:#17202a}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:14px}td,th{padding:10px 14px;border-bottom:1px solid #303b44}th{position:sticky;top:0;background:#23303b;color:#bcd0db}td:first-child,th:first-child{text-align:left}tr:hover{background:#23303b}.scroll{max-height:55vh}pre{white-space:pre-wrap}details,footer{margin:18px 0}
+</style>
+<main>
+<small id="badge"></small><h1>大陆数值实验室</h1>
+<p id="intro"></p>
+<section><header id="stats"></header><div id="chart"></div>
+<div class="row"><span style="color:#84d1c1">━ 沿途换装</span><span style="color:#e9be80">━ 初始武器</span><span>横轴为等级，纵轴为累计分钟中位数</span></div></section>
+<div class="row"><nav></nav><input type="search" placeholder="搜索地图、怪物或装备" aria-label="筛选表格"></div>
+<div id="calculator" hidden>
+<p>选择表中的掉落，估算指定次数内至少获得一件的概率。只影响下方试算。</p>
+<label>有效击杀次数 <input id="kills" type="number" min="1" max="1000000" step="1" value="20"></label>
+<label>每轮分钟 <input id="minutes" type="number" min="0.01" step="any" value="5"></label>
+<p id="chance"></p></div>
+<p id="note"></p><div class="scroll"><table><thead></thead><tbody></tbody></table></div>
+<details><summary>模拟假设与复现参数</summary>
+<p>固定路线单目标普攻。始终有目标可打，必定命中并拾取，升级后检查暂存装备。按普攻收益乘以有效生命平方根选择换装。无技能连招、破势、死亡、争夺、任务、补给、强化或背包压力。寻敌与换图耗时为输入假设。结果用于比较参数，实际玩家节奏尚未测量。</p><pre></pre></details>
+<footer></footer></main>
+<script>
+const data=__REPORT__, cfg=data.config, tables=data.tables, $=s=>document.querySelector(s);
+const [gear,base]=tables.journey.slice(-2);
+$('#badge').textContent=cfg.continent+'  /  SEED '+cfg.seed+'  /  '+cfg.runs+' 组配对实验';
+$('#intro').textContent='每次寻敌 '+cfg.seconds_between_kills+' 秒 · 换图 '+cfg.seconds_per_transfer+' 秒 · 经验 ×'+cfg.xp_multiplier+' · 怪物生命 ×'+cfg.monster_hp_multiplier+' · 首领掉落归属率 '+(cfg.boss_claim_probability*100)+'%。固定路线模型未计死亡与技能。';
+for(const [label,value,color] of [['换装至 Lv.'+gear[0],gear[3]+' 分钟','#84d1c1'],['初始武器至 Lv.'+base[0],base[3]+' 分钟','#e9be80'],['换装路线击杀中位数',gear[5]+' 只',''],['可掉落种类不足的套装',tables.sets.filter(r=>r[2]<r[3]).length+' / '+tables.sets.length,'']]){
+ const el=document.createElement('div');el.textContent=label;const n=document.createElement('strong');n.textContent=value;n.style.color=color;el.append(n);$('#stats').append(el)
+}
+const ymax=Math.max(1,Math.ceil(Math.max(gear[3],base[3])/4)*4),x=l=>46+920*(l-1)/(gear[0]-1),y=v=>196-v*172/ymax;
+let svg='<svg viewBox="0 0 990 230" aria-label="两种策略累计升级用时" role="img">';
+for(let i=0;i<=4;i++){const v=ymax*i/4;svg+='<path stroke="#34434e" d="M46 '+y(v)+'h920"/><text fill="#a4b5c4" x="2" y="'+(y(v)+4)+'">'+v+'</text>'}
+for(const r of tables.journey.filter(r=>r[1]===gear[1]&&(r[0]===1||r[0]%5===0)))svg+='<text fill="#a4b5c4" x="'+x(r[0])+'" y="220">'+r[0]+'</text>';
+for(const [name,color] of [[base[1],'#e9be80'],[gear[1],'#84d1c1']]){
+const rows=tables.journey.filter(r=>r[1]===name);
+svg+='<polyline stroke="'+color+'" stroke-width="3" fill="none" points="'+rows.map(r=>x(r[0])+','+y(r[3])).join(' ')+'"/>';
+for(const r of rows)svg+='<circle fill="'+color+'" cx="'+x(r[0])+'" cy="'+y(r[3])+'" r="3"><title>'+name+' Lv.'+r[0]+' · '+r[3]+' 分钟</title></circle>'
+}
+$('#chart').innerHTML=svg+'</svg>';
+const views={
+ journey:['升级曲线','等级 策略 P10分钟 P50分钟 P90分钟 击杀 掉落 换装 攻击 有效生命','到达该等级的累计值。除用时分位外各列独立取中位数。'],
+ fights:['怪物对照','地图 怪物 测试等级 生命 经验 普攻次数 击杀秒数 单次承伤 致死次数','按地图推荐等级下限和初始武器独立测试。输出、承伤分开计算，未计首领阶段和特殊攻击。'],
+ loot:['掉落查询','地图 怪物 物品 装等要求 掉率% 个人概率% P50击杀 P90击杀 物品ID','常规单次抽取，不含首掉。个人概率为掉率乘以归属率，分位数表示至少获得一件所需的有效击杀数。'],
+ sets:['套装缺口','套装 总种类 可掉落 最高门槛 未入常规掉落池','只统计所选区域常规掉落的不同物品定义。未计首掉、补给或交易，数量达标也需核对槽位。']
+};
+let tab;
+function row(parent,values,tag){const tr=parent.insertRow();for(const v of values){const cell=document.createElement(tag);cell.textContent=v??'不可得';tr.append(cell)}}
+let selected;
+function calculate(){
+ const n=$('#kills').valueAsNumber, mins=$('#minutes').valueAsNumber;
+ const target=$('#chance');
+ if(!selected||!$('#kills').checkValidity()||!$('#minutes').checkValidity()||!n||!mins){target.textContent='请选择掉落并填写正数。';return}
+ const chance=100*(1-Math.pow(1-selected[5]/100,n));
+ target.textContent=selected[1]+' · '+selected[2]+'　'+n+' 次内获得概率 '+chance.toFixed(2)+'%　预计投入 '+(n*mins/60).toFixed(2)+' 小时';
+}
+$('#kills').oninput=$('#minutes').oninput=calculate;
+function show(key){tab=key;$('#calculator').hidden=key!=='loot';const [,labels,note]=views[key];$('thead').replaceChildren();$('tbody').replaceChildren();row($('thead'),labels.split(' '),'th');
+const rows=tables[key].filter(r=>r.join(' ').toLowerCase().includes($('input').value.toLowerCase().trim()));
+for(const r of rows){
+ row($('tbody'),r,'td');
+ if(key==='loot'){
+  const cell=$('tbody').lastChild.cells[2], b=document.createElement('button');b.textContent=r[2];
+  b.onclick=()=>{selected=r;calculate()};cell.replaceChildren(b)
+ }
+}
+if(key==='loot'){selected=rows[0];calculate()}
+$('#note').textContent=rows.length+' 条 · '+note;$('.scroll').scrollTop=0;
+for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.dataset.key===key)}
+for(const [key,[name]] of Object.entries(views)){const b=document.createElement('button');b.textContent=name;b.dataset.key=key;b.onclick=()=>{$('input').value='';show(key)};$('nav').append(b)}
+$('input').oninput=()=>show(tab);show('journey');$('pre').textContent=JSON.stringify(cfg,null,2);$('footer').textContent='模拟输入 SHA-256  ·  '+data.fingerprint.slice(0,16)+'   /   '+data.tick_seconds*1000+' ms 每刻';
+</script></html>

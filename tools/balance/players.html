@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第一大陆 · 虚拟玩家实验室</title>
+<style>
+*{box-sizing:border-box}body{background:#10171d;color:#edece5;margin:0;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1200px;padding:36px 4%;margin:auto}h1,h2{font-family:serif;margin:8px 0}h1{font-size:32px}h2{font-size:23px}
+p,small,footer{color:#a8bbc8}small{letter-spacing:1px}b,summary{color:#e8bd81}section{margin:24px 0}
+.panel,.scroll{border:1px solid #33434f;border-radius:8px;background:#18222b;overflow:auto}
+.panel{padding:18px 24px}header,.row,nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+nav{justify-content:flex-start;gap:6px;margin:18px 0 10px}select,button{font:inherit;color:inherit;background:#1e2b36;border:1px solid #415361;border-radius:5px;padding:6px 12px}
+button,select,summary{cursor:pointer}button[aria-pressed=true]{background:#e8bd81;color:#17212a}
+table{width:100%;white-space:nowrap;border-collapse:collapse;font-size:14px;text-align:right}td,th{padding:10px 14px;border-bottom:1px solid #32404b}th{background:#23323e;position:sticky;top:0;color:#c5d4df}td:first-child,th:first-child{text-align:left}td small{display:block;font-size:12px}tr:hover{background:#21303b}
+svg{min-width:580px;display:block;width:100%}.scroll{max-height:55vh}pre{white-space:pre-wrap;overflow-wrap:anywhere}details{margin:20px 0}
+</style>
+<main>
+<small id="badge"></small>
+<h1>第一大陆 · 虚拟玩家实验室</h1>
+<p id="intro"></p>
+<div class="scroll" id="summary"></div>
+<p id="ratio"></p>
+<section class="panel">
+<header><h2>同一种子的升级轨迹</h2><label>随机种子　<select id="seed"></select></label></header>
+<div id="chart"></div><div class="row" id="legend"></div>
+</section>
+<section>
+<header><h2>单次旅程</h2><label>玩家策略　<select id="profile"></select></label></header>
+<p id="outcome"></p>
+<nav></nav><div class="scroll" id="detail"></div>
+</section>
+<details><summary>怎样读这份报告</summary>
+<p>自动战斗由服务端选敌、施法和拾取，玩家脚本负责成长与转图。半自动额外接管追击、拾取和月辉。手动策略通过移动、锁定、四格快捷栏和预警闪避操作。三者共用任务、补给、回收、强化与天赋规则。固定决策间隔仅近似操作负担，未经真人数据校准。</p>
+<p>仅模拟单人在线，转场用内存恢复，不含数据库、网络、加载、其他玩家、活动与交易。时间为游戏内有效分钟。每项里程碑只统计达成者，中位数下为最小和最大值及达成数。任一里程碑未达成均不会被记作零分钟。地图中的移动和出招可以重叠。死亡坐标以米为单位。</p>
+<pre id="settings"></pre></details>
+<footer id="version"></footer>
+</main>
+<script>
+const data=__REPORT__;
+const {config:c,samples,summary,labels}=data, $=s=>document.querySelector(s);
+const title=id=>labels[id]||id, min=s=>s?(s/60).toFixed(2):'—';
+const colors=['#e5b879','#80cbb8','#95b7fa'], names=Object.keys(summary.profiles);
+const stop={complete:'三项目标已达成',stalled:'进度停滞',limit:'时间上限'};
+function table(id,head,rows){
+ const t=document.createElement('table');
+ const add=(part,row,tag)=>{
+  const tr=part.insertRow();
+  for(const v of row){
+   const td=document.createElement(tag);
+   if(Array.isArray(v)){
+    td.textContent=v[0];const hint=document.createElement('small');hint.textContent=v[1];td.append(hint);
+   }else td.textContent=v??'—';
+   tr.append(td)
+  }
+ };
+ add(t.createTHead(),head.split(' '),'th');
+ const body=t.createTBody();
+ for(const row of rows)add(body,row,'td');
+ $(id).replaceChildren(t);$(id).scrollTop=0;
+}
+function range(b){
+ return b.n?[min(b.median),min(b.min)+'–'+min(b.max)+' · '+b.n+' 次']:'—'
+}
+$('#badge').textContent='EMBERMOON   /   '+samples.length+' 次模拟   /   '+(1/samples[0].TickSeconds)+' Hz   /   怪物生命 ×'+data.scenario.monster_hp_multiplier+'   /   击杀经验 ×'+data.scenario.xp_multiplier;
+$('#intro').textContent='目标为 '+c.Targets.LevelHours+' 小时满级、'+c.Targets.CoreHours.join('–')+' 小时装备成型。暂以穿上 T'+c.Core.WeaponTier+' 及以上武器和同套 '+c.Core.SetPieces+' 种装备为成型条件。下表时间单位为分钟。';
+table('#summary','策略 全部完成 满级 主线完成 装备成型 首次拾取 死亡中位数',names.map(k=>{
+ const g=summary.profiles[k];return [title(k),g.complete+'/'+g.total,...['LevelSeconds','StorySeconds','CoreSeconds','FirstPickupSeconds'].map(f=>range(g[f])),g.Deaths.median]
+}));
+const ratio=summary.paired.LevelSeconds;
+$('#ratio').textContent='手动升级效率目标 '+c.Targets.ManualRatio.join('–')+' 倍。按同种子自动满级用时 ÷ 手动满级用时计算，'+(ratio.n?ratio.n+' 对有效样本的中位数为 '+ratio.median.toFixed(2)+' 倍，范围 '+ratio.min.toFixed(2)+'–'+ratio.max.toFixed(2)+' 倍。':'暂无有效配对。');
+for(const k of names)$('#profile').add(new Option(title(k),k));
+for(const k of new Set(samples.map(r=>r.Seed)))$('#seed').add(new Option(k,k));
+function draw(){
+ const group=samples.filter(r=>r.Seed===Number($('#seed').value));
+ const xmax=Math.max(1,Math.ceil(Math.max(...group.map(r=>r.Seconds))/60)),ymax=Math.max(2,...group.map(r=>r.Level));
+ const x=s=>48+910*s/(xmax*60),y=l=>210-188*(l-1)/(ymax-1);
+ let svg='<svg viewBox="0 0 1000 246" role="img" aria-label="按累计时间绘制的等级阶梯图">';
+ for(let i=0;i<=5;i++){
+  const l=Math.round(1+(ymax-1)*i/5);
+  svg+='<path d="M48 '+y(l)+'h910" stroke="#354653"/><text x="2" y="'+(y(l)+4)+'" fill="#adbdc8">'+l+'</text>';
+  svg+='<text text-anchor="middle" x="'+x(xmax*60*i/5)+'" y="239" fill="#adbdc8">'+(xmax*i/5).toFixed(1)+'</text>';
+ }
+ $('#legend').replaceChildren();
+ group.forEach((r,i)=>{
+  let path='M48 210';
+  for(const pt of r.Timeline)path+=' H'+x(pt.Seconds)+' V'+y(pt.Level);
+  svg+='<path d="'+path+'" fill="none" stroke-width="2.5" stroke="'+colors[i]+'"/>';
+  const label=document.createElement('span');label.style.color=colors[i];label.textContent='━ '+title(r.Profile)+' · '+min(r.Seconds)+' 分钟';$('#legend').append(label)
+ });
+ $('#chart').innerHTML=svg+'</svg>';
+ render()
+}
+const tabs=['成长轨迹','地图耗时','装备','战斗与消耗','死亡记录','全部样本'];
+let active=0;
+function render(){
+ const r=samples.find(v=>v.Profile===$('#profile').value&&v.Seed===Number($('#seed').value));
+ $('#outcome').textContent=stop[r.Stop]+' · Lv.'+r.Level+' · 主线 '+r.Quests+'/'+c.Destinations.length+' · '+r.Kills+' 次击杀 · '+r.Pickups+' 次拾取 · '+r.Changes+' 次换装 · '+r.Transfers+' 次转场'+(r.Stop==='complete'?'':' · '+title(r.LastMap)+' / '+r.Objective);
+ const event=e=>{const [kind,id]=e.split(' ');return ({start:'出发',end:'结束',enter:'进入地图',core:'装备成型',level:'升级',boss:'击败首领',quest:'交付任务'}[kind]||kind)+(id?' · '+title(id):'')};
+ const area=Object.entries(r.Areas).sort((a,b)=>b[1].Ticks-a[1].Ticks);
+ const views=[
+ ['事件 累计分钟 地图 等级 击杀 死亡 攻击 有效生命',r.Timeline.map(p=>[event(p.Event),min(p.Seconds),title(p.Map),p.Level,p.Kills,p.Deaths,p.Attack,p.EHP])],
+ ['地图 分钟 移动秒 出招秒 距离m 击杀 死亡 刷新 掉落 拾取 预警 受击',area.map(([id,a])=>[title(id),min(a.Ticks*r.TickSeconds),Math.round(a.MovementTicks*r.TickSeconds),Math.round(a.SwingTicks*r.TickSeconds),Math.round(a.Distance),a.Kills,a.Deaths,a.Respawns,a.Loot,a.Pickups,a.Warnings,a.Hits])],
+ ['槽位 成型时 结束时',[...new Set([...Object.keys(r.Equipment),...Object.keys(r.CoreEquipment||{})])].map(k=>[k,title(r.CoreEquipment?.[k]),title(r.Equipment[k])])],
+ ['指标 数值',[['移动秒数',Math.round(area.reduce((total,[,v])=>total+v.MovementTicks,0)*r.TickSeconds)],['出招秒数',Math.round(area.reduce((total,[,v])=>total+v.SwingTicks,0)*r.TickSeconds)],['使用药剂',r.Potions],['死亡',r.Deaths],['复活',r.Respawns],['强化',r.Enhances],['回收件数',r.Salvaged],['剩余金币',r.Gold],['月辉释放',r.Bursts],...Object.entries(r.Casts).map(([k,v])=>[title(k),v]),...Object.entries(r.BossMinHP).map(([k,v])=>['最低生命 · '+title(k),v]),...Object.entries(r.Denied).map(([k,v])=>['操作拒绝 · '+k,v])]],
+ ['地图 分钟 击杀者 X Z',(r.DeathLocations||[]).map(d=>[title(d.Map),min(d.Seconds),title(d.Killer),d.X.toFixed(1),d.Z.toFixed(1)])],
+ ['策略 种子 结果 等级 满级分钟 主线分钟 成型分钟 死亡 结束地图',samples.map(a=>[title(a.Profile),a.Seed,stop[a.Stop],a.Level,min(a.LevelSeconds),min(a.StorySeconds),min(a.CoreSeconds),a.Deaths,title(a.LastMap)])]
+ ];
+ table('#detail',...views[active]);
+ if(!views[active][1].length)$('#detail').textContent='本次没有记录。';
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===active))
+}
+tabs.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{active=i;render()};$('nav').append(b)});
+$('#settings').textContent=JSON.stringify({players:c,experiment:Object.fromEntries(Object.entries(data.scenario).filter(([k])=>["monster_hp_multiplier","xp_multiplier","drop_weights","item_stats"].includes(k)))},null,2);
+$('#version').textContent='模拟输入指纹　'+data.fingerprint.slice(0,20);
+$('#profile').onchange=render;$('#seed').onchange=draw;draw()
+</script></html>
